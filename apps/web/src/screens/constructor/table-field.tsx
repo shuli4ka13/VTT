@@ -89,7 +89,7 @@ export function ColumnSheetFields({ tableId, column, system }: { tableId: string
                 <TextArea rows={3} max={NOTE_LIMIT} value={typeof column.default === 'string' ? column.default : ''} placeholder={t('table.startNote')}
                   onChange={text => edit(draft => { if (!text.trim()) delete draft.default; else draft.default = text; })} />
               ) : byFormula ? (
-                <BoundFormula value={column.default} system={system} placeholder={t('table.startFormula')}
+                <BoundFormula only="formula" value={column.default} system={system} placeholder={t('table.startFormula')}
                   where={t('table.startWhere', { table: table.label || tableId, column: column.label || column.key })}
                   {...(single ? {} : { table: tableId, names: rowNames(system, tableId) })}
                   onChange={next => edit(draft => { if (next === null) delete draft.default; else draft.default = next; })} />

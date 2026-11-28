@@ -98,6 +98,17 @@ export function within(root: ParentNode = document) {
 
   const formula = (label: string | HTMLElement, text: string): void => {
     const box = typeof label === 'string' ? field(label) : label;
+    const bound = box.classList.contains('bound') ? box : box.querySelector<HTMLElement>('.bound');
+    if (bound && !bound.querySelector('.chips, .formula-words, .formula-field')) {
+      const plain = bound.querySelector<HTMLInputElement>('input[type="number"]');
+      if (plain && /^-?\d+(\.\d+)?$/.test(text.trim())) {
+        act(() => { fireEvent.change(plain, { target: { value: text.trim() } }); });
+        openAll();
+        return;
+      }
+      const toFormula = bound.querySelector<HTMLButtonElement>('button');
+      if (toFormula) { act(() => { fireEvent.click(toFormula); }); openAll(); }
+    }
     const spoken = box.classList.contains('formula-words') ? box : box.querySelector<HTMLElement>('.formula-words');
     if (spoken) { act(() => { fireEvent.click(spoken); }); }
     const typed = box.querySelector<HTMLElement>('.typed-pick > .combo [role="combobox"]');

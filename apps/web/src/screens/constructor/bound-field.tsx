@@ -34,7 +34,8 @@ function NumberBound({ value, onChange, placeholder }: { value: string; onChange
   );
 }
 
-export function BoundFormula({ value, onChange, system, where, table, names, placeholder }: {
+export function BoundFormula({ value, onChange, system, where, table, names, placeholder, only }: {
+  only?: 'formula';
   value: unknown;
   onChange: (next: Bound | null) => void;
   system: System;
@@ -48,6 +49,19 @@ export function BoundFormula({ value, onChange, system, where, table, names, pla
   const [formula, setFormula] = useState(typeof value === 'object' && value !== null);
   const plain = !text.trim() || isNumberText(text);
   const hint = placeholder ?? t('bound.placeholder');
+  if (only === 'formula') {
+    return (
+      <FormulaField
+        value={text}
+        system={system}
+        where={where}
+        placeholder={hint}
+        {...(table ? { table } : {})}
+        {...(names ? { extraNames: names } : {})}
+        onCommit={next => onChange(boundOf(next))}
+      />
+    );
+  }
   return (
     <div className="inline inline--tight bound">
       {formula ? (
