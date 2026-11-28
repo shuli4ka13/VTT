@@ -3,6 +3,15 @@ import { persist, createJSONStorage } from 'zustand/middleware';
 import { login, setToken, currentToken, onSessionLost, whoAmI } from '../api/client.ts';
 import { t } from '../i18n/index.ts';
 
+const SAVED = ['vtt.solo.', 'vtt.room'];
+
+function forgetSaved(): void {
+  try {
+    const keys = Array.from({ length: localStorage.length }, (_, at) => localStorage.key(at) ?? '');
+    for (const key of keys) if (SAVED.some(prefix => key.startsWith(prefix))) localStorage.removeItem(key);
+  } catch { return; }
+}
+
 export interface SessionState {
   name: string;
   userId: string;
@@ -24,6 +33,7 @@ export const useSession = create<SessionState>()(persist(set => ({
 
   leave: () => {
     setToken(null);
+    forgetSaved();
     set({ signed: false });
   },
 }), {

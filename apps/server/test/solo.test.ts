@@ -102,6 +102,8 @@ describe('лист без стола: личная комната', () => {
     const pending = (first.body as RoomDelta).pending!;
     expect(pending).toMatchObject({ sheetId: 'arven', stage: 'step', one: true });
     expect(pending.question).toContain('Попал?');
+    expect(pending.preview.join(' | ')).toMatch(/бросок: выпало 10/);
+    expect(pending.preview.join(' | ')).not.toMatch(/brosok/);
     const yes = pending.options[0]!.id;
     let after = await mine.answer(pending.id, [yes]);
     expect(after.status).toBeLessThan(300);
