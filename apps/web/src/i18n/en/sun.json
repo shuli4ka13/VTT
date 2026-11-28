@@ -30,7 +30,7 @@
     "fitTitle": "Fit the whole effect into the visible area",
     "says": "In words",
     "repeat": "ring: repeats for every target",
-    "empty": "This effect has no steps yet. Add them in the form."
+    "empty": "This effect has no steps yet. Add them from the palette on the left."
   },
   "bubble": {
     "inputs_one": "{{count}} input",

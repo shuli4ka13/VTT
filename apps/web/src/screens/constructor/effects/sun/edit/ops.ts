@@ -2,7 +2,7 @@ import { ANY_ACTION, FIELD_PREFIX, GAINED_PREFIX, LOST_PREFIX, MOMENT_PREFIX, RO
 import type { Phase, Sun, SunRay, SunSpan } from '@vtt/engine';
 import type { Effect, Step, System } from '@vtt/schema';
 import { BRICKS, SEEN_BRICKS, armEnd, groupSteps, moveSpan, removeSteps, validFlow } from '../../../cards.ts';
-import { newHandler, payStep } from '../../../factory.ts';
+import { newCallModifier, newFieldModifier, newHandler, payStep } from '../../../factory.ts';
 import { filledStep } from '../../call-args.ts';
 import { editCarrier, placeOf, stepsOf } from '../../carrier.ts';
 import type { CarrierPart } from '../../carrier.ts';
@@ -76,10 +76,19 @@ export function atomRange(steps: readonly Step[], from: number): { from: number;
 const defaultSpot = (effect: Effect, sun: Sun): Spot | null => {
   if (sun.launch === 'manual') return { part: 'steps', index: (effect.steps ?? []).length };
   const first = effect.on?.[0];
-  return first ? { part: 'handler', handler: 0, index: (first.steps ?? []).length } : null;
+  if (first) return { part: 'handler', handler: 0, index: (first.steps ?? []).length };
+  if (effect.attach !== undefined) return { part: 'attach', index: effect.attach.length };
+  if (effect.detach !== undefined) return { part: 'detach', index: effect.detach.length };
+  return null;
 };
 
+const HOOK_PARTS: ReadonlySet<string> = new Set(['attach', 'detach', 'attach-on', 'detach-on']);
+
 const payPlace = (effect: Effect, sun: Sun, span: SunSpan | null): Spot | null => {
+  if (span && HOOK_PARTS.has(span.part)) {
+    const part = span.part === 'detach' || span.part === 'detach-on' ? 'detach' : 'attach';
+    return { part, index: (effect[part] ?? []).length };
+  }
   if (span && HANDLER_PARTS.has(span.part)) {
     const handler = span.handler ?? 0;
     return { part: 'handler-cost', handler, index: (effect.on?.[handler]?.cost ?? []).length };
@@ -96,6 +105,8 @@ export function placeFor(effect: Effect, sun: Sun, ray: SunRay | null, mode: Mod
   if (span.part === 'cost') return defaultSpot(effect, sun);
   if (span.part === 'handler-cost') return { part: 'handler', handler: span.handler ?? 0, index: (effect.on?.[span.handler ?? 0]?.steps ?? []).length };
   if (span.part === 'handler-on' || span.part === 'handler-if' || span.part === 'handler-confirm') return { part: 'handler', handler: span.handler ?? 0, index: 0 };
+  if (span.part === 'attach-on') return { part: 'attach', index: 0 };
+  if (span.part === 'detach-on') return { part: 'detach', index: 0 };
   if (!CHAIN_PARTS.has(span.part)) return defaultSpot(effect, sun);
   const at = carrierPartOf(span)!;
   const steps = stepsOf(effect, at);
@@ -299,6 +310,23 @@ export function addHandler(draft: Effect, on: string): string {
   handler.on = on;
   (draft.on ??= []).push(handler);
   return `on${draft.on.length - 1}:when`;
+}
+
+export type HookTurn = 'attach' | 'detach';
+
+export function addHook(draft: Effect, turn: HookTurn): string {
+  if (draft[turn] === undefined) draft[turn] = [];
+  return `${turn}:when`;
+}
+
+export function removeHook(draft: Effect, turn: HookTurn): null {
+  delete draft[turn];
+  return null;
+}
+
+export function addWhile(draft: Effect, system: System, kind: 'field' | 'call'): string {
+  (draft.modifiers ??= []).push(kind === 'field' ? newFieldModifier(system) : newCallModifier(system));
+  return 'while';
 }
 
 export function removeHandler(draft: Effect, index: number): null {

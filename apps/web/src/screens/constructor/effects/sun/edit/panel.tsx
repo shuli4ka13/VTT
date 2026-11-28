@@ -3,7 +3,7 @@ import { SEEN, launchOf } from '@vtt/engine';
 import type { Sun, SunRay } from '@vtt/engine';
 import type { Effect, System } from '@vtt/schema';
 import { Button, CardHead, DangerButton, Fold } from '../../../../../ui/primitives.tsx';
-import { useT } from '../../../../../i18n/author.ts';
+import { useT, t as tt } from '../../../../../i18n/author.ts';
 import { useWorld } from '../../../../../store/world.ts';
 import { groupSteps } from '../../../cards.ts';
 import { Chain } from '../../chain.tsx';
@@ -12,7 +12,7 @@ import { EffectHead, Lifetime, WhileWhen } from '../../effect-editor.tsx';
 import { HandlerCard } from '../../handler-card.tsx';
 import { ParamsEditor } from '../../params-editor.tsx';
 import { ReturnsEditor } from '../../returns-editor.tsx';
-import { canMove, canRemove, carrierPartOf, isBlockHead, moveAtom, rangeOf, removeAtom, removeHandler } from './ops.ts';
+import { canMove, canRemove, carrierPartOf, isBlockHead, moveAtom, rangeOf, removeAtom, removeHandler, removeHook } from './ops.ts';
 import type { Mode } from './ops.ts';
 import type { SunEdit } from './use-sun-edit.ts';
 
@@ -137,6 +137,27 @@ function HandlerPanel({ system, effectId, effect, ray, edit, onSelect, onAbout }
   );
 }
 
+function HookPanel({ effect, ray, edit, onSelect, onAbout }: PanelProps & { ray: SunRay }): ReactElement {
+  const t = useT('sunEdit');
+  const turn = ray.span!.part === 'detach-on' ? 'detach' : 'attach';
+  const title = tt(`effects:hooks.${turn}.title`).toLowerCase();
+  return (
+    <>
+      <CardHead
+        title={t('panel.step', { n: ray.number, label: ray.label })}
+        actions={<Button size="sm" variant="ghost" title={t('panel.aboutTitle')} onClick={onAbout}>{t('panel.about')}</Button>}
+      />
+      <p className="muted">{tt(`effects:hooks.${turn}.hint`)}</p>
+      {(effect[turn] ?? []).length ? null : <p className="muted">{t('panel.hookEmpty')}</p>}
+      <div className="sun-panel__row">
+        <DangerButton size="sm" onConfirm={() => { edit(draft => { removeHook(draft, turn); }, { typing: false }); onSelect(null); }}>
+          {tt('effects:whileWhen.removeHook', { name: title })}
+        </DangerButton>
+      </div>
+    </>
+  );
+}
+
 function HeadPanel({ system, effectId, effect, edit }: PanelProps): ReactElement {
   return (
     <>
@@ -156,8 +177,10 @@ export function SunPanel(props: PanelProps): ReactElement {
     body = <StepPanel {...props} ray={ray} />;
   } else if (ray && (part === 'handler-on' || part === 'handler-if' || part === 'handler-confirm')) {
     body = <HandlerPanel {...props} ray={ray} />;
+  } else if (ray && (part === 'attach-on' || part === 'detach-on')) {
+    body = <HookPanel {...props} ray={ray} />;
   } else if (ray && part === 'modifiers') {
-    body = <WhileWhen id={effectId} effect={effect} system={system} edit={edit} />;
+    body = <WhileWhen id={effectId} effect={effect} system={system} edit={edit} only="while" />;
   } else if (ray && part === 'duration') {
     body = <Lifetime effect={effect} system={system} edit={edit} />;
   } else {

@@ -1,8 +1,8 @@
-import { STEP_WORDS, COST_BLOCK, GEAR_BLOCK, familyColumnKeys, fieldsOf, rowTables, stepSaid } from '@vtt/engine';
+import { STEP_WORDS, COST_BLOCK, GEAR_BLOCK, ROLL_CALL, familyColumnKeys, fieldsOf, holderConditionOf, rowTables, stepSaid, targets } from '@vtt/engine';
 import type { LaunchKind, RecordKind } from '@vtt/engine';
 import { freeId } from '../../store/world.ts';
 import { dice } from '../../words.ts';
-import type { System, Effect, Handler, Binding, Step, SystemConstant, RollEdit, Table, Column } from '@vtt/schema';
+import type { System, Effect, Handler, Binding, Modifier, Step, SystemConstant, RollEdit, Table, Column } from '@vtt/schema';
 import type { SheetNames } from '../../ui/formula-chips.tsx';
 import { filledStep } from './effects/call-args.ts';
 import { isThrow } from './cards-kind.ts';
@@ -60,6 +60,18 @@ export function giveContractReturns(system: System, effect: Effect): void {
 }
 
 export const newHandler = (): Handler => ({ on: 'before:*', steps: [] });
+
+export const newFieldModifier = (system: System): Modifier => {
+  const all = targets(system) as { tag: string; kind: string }[];
+  const first = all.find(one => one.kind === 'value' || one.kind === 'cell');
+  return { kind: 'value', target: first?.tag ?? '', op: 'add', value: { expr: '1' } };
+};
+
+export const newCallModifier = (system: System): Modifier => {
+  const edits = Object.entries(system.roll_edits ?? {});
+  const holder = holderConditionOf(system, ROLL_CALL);
+  return { kind: 'edit', call: ROLL_CALL, param: 'edits', edit: edits[0]?.[0] ?? '', ...(holder ? { if: { expr: holder } } : {}) };
+};
 
 export const newEffect = (system: System, kind: LaunchKind): Made<Effect> => {
   const td = dataT(system);

@@ -4,7 +4,8 @@ import { sunOf } from '@vtt/engine';
 import type { Effect, Step, System } from '@vtt/schema';
 import { addArm, removeSteps, validFlow } from '../../../cards.ts';
 import { withRole } from '../../roles.ts';
-import { addHandler, canInsert, canMoveTo, insertStep, moveAtom, moveAtomTo, placeFor, removeAtom, removeHandler, templateKey } from './ops.ts';
+import { newFieldModifier, newCallModifier } from '../../../factory.ts';
+import { addHandler, addHook, addWhile, removeHook, canInsert, canMoveTo, insertStep, moveAtom, moveAtomTo, placeFor, removeAtom, removeHandler, templateKey } from './ops.ts';
 import type { Mode, Template } from './ops.ts';
 
 const dnd = SAMPLE_WORLDS.find(world => world.system.name === 'D&D 5e')!;
@@ -304,5 +305,50 @@ describe('операции пузырей: подписки', () => {
     removeHandler(effect, 0);
     removeHandler(effect, 0);
     expect(effect.on).toBeUndefined();
+  });
+});
+
+describe('операции пузырей: наложение, спадание и «пока»', () => {
+  const hanging = (): Effect => ({ label: 'Висит', activation: 'passive', duration: { kind: 'permanent' }, attach: [] } as unknown as Effect);
+
+  it('стартовый луч наложения ставит шаг первым; без подписок пустое место — конец наложения', () => {
+    const effect = hanging();
+    const sun = sunIn('hang', effect);
+    expect(keys('hang', effect)).toContain('attach:when');
+    const start = rayOf('hang', effect, 'attach:when');
+    expect(placeFor(effect, sun, start, 'after', brick('stop'))).toEqual({ part: 'attach', index: 0 });
+    expect(placeFor(effect, sun, null, 'after', brick('stop'))).toEqual({ part: 'attach', index: 0 });
+    effect.attach = [{ type: 'stop' }] as unknown as Step[];
+    expect(placeFor(effect, sunIn('hang', effect), null, 'after', brick('stop'))).toEqual({ part: 'attach', index: 1 });
+  });
+
+  it('плата при выбранном луче наложения — отказ «плата встаёт только в плату»', () => {
+    const effect = hanging();
+    const sun = sunIn('hang', effect);
+    const template: Template = { kind: 'pay', effect: 'x' };
+    const spot = placeFor(effect, sun, rayOf('hang', effect, 'attach:when'), 'after', template);
+    expect(canInsert(effect, withEffect('hang', effect), 'hang', spot, template)).toBe('reason.payHere');
+  });
+
+  it('addHook создаёт пустую цепочку и ключ луча, повтор данные не меняет; removeHook снимает ключ', () => {
+    const effect = { label: 'Висит', activation: 'passive', duration: { kind: 'permanent' } } as unknown as Effect;
+    expect(addHook(effect, 'attach')).toBe('attach:when');
+    expect(effect.attach).toEqual([]);
+    effect.attach = [{ type: 'stop' }] as unknown as Step[];
+    expect(addHook(effect, 'attach')).toBe('attach:when');
+    expect(effect.attach).toHaveLength(1);
+    expect(addHook(effect, 'detach')).toBe('detach:when');
+    removeHook(effect, 'attach');
+    expect('attach' in effect).toBe(false);
+    expect(effect.detach).toEqual([]);
+  });
+
+  it('addWhile даёт ту же правку, что кнопки «Формы»', () => {
+    const effect = hanging();
+    expect(addWhile(effect, system, 'field')).toBe('while');
+    expect(addWhile(effect, system, 'call')).toBe('while');
+    expect(effect.modifiers).toEqual([newFieldModifier(system), newCallModifier(system)]);
+    expect(effect.modifiers![0]).toMatchObject({ kind: 'value', op: 'add', value: { expr: '1' } });
+    expect(effect.modifiers![1]).toMatchObject({ kind: 'edit', param: 'edits' });
   });
 });

@@ -289,6 +289,24 @@ describe('эффекты пресетов собираются в пузырях
     expect(built('shield')).toEqual(folded(goal));
   });
 
+  it('D&D «Недееспособен» (incapacitated): «при наложении» из палитры, шаг «Снять» и его правка в панели', { timeout: 120000 }, () => {
+    const [goal] = start('dnd5e', ['incapacitated']);
+    head(within(), 'incapacitated', goal!, ['+ висит']);
+    const bubbleAt = (key: string) => document.querySelector<HTMLElement>(`.sun-canvas [data-bubble="${key}"]`)!;
+    within(panel()).select('Сколько висит', 'permanent');
+    within(panel()).select('Если наложить второй раз', 'refresh');
+    add('при наложении', 'hook');
+    expect(bubbleAt('attach:when')).toBeTruthy();
+    add('изменение');
+    const card = () => stepCard(/^\d+ · /, stepRoot());
+    within(card()).click('состояние');
+    within(card()).select('Что делаем', 'remove');
+    within(card()).select('Какое', 'concentration');
+    within(card()).formula('С кого', '@holder');
+    dump({ got: built('incapacitated'), goal });
+    expect(built('incapacitated')).toEqual(folded(goal));
+  });
+
   it('порядок и удаление: «↓», «↑» и «Удалить шаг» правят данные так же, как в форме', { timeout: 60000 }, () => {
     start('dnd5e', ['damage']);
     within().click('+ кнопкой');

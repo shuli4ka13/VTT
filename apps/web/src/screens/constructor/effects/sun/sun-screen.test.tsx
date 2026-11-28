@@ -120,7 +120,7 @@ describe('вид «Пузыри»', () => {
     render(<EffectsTab />);
     expect(canvas().querySelectorAll('.sun-bubble--ray')).toHaveLength(0);
     expect(bubble('center')).toBeTruthy();
-    expect(screen.getByText('У эффекта пока нет шагов. Добавьте их в форме.')).toBeTruthy();
+    expect(screen.getByText('У эффекта пока нет шагов. Добавьте их из палитры слева.')).toBeTruthy();
   });
 
   it('при английском интерфейсе русского текста в пузырях и инспекторе нет', () => {

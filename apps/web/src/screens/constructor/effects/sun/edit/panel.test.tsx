@@ -163,7 +163,33 @@ describe('правка в пузырях: панель', () => {
     expect(bubble(`on${before}:when`)).toBeTruthy();
     expect(bubble(`on${before}:when`).getAttribute('aria-pressed')).toBe('true');
     expect(panel().querySelector('.mod-card')).not.toBeNull();
-    expect(button('Убрать подписку', panel())).toBeTruthy();
+    expect(button('Убрать «когда»', panel())).toBeTruthy();
+  });
+
+  it('чип «при наложении» заводит наложение, панель стартового луча даёт пояснение и «убрать»', () => {
+    open('shield');
+    expect(effectNow('shield').attach).toBeUndefined();
+    fireEvent.click(document.querySelector<HTMLElement>('[data-palette="hook:attach"]')!);
+    expect(effectNow('shield').attach).toEqual([]);
+    expect(bubble('attach:when').getAttribute('aria-pressed')).toBe('true');
+    expect(text(panel())).toContain('шаги сразу, когда эффект повесили');
+    expect(text(panel())).toContain('Шагов пока нет');
+    fireEvent.click(document.querySelector<HTMLElement>('[data-palette="hook:attach"]')!);
+    expect(effectNow('shield').attach).toEqual([]);
+    fireEvent.click(button('убрать «при наложении»', panel()));
+    fireEvent.click(button(/точно убрать/, panel()));
+    expect(effectNow('shield').attach).toBeUndefined();
+    expect(bubble('attach:when')).toBeFalsy();
+  });
+
+  it('панель «пока» не показывает «+ когда» и «+ при наложении», только правки', () => {
+    open('shield');
+    fireEvent.click(document.querySelector<HTMLElement>('[data-palette="while:field"]')!);
+    expect(effectNow('shield').modifiers).toHaveLength(1);
+    expect(bubble('while').getAttribute('aria-pressed')).toBe('true');
+    expect(button('+ когда', panel())).toBeFalsy();
+    expect(button(/^\+ при /, panel())).toBeFalsy();
+    expect(button('+ правит поле', panel())).toBeTruthy();
   });
 
   it('шаги «увидев кости» появляются в палитре только для подписки на бросок', () => {

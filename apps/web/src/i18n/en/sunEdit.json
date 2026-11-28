@@ -22,10 +22,11 @@
     "afterBlock": "after the block",
     "insideTitle": "The new step goes inside this branch, at the end",
     "afterTitle": "The new step goes after the whole \"If\" block",
-    "removeHandler": "Remove the subscription",
+    "removeHandler": "Remove the \"when\"",
     "around": "Around the step",
     "cost": "Cost",
-    "empty": "Nothing here yet"
+    "empty": "Nothing here yet",
+    "hookEmpty": "No steps yet — add some from the palette"
   },
   "palette": {
     "label": "Palette",
@@ -40,23 +41,25 @@
     "mine": "My system",
     "steps": "Steps",
     "seen": "On a roll",
-    "happened": "What happened",
+    "happened": "When",
     "effects": "Effects",
     "states": "States",
     "costs": "Costs",
     "nothing": "Nothing found",
     "chipTitle": "Insert: {{name}}",
-    "handlerTitle": "Add a subscription: {{name}}"
+    "handlerTitle": "Add a \"when\": {{name}}",
+    "while": "While",
+    "hooks": "On applying and ending"
   },
   "drag": {
     "here": "here"
   },
   "reason": {
-    "noPlace": "Nowhere to insert: the effect has no subscription",
+    "noPlace": "Nowhere to insert: first add a \"when\" or \"on applying\"",
     "costOnly": "Only costs go into the cost",
     "payHere": "A cost goes only into the cost",
-    "payConfirm": "A subscription has a cost only when it decides",
-    "seen": "These steps work only in a subscription to \"dice rolled\"",
+    "payConfirm": "A \"when\" has a cost only when the player decides",
+    "seen": "These steps work only in \"when: dice rolled\"",
     "callSelf": "An effect does not call itself",
     "noEffect": "No such effect",
     "callPassive": "A hanging effect is not called, it is applied",

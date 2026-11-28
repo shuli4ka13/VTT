@@ -229,8 +229,8 @@ export function EffectHead({ id, effect, system, edit }: {
   );
 }
 
-export function WhileWhen({ id, effect, system, edit }: {
-  id: string; effect: Effect; system: System; edit: (change: (draft: Effect) => void) => void;
+export function WhileWhen({ id, effect, system, edit, only }: {
+  id: string; effect: Effect; system: System; edit: (change: (draft: Effect) => void) => void; only?: 'while';
 }) {
   const t = useT('effects');
   const editSystem = useWorld(s => s.editSystem);
@@ -240,21 +240,22 @@ export function WhileWhen({ id, effect, system, edit }: {
     onEdit: change => edit(draft => { change(draft.modifiers ??= []); if (!draft.modifiers.length) delete draft.modifiers; }),
   });
   const absent = HOOKS.filter(({ turn }) => effect[turn] === undefined);
-  const idle = !modifiers.length && !effect.on?.length && absent.length === HOOKS.length;
+  const whileOnly = only === 'while';
+  const idle = whileOnly ? !modifiers.length : !modifiers.length && !effect.on?.length && absent.length === HOOKS.length;
   return (
     <div className="stack">
       <CardHead title={t('whileWhen.title')} />
       {idle ? <WhileWhenEmpty>{t('whileWhen.idle')}</WhileWhenEmpty> : (
         <div className="mod-table">
           {list.rows}
-          <Handlers id={id} effect={effect} system={system} edit={edit} />
-          <Hooks id={id} effect={effect} system={system} edit={edit} />
+          {whileOnly ? null : <Handlers id={id} effect={effect} system={system} edit={edit} />}
+          {whileOnly ? null : <Hooks id={id} effect={effect} system={system} edit={edit} />}
         </div>
       )}
       <div className="inline inline--tight mod-add">
         <AddModifiers add={list.add} />
-        <Button size="sm" onClick={() => edit(draft => { (draft.on ??= []).push(newHandler()); })}>{t('whileWhen.addWhen')}</Button>
-        {absent.map(({ turn, title, hint }) => (
+        {whileOnly ? null : <Button size="sm" onClick={() => edit(draft => { (draft.on ??= []).push(newHandler()); })}>{t('whileWhen.addWhen')}</Button>}
+        {whileOnly ? null : absent.map(({ turn, title, hint }) => (
           <Button key={turn} size="sm" title={hint} onClick={() => edit(draft => { draft[turn] = []; })}>
             + {title.toLowerCase()}
           </Button>
