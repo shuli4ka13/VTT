@@ -156,7 +156,7 @@ describe('лист без стола: личная комната', () => {
     expect(state.pending ?? null).toBeNull();
     expect(JSON.stringify(state.sheets)).toBe(before);
     expect(told(state)).toContain('Действие отменено');
-    expect(told(state)).not.toMatch(/ведущий/i);
+    expect(told(state)).not.toMatch(/ведущий|стол ждёт/i);
     await s.close();
   });
 

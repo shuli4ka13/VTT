@@ -27,7 +27,8 @@ export function SoloTop({ room }: { room: RoomState }) {
   const log = useRoom(s => s.log);
   const sentAt = useRoom(s => s.sentAt);
   const markSent = useRoom(s => s.markSent);
-  const entry = sentAt !== null && log.length > sentAt ? log.at(-1) : undefined;
+  const fresh = !room.pending && sentAt !== null && log.length > sentAt ? log.slice(sentAt) : [];
+  const entry = [...fresh].reverse().find(one => one.lines?.length) ?? fresh.at(-1);
   const shown = entry ? resultOf(entry) : null;
   return (
     <>

@@ -536,7 +536,7 @@ export class Run {
         const words = verdictWords(this.system.effects?.[frame.effectId], stepId);
         const asker = this.sheet(frame.home) ? frame.home : DESK_ID;
         const said = `${frame.label}: ${total}. ${words.yes.charAt(0).toUpperCase()}${words.yes.slice(1)}?`;
-        const chosen = this.question(asker, said, [{ id: ASK_YES, label: words.yes }, { id: ASK_NO, label: words.no }], path.ask('step', asker).nth(asksMade++), rolls);
+        const chosen = this.question(asker, said, [{ id: ASK_YES, label: words.yes }, { id: ASK_NO, label: words.no }], path.ask('step', asker).nth(asksMade++), rolls, frame.effectId);
         return chosen === null ? UNKNOWN : chosen === ASK_YES;
       },
       holds: guard => {
@@ -573,7 +573,7 @@ export class Run {
       }),
       edited: (call, param, base, tags, args) => this.edited(call, param, base, tags, args),
       call: (event, args, payload) => this.callEvent(frame, event, payload, args, sink, path),
-      question: (sheetId, label, offers) => this.question(sheetId ?? DESK_ID, label, offers, path.ask('step', sheetId ?? DESK_ID).nth(asksMade++), rolls),
+      question: (sheetId, label, offers) => this.question(sheetId ?? DESK_ID, label, offers, path.ask('step', sheetId ?? DESK_ID).nth(asksMade++), rolls, frame.effectId),
       ...(frame.seenRoll ? { seenRoll: frame.seenRoll } : {}),
       ...(frame.cost ? { inCost: true } : {}),
       using: (other: Die) => this.ctx(frame, results, rolls, path, sink, stepIds, other),
@@ -1803,10 +1803,24 @@ export class Run {
     return { chosen: unique, skipped: byPerson && !unique.length, quiet: false };
   }
 
-  private question(sheetId: string, label: string, offers: readonly Offer[], path: Path, rolls: Record<string, RollResult>): string | null {
+  private rollSaid(effectId: string, name: string): string {
+    const effect = this.system.effects?.[effectId];
+    const lists = effect ? [effect.steps, effect.cost, effect.attach, effect.detach, ...(effect.on ?? []).flatMap(handler => [handler.steps, handler.cost])] : [];
+    for (const list of lists) {
+      const step = (list ?? []).find(one => one.id === name);
+      if (step) return typeof step.label === 'string' ? step.label : '';
+    }
+    return '';
+  }
+
+  private question(sheetId: string, label: string, offers: readonly Offer[], path: Path, rolls: Record<string, RollResult>, effectId = ''): string | null {
     const { chosen, skipped } = this.choose({
       key: path.key, sheetId, window: 'step', label, offers: [...offers], results: {}, one: true,
-      preview: Object.entries(rolls).flatMap(([name, roll]) => (roll.dice?.rolls?.length ? [`${name}: ${askRolled()} ${roll.dice.rolls.join(', ')}`] : [])),
+      preview: Object.entries(rolls).flatMap(([name, roll]) => {
+        if (!roll.dice?.rolls?.length) return [];
+        const said = this.rollSaid(effectId, name);
+        return [`${said ? `${said}: ` : ''}${askRolled()} ${roll.dice.rolls.join(', ')}`];
+      }),
     });
     if (chosen.length > 1 || skipped) throw new EngineError(`${askOneWords()}: ${offers.map(offer => offer.label).join(' / ')}`);
     return chosen[0] ?? null;

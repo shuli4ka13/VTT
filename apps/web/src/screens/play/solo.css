@@ -9,7 +9,7 @@
 .solo-mine__hint { display: block; }
 
 @media (max-width: 700px) {
-  .solo-action > .btn, .solo-go .btn, .solo-aim .chip, .prompt .btn, .prompt .chip, .result .btn, .solo-head .btn { min-height: 44px; }
+  .solo-action > .btn, .solo-go .btn, .solo-action__body .chip, .solo-ready .btn, .solo-mine .btn, .prompt .btn, .prompt .chip, .result .btn, .solo-head .btn { min-height: 44px; }
   .solo-action > .btn { align-self: stretch; white-space: normal; }
   .solo-go .btn { white-space: normal; }
   .prompt .inline { flex-wrap: wrap; }

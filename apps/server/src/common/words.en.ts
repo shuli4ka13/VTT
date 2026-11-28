@@ -55,6 +55,7 @@ export const EN: Readonly<Record<string, string>> = {
   "в комнате нет листа «{0}»": "there is no sheet “{0}” in the room",
   "клетка занята": "the cell is taken",
   "стол ждёт ответа: {0} решает, применить ли реакцию": "the table is waiting for an answer: {0} is deciding whether to use a reaction",
+  "{0}: нужно ваше решение — {1}": "{0}: your decision is needed — {1}",
   "{0}: стол ждёт решения — {1}": "{0}: the table is waiting for a decision — {1}",
   " ответкой «{0}»": " by the reply “{0}”",
   "{0}: {1} — воспользоваться?": "{0}: {1} — use it?",
