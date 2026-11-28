@@ -5,6 +5,7 @@ import { Face, ArtView } from '../ui/face.tsx';
 import { FieldCell } from './field-cell.tsx';
 import type { Reader } from '../engine/use-calc.ts';
 import { Tabs } from '../ui/layout.tsx';
+import { Badges } from '../ui/badges.tsx';
 import type { Sheet, System, StoredValue, SheetList } from '@vtt/schema';
 import { faceOf, pinnedTags, healthSpec, valueWord, fieldsOf, rowKeyOf, fieldOf, optionsOf, fieldsByBlock, blockShown, pagesOf, topPage, tabPages, pageOfBlock, isNoteField, blockLabel, pageLabel } from '@vtt/engine';
 import type { Field as FieldModel } from '@vtt/engine';
@@ -47,6 +48,7 @@ export function SheetView({ system, sheet, reader, onChange, onShift, mayEdit, m
   const joined = listed.length ? [...byFields, ...listed].sort(([a], [b]) => rank(a) - rank(b)) : byFields;
   const narrow = useNarrow();
   const phoning = narrow && !edit;
+  const [topOpen, setTopOpen] = useState(false);
   const topKey = pagesOf(system).length ? topPage(system)?.key : undefined;
   const phoneOf = (name: string): 'fold' | 'hide' | undefined => {
     const blocks = system.blocks ?? [];
@@ -182,14 +184,40 @@ export function SheetView({ system, sheet, reader, onChange, onShift, mayEdit, m
 
   const body = (page: NonNullable<typeof top>) => grid(page.key, blocksOn(page.key).map(([group]) => group));
 
+  const choices = visible.map(page => ({ key: page.key, label: pageLabel(system, page.key) }));
+  const page = current ? <div className="sheet-page">{filled(current.key) ? body(current) : <span className="faint">{t('view.emptyPage')}</span>}</div> : null;
+
+  if (phoning && choices.length) {
+    return (
+      <div className="sheet sheet--paged">
+        <Badges
+          items={choices} value={current?.key ?? ''} onChange={pages.onAt}
+          lead={(
+            <>
+              {stick}
+              {top && filled(top.key) ? (
+                <button type="button" className="sheet__more" aria-expanded={topOpen} onClick={() => setTopOpen(!topOpen)}>
+                  {topOpen ? '▾' : '▸'} {pageLabel(system, top.key)}
+                </button>
+              ) : null}
+              {top && topOpen ? body(top) : null}
+            </>
+          )}
+        >
+          {page}
+        </Badges>
+      </div>
+    );
+  }
+
   return (
     <div className="sheet sheet--paged">
       {stick}
       {top ? body(top) : null}
       {visible.length ? (
-        <Tabs value={current?.key ?? ''} options={visible.map(page => ({ key: page.key, label: pageLabel(system, page.key) }))} onChange={pages.onAt} />
+        <Tabs value={current?.key ?? ''} options={choices} onChange={pages.onAt} />
       ) : null}
-      {current ? <div className="sheet-page">{filled(current.key) ? body(current) : <span className="faint">{t('view.emptyPage')}</span>}</div> : null}
+      {page}
     </div>
   );
 }

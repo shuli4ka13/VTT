@@ -17,6 +17,10 @@ import { HealthLine, closedTags, sceneRoom, viewerOf } from './health.tsx';
 import { LooksEditor } from './looks-edit.tsx';
 import { ArchiveSection } from './archive.tsx';
 import { Journal } from './journal.tsx';
+import { Badges } from '../../ui/badges.tsx';
+import { useNarrow } from '../../ui/narrow.ts';
+import { Face } from '../../ui/face.tsx';
+import { BarSpace } from './bar.tsx';
 import { SoloActions, SoloTop } from './solo-actions.tsx';
 import type { Sheet, System, RoomState, Owned, CompendiumRecord, SheetList } from '@vtt/schema';
 import { ThingsList, ThingLine } from '../../sheet/things-list.tsx';
@@ -30,11 +34,13 @@ export function SheetScreen() {
   const room = useShownRoom();
   const mySheetId = useRoom(s => s.mySheetId);
   const pickSheet = useRoom(s => s.pickSheet);
+  const narrow = useNarrow();
   const [newName, setNewName] = useState('');
   const [newOf, setNewOf] = useState('');
 
   if (!room) return <Lobby />;
   if (room.solo) return <SoloSheet room={room} />;
+  if (narrow) return <NarrowSheets room={room} />;
 
   const sheet = room.sheets.find(s => s.id === mySheetId) ?? null;
 
@@ -95,6 +101,87 @@ export function SheetScreen() {
       }}
       right={sheet && !atDesk(sheet) && rest.length ? { head: t('sheet.side'), body: <SidePanel room={room} sheet={sheet} lists={rest} /> } : undefined}
     />
+  );
+}
+
+const NONE_KIND = '';
+
+function NarrowSheets({ room }: { room: RoomState }) {
+  const t = useT('play');
+  const me = useSession(s => s.userId);
+  const mySheetId = useRoom(s => s.mySheetId);
+  const pickSheet = useRoom(s => s.pickSheet);
+  const system = room.system as System;
+  const gm = room.members.some(member => member.userId === me && member.role === 'gm');
+  const [kindAt, setKindAt] = useState<string | null>(null);
+  const mine = room.members.find(member => member.userId === me)?.sheetId ?? null;
+  const shown = gm ? room.sheets.find(sheet => sheet.id === mySheetId) : room.sheets.find(sheet => sheet.id === mine);
+  const kinds = sheetKinds(system);
+  const rest = shown && !atDesk(shown) ? sideLists(system, !isGroup(shown, room.sheets)) : [];
+
+  if (shown) {
+    return (
+      <Columns main={{
+        body: (
+          <>
+            {gm ? <div><Button size="sm" variant="ghost" onClick={() => pickSheet(null)}>{t('shell.sheets.back')}</Button></div> : null}
+            <SheetBody key={shown.id} room={room} sheet={shown} />
+            {rest.length ? <SidePanel room={room} sheet={shown} lists={rest} /> : null}
+            <BarSpace />
+          </>
+        ),
+      }} />
+    );
+  }
+
+  const row = (sheet: Sheet, meta: string | undefined, onClick: () => void) => (
+    <ListItem key={sheet.id} icon={<Face sheet={sheet} name={sheet.name ?? sheet.id} className="face--sm" />} name={sheet.name ?? sheet.id} meta={meta} onClick={onClick} />
+  );
+
+  if (!gm) {
+    const free = room.sheets.filter(sheet => !atDesk(sheet) && !isGroup(sheet, room.sheets)
+      && !room.members.some(member => member.sheetId === sheet.id)
+      && !(room.scene && sideOf(sceneRoom(room), viewerOf(room, me), sheet.id) !== 'ally'));
+    return (
+      <Columns main={{
+        body: (
+          <>
+            <span className="faint">{t('shell.mine.pick')}</span>
+            {free.length === 0
+              ? <Empty title={t('shell.mine.none')} />
+              : <List>{free.map(sheet => row(sheet, t('sheet.claim.free'), () => tableSocket.claimSheet(room.id, sheet.id)))}</List>}
+            <BarSpace />
+          </>
+        ),
+      }} />
+    );
+  }
+
+  const people = room.sheets.filter(sheet => !atDesk(sheet));
+  const desk = room.sheets.find(atDesk);
+  const known = new Set(kinds.map(([key]) => key));
+  const kindOf = (sheet: Sheet) => (sheet.of && known.has(sheet.of) ? sheet.of : NONE_KIND);
+  const items = [
+    ...kinds.map(([key, kind]) => ({ key, label: kind.label ?? key, count: people.filter(sheet => kindOf(sheet) === key).length })),
+    ...(people.some(sheet => kindOf(sheet) === NONE_KIND) && kinds.length ? [{ key: NONE_KIND, label: t('shell.sheets.noKind'), count: people.filter(sheet => kindOf(sheet) === NONE_KIND).length }] : []),
+  ];
+  const at = kindAt !== null && items.some(item => item.key === kindAt) ? kindAt : items[0]?.key ?? NONE_KIND;
+  const list = (kinds.length ? people.filter(sheet => kindOf(sheet) === at) : people)
+    .map(sheet => row(sheet, isGroup(sheet, room.sheets) ? t('sheet.group') : undefined, () => pickSheet(sheet.id)));
+  const listing = <List>{list}</List>;
+  return (
+    <Columns main={{
+      body: (
+        <>
+          {desk ? <List>{row(desk, t('sheet.shared'), () => pickSheet(desk.id))}</List> : null}
+          {room.sheets.length === 0 ? <Empty title={t('shell.sheets.none')} hint={t('sheet.noneHint')} /> : null}
+          {items.length ? (
+            <Badges items={items} value={at} onChange={setKindAt} label={t('shell.bar.sheets')}>{listing}</Badges>
+          ) : listing}
+          <BarSpace />
+        </>
+      ),
+    }} />
   );
 }
 

@@ -1,14 +1,18 @@
-import { aimOf, expectAction, availableActions, isDesk, isGroup, fieldsFor, sheetKinds, distanceOf, distanceWords, fieldsOf, claimWords, baseValue, shiftOf, Views, isService, isSecret } from '@vtt/engine';
+import { aimOf, expectAction, availableActions, isDesk, isGroup, fieldsFor, sheetKinds, distanceOf, distanceWords, fieldsOf, claimWords, baseValue, shiftOf, Views, isService, isSecret, healthSpec } from '@vtt/engine';
 import { UpgradeNote } from './upgrade.tsx';
 import { SceneSection, HealthRules } from './scene.tsx';
 import { shownDigest, toneOf } from './health.tsx';
 import { mayAnswer, mayAllowItems, mayField, seesField } from '../../engine/rights.ts';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
+import { useSearchParams } from 'react-router';
 import { useRoom } from '../../store/room.ts';
 import { tableSocket } from '../../api/socket.ts';
 import { ActionForm } from './action-form.tsx';
 import type { ActionRequest } from './action-form.tsx';
-import { Columns, Tabs } from '../../ui/layout.tsx';
+import { Columns } from '../../ui/layout.tsx';
+import { Badges } from '../../ui/badges.tsx';
+import { useNarrow } from '../../ui/narrow.ts';
 import { Card, CardHead, Button, Empty, Verdict, Chip, Fold, Input, Select } from '../../ui/primitives.tsx';
 import { Lobby } from './lobby.tsx';
 import { useShownRoom, LangSwitch } from './shown.tsx';
@@ -24,6 +28,11 @@ import { claimsOf, ClaimWordsRow, listActions, unpaidWhy, isBlind } from './acti
 import { Hanging } from './hanging.tsx';
 import { QUESTION_ID } from './pending-bar.tsx';
 import { useT } from '../../i18n/play.ts';
+import { useAim } from './aim.tsx';
+import type { Aim } from './aim.tsx';
+import { castRows, isDense, onSceneIds } from './cast-rows.ts';
+import type { CastRows } from './cast-rows.ts';
+import { BarSpace } from './bar.tsx';
 import './table.css';
 
 export function TableScreen() {
@@ -32,16 +41,34 @@ export function TableScreen() {
 }
 
 function RoomTable({ room }: { room: RoomState }) {
+  const narrow = useNarrow();
+  const aim = useAim(room.id);
+  const parts = useParts(room, aim, narrow);
+  return narrow ? <NarrowTable room={room} parts={parts} /> : <WideTable room={room} parts={parts} />;
+}
+
+interface Parts {
+  gm: boolean;
+  scene: ReactNode;
+  journal: ReactNode;
+  members: ReactNode;
+  cast: ReactNode;
+  rules: ReactNode;
+  health: ReactNode;
+  hasHealth: boolean;
+  upgrade: ReactNode;
+  itemRights: ReactNode;
+  leave: () => void;
+}
+
+function useParts(room: RoomState, aim: Aim, narrow: boolean): Parts {
   const t = useT('play');
   const log = useRoom(s => s.log);
   const error = useRoom(s => s.error);
   const setError = useRoom(s => s.setError);
   const leave = useRoom(s => s.leave);
 
-  const [from, setFrom] = useState<string | null>(null);
-  const [to, setTo] = useState<string[]>([]);
-  const [pinned, setPinned] = useState('');
-  const [tab, setTab] = useState<'table' | 'log'>('table');
+  const { from, to, pinned, moving, setMoving } = aim;
   const [acted, setActed] = useState(false);
   const elsewhere = (message: string | null) => { setActed(false); setError(message); };
   const viewerId = useSession(s => s.userId);
@@ -57,128 +84,194 @@ function RoomTable({ room }: { room: RoomState }) {
     } catch { return false; }
   }, [sender, room.system, room.compendium]);
   const people = room.sheets.filter(s => !isDesk(s));
-  const party = new Set(room.members.map(member => member.sheetId).filter((id): id is string => Boolean(id)));
   const desk = room.sheets.find(isDesk) ?? null;
   const deskFields = fieldsOf(room.system).filter(f => f.lives === 'desk');
   const clock = room.clock;
   const turn = clock && clock.round > 0 ? clock.active : null;
-  const grid = room.system.grid ?? null;
-  const [moving, setMoving] = useState(false);
-  const pieces = people.filter(sheet => !isGroup(sheet, room.sheets));
-  const off = grid ? people.filter(sheet => !room.places?.[sheet.id]) : people;
+  const grid = narrow ? null : room.system.grid ?? null;
+  const rows = useMemo(
+    () => castRows({ sheets: room.sheets, scene: room.scene, members: room.members, gm }),
+    [room.sheets, room.scene, room.members, gm],
+  );
+  const standing = useMemo(() => onSceneIds(rows), [rows]);
+  const party = room.scene
+    ? new Set(rows.bottom.map(one => one.sheet.id))
+    : new Set(room.members.map(member => member.sheetId).filter((id): id is string => Boolean(id)));
+  const pieces = people.filter(sheet => !isGroup(sheet, room.sheets) && standing.has(sheet.id));
+  const offRows: CastRows = grid
+    ? { top: rows.top.filter(one => !room.places?.[one.sheet.id]), bottom: rows.bottom.filter(one => !room.places?.[one.sheet.id]) }
+    : rows;
+  const me = room.members.find(member => member.userId === viewerId)?.sheetId ?? null;
   const pick: Pick = {
-    from, to, turn, party,
+    from, to, turn, party, me,
     onPick: id => {
-      if (id === from) { setFrom(null); setMoving(false); return; }
-      if (!from) { setFrom(id); setTo(ids => ids.filter(one => one !== id)); return; }
-      setTo(ids => (ids.includes(id) && !repeating ? ids.filter(one => one !== id) : [...ids, id]));
+      if (id === from) { aim.setFrom(null); setMoving(false); return; }
+      if (!from) { aim.setFrom(id); aim.setTo(ids => ids.filter(one => one !== id)); return; }
+      aim.setTo(ids => (ids.includes(id) && !repeating ? ids.filter(one => one !== id) : [...ids, id]));
     },
   };
 
+  const scene = (
+    <>
+      {error && !(acted && sender) ? <Verdict tone="bad">{error}</Verdict> : null}
+
+      <CombatBar room={room} onError={elsewhere} />
+      {room.pending ? <div id={QUESTION_ID}><Prompt room={room} onError={elsewhere} /></div> : null}
+
+      <Card>
+        <CardHead
+          title={t('table.tokens')}
+          actions={
+            <>
+              <span className="faint">{t('table.show')}</span>
+              <select
+                className="select tokens__pin"
+                value={pinned}
+                onChange={e => aim.setPinned(e.target.value)}
+              >
+                <option value="">{t('table.nothing')}</option>
+                {fieldsOf(room.system)
+                  .filter(f => f.lives !== 'desk' && f.value.kind === 'stored' && f.value.type === 'number')
+                  .filter(f => !isService(f) && (gm || !isSecret(f)))
+                  .map(f => <option key={f.tag} value={f.tag}>{f.label}</option>)}
+              </select>
+            </>
+          }
+        />
+        {people.length ? null : <Empty title={t('table.nobody')} hint={t('table.nobodyHint')} />}
+        {grid ? (
+          <Field
+            room={room}
+            people={pieces}
+            pick={pick}
+            pinned={pinned}
+            sender={sender && !isGroup(sender, room.sheets) ? sender : null}
+            targets={targets}
+            moving={moving}
+            setMoving={setMoving}
+          />
+        ) : null}
+        <div
+          className={`tokens cast ${grid ? 'tokens--off' : ''}`}
+          onDragOver={grid ? (e => e.preventDefault()) : undefined}
+          onDrop={grid ? (e => {
+            e.preventDefault();
+            const id = e.dataTransfer.getData('text/plain');
+            if (id && room.places?.[id]) tableSocket.placePiece(room.id, id, null);
+          }) : undefined}
+        >
+          {grid ? <span className="faint tokens__label">{t('table.offField')}</span> : null}
+          {([['foes', offRows.top], ['party', offRows.bottom]] as const).map(([key, list]) => (list.length ? (
+            <div key={key} className={`cast__row cast__row--${key}${isDense(list) ? ' cast__row--dense' : ''}`}>
+              {list.map(one => <Piece key={one.sheet.id} sheet={one.sheet} room={room} pick={pick} pinned={pinned} hidden={one.hidden} fixed={!grid || isGroup(one.sheet, room.sheets)} />)}
+            </div>
+          ) : null))}
+        </div>
+        <NewSheet room={room} />
+      </Card>
+
+      {desk && deskFields.length ? <DeskPanel room={room} desk={desk} /> : null}
+
+      {people.length ? <Actions
+        room={room}
+        sender={sender}
+        targets={targets}
+        to={to}
+        repeating={repeating}
+        mine={aim.mine}
+        theirs={aim.theirs}
+        setMine={aim.setMine}
+        setTheirs={aim.setTheirs}
+        onDrop={index => aim.setTo(ids => ids.filter((_, at) => at !== index))}
+        places={room.places}
+        refused={acted ? error : null}
+        onError={message => { setActed(true); setError(message); }}
+        onClear={aim.clear}
+        onSelf={() => { if (sender) aim.setTo(ids => (ids.includes(sender.id) ? ids : [...ids, sender.id])); }}
+      /> : null}
+    </>
+  );
+
+  return {
+    gm,
+    scene,
+    journal: <Journal log={log} />,
+    members: (
+      <>
+        <span className="faint">{t('table.atTable')}</span>
+        <div className="inline inline--tight">
+          {room.members.map(member => <Chip key={member.userId}>{member.name}</Chip>)}
+        </div>
+      </>
+    ),
+    itemRights: <ItemRights room={room} />,
+    upgrade: gm ? <UpgradeNote room={room} solo={false} /> : null,
+    cast: gm ? <SceneSection room={room} /> : null,
+    rules: gm ? <TableRules room={room} /> : null,
+    health: gm ? <HealthRules room={room} /> : null,
+    hasHealth: Boolean(healthSpec(room.system as System)),
+    leave,
+  };
+}
+
+function WideTable({ room, parts }: { room: RoomState; parts: Parts }) {
+  const t = useT('play');
   return (
-    <div className={`at-table at-table--${tab}`}>
-      <div className="at-table__tabs">
-        <Tabs value={tab} options={[{ key: 'table', label: t('table.tab.table') }, { key: 'log', label: log.length ? t('table.tab.logCount', { n: log.length }) : t('table.tab.log') }]} onChange={setTab} />
-      </div>
+    <div className="at-table">
       <Columns
         left={{
           head: room.title,
-          tools: <><LangSwitch /><Button size="sm" variant="ghost" onClick={leave}>{t('table.leave')}</Button></>,
+          tools: <><LangSwitch /><Button size="sm" variant="ghost" onClick={parts.leave}>{t('table.leave')}</Button></>,
           body: (
             <div className="stack stack--tight">
-              <span className="faint">{t('table.atTable')}</span>
-              <div className="inline inline--tight">
-                {room.members.map(member => <Chip key={member.userId}>{member.name}</Chip>)}
-              </div>
-              <ItemRights room={room} />
-              {gm ? <UpgradeNote room={room} solo={false} /> : null}
-              {gm ? <SceneSection room={room} /> : null}
-              {gm ? <TableRules room={room} /> : null}
+              {parts.members}
+              {parts.itemRights}
+              {parts.upgrade}
+              {parts.cast}
+              {parts.rules}
+              {parts.health}
             </div>
           ),
         }}
-        main={{
-          body: (
-            <>
-              {error && !(acted && sender) ? <Verdict tone="bad">{error}</Verdict> : null}
-
-              <CombatBar room={room} onError={elsewhere} />
-              {room.pending ? <div id={QUESTION_ID}><Prompt room={room} onError={elsewhere} /></div> : null}
-
-              <Card>
-                <CardHead
-                  title={t('table.tokens')}
-                  actions={
-                    <>
-                      <span className="faint">{t('table.show')}</span>
-                      <select
-                        className="select tokens__pin"
-                        value={pinned}
-                        onChange={e => setPinned(e.target.value)}
-                      >
-                        <option value="">{t('table.nothing')}</option>
-                        {fieldsOf(room.system)
-                          .filter(f => f.lives !== 'desk' && f.value.kind === 'stored' && f.value.type === 'number')
-                          .filter(f => !isService(f) && (gm || !isSecret(f)))
-                          .map(f => <option key={f.tag} value={f.tag}>{f.label}</option>)}
-                      </select>
-                    </>
-                  }
-                />
-                {people.length ? null : <Empty title={t('table.nobody')} hint={t('table.nobodyHint')} />}
-                {grid ? (
-                  <Field
-                    room={room}
-                    people={pieces}
-                    pick={pick}
-                    pinned={pinned}
-                    sender={sender && !isGroup(sender, room.sheets) ? sender : null}
-                    targets={targets}
-                    moving={moving}
-                    setMoving={setMoving}
-                  />
-                ) : null}
-                <div
-                  className={`tokens ${grid ? 'tokens--off' : ''}`}
-                  onDragOver={grid ? (e => e.preventDefault()) : undefined}
-                  onDrop={grid ? (e => {
-                    e.preventDefault();
-                    const id = e.dataTransfer.getData('text/plain');
-                    if (id && room.places?.[id]) tableSocket.placePiece(room.id, id, null);
-                  }) : undefined}
-                >
-                  {grid ? <span className="faint tokens__label">{t('table.offField')}</span> : null}
-                  {(grid ? off : people).map(sheet => <Piece key={sheet.id} sheet={sheet} room={room} pick={pick} pinned={pinned} fixed={!grid || isGroup(sheet, room.sheets)} />)}
-                </div>
-                <NewSheet room={room} />
-              </Card>
-
-              {desk && deskFields.length ? <DeskPanel room={room} desk={desk} /> : null}
-
-              {people.length ? <Actions
-                key={`${sender?.id ?? ''}|${to.join(',')}`}
-                room={room}
-                sender={sender}
-                targets={targets}
-                to={to}
-                repeating={repeating}
-                onDrop={index => setTo(ids => ids.filter((_, at) => at !== index))}
-                places={room.places}
-                refused={acted ? error : null}
-                onError={message => { setActed(true); setError(message); }}
-                onClear={() => { setFrom(null); setTo([]); setMoving(false); }}
-                onSelf={() => { if (sender) setTo(ids => (ids.includes(sender.id) ? ids : [...ids, sender.id])); }}
-              /> : null}
-            </>
-          ),
-        }}
-        right={{ head: t('table.journal'), pinned: true, body: <Journal key={tab} log={log} /> }}
+        main={{ body: parts.scene }}
+        right={{ head: t('table.journal'), pinned: true, body: parts.journal }}
       />
     </div>
   );
 }
 
+type DeskAt = 'scene' | 'visible' | 'rules';
+
+function NarrowTable({ room, parts }: { room: RoomState; parts: Parts }) {
+  const t = useT('play');
+  const [params] = useSearchParams();
+  const view = params.get('view');
+  const [deskAt, setDeskAt] = useState<DeskAt>('scene');
+  let body: ReactNode = parts.scene;
+  if (view === 'chat') {
+    body = <Badges items={[{ key: 'system', label: t('shell.chat.system') }]} value="system" onChange={() => undefined} label={t('shell.bar.chat')}>{parts.journal}</Badges>;
+  } else if (view === 'desk' && parts.gm) {
+    const items: { key: DeskAt; label: string }[] = [
+      { key: 'scene', label: t('shell.desk.scene') },
+      ...(parts.hasHealth ? [{ key: 'visible' as const, label: t('shell.desk.health') }] : []),
+      { key: 'rules', label: t('shell.desk.rules') },
+    ];
+    const at = items.some(item => item.key === deskAt) ? deskAt : 'scene';
+    body = (
+      <Badges items={items} value={at} onChange={setDeskAt} label={t('shell.bar.desk')}>
+        <div className="stack stack--tight">
+          {at === 'scene' ? parts.cast : null}
+          {at === 'visible' ? parts.health : null}
+          {at === 'rules' ? <>{parts.members}{parts.itemRights}{parts.upgrade}{parts.rules}</> : null}
+        </div>
+      </Badges>
+    );
+  }
+  return <Columns main={{ body: <>{body}<BarSpace /></> }} key={room.id} />;
+}
+
 interface Pick {
+  me: string | null;
   from: string | null;
   to: string[];
   turn: string | null;
@@ -186,11 +279,11 @@ interface Pick {
   onPick: (id: string) => void;
 }
 
-function Piece({ sheet, room, pick, pinned, field, fixed }: {
-  sheet: Sheet; room: RoomState; pick: Pick; pinned: string; field?: boolean; fixed?: boolean;
+function Piece({ sheet, room, pick, pinned, field, fixed, hidden }: {
+  sheet: Sheet; room: RoomState; pick: Pick; pinned: string; field?: boolean; fixed?: boolean; hidden?: boolean;
 }) {
   const t = useT('play');
-  const { from, to, turn, party } = pick;
+  const { from, to, turn, party, me } = pick;
   const name = sheet.name ?? sheet.id;
   const userId = useSession(s => s.userId);
   const digest = shownDigest(room, userId, sheet.id);
@@ -210,16 +303,22 @@ function Piece({ sheet, room, pick, pinned, field, fixed }: {
       type="button"
       draggable={!fixed}
       onDragStart={fixed ? undefined : e => { e.dataTransfer.setData('text/plain', sheet.id); e.dataTransfer.effectAllowed = 'move'; }}
-      className={`token ${field ? 'token--field' : ''} ${party.size ? (party.has(sheet.id) ? 'token--ally' : 'token--foe') : ''} ${sheet.id === from ? 'token--from' : ''} ${to.includes(sheet.id) ? 'token--to' : ''} ${sheet.id === turn ? 'token--turn' : ''}`}
+      className={`token ${field ? 'token--field' : 'token--cast'} ${hidden ? 'token--hidden' : ''} ${party.size ? (party.has(sheet.id) ? 'token--ally' : 'token--foe') : ''} ${sheet.id === from ? 'token--from' : ''} ${to.includes(sheet.id) ? 'token--to' : ''} ${sheet.id === turn ? 'token--turn' : ''}`}
       title={field
         ? (sheet.id === turn ? t('table.piece.turnOf', { name }) : name)
-        : `${sheet.id === from ? t('table.piece.actor') : to.includes(sheet.id) ? t('table.piece.target') : t('table.piece.click')}${word ? ` · ${word}` : ''}`}
+        : `${sheet.id === from ? t('table.piece.actor') : to.includes(sheet.id) ? t('table.piece.target') : t('table.piece.click')}${word ? ` · ${word}` : ''}${hidden ? ` · ${t('scene.hidden')}` : ''}`}
       onClick={() => pick.onPick(sheet.id)}
     >
       <Face sheet={sheet} name={name} className="token__face">
         {to.includes(sheet.id) ? <span className="token__aim">◎</span> : null}
         {tone ? <span className={`token__dot health-dot health-dot--${tone}`} aria-hidden="true" /> : null}
       </Face>
+      {field || (sheet.id !== me && !to.includes(sheet.id)) ? null : (
+        <span className="token__tags">
+          {sheet.id === me ? <span className="token__tag token__tag--you">{t('table.piece.you')}</span> : null}
+          {to.includes(sheet.id) ? <span className="token__tag token__tag--aim">{t('table.piece.aimed')}</span> : null}
+        </span>
+      )}
       {field ? null : <span className="token__name">{name}</span>}
       {field || !word ? null : <span className="token__step">{word}</span>}
       {field ? null : sheet.id === turn ? <span className="token__turn">{t('table.piece.turn')}</span> : null}
@@ -227,7 +326,7 @@ function Piece({ sheet, room, pick, pinned, field, fixed }: {
       {field || digest?.value === undefined ? null : <span className="token__hp num">{String(digest.value)}</span>}
       {field || digest?.share === undefined || digest.value !== undefined ? null : <span className="token__bar" role="img" aria-label={t('health.share', { n: digest.share })}><span className="token__bar-fill" style={{ width: `${digest.share}%` }} /></span>}
       {field || !pinned || !shown?.by ? null : <span className="token__shift">{shown.by > 0 ? '↑ +' : '↓ −'}{Math.abs(shown.by)}</span>}
-      {field ? null : <Hanging room={room} sheet={sheet} compact />}
+      {field ? null : <Hanging room={room} sheet={sheet} compact limit={3} />}
     </button>
   );
 }
@@ -362,9 +461,13 @@ function DeskPanel({ room, desk }: { room: RoomState; desk: Sheet }) {
 
 export { mayAnswer };
 
-function Actions({ room, sender, targets, to, repeating, onDrop, places, refused, onError, onClear, onSelf }: {
+function Actions({ room, sender, targets, to, repeating, mine, theirs, setMine, setTheirs, onDrop, places, refused, onError, onClear, onSelf }: {
   room: RoomState;
   to: string[];
+  mine: string[];
+  theirs: string[];
+  setMine: (words: string[]) => void;
+  setTheirs: (words: string[]) => void;
   repeating: boolean;
   onDrop: (index: number) => void;
   places?: RoomState['places'];
@@ -376,8 +479,6 @@ function Actions({ room, sender, targets, to, repeating, onDrop, places, refused
   onError: (message: string | null) => void;
 }) {
   const t = useT('play');
-  const [mine, setMine] = useState<string[]>([]);
-  const [theirs, setTheirs] = useState<string[]>([]);
   const said = useRef<HTMLDivElement>(null);
   useEffect(() => { if (refused) said.current?.scrollIntoView?.({ block: 'nearest' }); }, [refused]);
   const aimed = JSON.stringify(to);
@@ -575,7 +676,6 @@ function TableRules({ room }: { room: RoomState }) {
         />
       </div>
       <span className="faint">{t('table.rules.paymentHint')}</span>
-      <HealthRules room={room} />
     </div>
   );
 }

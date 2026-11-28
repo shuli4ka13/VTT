@@ -330,6 +330,10 @@ describe('телефон: блоки и таблицы', () => {
     screenWidth(true);
     render(<SheetView system={phoned()} {...base} pages={at} />);
     expect(document.body.textContent).not.toContain('Деньги');
+    expect(document.body.textContent, 'полная шапка на телефоне свёрнута — её открывают касанием').not.toContain('Сила');
+    const whole = screen.getByRole('button', { name: /Шапка/ });
+    expect(whole.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(whole);
     expect(document.body.textContent).toContain('Сила');
     expect(document.body.textContent).toContain('Заметка');
     const head = screen.getByRole('button', { name: /Здоровье/ });
@@ -340,6 +344,28 @@ describe('телефон: блоки и таблицы', () => {
     expect(document.body.textContent).toContain('Хиты');
     fireEvent.click(head);
     expect(screen.queryByText('Хиты')).toBeNull();
+  });
+
+  it('на узком страницы листа — бейджики со свайпом, закреплённая строка под рядом; на широком — закладки', () => {
+    const chosen: string[] = [];
+    const view = (wide: boolean) => {
+      screenWidth(!wide);
+      return render(<SheetView system={pagedSystem()} {...base} only={['а1', 'б1', 'в1']} pages={{ at: 'Бой', onAt: name => chosen.push(name) }} />);
+    };
+    view(false);
+    const row = document.querySelector('.badges__row')!;
+    expect(row.getAttribute('role')).toBe('tablist');
+    expect(document.querySelector('.tabs')).toBeNull();
+    const badges = document.querySelector('.badges')!;
+    expect(badges.children[1]!.className).toContain('sheet__stick');
+    const body = document.querySelector('.badges__body')!;
+    fireEvent.touchStart(body, { touches: [{ clientX: 220, clientY: 100 }] });
+    fireEvent.touchEnd(body, { changedTouches: [{ clientX: 100, clientY: 100 }] });
+    expect(chosen).toEqual(['Вещи']);
+    cleanup();
+    view(true);
+    expect(document.querySelector('.badges')).toBeNull();
+    expect(document.querySelector('.tabs')).toBeTruthy();
   });
 
   it('на широком оба блока как обычно', () => {

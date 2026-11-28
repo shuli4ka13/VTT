@@ -4,18 +4,23 @@ import { SheetScreen } from '../screens/play/sheet.tsx';
 import { TableScreen } from '../screens/play/table.tsx';
 import { listenToRoom, useRoom } from '../store/room.ts';
 import { PendingBar } from '../screens/play/pending-bar.tsx';
+import { AimProvider } from '../screens/play/aim.tsx';
+import { BottomBar } from '../screens/play/bar.tsx';
+import { useNarrow } from '../ui/narrow.ts';
 
 export default function PlayApp() {
 
   useEffect(() => { listenToRoom(); }, []);
   const filling = useRoom(s => s.filling);
-  const solo = useRoom(s => s.room?.solo === true);
+  const room = useRoom(s => s.room);
+  const solo = room?.solo === true;
   const home = solo ? 'sheet' : 'table';
   const go = useNavigate();
+  const narrow = useNarrow();
   useEffect(() => { if (filling) go('/play/sheet'); }, [filling, go]);
 
   return (
-    <>
+    <AimProvider>
       <PendingBar />
       <Routes>
         <Route index element={<Navigate to={home} replace />} />
@@ -23,6 +28,7 @@ export default function PlayApp() {
         <Route path="table" element={solo ? <Navigate to="/play/sheet" replace /> : <TableScreen />} />
         <Route path="*" element={<Navigate to={home} replace />} />
       </Routes>
-    </>
+      {narrow && room && !solo ? <BottomBar room={room} /> : null}
+    </AimProvider>
   );
 }

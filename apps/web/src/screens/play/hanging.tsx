@@ -13,10 +13,11 @@ export function hangingOf(room: RoomState, sheet: Sheet): { key: string; entry: 
   }));
 }
 
-export function Hanging({ room, sheet, compact, onRemove }: {
+export function Hanging({ room, sheet, compact, limit, onRemove }: {
   room: RoomState;
   sheet: Sheet;
   compact?: boolean;
+  limit?: number;
   onRemove?: (entry: Worn) => void;
 }) {
   const t = useT('play');
@@ -25,12 +26,15 @@ export function Hanging({ room, sheet, compact, onRemove }: {
   if (compact) {
     return (
       <span className="hang hang--compact">
-        {list.map(one => (
+        {(limit === undefined ? list : list.slice(0, limit)).map(one => (
           <span key={one.key} className="hang__badge" title={one.left ? `${one.label} — ${one.left}` : one.label}>
             <span className="hang__name">{one.label}</span>
             {one.left ? <span className="hang__left">{one.left}</span> : null}
           </span>
         ))}
+        {limit !== undefined && list.length > limit ? (
+          <span className="hang__badge hang__more" title={list.slice(limit).map(one => one.label).join(', ')}>+{list.length - limit}</span>
+        ) : null}
       </span>
     );
   }

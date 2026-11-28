@@ -215,7 +215,9 @@
       "actor": "actor",
       "target": "target — click to remove",
       "click": "click: target; if nobody acts — becomes the actor",
-      "turn": "turn"
+      "turn": "turn",
+      "you": "you",
+      "aimed": "target"
     },
     "field": {
       "aim": "{{name}}: to {{from}} — {{words}}",
@@ -363,5 +365,12 @@
       "newer": "A new version of the sheet rules is out",
       "go": "Update the sheet rules"
     }
+  },
+  "shell": {
+    "bar": { "label": "Table sections", "scene": "Scene", "chat": "Chats", "sheet": "Character", "sheets": "Sheets", "desk": "Table" },
+    "chat": { "system": "System" },
+    "desk": { "scene": "Scene", "health": "Health", "rules": "Rules" },
+    "sheets": { "noKind": "no type", "back": "to the list", "shared": "shared table", "none": "No sheets yet" },
+    "mine": { "pick": "You have no sheet yet — choose who to play", "none": "No free sheets — the game master has not opened any yet" }
   }
 }

@@ -6,6 +6,9 @@ import { useSession } from './store/session.ts';
 import { useLocale } from './store/locale.ts';
 import { useRoom } from './store/room.ts';
 import { useT } from './i18n/index.ts';
+import { useNarrow } from './ui/narrow.ts';
+import { Button } from './ui/primitives.tsx';
+import { LangSwitch } from './screens/play/shown.tsx';
 
 const AuthorApp = lazy(() => import('./apps/author.tsx'));
 const BookApp = lazy(() => import('./apps/book.tsx'));
@@ -52,6 +55,19 @@ function TopBar({ where, bare }: { where: Where; bare?: boolean }) {
   const t = useT('app');
   const solo = useRoom(state => state.room?.solo === true);
   const title = where === 'system' ? t('title.system') : where === 'book' ? t('title.book') : t('title.play');
+  const tp = useT('play');
+  const narrow = useNarrow();
+  const room = useRoom(state => state.room);
+  const leave = useRoom(state => state.leave);
+  if (where === 'play' && narrow && room && !room.solo && !bare) {
+    return (
+      <header className="topbar topbar--table">
+        <span className="topbar__title">{room.title}</span>
+        <LangSwitch />
+        <Button size="sm" variant="ghost" onClick={leave}>{tp('table.leave')}</Button>
+      </header>
+    );
+  }
   return (
     <header className="topbar">
       <NavLink className="topbar__brand" to="/" title={t('switchRole')}>

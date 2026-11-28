@@ -728,3 +728,23 @@ button.origin:hover { border-color: var(--accent); color: var(--text); }
 .sample-switch { justify-content: space-between; }
 .sample-phone { display: flex; justify-content: center; }
 .sample-phone > iframe { flex: 0 0 auto; width: 390px; max-width: 100%; height: 760px; border: 1px solid var(--border-strong); border-radius: var(--r-2); background: var(--bg); }
+
+.badges { --sheet-stick: 44px; display: flex; flex-direction: column; gap: var(--s-3); min-width: 0; }
+.badges__row {
+  position: sticky; top: 0; z-index: 6;
+  display: flex; flex-wrap: nowrap; gap: var(--s-2); align-items: center;
+  box-sizing: border-box; height: 44px; padding: 0 var(--s-1);
+  overflow-x: auto; overflow-y: hidden; scrollbar-width: none; touch-action: pan-x;
+  background: var(--bg); border-bottom: 1px solid var(--border);
+}
+.badges__row::-webkit-scrollbar { display: none; }
+.badge {
+  flex: none; display: inline-flex; align-items: center; gap: var(--s-2);
+  min-height: 32px; padding: 0 var(--s-4);
+  background: transparent; border: 1px solid var(--border); border-radius: var(--r-full);
+  color: var(--text-muted); font-size: var(--fs-3); cursor: pointer;
+}
+.badge--on { background: var(--accent-soft); border-color: var(--accent); color: var(--text); font-weight: 500; }
+.badge__n { min-width: 18px; padding: 0 5px; border-radius: var(--r-full); background: var(--accent); color: var(--on-accent); font-size: var(--fs-1); line-height: 18px; text-align: center; }
+.badges__body { display: flex; flex-direction: column; gap: var(--s-3); min-width: 0; }
+@media (pointer: coarse) { .badge { min-height: 44px; } }
