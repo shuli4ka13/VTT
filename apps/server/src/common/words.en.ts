@@ -46,6 +46,7 @@ export const EN: Readonly<Record<string, string>> = {
   "запись архива не проходит схему": "the archive entry does not pass the schema",
   "группа листа не проходит схему": "the sheet group does not pass the schema",
   "правка принадлежностей не проходит схему": "the belongings edit does not pass the schema",
+  "журнал листается от номера строки": "the log is paged from a line number",
   "в мире нет листа «{0}»": "the world has no sheet “{0}”",
   "в системе нет типа листа «{0}»": "the system has no sheet type “{0}”",
   "это чужой лист без стола": "this is someone else’s sheet without a table",

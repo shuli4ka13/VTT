@@ -83,9 +83,18 @@ export class RoomStore {
       .map(row => ({ userId: row.userId, role: row.role === 'gm' || (openTable() && !this.room(roomId)?.solo) ? 'gm' : 'player', sheetId: row.sheetId ?? null, ...(row.items ? { editsItems: true } : {}) }));
   }
 
-  log(roomId: string): LogEntry[] {
-    return (this.raw.prepare('SELECT id, at, text, lines, hidden FROM log_entries WHERE room_id = ? ORDER BY seq').all(roomId) as { id: string; at: string; text: string; lines: string | null; hidden: number }[])
-      .map(row => ({ id: row.id, at: row.at, text: row.text, ...(row.lines ? { lines: JSON.parse(row.lines) as string[] } : {}), ...(row.hidden ? { hidden: true } : {}) }));
+  log(roomId: string, limit?: number, before?: number): LogEntry[] {
+    const rows = (limit === undefined
+      ? this.raw.prepare('SELECT id, at, text, lines, hidden, seq FROM log_entries WHERE room_id = ? ORDER BY seq').all(roomId)
+      : before === undefined
+        ? this.raw.prepare('SELECT id, at, text, lines, hidden, seq FROM log_entries WHERE room_id = ? ORDER BY seq DESC LIMIT ?').all(roomId, limit).reverse()
+        : this.raw.prepare('SELECT id, at, text, lines, hidden, seq FROM log_entries WHERE room_id = ? AND seq < ? ORDER BY seq DESC LIMIT ?').all(roomId, before, limit).reverse()
+    ) as { id: string; at: string; text: string; lines: string | null; hidden: number; seq: number }[];
+    return rows.map(row => ({ id: row.id, at: row.at, text: row.text, ...(row.lines ? { lines: JSON.parse(row.lines) as string[] } : {}), ...(row.hidden ? { hidden: true } : {}), seq: row.seq }));
+  }
+
+  logBefore(roomId: string, seq: number): boolean {
+    return Boolean(this.raw.prepare('SELECT 1 FROM log_entries WHERE room_id = ? AND seq < ? LIMIT 1').get(roomId, seq));
   }
 
   close(roomId: string): void {

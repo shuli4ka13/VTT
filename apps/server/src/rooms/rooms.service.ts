@@ -19,6 +19,9 @@ import { say, sayIn, langNow } from '../common/words.ts';
 
 export type Role = 'gm' | 'player';
 
+export const LOG_TAIL = 200;
+export const LOG_PAGE = 200;
+
 const namedIn = (input: unknown): string[] => {
   if (!input || typeof input !== 'object') return [];
   const one = input as { sheetId?: unknown; fromId?: unknown; toIds?: unknown; who?: unknown; order?: unknown; cast?: unknown };
@@ -181,12 +184,15 @@ export class RoomsService {
     const sheets = this.store.sheets(roomId);
     const version = await this.versionOf(room);
     const scene = this.store.scene(roomId);
+    const log = this.store.log(roomId, LOG_TAIL);
+    const logMore = log.length > 0 && this.store.logBefore(roomId, log[0]!.seq!);
     return {
       id: room.id, title: room.title, ...this.worldOf(room), sheets, members: people,
-      log: this.store.log(roomId), clock: this.store.clock(roomId) ?? idleClock(), places: this.store.places(roomId), rules: this.store.rules(roomId),
+      log, clock: this.store.clock(roomId) ?? idleClock(), places: this.store.places(roomId), rules: this.store.rules(roomId),
       pending: pending ? this.pendingView(pending, sheets, this.worldOf(room).system) : null,
       ...(room.solo ? { solo: true as const } : {}),
       ...(scene ? { scene } : {}),
+      ...(logMore ? { logMore: true as const } : {}),
       ...(version ? { version } : {}),
     };
   }
@@ -279,6 +285,14 @@ export class RoomsService {
       for (const listener of this.upgraders) listener(roomId);
       return ready.plan;
     });
+  }
+
+  logPage(userId: string, roomId: string, before: number, limit: number): { log: LogEntry[]; more: boolean } {
+    const room = this.requireRoom(roomId);
+    if (room.solo && !this.store.members(roomId).some(member => member.userId === userId)) throw new ForbiddenException(say`это чужой лист без стола`);
+    const size = Math.max(1, Math.min(LOG_PAGE, Math.floor(limit) || LOG_PAGE));
+    const log = this.store.log(roomId, size, before);
+    return { log, more: log.length > 0 && this.store.logBefore(roomId, log[0]!.seq!) };
   }
 
   async journal(userId: string, roomId: string): Promise<JournalEntry[]> {

@@ -173,7 +173,10 @@ export const logEntry = z.object({
   text: z.string(),
   lines: z.array(z.string()).optional(),
   hidden: z.boolean().optional(),
+  seq: z.number().int().nonnegative().optional(),
 });
+
+export const logPage = z.object({ log: z.array(logEntry), more: z.boolean() });
 
 export const roomState = z.object({
   id: z.string(),
@@ -191,6 +194,7 @@ export const roomState = z.object({
   solo: z.literal(true).optional(),
   scene: scene.optional(),
   health: z.record(z.string(), healthDigest).optional(),
+  logMore: z.literal(true).optional(),
   version: z.object({ n: z.number().int().positive().optional(), latest: z.number().int().positive().optional() }).strict().optional(),
 });
 
@@ -356,6 +360,7 @@ export type JournalEntry = z.infer<typeof journalEntry>;
 export type ServerMessage = z.infer<typeof serverMessage>;
 export type UpgradePlan = z.infer<typeof upgradePlan>;
 export type SceneState = z.infer<typeof scene>;
+export type LogPage = z.infer<typeof logPage>;
 export type HealthDigest = z.infer<typeof healthDigest>;
 export type UpgradeRequest = z.infer<typeof upgradeRequest>;
 export type ClientMessage = z.infer<typeof clientMessage>;
