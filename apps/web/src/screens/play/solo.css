@@ -1,0 +1,20 @@
+.solo-actions { display: flex; flex-direction: column; gap: var(--s-2); }
+.solo-action { display: flex; flex-direction: column; gap: var(--s-1); }
+.solo-action > .btn { align-self: flex-start; }
+.solo-action__body { padding-left: var(--s-3); border-left: 2px solid var(--border); }
+.result .result__head { font-weight: 600; }
+.result__line { color: var(--text-2, inherit); }
+.result__outcome { font-weight: 600; }
+.solo-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+.solo-mine__hint { display: block; }
+
+@media (max-width: 700px) {
+  .solo-action > .btn, .solo-go .btn, .solo-aim .chip, .prompt .btn, .prompt .chip, .result .btn, .solo-head .btn { min-height: 44px; }
+  .solo-action > .btn { align-self: stretch; white-space: normal; }
+  .solo-go .btn { white-space: normal; }
+  .prompt .inline { flex-wrap: wrap; }
+  .result, .prompt, .solo-actions { max-width: 100%; overflow-wrap: anywhere; }
+}
+.solo-frozen { border: 0; margin: 0; padding: 0; min-width: 0; display: flex; flex-direction: column; gap: var(--s-2); }
+.chip--frozen { opacity: 0.5; cursor: default; }
+.solo-ready { display: flex; flex-wrap: wrap; gap: var(--s-2); }

@@ -7,6 +7,7 @@ const roomOf = (room: RoomState): Room => ({
   sheets: room.sheets,
   members: room.members.map(m => ({ userId: m.userId, role: m.role === 'gm' ? 'gm' : 'player', sheetId: m.sheetId ?? null, ...(m.editsItems ? { editsItems: true } : {}) })),
   clock: room.clock ?? null,
+  ...(room.solo ? { solo: true } : {}),
 });
 
 export const mayTurn = (room: RoomState, userId: string, turn: TurnOp): boolean =>
@@ -14,6 +15,9 @@ export const mayTurn = (room: RoomState, userId: string, turn: TurnOp): boolean 
 
 export const mayAnswer = (room: RoomState, userId: string, sheetId: string): boolean =>
   authorize(roomOf(room), userId, { kind: 'answer', sheetId }) === null;
+
+export const mayCancel = (room: RoomState, userId: string): boolean =>
+  authorize(roomOf(room), userId, { kind: 'cancel' }) === null;
 
 export const maySheet = (room: RoomState, userId: string, sheetId: string): boolean =>
   authorize(roomOf(room), userId, { kind: 'world', op: { op: 'kind', sheetId, of: null } }) === null;

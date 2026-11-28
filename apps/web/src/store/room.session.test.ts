@@ -77,7 +77,7 @@ describe('стол и смена пользователя', () => {
     expect(old.sent.length).toBe(sentBefore);
   });
 
-  it('после обрыва соединения сообщение стола уходит только после повторного присоединения с текущим токеном', async () => {
+  it('после обрыва соединения сообщение стола без связи не копится: после повторного присоединения уходит только вход с текущим токеном', async () => {
     const first = await joinAs('А');
     first.drop();
     first.readyState = 3;
@@ -87,7 +87,7 @@ describe('стол и смена пользователя', () => {
     expect(second).not.toBe(first);
     expect(second.sent).toEqual([]);
     second.open();
-    expect(second.sent.map(m => m.event)).toEqual(['room:join', 'sheet:claim']);
+    expect(second.sent.map(m => m.event)).toEqual(['room:join']);
     expect(second.sent[0]!.data).toMatchObject({ roomId: 'к', token: 'т-А' });
   });
 });

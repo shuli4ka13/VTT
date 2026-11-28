@@ -6,18 +6,21 @@ import { tableSocket } from '../../api/socket.ts';
 import { useReader } from '../../engine/use-calc.ts';
 import { maySheet, mayField, seesField } from '../../engine/rights.ts';
 import { Columns, List, ListItem } from '../../ui/layout.tsx';
-import { Card, CardHead, DangerButton, Empty, Fold, Chip, Input, Button, Field, Select } from '../../ui/primitives.tsx';
+import { Card, CardHead, DangerButton, Empty, Fold, Chip, Input, Button, Field, Select, Verdict } from '../../ui/primitives.tsx';
 import { SheetView } from '../../sheet/sheet-view.tsx';
 import { recordDetails } from '../../sheet/record-view.tsx';
 import { useSession } from '../../store/session.ts';
 import { Lobby } from './lobby.tsx';
 import { useShownRoom, LangSwitch } from './shown.tsx';
 import { Hanging } from './hanging.tsx';
+import { Journal } from './journal.tsx';
+import { SoloActions, SoloTop } from './solo-actions.tsx';
 import type { Sheet, System, RoomState, Owned, CompendiumRecord, SheetList } from '@vtt/schema';
 import { ThingsList, ThingLine } from '../../sheet/things-list.tsx';
 import { FieldCell } from '../../sheet/field-cell.tsx';
 import { missingOf } from '../../sheet/missing.ts';
 import { useT } from '../../i18n/play.ts';
+import { Frozen } from '../../ui/frozen.ts';
 
 export function SheetScreen() {
   const t = useT('play');
@@ -28,6 +31,7 @@ export function SheetScreen() {
   const [newOf, setNewOf] = useState('');
 
   if (!room) return <Lobby />;
+  if (room.solo) return <SoloSheet room={room} />;
 
   const sheet = room.sheets.find(s => s.id === mySheetId) ?? null;
 
@@ -91,8 +95,39 @@ export function SheetScreen() {
   );
 }
 
+function SoloSheet({ room }: { room: RoomState }) {
+  const t = useT('play');
+  const me = useSession(s => s.userId);
+  const leave = useRoom(s => s.leave);
+  const offline = useRoom(s => s.offline);
+  const holder = room.members.find(m => m.userId === me)?.sheetId;
+  const sheet = room.sheets.find(s => s.id === holder) ?? null;
+  const rest = sheet ? sideLists(room.system as System, !isGroup(sheet, room.sheets)) : [];
+  return (
+    <Columns
+      main={{
+        body: (
+          <>
+            <div className="solo-head">
+              <Button size="sm" variant="ghost" onClick={leave}>{t('sheet.solo.back')}</Button>
+              <LangSwitch />
+            </div>
+            {offline ? <Verdict tone="warn">{t('sheet.solo.offline')}</Verdict> : null}
+            <Frozen.Provider value={offline}>
+              <fieldset className="solo-frozen" disabled={offline}>
+                {sheet ? <SheetBody key={sheet.id} room={room} sheet={sheet} /> : <Empty title={t('sheet.none')} />}
+              </fieldset>
+            </Frozen.Provider>
+          </>
+        ),
+      }}
+      right={sheet && rest.length ? { head: t('sheet.side'), body: <Frozen.Provider value={offline}><fieldset className="solo-frozen" disabled={offline}><SidePanel room={room} sheet={sheet} lists={rest} /></fieldset></Frozen.Provider> } : undefined}
+    />
+  );
+}
+
 function useEditing(sheetId: string): boolean {
-  return useRoom(s => s.editingId === sheetId || s.filling === sheetId);
+  return useRoom(s => !s.offline && (s.editingId === sheetId || s.filling === sheetId));
 }
 
 function SheetBody({ room, sheet }: { room: RoomState; sheet: Sheet }) {
@@ -115,7 +150,7 @@ function SheetBody({ room, sheet }: { room: RoomState; sheet: Sheet }) {
   const only = kind?.blocks?.length ? fields.filter(shownOn(system, sheet)).map(f => f.tag) : undefined;
   const editable = maySheet(room, me, sheet.id);
   const mine = room.members.find(m => m.userId === me);
-  const mayDrop = !isDesk && (mine?.role === 'gm' || mine?.sheetId === sheet.id);
+  const mayDrop = !isDesk && !room.solo && (mine?.role === 'gm' || mine?.sheetId === sheet.id);
   const [claims, setClaims] = useState<string[]>([]);
   const claimable = useMemo(() => claimWords(system), [system]);
   const [second, setSecond] = useState('');
@@ -130,11 +165,14 @@ function SheetBody({ room, sheet }: { room: RoomState; sheet: Sheet }) {
   const left = useMemo(() => (only ? fields.filter(field => only.includes(field.tag)) : fields)
     .filter(field => mayField(room, me, sheet.id, field.tag) && missingOf(system, sheet, field)).length, [fields, only, room, me, sheet, system]);
 
+  const log = useRoom(s => s.log);
+
   return (
     <>
+      {room.solo ? <SoloTop room={room} /> : null}
       {isDesk ? <span className="faint">{t('sheet.deskNote')}</span> : (
         <div className="inline">
-          <ClaimRow room={room} sheet={sheet} />
+          {room.solo ? null : <ClaimRow room={room} sheet={sheet} />}
           <span className="spacer" />
           {editable ? (
             <Button size="sm" variant={editing ? 'primary' : undefined} title={ts('shift.editHint')} onClick={() => setEditing(!editing)}>
@@ -208,6 +246,12 @@ function SheetBody({ room, sheet }: { room: RoomState; sheet: Sheet }) {
           setVersus('');
         }}
       />
+      {room.solo ? (
+        <Card>
+          <CardHead title={t('sheet.solo.journal')} />
+          <Journal log={log} still empty={t('sheet.solo.journalEmpty')} />
+        </Card>
+      ) : null}
     </>
   );
 }
@@ -417,7 +461,9 @@ function useSheetPieces(room: RoomState, sheet: Sheet): { hangingNow: ReactNode;
   const actionsList = (
     <>
       <Fold title={t('sheet.apply')} count={available.length} open>
-        {available.length === 0
+        {room.solo
+          ? <SoloActions room={room} sheet={sheet} />
+          : available.length === 0
           ? <span className="faint">{t('sheet.nothingToApply')}</span>
           : available.map(action => (
             <Card key={action.id} tone="flat">

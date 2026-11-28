@@ -1,4 +1,4 @@
-import { aimOf, expectAction, costRefusal, availableActions, isDesk, isGroup, fieldsFor, sheetKinds, distanceOf, distanceWords, fieldsOf, claimWords, baseValue, shiftOf, Views, isService, isSecret, circleOf, isNoteField } from '@vtt/engine';
+import { aimOf, expectAction, availableActions, isDesk, isGroup, fieldsFor, sheetKinds, distanceOf, distanceWords, fieldsOf, claimWords, baseValue, shiftOf, Views, isService, isSecret } from '@vtt/engine';
 import { mayAnswer, mayAllowItems, mayField, seesField } from '../../engine/rights.ts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRoom } from '../../store/room.ts';
@@ -6,7 +6,7 @@ import { tableSocket } from '../../api/socket.ts';
 import { ActionForm } from './action-form.tsx';
 import type { ActionRequest } from './action-form.tsx';
 import { Columns, Tabs } from '../../ui/layout.tsx';
-import { Card, CardHead, Button, Empty, Verdict, Chip, Fold, DangerButton, Input, Select } from '../../ui/primitives.tsx';
+import { Card, CardHead, Button, Empty, Verdict, Chip, Fold, Input, Select } from '../../ui/primitives.tsx';
 import { Lobby } from './lobby.tsx';
 import { useShownRoom, LangSwitch } from './shown.tsx';
 import { useSession } from '../../store/session.ts';
@@ -15,6 +15,8 @@ import { useReader } from '../../engine/use-calc.ts';
 import { FieldCell } from '../../sheet/field-cell.tsx';
 import { CombatBar } from './combat.tsx';
 import { Journal } from './journal.tsx';
+import { Prompt } from './prompt.tsx';
+import { claimsOf, ClaimWordsRow, listActions, unpaidWhy, isBlind } from './action-kit.tsx';
 import { Hanging } from './hanging.tsx';
 import { QUESTION_ID } from './pending-bar.tsx';
 import { useT } from '../../i18n/play.ts';
@@ -347,98 +349,6 @@ function DeskPanel({ room, desk }: { room: RoomState; desk: Sheet }) {
 
 export { mayAnswer };
 
-function Prompt({ room, onError }: { room: RoomState; onError: (message: string | null) => void }) {
-  const t = useT('play');
-  const pending = room.pending!;
-  const userId = useSession(s => s.userId);
-  const gm = room.members.some(m => m.userId === userId && m.role === 'gm');
-  const may = mayAnswer(room, userId, pending.sheetId);
-  const why = may ? undefined : t('table.prompt.who');
-  const [chosen, setChosen] = useState<string[]>([]);
-  const reply = (ids: string[]) => {
-    onError(null);
-    tableSocket.answer({ roomId: room.id, pendingId: pending.id, chosen: ids });
-    setChosen([]);
-  };
-  return (
-    <Card>
-      <CardHead title={pending.question} />
-      {pending.preview.map((line, i) => <div key={i} className="faint">{line}</div>)}
-      {pending.one ? (
-        <div className="inline inline--tight">
-          {pending.options.map(option => (
-            <Button key={option.id} size="sm" variant="primary" disabled={!may} title={why} onClick={() => reply([option.id])}>{option.label}</Button>
-          ))}
-          {gm ? (
-            <DangerButton size="sm" onConfirm={() => { onError(null); tableSocket.cancel({ roomId: room.id, pendingId: pending.id }); }}>
-              {t('table.prompt.cancel')}
-            </DangerButton>
-          ) : null}
-          {may ? null : <span className="faint">{why}</span>}
-        </div>
-      ) : (
-      <>
-      <div className="inline inline--tight">
-        {pending.options.map(option => (
-          <Chip
-            key={option.id}
-            active={chosen.includes(option.id)}
-            onClick={() => setChosen(chosen.includes(option.id)
-              ? chosen.filter(id => id !== option.id) : [...chosen, option.id])}
-          >
-            {option.label}
-          </Chip>
-        ))}
-      </div>
-      <div className="inline inline--tight">
-        <Button size="sm" variant="primary" disabled={!chosen.length || !may} title={why} onClick={() => reply(chosen)}>{t('table.prompt.apply')}</Button>
-        <Button size="sm" disabled={!may} title={why} onClick={() => reply([])}>{t('table.prompt.skip')}</Button>
-        {gm ? (
-          <DangerButton size="sm" onConfirm={() => { onError(null); tableSocket.cancel({ roomId: room.id, pendingId: pending.id }); }}>
-            {t('table.prompt.cancel')}
-          </DangerButton>
-        ) : null}
-        {may ? null : <span className="faint">{why}</span>}
-      </div>
-      </>
-      )}
-    </Card>
-  );
-}
-
-function claimsOf(actorId: string, targets: Sheet[], mine: string[], theirs: string[]): { claims?: Record<string, string[]> } {
-  const claims: Record<string, string[]> = {};
-  if (mine.length) claims[actorId] = [...mine];
-  if (theirs.length) for (const sheet of targets) claims[sheet.id] = [...new Set([...(claims[sheet.id] ?? []), ...theirs])];
-  return Object.keys(claims).length ? { claims } : {};
-}
-
-const actionsOf = (room: RoomState, sender: Sheet): { id: string; label: string; manual?: string }[] => {
-  try { return availableActions(sender, { system: room.system, compendium: room.compendium }); } catch { return []; }
-};
-
-const unpaidWhy = (room: RoomState, fromId: string, toIds: string[], actionId: string, inputs?: ActionRequest['inputs']): string | null => costRefusal(
-  { system: room.system as System, compendium: room.compendium, clock: room.clock ?? null }, room.sheets,
-  { actionId, fromId, toIds, ...(inputs ? { inputs } : {}) });
-
-function ClaimRow({ label, words, picked, onToggle }: {
-  label: string;
-  words: [string, string][];
-  picked: string[];
-  onToggle: (key: string) => void;
-}) {
-  return (
-    <div className="inline inline--tight">
-      <span className="faint">{label}:</span>
-      {words.map(([key, word]) => (
-        <Chip key={key} active={picked.includes(key)} onClick={() => onToggle(key)}>
-          {word}
-        </Chip>
-      ))}
-    </div>
-  );
-}
-
 function Actions({ room, sender, targets, to, repeating, onDrop, places, refused, onError, onClear, onSelf }: {
   room: RoomState;
   to: string[];
@@ -460,11 +370,11 @@ function Actions({ room, sender, targets, to, repeating, onDrop, places, refused
   const aimed = JSON.stringify(to);
   const myId = useSession(s => s.userId);
   const leading = room.members.some(m => m.userId === myId && m.role === 'gm');
-  const blind = useMemo(() => !leading && fieldsOf(room.system as System).some(field => circleOf(field) === 'gm' && !isNoteField(field)), [leading, room.system]);
+  const blind = useMemo(() => isBlind(room.system as System, leading), [leading, room.system]);
   const unpaid = useMemo(() => {
     const out = new Map<string, string>();
     if (!sender || blind) return out;
-    for (const action of actionsOf(room, sender)) {
+    for (const action of listActions(room, sender)) {
       const why = unpaidWhy(room, sender.id, action.manual ? [] : JSON.parse(aimed) as string[], action.id);
       if (why) out.set(action.id, why);
     }
@@ -568,8 +478,8 @@ function Actions({ room, sender, targets, to, repeating, onDrop, places, refused
             : t('table.actions.nothingClaimed')}
         >
           <div className="stack stack--tight">
-            <ClaimRow label={t('table.actions.rollsOf', { name: sender.name })} words={claimable} picked={mine} onToggle={key => setMine(flip(mine, key))} />
-            {targets.length ? <ClaimRow label={t('table.actions.rollsTargets')} words={claimable} picked={theirs} onToggle={key => setTheirs(flip(theirs, key))} /> : null}
+            <ClaimWordsRow label={t('table.actions.rollsOf', { name: sender.name })} words={claimable} picked={mine} onToggle={key => setMine(flip(mine, key))} />
+            {targets.length ? <ClaimWordsRow label={t('table.actions.rollsTargets')} words={claimable} picked={theirs} onToggle={key => setTheirs(flip(theirs, key))} /> : null}
           </div>
         </Fold>
       ) : null}

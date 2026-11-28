@@ -1,5 +1,5 @@
 import { api } from '@vtt/schema';
-import type { Session, SystemSummary, PublishedSystem, CompendiumSummary, PublishedCompendium, WorldSummary, RoomSummary, RoomState, ActIntent, RoomDelta, System, Compendium, Sheet, SavedRef } from '@vtt/schema';
+import type { Session, SystemSummary, PublishedSystem, CompendiumSummary, PublishedCompendium, WorldSummary, RoomSummary, CreateRoomRequest, WorldSheets, RoomState, ActIntent, RoomDelta, System, Compendium, Sheet, SavedRef } from '@vtt/schema';
 import { z } from 'zod';
 import type { ZodType } from 'zod';
 import { t } from '../i18n/index.ts';
@@ -127,8 +127,11 @@ export const publishWorld = (
 export const listRooms = (): Promise<RoomSummary[]> =>
   call('/rooms', api.roomSummary.array());
 
-export const createRoom = (worldId: string, title: string): Promise<RoomSummary> =>
-  post('/rooms', api.roomSummary, { worldId, title });
+export const listWorldSheets = (worldId: string): Promise<WorldSheets> =>
+  call(`/worlds/${worldId}/sheets`, api.worldSheets);
+
+export const createRoom = (worldId: string, title: string, solo?: CreateRoomRequest['solo']): Promise<RoomSummary> =>
+  post('/rooms', api.roomSummary, { worldId, title, ...(solo ? { solo } : {}) });
 
 export const closeRoom = (roomId: string): Promise<{ ok: boolean }> =>
   call(`/rooms/${roomId}`, z.object({ ok: z.boolean() }), { method: 'DELETE' });

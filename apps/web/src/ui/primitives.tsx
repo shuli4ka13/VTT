@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import type { ReactNode, ChangeEvent, FocusEvent, KeyboardEvent } from 'react';
 import { useFocusNew } from './focus-new.ts';
 import { useT } from '../i18n/index.ts';
+import { useFrozen } from './frozen.ts';
 
 export function Card({ children, tone, className = '', label }: {
   children: ReactNode;
@@ -205,12 +206,13 @@ export function Button({ children, onClick, onMouseEnter, variant, size, wide, d
   disabled?: boolean;
   title?: string;
 }) {
+  const frozen = useFrozen();
   const classes = ['btn'];
   if (variant) classes.push(`btn--${variant}`);
   if (size) classes.push(`btn--${size}`);
   if (wide) classes.push('btn--wide');
   return (
-    <button type="button" className={classes.join(' ')} onClick={onClick} onMouseEnter={onMouseEnter} disabled={disabled} title={title} aria-label={ariaLabel}>
+    <button type="button" className={classes.join(' ')} onClick={onClick} onMouseEnter={onMouseEnter} disabled={disabled || frozen} title={title} aria-label={ariaLabel}>
       {children}
     </button>
   );
@@ -274,13 +276,15 @@ export function Chip({ children, onClick, onRemove, active, title }: {
   title?: string;
 }) {
   const t = useT('common');
+  const frozen = useFrozen();
   const classes = ['chip'];
   if (onClick) classes.push('chip--action');
+  if (frozen && onClick) classes.push('chip--frozen');
   if (active) classes.push('chip--on');
   return (
     <span
-      className={classes.join(' ')} title={title} onClick={onClick}
-      {...(onClick ? {
+      className={classes.join(' ')} title={title} onClick={frozen ? undefined : onClick}
+      {...(onClick && frozen ? { role: 'button', 'aria-disabled': true } : onClick ? {
         role: 'button', tabIndex: 0,
         onKeyDown: (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } },
       } : {})}

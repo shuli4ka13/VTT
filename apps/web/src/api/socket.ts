@@ -7,7 +7,9 @@ type Listener = (message: ServerMessage) => void;
 export class TableSocket {
   private socket: WebSocket | null = null;
   private readonly listeners = new Set<Listener>();
-  private queue: string[] = [];
+  private readonly links = new Set<(up: boolean) => void>();
+  private readonly refusals = new Set<() => void>();
+  private retry: ReturnType<typeof setTimeout> | null = null;
   private joined: { roomId: string; token: string; lang: string } | null = null;
 
   connect(): void {
@@ -20,9 +22,19 @@ export class TableSocket {
     socket.addEventListener('open', () => {
       if (this.socket !== socket) return;
       if (this.joined) socket.send(JSON.stringify({ event: 'room:join', data: this.joined }));
-      for (const message of this.queue) socket.send(message);
-      this.queue = [];
+      for (const link of this.links) link(true);
     });
+
+    const lost = () => {
+      if (this.socket !== socket) return;
+      this.socket = null;
+      for (const link of this.links) link(false);
+      if (this.joined && !this.retry) {
+        this.retry = setTimeout(() => { this.retry = null; if (this.joined) this.connect(); }, 3000);
+      }
+    };
+    socket.addEventListener('close', lost);
+    socket.addEventListener('error', lost);
 
     socket.addEventListener('message', event => {
       let payload: unknown;
@@ -39,6 +51,25 @@ export class TableSocket {
   on(listener: Listener): () => void {
     this.listeners.add(listener);
     return () => { this.listeners.delete(listener); };
+  }
+
+  onLink(listener: (up: boolean) => void): () => void {
+    this.links.add(listener);
+    return () => { this.links.delete(listener); };
+  }
+
+  onRefused(listener: () => void): () => void {
+    this.refusals.add(listener);
+    return () => { this.refusals.delete(listener); };
+  }
+
+  isOpen(): boolean {
+    return this.socket?.readyState === WebSocket.OPEN;
+  }
+
+  rejoin(): void {
+    if (this.joined && this.socket?.readyState === WebSocket.OPEN) this.socket.send(JSON.stringify({ event: 'room:join', data: this.joined }));
+    else this.connect();
   }
 
   join(roomId: string, token: string): void {
@@ -122,7 +153,7 @@ export class TableSocket {
     const socket = this.socket;
     this.socket = null;
     this.joined = null;
-    this.queue = [];
+    if (this.retry) { clearTimeout(this.retry); this.retry = null; }
     socket?.close();
   }
 
@@ -130,7 +161,10 @@ export class TableSocket {
     const message = JSON.stringify({ event, data });
 
     if (this.socket?.readyState === WebSocket.OPEN) this.socket.send(message);
-    else { this.queue.push(message); this.connect(); }
+    else {
+      for (const refused of this.refusals) refused();
+      this.connect();
+    }
   }
 }
 

@@ -9,13 +9,13 @@ const timeOf = (at: string): string => {
     : `${String(stamp.getHours()).padStart(2, '0')}:${String(stamp.getMinutes()).padStart(2, '0')}`;
 };
 
-export function Journal({ log }: { log: LogEntry[] }) {
+export function Journal({ log, still, empty }: { log: LogEntry[]; still?: boolean; empty?: string }) {
   const t = useT('play');
   const end = useRef<HTMLDivElement>(null);
   const last = log.at(-1)?.id;
-  useEffect(() => { end.current?.scrollIntoView?.({ block: 'end' }); }, [last]);
+  useEffect(() => { if (!still) end.current?.scrollIntoView?.({ block: 'end' }); }, [last, still]);
 
-  if (!log.length) return <span className="faint">{t('journal.empty')}</span>;
+  if (!log.length) return <span className="faint">{empty ?? t('journal.empty')}</span>;
   return (
     <div className="log">
       {log.slice(-200).map(entry => <Line key={entry.id} entry={entry} />)}

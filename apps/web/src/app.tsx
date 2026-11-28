@@ -4,6 +4,7 @@ import { NavLink, Route, Routes, Navigate, useLocation } from 'react-router';
 import { GateScreen } from './screens/gate/gate.tsx';
 import { useSession } from './store/session.ts';
 import { useLocale } from './store/locale.ts';
+import { useRoom } from './store/room.ts';
 import { useT } from './i18n/index.ts';
 
 const AuthorApp = lazy(() => import('./apps/author.tsx'));
@@ -47,6 +48,7 @@ const whereOf = (pathname: string): Where =>
 
 function TopBar({ where, bare }: { where: Where; bare?: boolean }) {
   const t = useT('app');
+  const solo = useRoom(state => state.room?.solo === true);
   const title = where === 'system' ? t('title.system') : where === 'book' ? t('title.book') : t('title.play');
   return (
     <header className="topbar">
@@ -57,7 +59,7 @@ function TopBar({ where, bare }: { where: Where; bare?: boolean }) {
         {bare || where !== 'play' ? null : (
           <>
             <NavLink className="topbar__link" to="/play/sheet">{t('nav.sheet')}</NavLink>
-            <NavLink className="topbar__link" to="/play/table">{t('nav.table')}</NavLink>
+            {solo ? null : <NavLink className="topbar__link" to="/play/table">{t('nav.table')}</NavLink>}
           </>
         )}
       </nav>

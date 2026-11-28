@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useRoom } from '../../store/room.ts';
-import { Card, CardHead, Button, DangerButton, Verdict, Empty, Segmented } from '../../ui/primitives.tsx';
+import { Card, CardHead, Button, DangerButton, Verdict, Empty, Segmented, Input, Select } from '../../ui/primitives.tsx';
 import { Columns, RowsTable } from '../../ui/layout.tsx';
-import { listRooms, listWorlds, createRoom, closeRoom, deleteWorld } from '../../api/client.ts';
+import { listRooms, listWorlds, listWorldSheets, createRoom, closeRoom, deleteWorld } from '../../api/client.ts';
 import { BuildWorld } from './build-world.tsx';
 import { stampOf } from '../../ui/stamp.ts';
-import type { RoomSummary, WorldSummary } from '@vtt/schema';
+import type { RoomSummary, WorldSummary, WorldSheets } from '@vtt/schema';
 import { t as tx, useT } from '../../i18n/play.ts';
 
 export { stampOf };
@@ -45,6 +45,63 @@ export function sortWorlds(worlds: readonly WorldSummary[], order: Order): World
     || byText(x.title, y.title));
 }
 
+function SoloStart({ world, onDone, onError }: { world: WorldSummary; onDone: () => void; onError: (message: string) => void }) {
+  const t = useT('play');
+  const join = useRoom(s => s.join);
+  const [name, setName] = useState('');
+  const [offer, setOffer] = useState<WorldSheets>({ sheets: [], kinds: [] });
+  const [of, setOf] = useState('');
+
+  useEffect(() => {
+    let live = true;
+    listWorldSheets(world.id).then(found => { if (live) setOffer(found); }).catch(() => undefined);
+    return () => { live = false; };
+  }, [world.id]);
+
+  const open = async (title: string, solo: { sheetId?: string; of?: string }) => {
+    try {
+      const room = await createRoom(world.id, title, solo);
+      onDone();
+      join(room.id);
+    } catch (err) { onError((err as Error).message); }
+  };
+  const create = () => {
+    const title = name.trim();
+    if (title) void open(title, of ? { of } : {});
+  };
+
+  return (
+    <Card>
+      <CardHead title={t('lobby.solo.title', { world: world.title })} actions={<Button size="sm" variant="ghost" onClick={onDone}>{t('lobby.solo.close')}</Button>} />
+      <div className="stack stack--tight">
+        {offer.sheets.length ? (
+          <>
+            <span className="field__label">{t('lobby.solo.ready')}</span>
+            <div className="solo-ready">
+              {offer.sheets.map(sheet => (
+                <Button key={sheet.id} size="sm" onClick={() => void open(sheet.name, { sheetId: sheet.id })}>
+                  {sheet.kind ? `${sheet.name} · ${sheet.kind}` : sheet.name}
+                </Button>
+              ))}
+            </div>
+            <span className="field__label">{t('lobby.solo.fresh')}</span>
+          </>
+        ) : null}
+        <Input value={name} onChange={setName} placeholder={t('lobby.solo.name')} autoFocus={!offer.sheets.length}
+          onKeyDown={e => { if (e.key === 'Enter') create(); }} />
+        {offer.kinds.length ? (
+          <Select
+            value={of} label={t('lobby.solo.kind')}
+            options={[['', t('sheet.noKind')], ...offer.kinds.map(kind => [kind.key, kind.label] as const)] as never}
+            onChange={setOf}
+          />
+        ) : null}
+        <Button variant="primary" disabled={!name.trim()} onClick={create}>{t('lobby.solo.create')}</Button>
+      </div>
+    </Card>
+  );
+}
+
 export function Lobby() {
   const t = useT('play');
   const join = useRoom(s => s.join);
@@ -68,12 +125,49 @@ export function Lobby() {
   const [roomOrder, setRoomOrder] = useState<Order>('time');
   const [worldOrder, setWorldOrder] = useState<Order>('time');
   const worldOf = new Map(worlds.map(world => [world.id, world]));
+  const [soloFor, setSoloFor] = useState<WorldSummary | null>(null);
+  const tables = rooms.filter(room => !room.solo);
+  const sheets = rooms.filter(room => room.solo);
 
   return (
     <Columns main={{
       body: (
         <>
           {error ? <Verdict tone="bad">{error}</Verdict> : null}
+
+          {sheets.length ? (
+            <Card className="solo-mine">
+              <CardHead title={t('lobby.mine.title')} />
+              <span className="faint solo-mine__hint">{t('lobby.mine.gone')}</span>
+              <RowsTable
+                columns={[
+                  { head: t('lobby.mine.sheet'), width: 'minmax(0, 2fr)' },
+                  { head: t('col.world'), width: 'minmax(0, 1fr)', minor: true },
+                  { head: t('col.created'), width: '132px', minor: true },
+                  { head: '', width: 'auto' },
+                ]}
+                rows={sortRooms(sheets, worlds, 'time').map(room => ({
+                  key: room.id,
+                  onOpen: () => join(room.id),
+                  cells: [
+                    room.title,
+                    worldOf.get(room.worldId)?.title ?? '',
+                    stampOf(room.createdAt),
+                    <>
+                      <Button size="sm" onClick={() => join(room.id)}>{t('lobby.mine.open')}</Button>
+                      <DangerButton size="sm" onConfirm={() => {
+                        closeRoom(room.id)
+                          .then(() => refresh())
+                          .catch(err => setError((err as Error).message));
+                      }}>
+                        {t('common:delete')}
+                      </DangerButton>
+                    </>,
+                  ],
+                }))}
+              />
+            </Card>
+          ) : null}
 
           <Segmented value={tab} options={tabs()} onChange={setTab} />
 
@@ -85,7 +179,7 @@ export function Lobby() {
                 <Button size="sm" onClick={refresh}>{t('lobby.rooms.refresh')}</Button>
               </>}
             />
-            {rooms.length === 0
+            {tables.length === 0
               ? <Empty
                   title={t('lobby.rooms.none')}
                   hint={t('lobby.rooms.noneHint')}
@@ -103,7 +197,7 @@ export function Lobby() {
                       { head: t('col.created'), width: '132px', minor: true },
                       { head: '', width: 'auto' },
                     ]}
-                    rows={sortRooms(rooms, worlds, roomOrder).map(room => ({
+                    rows={sortRooms(tables, worlds, roomOrder).map(room => ({
                       key: room.id,
                       onOpen: () => join(room.id),
                       cells: [
@@ -169,6 +263,7 @@ export function Lobby() {
                         }}>
                           {t('lobby.worlds.createRoom')}
                         </Button>
+                        <Button size="sm" onClick={() => setSoloFor(world)}>{t('lobby.solo.start')}</Button>
                         {world.mine ? (
                           <DangerButton size="sm" onConfirm={() => {
                             deleteWorld(world.id)
@@ -184,6 +279,8 @@ export function Lobby() {
                 />
               )}
           </Card> : null}
+
+          {tab === 'worlds' && soloFor ? <SoloStart key={soloFor.id} world={soloFor} onDone={() => { setSoloFor(null); void refresh(); }} onError={setError} /> : null}
         </>
       ),
     }} />

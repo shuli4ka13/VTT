@@ -18,10 +18,12 @@ export function PendingBar() {
 
   const holder = room.members.find(m => m.sheetId === pending.sheetId);
   const gm = room.members.some(m => m.userId === userId && m.role === 'gm');
-  const mine = mayAnswer(room, userId, pending.sheetId) && (holder ? holder.userId === userId : gm);
+  const solo = room.solo === true;
+  const mine = mayAnswer(room, userId, pending.sheetId) && (solo || (holder ? holder.userId === userId : gm));
   const go = () => {
     const show = () => document.getElementById(QUESTION_ID)?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
-    if (pathname.endsWith('/play/table')) show();
+    if (pathname.endsWith(solo ? '/play/sheet' : '/play/table')) show();
+    else if (solo) { navigate('/play/sheet'); window.setTimeout(show, 50); }
     else { navigate('/play/table'); window.setTimeout(show, 50); }
   };
 

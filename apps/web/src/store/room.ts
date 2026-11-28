@@ -8,6 +8,7 @@ export interface RoomStore {
   room: RoomState | null;
   log: LogEntry[];
   error: string | null;
+  offline: boolean;
 
   mySheetId: string | null;
 
@@ -17,6 +18,9 @@ export interface RoomStore {
   doneFilling: () => void;
   editingId: string | null;
   editSheet: (sheetId: string | null) => void;
+
+  sentAt: number | null;
+  markSent: (at: number | null) => void;
 
   secret: boolean;
   setSecret: (secret: boolean) => void;
@@ -28,11 +32,46 @@ export interface RoomStore {
 }
 
 const LAST_ROOM = 'vtt.room';
+const SAVED = 'vtt.solo.';
+
+export function saveSolo(room: RoomState, log: LogEntry[]): void {
+  if (!room.solo) return;
+  try { localStorage.setItem(SAVED + room.id, JSON.stringify({ ...room, log })); } catch { return; }
+}
+
+export function savedSolo(roomId: string): RoomState | null {
+  try {
+    const raw = localStorage.getItem(SAVED + roomId);
+    const found = raw ? JSON.parse(raw) as RoomState : null;
+    return found && found.solo ? found : null;
+  } catch { return null; }
+}
+
+function forgetSolo(roomId: string): void {
+  try { localStorage.removeItem(SAVED + roomId); } catch { return; }
+}
+
+const noNavigator = (): boolean => typeof navigator !== 'undefined' && navigator.onLine === false;
+
+let linkUp = true;
+
+function refreshLink(): void {
+  const offline = !linkUp || noNavigator();
+  const state = useRoom.getState();
+  if (state.offline === offline) return;
+  useRoom.setState({ offline });
+  if (offline && !state.room) {
+    const last = localStorage.getItem(LAST_ROOM);
+    const saved = last ? savedSolo(last) : null;
+    if (saved) useRoom.setState({ room: saved, log: saved.log ?? [] });
+  }
+}
 
 export const useRoom = create<RoomStore>(set => ({
   room: null,
   log: [],
   error: null,
+  offline: false,
   mySheetId: null,
   expected: null,
   filling: null,
@@ -40,6 +79,8 @@ export const useRoom = create<RoomStore>(set => ({
   doneFilling: () => set({ filling: null }),
   editingId: null,
   editSheet: sheetId => set(sheetId ? { editingId: sheetId } : { editingId: null, filling: null }),
+  sentAt: null,
+  markSent: at => set({ sentAt: at }),
   secret: false,
   setSecret: secret => set({ secret }),
 
@@ -52,7 +93,7 @@ export const useRoom = create<RoomStore>(set => ({
   leave: () => {
     localStorage.removeItem(LAST_ROOM);
     tableSocket.close();
-    set({ room: null, log: [], mySheetId: null, secret: false, expected: null, filling: null, editingId: null });
+    set({ room: null, log: [], mySheetId: null, sentAt: null, secret: false, expected: null, filling: null, editingId: null });
   },
 
   pickSheet: sheetId => set({ mySheetId: sheetId }),
@@ -94,6 +135,7 @@ export function listenToRoom(): void {
         mySheetId: state.mySheetId ?? (message.state.sheets.length === 1
           ? message.state.sheets[0]!.id : null),
       });
+      saveSolo(message.state, message.state.log);
     }
 
     if (message.type === 'room:delta') {
@@ -135,6 +177,11 @@ export function listenToRoom(): void {
       });
     }
 
+    if (message.type === 'room:delta') {
+      const after = useRoom.getState();
+      if (after.room) saveSolo(after.room, after.log);
+    }
+
     if (message.type === 'room:members') {
       useRoom.setState(current => ({
         room: current.room && { ...current.room, members: message.members },
@@ -153,6 +200,8 @@ export function listenToRoom(): void {
       }));
     }
 
+    if (message.type === 'room:closed') forgetSolo(message.roomId);
+
     if (message.type === 'room:closed' && state.room?.id === message.roomId) {
       state.leave();
       useRoom.setState({ error: t('app:closed') });
@@ -164,6 +213,14 @@ export function listenToRoom(): void {
       useRoom.setState({ error: message.message });
     }
   });
+
+  tableSocket.onLink(up => { linkUp = up; refreshLink(); });
+  tableSocket.onRefused(() => useRoom.setState({ error: t('app:offline') }));
+  if (typeof window !== 'undefined') {
+    window.addEventListener('online', () => { if (tableSocket.isOpen()) tableSocket.rejoin(); else tableSocket.connect(); refreshLink(); });
+    window.addEventListener('offline', refreshLink);
+  }
+  refreshLink();
 
   const last = localStorage.getItem(LAST_ROOM);
   if (last && currentToken()) useRoom.getState().join(last);

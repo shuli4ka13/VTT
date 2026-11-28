@@ -109,6 +109,22 @@
       "none": "No worlds. Build the first one in the “Build a world” tab — from a published system and its books.",
       "createRoom": "Create a table",
       "roomTitle": "Table “{{title}}”"
+    },
+    "mine": {
+      "title": "My sheets",
+      "sheet": "Sheet",
+      "open": "Open",
+      "gone": "The sheet goes away with its journal"
+    },
+    "solo": {
+      "start": "Sheet without a table",
+      "title": "Sheet without a table: {{world}}",
+      "name": "sheet name",
+      "kind": "sheet type",
+      "create": "Create sheet",
+      "close": "cancel",
+      "ready": "Ready-made sheets of the world",
+      "fresh": "A new sheet"
     }
   },
   "sheet": {
@@ -164,7 +180,20 @@
     "nothingToApply": "Nothing: wear an item or learn an action below.",
     "appliesAtTable": "used at the table",
     "known": "Known actions",
-    "noActions": "The world's book has no actions."
+    "noActions": "The world's book has no actions.",
+    "solo": {
+      "back": "My sheets",
+      "go": "Roll",
+      "aim": "Target",
+      "nobody": "no target",
+      "self": "on myself",
+      "resultTitle": "Result",
+      "resultClose": "close",
+      "journal": "Sheet journal",
+      "journalEmpty": "Everything you do with this sheet will show up here.",
+      "offline": "no connection — the sheet is read-only",
+      "payTrust": "You confirm it yourself"
+    }
   },
   "table": {
     "tab": {
