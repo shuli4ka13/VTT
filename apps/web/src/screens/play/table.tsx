@@ -1,5 +1,7 @@
 import { aimOf, expectAction, availableActions, isDesk, isGroup, fieldsFor, sheetKinds, distanceOf, distanceWords, fieldsOf, claimWords, baseValue, shiftOf, Views, isService, isSecret } from '@vtt/engine';
 import { UpgradeNote } from './upgrade.tsx';
+import { SceneSection, HealthRules } from './scene.tsx';
+import { shownDigest, toneOf } from './health.tsx';
 import { mayAnswer, mayAllowItems, mayField, seesField } from '../../engine/rights.ts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRoom } from '../../store/room.ts';
@@ -90,6 +92,7 @@ function RoomTable({ room }: { room: RoomState }) {
               </div>
               <ItemRights room={room} />
               {gm ? <UpgradeNote room={room} solo={false} /> : null}
+              {gm ? <SceneSection room={room} /> : null}
               {gm ? <TableRules room={room} /> : null}
             </div>
           ),
@@ -189,15 +192,19 @@ function Piece({ sheet, room, pick, pinned, field, fixed }: {
   const t = useT('play');
   const { from, to, turn, party } = pick;
   const name = sheet.name ?? sheet.id;
+  const userId = useSession(s => s.userId);
+  const digest = shownDigest(room, userId, sheet.id);
   const shown = useMemo(() => {
-    if (field || !pinned) return undefined;
+    if (field || !pinned || digest) return undefined;
     try {
       const views = new Views(room.system, room.compendium);
       const shift = shiftOf(room.system, pinned, views.of(room.sheets, views.holderOf(room.sheets, sheet.id, pinned)));
       if (shift && typeof shift.total === 'number' && typeof shift.base === 'number') return { value: shift.total, by: shift.total - shift.base };
       return { value: baseValue(room.system, room.compendium, room.sheets, sheet.id, pinned), by: 0 };
     } catch { return undefined; }
-  }, [field, pinned, room.system, room.compendium, room.sheets, sheet.id]);
+  }, [field, pinned, digest, room.system, room.compendium, room.sheets, sheet.id]);
+  const tone = digest?.step ? toneOf(room.system as System, digest.step) : null;
+  const word = digest?.step?.label;
   return (
     <button
       type="button"
@@ -206,15 +213,19 @@ function Piece({ sheet, room, pick, pinned, field, fixed }: {
       className={`token ${field ? 'token--field' : ''} ${party.size ? (party.has(sheet.id) ? 'token--ally' : 'token--foe') : ''} ${sheet.id === from ? 'token--from' : ''} ${to.includes(sheet.id) ? 'token--to' : ''} ${sheet.id === turn ? 'token--turn' : ''}`}
       title={field
         ? (sheet.id === turn ? t('table.piece.turnOf', { name }) : name)
-        : sheet.id === from ? t('table.piece.actor') : to.includes(sheet.id) ? t('table.piece.target') : t('table.piece.click')}
+        : `${sheet.id === from ? t('table.piece.actor') : to.includes(sheet.id) ? t('table.piece.target') : t('table.piece.click')}${word ? ` · ${word}` : ''}`}
       onClick={() => pick.onPick(sheet.id)}
     >
       <Face sheet={sheet} name={name} className="token__face">
         {to.includes(sheet.id) ? <span className="token__aim">◎</span> : null}
+        {tone ? <span className={`token__dot health-dot health-dot--${tone}`} aria-hidden="true" /> : null}
       </Face>
       {field ? null : <span className="token__name">{name}</span>}
+      {field || !word ? null : <span className="token__step">{word}</span>}
       {field ? null : sheet.id === turn ? <span className="token__turn">{t('table.piece.turn')}</span> : null}
-      {field || !pinned ? null : <span className="token__hp num">{String(shown?.value ?? '—')}</span>}
+      {field || !pinned || digest ? null : <span className="token__hp num">{String(shown?.value ?? '—')}</span>}
+      {field || digest?.value === undefined ? null : <span className="token__hp num">{String(digest.value)}</span>}
+      {field || digest?.share === undefined || digest.value !== undefined ? null : <span className="token__bar" role="img" aria-label={t('health.share', { n: digest.share })}><span className="token__bar-fill" style={{ width: `${digest.share}%` }} /></span>}
       {field || !pinned || !shown?.by ? null : <span className="token__shift">{shown.by > 0 ? '↑ +' : '↓ −'}{Math.abs(shown.by)}</span>}
       {field ? null : <Hanging room={room} sheet={sheet} compact />}
     </button>
@@ -564,6 +575,7 @@ function TableRules({ room }: { room: RoomState }) {
         />
       </div>
       <span className="faint">{t('table.rules.paymentHint')}</span>
+      <HealthRules room={room} />
     </div>
   );
 }

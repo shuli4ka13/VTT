@@ -282,6 +282,36 @@
       "drop": "remove choice: {{name}}"
     }
   },
+  "scene": {
+    "title": "Scene",
+    "none": "Until the scene is built, players see every sheet and the enemies' hit points",
+    "build": "Build the scene",
+    "party": "Party: {{names}}",
+    "empty": "Nobody on the scene besides the party",
+    "side": { "foe": "enemy", "npc": "NPC", "pc": "for a player" },
+    "sideOf": "Who is this: {{name}}",
+    "hidden": "hidden from players",
+    "hiddenOf": "Hidden from players: {{name}}",
+    "up": "Move up: {{name}}",
+    "down": "Move down: {{name}}",
+    "remove": "remove from scene",
+    "removeOf": "Remove from scene: {{name}}",
+    "reserve": "In reserve",
+    "reserveNone": "Nobody in reserve",
+    "add": "to the scene",
+    "addOf": "To the scene: {{name}}",
+    "disband": "Disband the scene"
+  },
+  "health": {
+    "title": "What players see of health",
+    "afterScene": "takes effect after \"Build the scene\"",
+    "side": { "foe": "Enemies", "npc": "NPCs", "ally": "Allies" },
+    "way": { "number": "number", "bar": "bar", "words": "words", "dot": "dot" },
+    "wayOf": "{{side}}: {{way}}",
+    "of": "{{value}} of {{max}}",
+    "share": "about {{n}}%",
+    "line": "Health: {{words}}"
+  },
   "clock": {
     "day": "Day {{day}}, {{time}}",
     "span": {

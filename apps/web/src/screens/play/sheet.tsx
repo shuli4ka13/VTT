@@ -1,4 +1,4 @@
-import { claimWords, blockLabel, blockNames, blockOf, NO_BLOCK, availableActions, recordsOf, isItem, sheetKinds, sheetKindOf, shownOn, recordKindOf, fieldsFor, livesOn, isGroup, sharedOf, isDesk as atDesk, fieldsOf, itemCells, blockOfList, pagesOf, SHEET_LIST_KEYS } from '@vtt/engine';
+import { sideOf, claimWords, blockLabel, blockNames, blockOf, NO_BLOCK, availableActions, recordsOf, isItem, sheetKinds, sheetKindOf, shownOn, recordKindOf, fieldsFor, livesOn, isGroup, sharedOf, isDesk as atDesk, fieldsOf, itemCells, blockOfList, pagesOf, SHEET_LIST_KEYS } from '@vtt/engine';
 import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useRoom } from '../../store/room.ts';
@@ -13,6 +13,7 @@ import { useSession } from '../../store/session.ts';
 import { Lobby } from './lobby.tsx';
 import { useShownRoom, LangSwitch } from './shown.tsx';
 import { Hanging } from './hanging.tsx';
+import { HealthLine, closedTags, sceneRoom, viewerOf } from './health.tsx';
 import { LooksEditor } from './looks-edit.tsx';
 import { ArchiveSection } from './archive.tsx';
 import { Journal } from './journal.tsx';
@@ -144,7 +145,8 @@ function SheetBody({ room, sheet }: { room: RoomState; sheet: Sheet }) {
   const system = room.system as System;
   const scope = isDesk ? 'desk' : asGroup ? 'group' : 'sheet';
   const every = useMemo(() => fieldsFor(system, scope), [system, scope]);
-  const fields = useMemo(() => every.filter(field => seesField(room, me, sheet.id, field)), [every, room, me, sheet.id]);
+  const closed = useMemo(() => closedTags(room, me, sheet.id), [room, me, sheet.id]);
+  const fields = useMemo(() => every.filter(field => seesField(room, me, sheet.id, field) && !closed.has(field.tag)), [every, room, me, sheet.id, closed]);
   const reader = useReader(system, sheet, room.compendium, isDesk || asGroup ? null : shared, isDesk ? 'desk' : undefined);
   const kinds = sheetKinds(room.system as System);
   const kind = sheetKindOf(room.system as System, sheet);
@@ -226,6 +228,7 @@ function SheetBody({ room, sheet }: { room: RoomState; sheet: Sheet }) {
         </Field>
       ) : null}
       {!isDesk && !inBlock('hanging') ? pieces.hangingNow : null}
+      {isDesk ? null : <HealthLine room={room} sheet={sheet} />}
       <SheetView
         system={system}
         fields={fields}
@@ -281,6 +284,7 @@ function ClaimRow({ room, sheet }: { room: RoomState; sheet: Sheet }) {
     );
   }
   if (holder) return <span className="faint">{t('sheet.claim.playingOnly', { name: holder.name })}</span>;
+  if (room.scene && userId && sideOf(sceneRoom(room), viewerOf(room, userId), sheet.id) !== 'ally') return null;
   return (
     <div className="inline inline--tight">
       <span className="faint">{t('sheet.claim.free')}</span>

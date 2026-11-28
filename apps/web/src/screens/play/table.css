@@ -191,3 +191,21 @@
 .aim-count--over { color: var(--bad, #b3261e); }
 .aim-chips .chip__x { min-width: 44px; min-height: 44px; }
 .token__shift { font-size: var(--fs-1); line-height: 1.2; padding: 0 4px; border-radius: var(--r-1, 4px); color: var(--kind-number); background: color-mix(in srgb, var(--kind-number) 12%, transparent); white-space: nowrap; }
+
+.token__dot { position: absolute; top: -2px; left: -2px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--surface-1, var(--surface-2)); }
+.health-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.health-dot--good { background: var(--ok); }
+.health-dot--warn { background: var(--warn); }
+.health-dot--bad { background: var(--danger); }
+.health-dot--muted { background: var(--text-faint); }
+.token__step { font-size: var(--fs-1); color: var(--text-muted); text-align: center; line-height: 1.2; }
+.token__bar { display: block; width: 100%; max-width: 64px; height: 4px; border-radius: 2px; background: var(--surface-2); overflow: hidden; }
+.token__bar-fill { display: block; height: 100%; background: var(--kind-number); }
+.health-line { display: flex; align-items: center; gap: var(--s-2); color: var(--text-muted); font-size: var(--fs-2); }
+.scene__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); padding: var(--s-2) 0; border-top: 1px solid var(--border); }
+.scene__who { display: flex; align-items: center; gap: var(--s-2); flex: 1 1 100%; }
+.scene__hide { display: flex; align-items: center; gap: var(--s-2); min-height: 44px; cursor: pointer; }
+.scene__hide input[type="checkbox"] { width: 20px; height: 20px; flex: none; }
+@media (pointer: coarse) {
+  .scene__row .btn { min-height: 44px; min-width: 44px; }
+}

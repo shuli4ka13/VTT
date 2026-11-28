@@ -161,6 +161,7 @@ export function listenToRoom(): void {
               ...current.room, sheets,
               ...(message.delta.clock ? { clock: message.delta.clock } : {}),
               ...(message.delta.pending !== undefined ? { pending: message.delta.pending } : {}),
+              ...(message.delta.health ? { health: message.delta.health } : {}),
             },
             log: mergeLog(current.log, message.delta.log),
           };
@@ -171,6 +172,7 @@ export function listenToRoom(): void {
             ...current.room, sheets,
             ...(message.delta.clock ? { clock: message.delta.clock } : {}),
             ...(message.delta.pending !== undefined ? { pending: message.delta.pending } : {}),
+            ...(message.delta.health ? { health: message.delta.health } : {}),
           },
           log: mergeLog(current.log, message.delta.log),
         };
