@@ -2,7 +2,8 @@ import { isDesk, isNobody, DESK_ID } from '../engine/owners.ts';
 import { holderOf } from './view.ts';
 import { parseItemTag } from '../model/item-ref.ts';
 import { fieldOf } from '../model/sheet-columns.ts';
-import { knows, shows } from '../model/roles.ts';
+import { archiveShown, knows, shows } from '../model/roles.ts';
+import { noArchived } from '../model/versions.ts';
 import type { Op } from './perform.ts';
 import type { Clock } from '../engine/clock.ts';
 import type { System, Sheet } from '../model/types.ts';
@@ -23,6 +24,7 @@ export type Want =
   | { kind: 'place'; sheetId: string }
   | { kind: 'items'; userId: string }
   | { kind: 'rules' }
+  | { kind: 'upgrade' }
   | { kind: 'close' };
 
 export interface Room {
@@ -84,7 +86,7 @@ function mayItem(room: Room, me: Member, sheetId: string): string | null {
 function subjectOf(op: Op): string | null {
   switch (op.op) {
     case 'act': return op.intent.fromId;
-    case 'roll': case 'belonging': case 'kind': case 'group': case 'look': return op.sheetId;
+    case 'roll': case 'belonging': case 'kind': case 'group': case 'look': case 'archive': return op.sheetId;
     default: return null;
   }
 }
@@ -104,6 +106,7 @@ export function authorize(room: Room, userId: string, want: Want): string | null
     return me.sheetId ? tr`это чужая фишка — двигает её владелец или ведущий` : tr`сначала выберите своего персонажа — двигать можно только его`;
   }
   if (want.kind === 'rules') return me.role === 'gm' ? null : tr`правила стола меняет ведущий`;
+  if (want.kind === 'upgrade') return me.role === 'gm' || room.solo ? null : tr`на новую версию правил стол переводит ведущий`;
   if (want.kind === 'items') {
     if (me.role !== 'gm') return tr`разрешает ведущий`;
     const who = room.members.find(member => member.userId === want.userId);
@@ -137,6 +140,14 @@ export function authorize(room: Room, userId: string, want: Want): string | null
       return field && !shows(room.sheets, { gm: false, sheetId: me.sheetId }, { id: holderOf(room.system, room.sheets, sheetId, name) }, field);
     });
     return unseen ? fieldUnseen() : null;
+  }
+  if (want.op.op === 'archive' && me.role !== 'gm') {
+    const { sheetId, tag } = want.op;
+    const why = maySheet(room, me, sheetId);
+    if (why) return why;
+    const holder = room.sheets.find(sheet => sheet.id === sheetId);
+    const entry = holder?.archive?.find(one => one.tag === tag);
+    return entry && !archiveShown(room.sheets, { gm: false, sheetId: me.sheetId }, holder!, entry) ? noArchived(holder!.name) : null;
   }
   if (want.op.op === 'group' && want.op.group !== null && me.role !== 'gm') return groupByGm();
   if (want.op.op === 'turn' && me.role !== 'gm') {

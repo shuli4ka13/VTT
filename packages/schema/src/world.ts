@@ -160,6 +160,7 @@ export const sheetPart = z.object({
   by: z.string().min(1).optional(),
   views: z.record(z.string(), control).optional(),
   minor: z.array(z.string().min(1)).optional(),
+  pin: z.array(z.string().min(1)).optional(),
 }).strict();
 
 export const sheetList = z.enum(['hanging', 'things', 'actions']);
@@ -539,6 +540,15 @@ export const sheetLook = z.object({
   art: pictureLink.optional(),
 }).strict().refine(look => look.token !== undefined || look.art !== undefined);
 
+export const archived = z.object({
+  tag: z.string().min(1),
+  label: z.string().min(1),
+  value: storedValue,
+  why: z.enum(['removed', 'retyped', 'computed', 'effect']),
+  from: z.number().int().positive().optional(),
+  sees: z.enum(['owner', 'gm', 'none']).optional(),
+}).strict();
+
 export const sheet = z.object({
   id: z.string().min(1),
   systemId: z.string(),
@@ -552,6 +562,7 @@ export const sheet = z.object({
   quiet: z.array(z.string().min(1)).optional(),
   looks: z.array(sheetLook).max(24).optional(),
   look: z.string().min(1).optional(),
+  archive: z.array(archived).optional(),
 }).strict();
 
 export const compendiumRecord = z.object({
@@ -614,6 +625,7 @@ export type Ask = z.infer<typeof ask>;
 export type Control = z.infer<typeof control>;
 export type SheetBlock = z.infer<typeof sheetBlock>;
 export type SheetLook = z.infer<typeof sheetLook>;
+export type Archived = z.infer<typeof archived>;
 export type SheetPart = z.infer<typeof sheetPart>;
 export type SheetPage = z.infer<typeof sheetPage>;
 export type SheetList = z.infer<typeof sheetList>;

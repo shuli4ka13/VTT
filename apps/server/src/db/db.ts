@@ -17,6 +17,12 @@ CREATE TABLE IF NOT EXISTS published_compendiums (
   id TEXT PRIMARY KEY, title TEXT NOT NULL, owner_id TEXT NOT NULL,
   system_id TEXT NOT NULL, data TEXT NOT NULL, published_data TEXT,
   status TEXT NOT NULL DEFAULT 'draft', updated_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS system_versions (
+  system_id TEXT NOT NULL, n INTEGER NOT NULL, data TEXT NOT NULL, at TEXT NOT NULL,
+  PRIMARY KEY (system_id, n));
+CREATE TABLE IF NOT EXISTS room_eras (
+  room_id TEXT NOT NULL, until INTEGER NOT NULL, system TEXT NOT NULL,
+  PRIMARY KEY (room_id, until));
 CREATE TABLE IF NOT EXISTS worlds (
   id TEXT PRIMARY KEY, title TEXT NOT NULL, owner_id TEXT NOT NULL,
   system_id TEXT NOT NULL, compendium_ids TEXT NOT NULL,
@@ -85,6 +91,22 @@ function addRoomKindColumn(raw: DatabaseSync): void {
   raw.exec('ALTER TABLE rooms ADD COLUMN kind TEXT');
 }
 
+function addVersions(raw: DatabaseSync): void {
+  const fresh: string[] = [];
+  for (const table of ['rooms', 'worlds']) {
+    const columns = raw.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[];
+    if (columns.some(column => column.name === 'system_n')) continue;
+    raw.exec(`ALTER TABLE ${table} ADD COLUMN system_n INTEGER`);
+    fresh.push(table);
+  }
+  const roomColumns = raw.prepare('PRAGMA table_info(rooms)').all() as { name: string }[];
+  if (!roomColumns.some(column => column.name === 'system_id')) raw.exec('ALTER TABLE rooms ADD COLUMN system_id TEXT');
+  raw.exec(`INSERT INTO system_versions (system_id, n, data, at)
+    SELECT id, 1, published_data, updated_at FROM published_systems
+    WHERE published_data IS NOT NULL AND id NOT IN (SELECT system_id FROM system_versions)`);
+  if (fresh.includes('worlds')) raw.exec('UPDATE worlds SET system_n = 1 WHERE system_id IN (SELECT system_id FROM system_versions)');
+}
+
 function addItemsColumn(raw: DatabaseSync): void {
   const columns = raw.prepare('PRAGMA table_info(members)').all() as { name: string }[];
   if (columns.some(column => column.name === 'items')) return;
@@ -103,6 +125,7 @@ export function openDatabase(file = ':memory:'): Database {
   addLinesColumn(raw);
   addItemsColumn(raw);
   addRoomKindColumn(raw);
+  addVersions(raw);
 
   const db = drizzle<typeof schema>(async (sql, params, method) => {
     const statement = raw.prepare(sql);

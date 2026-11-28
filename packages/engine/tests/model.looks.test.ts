@@ -6,6 +6,7 @@ import { faceOf, initialsOf, lookOf, looksProblem, withLooks } from '../src/mode
 import { serializeSheet, deserializeSheet, SheetShapeError } from '../src/model/serialize.ts';
 import { lintSystem } from '../src/model/lint.ts';
 import { tidyLayout, renameLayoutColumn } from '../src/model/layout.ts';
+import { pinnedTags } from '../src/model/pages.ts';
 import type { System, Sheet, SheetLook, Compendium } from '../src/model/types.ts';
 
 const system = { id: 'с', name: 'с', tables: {}, effects: {} } as unknown as System;
@@ -125,7 +126,7 @@ describe('«Проблемы»: блок на телефоне и второст
     tables: {
       sheet: { shape: 'single', owner: 'sheet', columns: [{ key: 'hp', label: 'Хиты', kind: 'number' }] },
       skills: { label: 'Навыки', owner: 'sheet', key: 'word', rows: [{ value: 'run', label: 'Бег' }],
-        columns: [{ key: 'rank', label: 'Ранг', kind: 'number' }, { key: 'total', label: 'Итог', kind: 'number', expr: '@row.rank + 1' }] },
+        columns: [{ key: 'rank', label: 'Ранг', kind: 'number' }, { key: 'total', label: 'Итог', kind: 'number', expr: { expr: '@row.rank + 1' } }] },
     },
     pages: [{ key: 'top', label: 'Шапка', top: true }, { key: 'main', label: 'Основное' }],
     blocks,
@@ -157,6 +158,25 @@ describe('«Проблемы»: блок на телефоне и второст
       .toEqual([expect.stringMatching(/колонку «Ранг», а в блоке её нет/)]);
     expect(about(base([{ key: 'skills', label: 'Навыки', parts: [{ table: 'skills', minor: ['rank', 'total'] }] }])))
       .toEqual([expect.stringMatching(/все колонки таблицы «Навыки»/)]);
+  });
+
+  it('поля «на виду при прокрутке» — только у полей листа в блоке шапки; отметка переживает уборку и переименование', () => {
+    const pinned = (blocks: unknown[]) => lintSystem(base(blocks)).filter(p => /на виду/.test(p.text)).map(p => p.text);
+    const good = base([{ key: 'health', label: 'Здоровье', page: 'top', parts: [{ table: 'sheet', pin: ['hp'] }] }]);
+    expect(lintSystem(good).filter(p => /на виду/.test(p.text))).toEqual([]);
+    expect(pinnedTags(good)).toEqual(['hp']);
+    expect(pinned([{ key: 'health', label: 'Здоровье', parts: [{ table: 'sheet', pin: ['hp'] }] }])).toEqual([expect.stringMatching(/стоит не в шапке листа/)]);
+    expect(pinned([{ key: 'skills', label: 'Навыки', page: 'top', parts: [{ table: 'skills', pin: ['rank'] }] }])).toEqual([expect.stringMatching(/а не таблицу со строками/)]);
+    expect(pinned([{ key: 'health', label: 'Здоровье', page: 'top', parts: [{ table: 'sheet', columns: ['hp'], pin: ['mp'] }] }])).toEqual([expect.stringMatching(/а в блоке его нет/)]);
+    tidyLayout(good);
+    expect(good.blocks![0]!.parts[0]!.pin).toEqual(['hp']);
+    renameLayoutColumn(good, 'sheet', 'hp', 'hits');
+    expect(good.blocks![0]!.parts[0]!.pin).toEqual(['hits']);
+    tidyLayout(good);
+    expect(good.blocks![0]!.parts[0]).not.toHaveProperty('pin');
+    const moved = base([{ key: 'health', label: 'Здоровье', page: 'main', parts: [{ table: 'sheet', pin: ['hp'] }] }]);
+    tidyLayout(moved);
+    expect(moved.blocks![0]!.parts[0], 'блок ушёл из шапки — отметка снята').not.toHaveProperty('pin');
   });
 
   it('у полей листа (не таблицы со строками) второстепенных колонок нет', () => {

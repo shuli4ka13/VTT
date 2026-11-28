@@ -412,6 +412,11 @@ function pruneBlocks(system: System, donor: System, fresh: Set<SheetPart>, arriv
       if (columns) next.columns = columns;
       if (kept) next.rows = kept;
       if (part.by && keys.has(part.by)) next.by = part.by;
+      const shown = columns ?? [...keys];
+      const minor = (part.minor ?? []).filter(key => shown.includes(key));
+      if (minor.length) next.minor = minor;
+      const pin = (part.pin ?? []).filter(key => shown.includes(key));
+      if (pin.length) next.pin = pin;
       return [next];
     });
   }

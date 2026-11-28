@@ -8,11 +8,12 @@ import type { DatabaseSync } from 'node:sqlite';
 import { rooms, roomSheets, roomJournal, members, users } from '../db/schema.ts';
 import { WorldsService } from '../worlds/worlds.service.ts';
 import { RoomStore, openTable } from './store.ts';
+import { world as W } from '@vtt/schema';
 import type {
   RoomState, RoomSummary, RoomDelta, JournalEntry, ActIntent, WorldSheets, TurnIntent, AnswerIntent, CancelIntent, ClockState, PendingState,
-  Sheet, SheetLook, System, Compendium, StoredValue, LogEntry, Place, Places, TableRules,
+  Sheet, SheetLook, System, Compendium, StoredValue, LogEntry, Place, Places, TableRules, UpgradePlan,
 } from '@vtt/schema';
-import { flattenSystem, perform, authorize, emptyJournal, deskOf, hasDesk, blankDesk, freshSheet, isDesk, DESK_ID, idleClock, EngineError, askOneWords, askDeskTitle, knows, findField, NO_SHEET, mainLang, inSystemTongue, inTongue, QUIET } from '@vtt/engine';
+import { flattenSystem, perform, authorize, shows, archiveShown, parseItemTag, migrateSheets, diffSystems, lintSystem, errorsOf, calcAll, newPass, serializeSheet, emptyJournal, deskOf, hasDesk, blankDesk, freshSheet, isDesk, DESK_ID, idleClock, EngineError, askOneWords, askDeskTitle, knows, findField, NO_SHEET, mainLang, inSystemTongue, inTongue, QUIET } from '@vtt/engine';
 import type { Op, Performed, Want, Journal, Question } from '@vtt/engine';
 import { say, sayIn, langNow } from '../common/words.ts';
 
@@ -41,6 +42,7 @@ export class RoomsService {
   private readonly store: RoomStore;
   private readonly listeners = new Set<(delta: RoomDelta) => void>();
   private readonly closers = new Set<(roomId: string) => void>();
+  private readonly upgraders = new Set<(roomId: string) => void>();
   private readonly queues = new Map<string, Promise<unknown>>();
 
   constructor(
@@ -62,6 +64,11 @@ export class RoomsService {
   onClose(listener: (roomId: string) => void): () => void {
     this.closers.add(listener);
     return () => this.closers.delete(listener);
+  }
+
+  onUpgrade(listener: (roomId: string) => void): () => void {
+    this.upgraders.add(listener);
+    return () => this.upgraders.delete(listener);
   }
 
   close(userId: string, roomId: string): Promise<void> {
@@ -99,13 +106,13 @@ export class RoomsService {
   }
 
   async create(userId: string, worldId: string, title: string, solo?: { sheetId?: string; of?: string }): Promise<RoomSummary> {
-    const world = await this.worldsService.get(worldId);
+    const { world, n, systemId } = await this.worldsService.versioned(worldId);
     const flat = flattenSystem(world.system);
     const own = solo ? this.soloSheet(world.sheets, flat, title, solo) : null;
     const id = this.newId();
     const createdAt = this.now();
     await this.db.insert(rooms).values({
-      id, title, worldId, system: JSON.stringify(world.system), compendium: JSON.stringify(world.compendium), createdAt, ...(own ? { kind: 'solo' } : {}),
+      id, title, worldId, system: JSON.stringify(world.system), compendium: JSON.stringify(world.compendium), createdAt, ...(own ? { kind: 'solo' } : {}), systemN: n, systemId,
     });
     const brought = own ? [own, ...world.sheets.filter(sheet => isDesk(sheet))] : world.sheets;
     const withDesk = hasDesk(world.system) && !deskOf(brought) ? [...brought, blankDesk(flat)] : brought;
@@ -159,12 +166,104 @@ export class RoomsService {
     }
     const pending = this.store.pending<PendingRecord>(roomId);
     const sheets = this.store.sheets(roomId);
+    const version = await this.versionOf(room);
     return {
       id: room.id, title: room.title, ...this.worldOf(room), sheets, members: people,
       log: this.store.log(roomId), clock: this.store.clock(roomId) ?? idleClock(), places: this.store.places(roomId), rules: this.store.rules(roomId),
       pending: pending ? this.pendingView(pending, sheets, this.worldOf(room).system) : null,
       ...(room.solo ? { solo: true as const } : {}),
+      ...(version ? { version } : {}),
     };
+  }
+
+  private async versionOf(room: { worldId: string; systemN: number | null; systemId: string | null }): Promise<{ n?: number; latest?: number } | null> {
+    const latest = await this.worldsService.latestOf(room.worldId, room.systemId).catch(() => null);
+    if (room.systemN === null && latest === null) return null;
+    const ahead = latest !== null && (room.systemN === null || latest > room.systemN) ? latest : room.systemN;
+    return { ...(room.systemN !== null ? { n: room.systemN } : {}), ...(ahead !== null ? { latest: ahead } : {}) };
+  }
+
+  private async upgradeOf(room: { id: string; worldId: string; system: string; compendium: string; systemN: number | null; systemId: string | null }, userId: string) {
+    const latest = await this.worldsService.versioned(room.worldId).catch(() => null);
+    if (!latest || latest.n === null) throw new BadRequestException(say`у правил этого стола нет новой версии`);
+    const to = latest.n;
+    const was = JSON.parse(room.system) as System;
+    const bookWas = JSON.parse(room.compendium) as Compendium;
+    const next = latest.world.system;
+    const bookNext = latest.world.compendium;
+    const foreign = room.systemId !== null ? room.systemId !== latest.systemId : was.id !== next.id;
+    if (foreign) throw new BadRequestException(say`мир этого стола собран теперь на других правилах — перевести стол на них нельзя`);
+    if (room.systemN !== null && to < room.systemN) throw new BadRequestException(say`у правил этого стола нет новой версии`);
+    const before = this.store.sheets(room.id);
+    const lang = langNow();
+    return inTongue(lang, () => {
+      const moved = migrateSheets({ was, next, bookWas, bookNext, ...(room.systemN !== null ? { from: room.systemN } : {}) }, before);
+      const flat = flattenSystem(next);
+      const flatWas = flattenSystem(was);
+      const sheets = moved.map(one => one.sheet);
+      for (const sheet of sheets) {
+        try {
+          serializeSheet(sheet);
+          const parsed = W.sheet.safeParse(sheet);
+          if (!parsed.success) throw new Error(parsed.error.issues.slice(0, 3).map(issue => `${issue.path.join('.')}: ${issue.message}`).join('; '));
+          calcAll(flat, sheet, newPass(flat, sheet, { compendium: bookNext, shared: sheets }));
+        } catch (err) {
+          throw new BadRequestException(say`перевести нельзя: лист «${sheet.name}» на новой версии не считается — ${(err as Error).message}`);
+        }
+      }
+      const known = new Set(errorsOf(lintSystem(flatWas, bookWas, lang)).map(problem => problem.text));
+      const problems = errorsOf(lintSystem(flat, bookNext, lang)).map(problem => problem.text).filter(text => !known.has(text));
+      const sight = this.sight(room.id, userId);
+      const mine = { id: sight.sheetId ?? '' };
+      const open = (system: System, tag: string): boolean => sight.gm || shows(before, sight, mine, findField(system, tag));
+      const diff = diffSystems(was, next);
+      const plan: UpgradePlan = {
+        from: room.systemN, to,
+        diff: {
+          added: diff.added.filter(note => open(flat, note.tag)),
+          removed: diff.removed.filter(note => open(flatWas, note.tag)),
+          retyped: diff.retyped.filter(note => open(flatWas, note.tag) && open(flat, note.tag)),
+          computed: diff.computed.filter(note => open(flatWas, note.tag)),
+        },
+        sheets: moved.map(one => {
+          const archived = one.archived.filter(entry => sight.gm || archiveShown(before, sight, one.sheet, entry));
+          const seen = new Set(archived.map(entry => entry.tag));
+          return {
+            id: one.sheet.id, name: one.sheet.name, archived,
+            warnings: one.warnings.filter(warning => warning.tag === undefined || seen.has(warning.tag)).map(warning => warning.text),
+          };
+        }),
+        problems: [...new Set(problems)],
+      };
+      return { plan, sheets, changed: this.changed(before, sheets), system: JSON.stringify(next), compendium: JSON.stringify(bookNext), systemId: latest.systemId };
+    });
+  }
+
+  async upgradePlan(userId: string, roomId: string): Promise<UpgradePlan> {
+    const room = this.requireRoom(roomId);
+    this.allow(room, userId, { kind: 'upgrade' });
+    return (await this.upgradeOf(room, userId)).plan;
+  }
+
+  upgrade(userId: string, roomId: string, to: number): Promise<UpgradePlan> {
+    return this.inTurn(roomId, async () => {
+      const room = this.requireRoom(roomId);
+      this.allow(room, userId, { kind: 'upgrade' });
+      if (this.store.pending<PendingRecord>(roomId)) throw new BadRequestException(say`стол ждёт ответа — сначала закройте вопрос, потом переводите правила`);
+      const ready = await this.upgradeOf(room, userId);
+      if (ready.plan.to !== to) throw new BadRequestException(say`версия правил уже другая — посмотрите, что изменится, заново`);
+      if (room.systemN === to) throw new BadRequestException(say`стол уже на последней версии правил`);
+      const told = sayIn(mainLang(flattenSystem(JSON.parse(ready.system) as System)));
+      const log = this.lines([room.solo ? told`Правила листа обновлены: версия ${to}` : told`Стол переведён на версию правил ${to}`], false);
+      const delta: RoomDelta = { roomId, sheets: ready.changed, log };
+      this.store.commit({
+        roomId, sheets: ready.changed, log: this.rows(log), ruleset: { system: ready.system, compendium: ready.compendium, n: to, was: room.system },
+        journal: this.journalRow(userId, 'upgrade', { from: room.systemN, to }, [], delta),
+      });
+      this.worlds.delete(roomId);
+      for (const listener of this.upgraders) listener(roomId);
+      return ready.plan;
+    });
   }
 
   async journal(userId: string, roomId: string): Promise<JournalEntry[]> {
@@ -172,21 +271,36 @@ export class RoomsService {
     const me = this.store.members(roomId).find(member => member.userId === userId);
     if (!me) throw new ForbiddenException(say`журнал стола видят его участники`);
     const rows = await this.db.select().from(roomJournal).where(eq(roomJournal.roomId, roomId)).orderBy(asc(roomJournal.seq));
-    const sight = this.sight(roomId, userId);
-    const { gm } = sight;
-    const closed = (input: { sheetId?: unknown; tag?: unknown }): boolean => {
-      if (gm || typeof input?.tag !== 'string' || typeof input.sheetId !== 'string') return false;
-      return !knows(sight.sheets, sight, { id: input.sheetId }, findField(sight.system, input.tag));
-    };
-    return rows.map(row => {
+    const now = this.sight(roomId, userId);
+    const { gm } = now;
+    const eras = gm ? [] : this.eras(roomId, rows.map(row => row.seq));
+    return rows.map((row, at) => {
+      const sight = eras[at] ? { ...now, system: eras[at]! } : now;
       const input = JSON.parse(row.input) as { hidden?: boolean; sheetId?: unknown; tag?: unknown };
       const result = JSON.parse(row.result) as RoomDelta;
       const secret = !gm && (Boolean(input?.hidden) || (result.log ?? []).some(entry => entry.hidden) || Boolean(result.pending?.hidden));
-      const shown = (row.op === 'set' || row.op === 'shift') && closed(input) ? { sheetId: input.sheetId, tag: input.tag } : input;
+      const tagged = typeof input?.tag === 'string' && typeof input.sheetId === 'string';
+      const field = tagged && !parseItemTag(input.tag as string) ? findField(sight.system, input.tag as string) : undefined;
+      const closed = !gm && tagged && !parseItemTag(input.tag as string)
+        && (!field || !knows(sight.sheets, sight, { id: input.sheetId as string }, field));
+      const shown = (row.op === 'set' || row.op === 'shift') && closed ? { sheetId: input.sheetId, tag: input.tag }
+        : row.op === 'archive' && !gm ? { sheetId: input.sheetId } : input;
       return {
         seq: row.seq, at: row.at, userId: row.userId, op: row.op,
         input: secret ? { hidden: true } : shown, dice: secret ? [] : JSON.parse(row.dice), result: seenBy(result, sight),
       };
+    });
+  }
+
+  private eras(roomId: string, seqs: readonly number[]): (System | null)[] {
+    const kept = this.store.eras(roomId);
+    if (!kept.length) return seqs.map(() => null);
+    const flat = new Map<number, System>();
+    return seqs.map(seq => {
+      const era = kept.find(one => seq < one.until);
+      if (!era) return null;
+      if (!flat.has(era.until)) flat.set(era.until, flattenSystem(JSON.parse(era.system) as System));
+      return flat.get(era.until)!;
     });
   }
 
@@ -252,6 +366,10 @@ export class RoomsService {
   setSheetLooks(userId: string, roomId: string, sheetId: string, looks: SheetLook[], look?: string): Promise<RoomDelta> {
     const input = { sheetId, looks, ...(look !== undefined ? { look } : {}) };
     return this.world(roomId, userId, 'look', input, { op: 'look', ...input }, false);
+  }
+
+  dropArchived(userId: string, roomId: string, sheetId: string, tag: string): Promise<RoomDelta> {
+    return this.world(roomId, userId, 'archive', { sheetId, tag }, { op: 'archive', sheetId, tag }, false);
   }
 
   setSheetGroup(userId: string, roomId: string, sheetId: string, group: string | null): Promise<RoomDelta> {

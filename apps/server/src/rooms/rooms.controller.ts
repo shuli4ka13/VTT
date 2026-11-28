@@ -6,7 +6,7 @@ import { AuthService } from '../auth/auth.service.ts';
 import { bearer } from '../auth/auth.controller.ts';
 import { ZodValidationPipe } from '../common/zod.pipe.ts';
 import { api } from '@vtt/schema';
-import type { CreateRoomRequest, PublishRequest, ActIntent, TurnIntent, AnswerIntent, CancelIntent, TableRules } from '@vtt/schema';
+import type { CreateRoomRequest, PublishRequest, ActIntent, TurnIntent, AnswerIntent, CancelIntent, TableRules, UpgradeRequest } from '@vtt/schema';
 
 @Controller()
 export class RoomsController {
@@ -35,7 +35,7 @@ export class RoomsController {
   async publish(@Body() body: PublishRequest, @Headers('authorization') header?: string) {
     const { userId } = await this.auth.whoIs(bearer(header));
     return this.worldsService.publish(
-      userId, body.title, body.systemId, body.compendiumIds, body.sheets);
+      userId, body.title, body.systemId, body.compendiumIds, body.sheets, body.systemN);
   }
 
   @Put('worlds/:id')
@@ -45,7 +45,7 @@ export class RoomsController {
     @Headers('authorization') header?: string,
   ) {
     const { userId } = await this.auth.whoIs(bearer(header));
-    return this.worldsService.update(userId, id, body.title, body.systemId, body.compendiumIds, body.sheets);
+    return this.worldsService.update(userId, id, body.title, body.systemId, body.compendiumIds, body.sheets, body.systemN);
   }
 
   @Get('worlds/:id/sheets')
@@ -86,6 +86,18 @@ export class RoomsController {
     const { userId } = await this.auth.whoIs(bearer(header));
     this.roomsService.seat(userId, id);
     return seenBy(await this.roomsService.state(id), this.roomsService.sight(id, userId));
+  }
+
+  @Get('rooms/:id/upgrade')
+  async upgradePlan(@Param('id') id: string, @Headers('authorization') header?: string) {
+    const { userId } = await this.auth.whoIs(bearer(header));
+    return this.roomsService.upgradePlan(userId, id);
+  }
+
+  @Post('rooms/:id/upgrade')
+  async upgrade(@Param('id') id: string, @Body(new ZodValidationPipe(api.upgradeRequest)) body: UpgradeRequest, @Headers('authorization') header?: string) {
+    const { userId } = await this.auth.whoIs(bearer(header));
+    return this.roomsService.upgrade(userId, id, body.to);
   }
 
   @Get('rooms/:id/journal')

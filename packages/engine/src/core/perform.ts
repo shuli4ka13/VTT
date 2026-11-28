@@ -16,6 +16,7 @@ import { isBlank } from '../model/blank.ts';
 import { freshSheet } from '../model/fresh.ts';
 import { isSecret } from '../model/roles.ts';
 import { looksProblem, withLooks } from '../model/looks.ts';
+import { noArchived, withoutArchived } from '../model/versions.ts';
 import { DESK_ID, isDesk, isNobody } from '../engine/owners.ts';
 import { External, Pause, emptyJournal } from './external.ts';
 import { Path } from './path.ts';
@@ -42,6 +43,7 @@ export type Op =
   | { op: 'kind'; sheetId: string; of: string | null }
   | { op: 'group'; sheetId: string; group: string | null }
   | { op: 'look'; sheetId: string; looks: SheetLook[]; look?: string }
+  | { op: 'archive'; sheetId: string; tag: string }
   | { op: 'turn'; turn: TurnOp; order?: string[]; who?: string[]; seconds?: number }
   | { op: 'sheet'; name: string; of?: string }
   | { op: 'drop'; sheetId: string };
@@ -345,6 +347,13 @@ const OPS: { [K in Op['op']]: Handler<K> } = {
     if (why) throw new EngineError(why);
     if (look !== undefined && !looks.some(one => one.id === look)) throw new EngineError(tr`активного облика нет среди обликов листа`);
     run.state.put(withLooks(sheet, looks, look));
+    return true;
+  },
+
+  archive(run, { sheetId, tag }) {
+    const sheet = sheetOf(run, sheetId);
+    if (!(sheet.archive ?? []).some(entry => entry.tag === tag)) throw new EngineError(noArchived(sheet.name));
+    run.state.put(withoutArchived(sheet, tag));
     return true;
   },
 

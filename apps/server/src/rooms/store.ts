@@ -2,7 +2,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { Sheet, ClockState, LogEntry, Places, TableRules } from '@vtt/schema';
 import type { Member } from '@vtt/engine';
 
-export interface RoomRow { id: string; title: string; worldId: string; system: string; compendium: string; solo: boolean }
+export interface RoomRow { id: string; title: string; worldId: string; system: string; compendium: string; solo: boolean; systemN: number | null; systemId: string | null }
 
 export interface Commit {
   roomId: string;
@@ -14,6 +14,7 @@ export interface Commit {
   journal?: { at: string; userId: string; op: string; input: string; dice: string; result: string };
   member?: { userId: string; sheetId: string | null };
   items?: { userId: string; on: boolean };
+  ruleset?: { system: string; compendium: string; n: number; was: string };
 }
 
 export const openTable = (): boolean => process.env.VTT_OPEN_TABLE === '1';
@@ -22,7 +23,7 @@ export class RoomStore {
   constructor(private readonly raw: DatabaseSync) {}
 
   room(roomId: string): RoomRow | null {
-    const row = this.raw.prepare('SELECT id, title, world_id AS worldId, system, compendium, kind FROM rooms WHERE id = ?').get(roomId) as (Omit<RoomRow, 'solo'> & { kind: string | null }) | undefined;
+    const row = this.raw.prepare('SELECT id, title, world_id AS worldId, system, compendium, kind, system_n AS systemN, system_id AS systemId FROM rooms WHERE id = ?').get(roomId) as (Omit<RoomRow, 'solo'> & { kind: string | null }) | undefined;
     if (!row) return null;
     const { kind, ...room } = row;
     return { ...room, solo: kind === 'solo' };
@@ -31,6 +32,10 @@ export class RoomStore {
   sheets(roomId: string): Sheet[] {
     return (this.raw.prepare('SELECT data FROM room_sheets WHERE room_id = ? ORDER BY rowid').all(roomId) as { data: string }[])
       .map(row => JSON.parse(row.data) as Sheet);
+  }
+
+  eras(roomId: string): { until: number; system: string }[] {
+    return this.raw.prepare('SELECT until, system FROM room_eras WHERE room_id = ? ORDER BY until').all(roomId) as { until: number; system: string }[];
   }
 
   clock(roomId: string): ClockState | null {
@@ -76,7 +81,7 @@ export class RoomStore {
   close(roomId: string): void {
     this.raw.exec('BEGIN');
     try {
-      for (const table of ['room_sheets', 'room_clocks', 'room_places', 'room_rules', 'room_pending', 'room_journal', 'members', 'log_entries']) {
+      for (const table of ['room_sheets', 'room_clocks', 'room_places', 'room_rules', 'room_pending', 'room_journal', 'room_eras', 'members', 'log_entries']) {
         this.raw.prepare(`DELETE FROM ${table} WHERE room_id = ?`).run(roomId);
       }
       this.raw.prepare('DELETE FROM rooms WHERE id = ?').run(roomId);
@@ -131,6 +136,11 @@ export class RoomStore {
         const j = change.journal;
         this.raw.prepare('INSERT INTO room_journal (room_id, seq, at, user_id, op, input, dice, result) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
           .run(roomId, (last.seq ?? -1) + 1, j.at, j.userId, j.op, j.input, j.dice, j.result);
+      }
+      if (change.ruleset) {
+        const last = this.raw.prepare('SELECT MAX(seq) AS seq FROM room_journal WHERE room_id = ?').get(roomId) as { seq: number | null };
+        this.raw.prepare('INSERT OR REPLACE INTO room_eras (room_id, until, system) VALUES (?, ?, ?)').run(roomId, last.seq ?? 0, change.ruleset.was);
+        this.raw.prepare('UPDATE rooms SET system = ?, compendium = ?, system_n = ? WHERE id = ?').run(change.ruleset.system, change.ruleset.compendium, change.ruleset.n, roomId);
       }
       this.raw.exec('COMMIT');
     } catch (err) {

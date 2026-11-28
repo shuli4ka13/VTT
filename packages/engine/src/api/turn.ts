@@ -2,7 +2,7 @@ export { act, aimOf } from '../core/act.ts';
 export type { Aim } from '../core/act.ts';
 export { authorize, fieldByGm, fieldByRules, fieldUnseen, groupByGm } from '../core/authorize.ts';
 export type { Member, Room, Want } from '../core/authorize.ts';
-export { circleOf, handEdited, isSecret, isService, knows, sheetsFor, shows } from '../model/roles.ts';
+export { archiveShown, circleOf, handEdited, isSecret, isService, knows, sheetsFor, shows } from '../model/roles.ts';
 export type { Circle, Viewer } from '../model/roles.ts';
 export { emptyJournal, QUIET } from '../core/external.ts';
 export type { Journal, Question, Offer, TableRules } from '../core/external.ts';
@@ -25,3 +25,4 @@ export { ASKABLE, askKindOf, asksOf, checkInputs, choicesOf, isPerTarget, normal
 export type { AskedParam, Inputs } from '../model/asks.ts';
 export { freshSheet, freshValues } from '../model/fresh.ts';
 export { itemCells } from '../model/item-ref.ts';
+export { parseItemTag } from '../model/item-ref.ts';

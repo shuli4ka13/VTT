@@ -4903,7 +4903,10 @@
               "ac": {
                 "kind": "big"
               }
-            }
+            },
+            "pin": [
+              "ac"
+            ]
           }
         ]
       },
@@ -4960,7 +4963,10 @@
               "is_stable": {
                 "kind": "toggle"
               }
-            }
+            },
+            "pin": [
+              "hp_current"
+            ]
           }
         ]
       },

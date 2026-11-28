@@ -33,7 +33,7 @@ import { basedOn, paramsOf, flattenSystem } from './inherit.ts';
 import { danglingRows } from './integrity.ts';
 import { recordsOf, argsWithProps, propKeysOf, recordKinds, kindsOf, kindOf, isBook } from './owned.ts';
 import { blockLabel, sheetBlockNames } from './blocks.ts';
-import { pageLabel, pageOfBlock, topPage } from './pages.ts';
+import { pageLabel, pageOfBlock, pinnedTags, PIN_MAX, topPage } from './pages.ts';
 import { columnFamily, viewsFor, viewNeeds, VIEW_LABELS } from './views.ts';
 import { bindingsOf } from '../events/actions.ts';
 import { kindOfRecord } from './owned.ts';
@@ -1394,6 +1394,16 @@ function pageProblems(system: System): Problem[] {
       else if (top && pageOfBlock(system, block.key) === top.key) out.push({ where, level: 'error', text: tr`блок «${blockLabel(system, block.key)}» стоит в шапке листа — шапка видна на телефоне всегда` });
     }
     for (const part of block.parts) {
+      if (!part.pin?.length) continue;
+      const table = system.tables?.[part.table];
+      if (!table) continue;
+      const top = topPage(system);
+      if (!top || pageOfBlock(system, block.key) !== top.key) { out.push({ where, level: 'error', text: tr`блок «${blockLabel(system, block.key)}» держит поля на виду при прокрутке, а стоит не в шапке листа` }); continue; }
+      if (!isSingle(table)) { out.push({ where, level: 'error', text: tr`блок «${blockLabel(system, block.key)}» держит на виду колонки таблицы «${table.label || blockLabel(system, block.key)}» — на виду держат поля листа, а не таблицу со строками` }); continue; }
+      const shown = part.columns ?? (table.columns ?? []).map(column => column.key);
+      for (const column of part.pin.filter(key => !shown.includes(key))) out.push({ where, level: 'error', text: tr`блок «${blockLabel(system, block.key)}» держит на виду поле «${table.columns?.find(one => one.key === column)?.label ?? column}», а в блоке его нет` });
+    }
+    for (const part of block.parts) {
       if (!part.minor?.length) continue;
       const table = system.tables?.[part.table];
       if (!table) continue;
@@ -1404,6 +1414,7 @@ function pageProblems(system: System): Problem[] {
       if (!stray.length && shown.every(column => part.minor!.includes(column))) out.push({ where, level: 'error', text: tr`блок «${blockLabel(system, block.key)}» убирает на телефоне все колонки таблицы «${table.label || blockLabel(system, block.key)}» — в строке ничего не останется` });
     }
   }
+  if (pinnedTags(system).length > PIN_MAX) out.push({ where, level: 'warn', text: tr`на виду при прокрутке держится больше ${PIN_MAX} полей — на телефоне строка не уместится` });
   return out;
 }
 

@@ -1,6 +1,6 @@
 import { isDesk } from '../engine/owners.ts';
 import { fieldOf } from './sheet-columns.ts';
-import type { Field, Sheet, System } from './types.ts';
+import type { Archived, Field, Sheet, System } from './types.ts';
 import { live } from '../words/tongue.ts';
 
 export interface Viewer {
@@ -39,13 +39,19 @@ export function knows(sheets: readonly Sheet[], viewer: Viewer, holder: Pick<She
 export const shows = (sheets: readonly Sheet[], viewer: Viewer, holder: Pick<Sheet, 'id'>, field: Seen): boolean =>
   !isService(field) && knows(sheets, viewer, holder, field);
 
+export const archiveShown = (sheets: readonly Sheet[], viewer: Viewer, holder: Pick<Sheet, 'id'>, entry: Pick<Archived, 'sees'>): boolean =>
+  shows(sheets, viewer, holder, entry.sees ? { sees: entry.sees } : null);
+
 export function sheetsFor(system: System, sheets: readonly Sheet[], viewer: Viewer, room: readonly Sheet[] = sheets): Sheet[] {
   if (viewer.gm) return [...sheets];
   return sheets.map(sheet => {
-    const hidden = Object.keys(sheet.values ?? {}).filter(tag => !knows(room, viewer, sheet, fieldOf(system, tag)));
-    if (!hidden.length) return sheet;
+    const hidden = Object.keys(sheet.values ?? {}).filter(tag => { const field = fieldOf(system, tag); return !field || !knows(room, viewer, sheet, field); });
+    const kept = (sheet.archive ?? []).filter(entry => archiveShown(room, viewer, sheet, entry));
+    if (!hidden.length && kept.length === (sheet.archive ?? []).length) return sheet;
     const values = { ...sheet.values };
     for (const tag of hidden) delete values[tag];
-    return { ...sheet, values };
+    const { archive: _archive, ...rest } = sheet;
+    void _archive;
+    return { ...rest, values, ...(kept.length ? { archive: kept } : {}) };
   });
 }

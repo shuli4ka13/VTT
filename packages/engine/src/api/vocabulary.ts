@@ -20,6 +20,8 @@ export { healthOf, healthSpec, healthSteps, shareOf } from '../model/health.ts';
 export type { Health, HealthSpec, HealthStep } from '../model/health.ts';
 export { faceOf, initialsOf, lookOf, LOOK_LABEL_MAX, LOOK_LINK_MAX, LOOKS_MAX, looksProblem, withLooks } from '../model/looks.ts';
 export type { Face } from '../model/looks.ts';
+export { diffSystems, effectTag, migrateSheet, migrateSheets, withoutArchived } from '../model/versions.ts';
+export type { FieldNote, Migrated, Passage, SystemDiff, Warning as MigrationWarning } from '../model/versions.ts';
 export { amountParamOf, choiceTableOf, listOf, listUsers, optionsOf, tagsOf, tagTablesOf } from '../model/lists.ts';
 export { choiceTablesAt, labelsAt, labelsOf, namesAt, resultsOf, sheetNamesAt, stepSaid } from '../model/names-at.ts';
 export type { NameAt, Place as NamePlace } from '../model/names-at.ts';
@@ -27,7 +29,7 @@ export { argsWithProps, blockLine, blockShown, findRecord, isBook, isItem, isUnd
 export type { AnyKind, RecordKind } from '../model/owned.ts';
 export { argGrants, grantIds, grantOf, mergeGrants, plainGrants } from '../model/grants.ts';
 export type { Grant, GrantArgs } from '../model/grants.ts';
-export { blockOfList, cellHead, cellsOf, GRID, HEIGHT_STEP, pageOfBlock, pagesOf, placeBlock, labelPage, pageLabel, removePage, setHeight, setWidth, SHEET_LIST_KEYS, tabPages, topPage } from '../model/pages.ts';
+export { blockOfList, cellHead, cellsOf, GRID, HEIGHT_STEP, pageOfBlock, pagesOf, PIN_MAX, pinnedTags, placeBlock, labelPage, pageLabel, removePage, setHeight, setWidth, SHEET_LIST_KEYS, tabPages, topPage } from '../model/pages.ts';
 export type { Place as BlockPlace } from '../model/pages.ts';
 export { columnChoices, sheetChoices, walkColumns, walkSheet } from '../model/paths.ts';
 export type { ColumnChoice } from '../model/paths.ts';

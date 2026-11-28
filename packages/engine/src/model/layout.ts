@@ -1,7 +1,7 @@
 import type { SheetPart } from '@vtt/schema';
 import type { System } from './types.ts';
 import { rowKeyOf, cellSource, isSingle, onSheet } from './sheet-columns.ts';
-import { tidyPages } from './pages.ts';
+import { pageOfBlock, tidyPages, topPage } from './pages.ts';
 
 const parts = (system: System): SheetPart[] => (system.blocks ?? []).flatMap(block => block.parts);
 
@@ -12,6 +12,7 @@ export function renameLayoutColumn(system: System, table: string, from: string, 
     if (part.columns) part.columns = part.columns.map(key => (key === from ? to : key));
     if (part.by === from) part.by = to;
     if (part.minor) part.minor = part.minor.map(key => (key === from ? to : key));
+    if (part.pin) part.pin = part.pin.map(key => (key === from ? to : key));
     if (part.views) part.views = Object.fromEntries(Object.entries(part.views).map(([key, view]) => {
       const [a, b] = key.split('.');
       return [b === undefined ? (a === from ? to : a) : `${a}.${b === from ? to : b}`, view];
@@ -75,6 +76,7 @@ export function tidyLayout(system: System): void {
   tidyPages(system);
   tidySample(system);
   if (!system.blocks) return;
+  const top = topPage(system)?.key;
   for (const block of system.blocks) {
     block.parts = block.parts.flatMap(part => {
       const table = system.tables?.[part.table];
@@ -105,6 +107,8 @@ export function tidyLayout(system: System): void {
       const shown = next.columns ?? keys;
       const minor = isSingle(table) ? [] : (part.minor ?? []).filter(key => shown.includes(key));
       if (minor.length) next.minor = minor;
+      const pin = isSingle(table) && top !== undefined && pageOfBlock(system, block.key) === top ? (part.pin ?? []).filter(key => shown.includes(key)) : [];
+      if (pin.length) next.pin = pin;
       return [next];
     });
   }

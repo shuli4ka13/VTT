@@ -2,7 +2,7 @@ export * as world from './world.ts';
 export * as api from './api.ts';
 
 export type {
-  SlotRef, CellValue, Formula, RollSpec, SystemRoll, RollField, GroupSpec, ValueKind, Tag, TagContract, Column, Stage, ColumnValue, CellView, TableShape, TableOwner, Control, ControlKind, SheetBlock, SheetLook, SheetPart, SheetPage, SheetList, FieldOption, DiceTerm, DieConstant,
+  SlotRef, CellValue, Formula, RollSpec, SystemRoll, RollField, GroupSpec, ValueKind, Tag, TagContract, Column, Stage, ColumnValue, CellView, TableShape, TableOwner, Control, ControlKind, SheetBlock, SheetLook, Archived, SheetPart, SheetPage, SheetList, FieldOption, DiceTerm, DieConstant,
   SystemConstant, Table, TableRow, TableKey, RollEditOp, RollEdit, Modifier, Param,
   Step, Guard, Ask, Handler, Effect,
   Activation, DurationKind, Reapply, Binding, SheetKind, TableUse, System,
@@ -14,6 +14,6 @@ export type {
   PublishCompendiumRequest, CompendiumSummary, PublishedCompendium,
   PublishRequest, WorldSummary, CreateRoomRequest,
   RoomSummary, RoomState, WorldSheets, ActIntent, TurnIntent, ClockState, PendingState, AnswerIntent, CancelIntent,
-  RoomDelta, LogEntry, Place, Places, TableRules, JournalEntry, ServerMessage, ClientMessage,
+  RoomDelta, LogEntry, Place, Places, TableRules, JournalEntry, ServerMessage, ClientMessage, UpgradePlan, UpgradeRequest,
   PublishState, SavedRef,
 } from './api.ts';

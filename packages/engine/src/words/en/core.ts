@@ -40,6 +40,7 @@ export const CORE: Record<string, string> = {
   "это чужая фишка — двигает её владелец или ведущий": "this is someone else's token — only its owner or the game master moves it",
   "сначала выберите своего персонажа — двигать можно только его": "first choose your character — only it can be moved",
   "правила стола меняет ведущий": "the table rules are changed by the GM",
+  "на новую версию правил стол переводит ведущий": "only the GM moves the table to a new rules version",
   "разрешает ведущий": "the game master allows it",
   "такого участника за столом нет": "there is no such member at the desk",
   "ведущему разрешать не нужно": "the game master does not need to allow it",

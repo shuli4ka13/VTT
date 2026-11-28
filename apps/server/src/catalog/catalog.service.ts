@@ -8,7 +8,7 @@ import { lintSystem, lintCompendium, errorsOf, describeWhere, propsNeeded, bindi
 import type { Compendium, System } from '@vtt/schema';
 import { DB, CLOCK, IDS } from '../common/tokens.ts';
 import type { Db } from '../db/db.ts';
-import { publishedCompendiums, publishedSystems, users, worlds } from '../db/schema.ts';
+import { publishedCompendiums, publishedSystems, systemVersions, users, worlds } from '../db/schema.ts';
 import { say, langNow, errorsCount } from '../common/words.ts';
 
 export const NOT_READY = 'not-ready';
@@ -66,10 +66,26 @@ export class CatalogService {
       });
     }
     const updatedAt = this.now();
+    const last = (await this.versionRows(id))[0];
+    const version = last && last.data === row.data ? last.n : (last?.n ?? 0) + 1;
+    if (version !== last?.n) await this.db.insert(systemVersions).values({ systemId: id, n: version, data: row.data, at: updatedAt });
     await this.db.update(publishedSystems)
       .set({ publishedData: row.data, status: 'published', updatedAt })
       .where(eq(publishedSystems.id, id));
-    return { id, updatedAt };
+    return { id, updatedAt, version };
+  }
+
+  private versionRows(systemId: string) {
+    return this.db.select().from(systemVersions).where(eq(systemVersions.systemId, systemId)).orderBy(desc(systemVersions.n));
+  }
+
+  async latestVersion(systemId: string): Promise<number | null> {
+    return (await this.versionRows(systemId))[0]?.n ?? null;
+  }
+
+  async systemVersion(systemId: string, n: number): Promise<System | null> {
+    const row = (await this.db.select().from(systemVersions).where(and(eq(systemVersions.systemId, systemId), eq(systemVersions.n, n))))[0];
+    return row ? JSON.parse(row.data) as System : null;
   }
 
   async removeSystem(ownerId: string, id: string): Promise<void> {
@@ -78,6 +94,7 @@ export class CatalogService {
     if (world) throw new ConflictException(say`на системе собран мир «${world.title}» — сначала удалите его`);
     const book = (await this.db.select().from(publishedCompendiums).where(eq(publishedCompendiums.systemId, id)))[0];
     if (book) throw new ConflictException(say`к системе написан компендиум «${book.title}» — сначала удалите его`);
+    await this.db.delete(systemVersions).where(eq(systemVersions.systemId, id));
     await this.db.delete(publishedSystems).where(eq(publishedSystems.id, id));
   }
 
@@ -127,13 +144,16 @@ export class CatalogService {
       : eq(publishedSystems.status, 'published');
     const rows = await this.db.select().from(publishedSystems)
       .where(visible).orderBy(desc(publishedSystems.updatedAt));
+    const versions = new Map<string, number>();
+    for (const one of await this.db.select().from(systemVersions)) versions.set(one.systemId, Math.max(versions.get(one.systemId) ?? 0, one.n));
     return Promise.all(rows.map(async row => {
       const data = JSON.parse(row.data) as System;
       return { id: row.id, title: row.title, systemName: data.name ?? data.id,
         authorName: await this.author(row.ownerId), updatedAt: row.updatedAt,
         status: row.status === 'published' ? 'published' as const : 'draft' as const,
         mine: row.ownerId === viewerId,
-        ...(row.ownerId === viewerId && row.publishedData !== null ? { behind: row.data !== row.publishedData } : {}) };
+        ...(row.ownerId === viewerId && row.publishedData !== null ? { behind: row.data !== row.publishedData } : {}),
+        ...(versions.get(row.id) ? { version: versions.get(row.id)! } : {}) };
     }));
   }
 

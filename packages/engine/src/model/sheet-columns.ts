@@ -130,6 +130,8 @@ const STORED = ['number', 'text', 'note', 'boolean', 'choice'];
 
 const TYPE_WORDS: Record<string, string> = live({ number: 'число', text: 'слово', note: 'текст', boolean: 'да или нет', choice: 'вариант' });
 
+export const storedWord = (type: string): string => TYPE_WORDS[type] ?? type;
+
 export const NOTE_LIMIT = 5000;
 
 export const valueWord = (value: unknown): string =>

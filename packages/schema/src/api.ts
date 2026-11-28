@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { system, compendium, sheet, sheetLook, storedValue } from './world.ts';
+import { system, compendium, sheet, sheetLook, archived, storedValue } from './world.ts';
 
 export const loginRequest = z.object({
   name: z.string().min(1).max(64),
@@ -28,11 +28,13 @@ export const systemSummary = z.object({
   status: publishState,
   mine: z.boolean().optional(),
   behind: z.boolean().optional(),
+  version: z.number().int().positive().optional(),
 });
 
 export const publishedSystem = z.object({
   id: z.string(), title: z.string(), updatedAt: z.string(), system,
   behind: z.boolean().optional(),
+  version: z.number().int().positive().optional(),
 });
 
 export const publishCompendiumRequest = z.object({
@@ -60,6 +62,7 @@ export const publishRequest = z.object({
   systemId: z.string().min(1),
   compendiumIds: z.array(z.string().min(1)),
   sheets: z.array(sheet),
+  systemN: z.number().int().positive().optional(),
 });
 
 export const worldSummary = z.object({
@@ -166,6 +169,7 @@ export const roomState = z.object({
   places: places.optional(),
   rules: tableRules.optional(),
   solo: z.literal(true).optional(),
+  version: z.object({ n: z.number().int().positive().optional(), latest: z.number().int().positive().optional() }).strict().optional(),
 });
 
 const sheetList = z.array(z.string().min(1)).min(1).refine(list => new Set(list).size === list.length, 'лист указан дважды');
@@ -214,6 +218,18 @@ export const roomDelta = z.object({
   pending: pendingState.nullable().optional(),
 });
 
+const fieldNote = z.object({ tag: z.string(), label: z.string(), was: z.string().optional(), now: z.string().optional() });
+
+export const upgradePlan = z.object({
+  from: z.number().int().positive().nullable(),
+  to: z.number().int().positive(),
+  diff: z.object({ added: z.array(fieldNote), removed: z.array(fieldNote), retyped: z.array(fieldNote), computed: z.array(fieldNote) }),
+  sheets: z.array(z.object({ id: z.string(), name: z.string(), archived: z.array(archived), warnings: z.array(z.string()) })),
+  problems: z.array(z.string()),
+});
+
+export const upgradeRequest = z.object({ to: z.number().int().positive() }).strict();
+
 export const serverMessage = z.discriminatedUnion('type', [
   z.object({ type: z.literal('room:state'), state: roomState }),
   z.object({ type: z.literal('room:delta'), delta: roomDelta }),
@@ -259,6 +275,8 @@ export const clientMessage = z.discriminatedUnion('type', [
     looks: z.array(sheetLook).max(24),
     look: z.string().min(1).optional(),
   }),
+
+  z.object({ type: z.literal('sheet:archive'), roomId: z.string(), sheetId: z.string(), tag: z.string().min(1) }),
 
   z.object({
     type: z.literal('sheet:group'),
@@ -311,4 +329,6 @@ export type Places = z.infer<typeof places>;
 export type TableRules = z.infer<typeof tableRules>;
 export type JournalEntry = z.infer<typeof journalEntry>;
 export type ServerMessage = z.infer<typeof serverMessage>;
+export type UpgradePlan = z.infer<typeof upgradePlan>;
+export type UpgradeRequest = z.infer<typeof upgradeRequest>;
 export type ClientMessage = z.infer<typeof clientMessage>;
