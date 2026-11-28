@@ -180,7 +180,7 @@
 }
 
 @media (pointer: coarse) {
-  .fight__out, .hang__x { min-width: 32px; min-height: 32px; }
+  .fight__out, .hang__x { min-width: 44px; min-height: 44px; }
   .pick-list__row { min-height: 44px; }
 }
 

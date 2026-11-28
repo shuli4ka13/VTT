@@ -964,12 +964,12 @@
 }
 
 @media (pointer: coarse) {
-  :root { --control-h: 40px; }
-  .btn, .btn--sm, .segmented__item, .fold__head, .chip--action, .drawer__x, .result-row__name, .result-chip__face { min-height: 40px; }
+  :root { --control-h: 44px; }
+  .btn, .btn--sm, .segmented__item, .fold__head, .chip--action, .drawer__x, .result-row__name, .result-chip__face { min-height: 44px; }
   .chip--action { padding-inline: var(--s-4); }
   .input, .select, .textarea, .chips__text, .chips__row input { font-size: 16px; }
-  .formula-field, .chips__row { min-height: 40px; }
-  label.inline:has(> input[type='checkbox']) { min-height: 40px; }
+  .formula-field, .chips__row { min-height: 44px; }
+  label.inline:has(> input[type='checkbox']) { min-height: 44px; }
   .inline > input[type='checkbox'] { width: 20px; height: 20px; }
 }
 .head-pick > .select { field-sizing: content; width: auto; max-width: 140px; min-width: 0; height: 28px; min-height: 28px; font-size: var(--fs-2); }

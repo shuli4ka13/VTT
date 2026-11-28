@@ -12,6 +12,7 @@ import { layoutOf, type Placed } from './layout.ts';
 import { BubbleWindow } from './windows/index.tsx';
 import { SunDock } from './dock/index.tsx';
 import { Button, Fold } from '../../../../ui/primitives.tsx';
+import { useNarrow } from '../../../../ui/narrow.ts';
 import { useT } from '../../../../i18n/author.ts';
 import { Palette } from './edit/palette.tsx';
 import { SunPanel } from './edit/panel.tsx';
@@ -21,23 +22,6 @@ import type { Mode, Template } from './edit/ops.ts';
 import { useSunDrag } from './edit/drag.ts';
 import type { Geometry } from './edit/drag.ts';
 import './sun.css';
-
-const NARROW = '(max-width: 700px)';
-
-const narrowNow = (): boolean => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(NARROW).matches;
-
-export function useNarrow(): boolean {
-  const [narrow, setNarrow] = useState(narrowNow);
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return undefined;
-    const query = window.matchMedia(NARROW);
-    const on = (): void => setNarrow(query.matches);
-    on();
-    query.addEventListener?.('change', on);
-    return () => query.removeEventListener?.('change', on);
-  }, []);
-  return narrow;
-}
 
 export function SunScreen({ id }: { id: string }): ReactElement | null {
   const system = useWorld(s => s.system);

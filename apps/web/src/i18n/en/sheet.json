@@ -56,7 +56,12 @@
     "steps": "steps are the rows of an options table; set in the builder",
     "noOptions": "no options yet",
     "ringTitle": "{{label}}: {{name}}. Click — next step.",
-    "barTitle": "{{label}}: {{now}} of {{max}}"
+    "barTitle": "{{label}}: {{now}} of {{max}}",
+    "more": "more",
+    "phone": {
+      "fold": "folded on phone",
+      "hide": "hidden on phone"
+    }
   },
   "sees": {
     "owner": "owner and game master",

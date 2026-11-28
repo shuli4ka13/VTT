@@ -192,7 +192,8 @@
     "addField": "+ field",
     "addFieldTitle": "one value: hit points, level, name",
     "addTable": "+ table",
-    "addTableTitle": "rows and columns: abilities, skills"
+    "addTableTitle": "rows and columns: abilities, skills",
+    "changeKind": "change"
   },
   "combat": {
     "title": "Combat",

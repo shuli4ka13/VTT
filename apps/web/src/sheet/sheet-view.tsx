@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { Card, CardHead, Chip } from '../ui/primitives.tsx';
 import { FieldCell } from './field-cell.tsx';
@@ -9,6 +9,7 @@ import { fieldsOf, rowKeyOf, fieldOf, optionsOf, fieldsByBlock, blockShown, page
 import type { Field as FieldModel } from '@vtt/engine';
 import { SheetGrid } from './sheet-grid.tsx';
 import { t as say, useT } from '../i18n/index.ts';
+import { useNarrow } from '../ui/narrow.ts';
 import type { GridEdit } from './sheet-grid.tsx';
 
 export function SheetView({ system, sheet, reader, onChange, onShift, mayEdit, marks, onRoll, badge, only, fields, onPick, picked, onPickBlock, onPickRow, pages, lists, edit, editing }: {
@@ -41,7 +42,24 @@ export function SheetView({ system, sheet, reader, onChange, onShift, mayEdit, m
     .filter(block => block.list && lists?.[block.list] != null && visibleBlock(block.key) && !byFields.some(([group]) => group === block.key))
     .map(block => [block.key, []] as [string, FieldModel[]]);
   const rank = (name: string) => (order.indexOf(name) < 0 ? order.length : order.indexOf(name));
-  const shown = listed.length ? [...byFields, ...listed].sort(([a], [b]) => rank(a) - rank(b)) : byFields;
+  const joined = listed.length ? [...byFields, ...listed].sort(([a], [b]) => rank(a) - rank(b)) : byFields;
+  const narrow = useNarrow();
+  const phoning = narrow && !edit;
+  const topKey = pagesOf(system).length ? topPage(system)?.key : undefined;
+  const phoneOf = (name: string): 'fold' | 'hide' | undefined => {
+    const blocks = system.blocks ?? [];
+    const seen = new Set<string>();
+    let at = blocks.find(block => block.key === name);
+    while (at?.parent && !seen.has(at.key)) {
+      seen.add(at.key);
+      const up = blocks.find(block => block.key === at!.parent);
+      if (!up) break;
+      at = up;
+    }
+    if (!at || (topKey !== undefined && pageOfBlock(system, at.key) === topKey)) return undefined;
+    return at.phone;
+  };
+  const shown = phoning ? joined.filter(([group]) => phoneOf(group) !== 'hide') : joined;
 
   const cell = (field: FieldModel, bare = false) => {
     const open = !mayEdit || mayEdit(field.tag);
@@ -69,17 +87,27 @@ export function SheetView({ system, sheet, reader, onChange, onShift, mayEdit, m
 
   const card = (group: string, fields: FieldModel[]) => {
     const own = (system.blocks ?? []).find(block => block.key === group);
+    const phone = phoneOf(group);
+    const body = (
+      <>
+        {piecesOf(fields).map(piece => (piece.table ? (
+          <TableBlock key={piece.table} system={system} tableId={piece.table!} split={own?.split} sections={sectionsOf(piece.fields, system, reader)} cell={cell}
+            {...(!edit && own?.parts.find(part => part.table === piece.table)?.minor?.length ? { minor: own.parts.find(part => part.table === piece.table)!.minor! } : {})}
+            {...(onPickRow ? { onPickRow } : {})} />
+        ) : (
+          <div key={piece.fields[0]!.tag} className={own?.per ? 'row row--per' : 'row'} {...(own?.per ? { style: { gridTemplateColumns: `repeat(${own.per}, minmax(0, 1fr))` } } : {})}>
+            {piece.fields.map(field => cell(field))}
+          </div>
+        )))}
+        {own?.list && lists?.[own.list] != null ? lists[own.list] : null}
+      </>
+    );
+    const title = onPickBlock ? <button type="button" className="sheet-pick__head" title={t('view.blockSettings')} onClick={() => onPickBlock(group)}>{blockLabel(system, group)}</button> : blockLabel(system, group);
+    if (phoning && phone === 'fold') return <PhoneFold key={group} title={blockLabel(system, group)}>{body}</PhoneFold>;
     return (
     <Card key={group}>
-      <CardHead title={onPickBlock ? <button type="button" className="sheet-pick__head" title={t('view.blockSettings')} onClick={() => onPickBlock(group)}>{blockLabel(system, group)}</button> : blockLabel(system, group)} />
-      {piecesOf(fields).map(piece => (piece.table ? (
-        <TableBlock key={piece.table} system={system} tableId={piece.table!} split={own?.split} sections={sectionsOf(piece.fields, system, reader)} cell={cell} {...(onPickRow ? { onPickRow } : {})} />
-      ) : (
-        <div key={piece.fields[0]!.tag} className={own?.per ? 'row row--per' : 'row'} {...(own?.per ? { style: { gridTemplateColumns: `repeat(${own.per}, minmax(0, 1fr))` } } : {})}>
-          {piece.fields.map(field => cell(field))}
-        </div>
-      )))}
-      {own?.list && lists?.[own.list] != null ? lists[own.list] : null}
+      <CardHead title={title} {...(edit && phone ? { badge: <Chip>{t(`view.phone.${phone}`)}</Chip> } : {})} />
+      {body}
     </Card>
     );
   };
@@ -99,7 +127,7 @@ export function SheetView({ system, sheet, reader, onChange, onShift, mayEdit, m
   if (!pages || !pagesOf(system).length) {
     return (
       <div className="sheet">
-        {head}
+        <div className="sheet__stick">{head}</div>
         {grid(undefined, shown.map(([group]) => group))}
       </div>
     );
@@ -115,13 +143,30 @@ export function SheetView({ system, sheet, reader, onChange, onShift, mayEdit, m
 
   return (
     <div className="sheet sheet--paged">
-      {head}
-      {top ? body(top) : null}
+      <div className="sheet__stick">
+        {head}
+        {top ? body(top) : null}
+      </div>
       {visible.length ? (
         <Tabs value={current?.key ?? ''} options={visible.map(page => ({ key: page.key, label: pageLabel(system, page.key) }))} onChange={pages.onAt} />
       ) : null}
       {current ? <div className="sheet-page">{filled(current.key) ? body(current) : <span className="faint">{t('view.emptyPage')}</span>}</div> : null}
     </div>
+  );
+}
+
+function PhoneFold({ title, children }: { title: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Card className="phone-fold">
+      <CardHead title={
+        <button type="button" className="phone-fold__head" aria-expanded={open} onClick={() => setOpen(!open)}>
+          <span aria-hidden>{open ? '▾' : '▸'}</span>
+          <span>{title}</span>
+        </button>
+      } />
+      {open ? children : null}
+    </Card>
   );
 }
 
@@ -186,8 +231,9 @@ function splitRows(sections: Section[], count: number): { title: string | null; 
   return out;
 }
 
-function TableBlock({ system, tableId, sections, cell, onPickRow, split }: {
+function TableBlock({ system, tableId, sections, cell, onPickRow, split, minor }: {
   onPickRow?: (table: string, row: string) => void;
+  minor?: string[];
   system: System;
   tableId: string;
   split?: number | undefined;
@@ -195,9 +241,19 @@ function TableBlock({ system, tableId, sections, cell, onPickRow, split }: {
   cell: (field: FieldModel, bare?: boolean) => ReactNode;
 }) {
   const t = useT('sheet');
+  const narrow = useNarrow();
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
   const table = system.tables?.[tableId];
   const fields = sections.flatMap(part => part.fields);
   const columns = [...new Set(fields.map(f => f.cell!.column))];
+  const tucked = narrow && minor?.length ? columns.filter(column => minor.includes(column)) : [];
+  const folding = tucked.length > 0 && tucked.length < columns.length;
+  const visible = folding ? columns.filter(column => !tucked.includes(column)) : columns;
+  const toggle = (row: string) => setOpened(prev => {
+    const next = new Set(prev);
+    if (!next.delete(row)) next.add(row);
+    return next;
+  });
   const rowLabel = (key: string) => {
     const row = (table?.rows ?? []).find(r => rowKeyOf(r) === key);
     return row?.label ?? String(row?.value ?? key);
@@ -208,9 +264,10 @@ function TableBlock({ system, tableId, sections, cell, onPickRow, split }: {
   };
   const at = new Map(fields.map(f => [`${f.cell!.row}.${f.cell!.column}`, f]));
   const grid = (parts: { title: string | null; rows: string[] }[], key?: number) => (
-    <div key={key} className="sheet-table" style={{ '--cols': columns.length } as CSSProperties}>
+    <div key={key} className="sheet-table" style={{ '--cols': visible.length + (folding ? 1 : 0) } as CSSProperties}>
       <span />
-      {columns.map(column => <span key={column} className="field__label">{columnLabel(column)}</span>)}
+      {visible.map(column => <span key={column} className="field__label">{columnLabel(column)}</span>)}
+      {folding ? <span /> : null}
       {parts.map(part => (
         <Fragment key={part.title ?? ''}>
           {part.title ? <h4 className="sheet-section__title sheet-table__section">{part.title}</h4> : null}
@@ -219,10 +276,28 @@ function TableBlock({ system, tableId, sections, cell, onPickRow, split }: {
               {onPickRow
                 ? <button type="button" className="sheet-table__row sheet-pick__head" title={t('view.rowOfTable')} onClick={() => onPickRow(tableId, row)}>{rowLabel(row)}</button>
                 : <span className="sheet-table__row">{rowLabel(row)}</span>}
-              {columns.map(column => {
+              {visible.map(column => {
                 const field = at.get(`${row}.${column}`);
                 return field ? <Fragment key={column}>{cell(field, true)}</Fragment> : <span key={column} />;
               })}
+              {folding ? (
+                <button type="button" className="sheet-table__more-btn" aria-label={t('view.more')} aria-expanded={opened.has(row)} onClick={() => toggle(row)}>
+                  <span aria-hidden>{opened.has(row) ? '▾' : '▸'}</span>
+                </button>
+              ) : null}
+              {folding && opened.has(row) ? (
+                <div className="sheet-table__more">
+                  {tucked.map(column => {
+                    const field = at.get(`${row}.${column}`);
+                    return field ? (
+                      <div key={column} className="sheet-table__pair">
+                        <span className="field__label">{columnLabel(column)}</span>
+                        {cell(field, true)}
+                      </div>
+                    ) : null;
+                  })}
+                </div>
+              ) : null}
             </Fragment>
           ))}
         </Fragment>

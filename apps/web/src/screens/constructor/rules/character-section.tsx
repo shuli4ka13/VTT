@@ -2,7 +2,9 @@ import { SheetKindEditor } from '../records-tab.tsx';
 import { newGroup } from '../groups.ts';
 import { noBlockLabel, blockLabel, labelBlock, sheetKinds, hasDesk, DESK_ID, fieldsOf, withColumn, singleTableOf, isSingle } from '@vtt/engine';
 import type { Field as FieldModel, Holder } from '@vtt/engine';
+import { useState } from 'react';
 import type { ReactNode } from 'react';
+import { useNarrow } from '../../../ui/narrow.ts';
 import { TableColumnCard } from './tables-section.tsx';
 import { useWorld, freeId } from '../../../store/world.ts';
 import { Card, CardHead, Button, Empty, LabelInput, DangerButton, Select } from '../../../ui/primitives.tsx';
@@ -52,11 +54,14 @@ export function CharacterSection({ system, editSystem, docked }: {
   const pick = useWorld(s => s.pick);
   const activeBlock = useWorld(s => s.activeBlock);
   const of = useWorld(s => s.activeSheetKind) ?? '';
-  const setOf = (key: string) => pick({ activeSheetKind: key || null });
+  const setOf = (key: string) => { setChanging(false); pick({ activeSheetKind: key || null }); };
   const cell = useWorld(s => s.activeColumn) as Picked;
   const setCell = (next: Picked) => pick({ activeColumn: next, activeRow: null });
   const kinds = sheetKinds(system);
   const kind = of ? system.sheets?.[of] : undefined;
+  const narrow = useNarrow();
+  const [changing, setChanging] = useState(false);
+  const folded = narrow && Boolean(kind) && !changing;
   const blocks = system.blocks ?? [];
   const names = blocks.map(b => b.key);
   const tree = treeOf(blocks);
@@ -203,6 +208,12 @@ export function CharacterSection({ system, editSystem, docked }: {
   return (
     <Card>
       <CardHead title={t('character.title')} actions={<Button size="sm" onClick={() => addBlock()}>{t('character.addBlock')}</Button>} />
+      {folded ? (
+        <div className="inline inline--tight">
+          <span>{kind?.label ?? of}</span>
+          <Button size="sm" variant="ghost" onClick={() => setChanging(true)}>{t('character.changeKind')}</Button>
+        </div>
+      ) : (
       <div className="inline inline--tight">
         <Button size="sm" variant={of ? 'ghost' : 'primary'} onClick={() => setOf('')}>{t('character.allBlocks')}</Button>
         {kinds.map(([key, k]) => (
@@ -214,6 +225,7 @@ export function CharacterSection({ system, editSystem, docked }: {
             onClick={() => editSystem(draft => { (draft.sheets ??= {})[DESK_ID] = { label: td('rolls:new.desk') }; })}>{t('character.addDesk')}</Button>
         ) : null}
       </div>
+      )}
       {kind ? (
         <>
           <div className="inline inline--tight">

@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { NavLink } from 'react-router';
 import { useWorld } from '../../store/world.ts';
 import { useSession } from '../../store/session.ts';
@@ -14,6 +15,7 @@ import { useLocale } from '../../store/locale.ts';
 import { useFormulaBar } from '../../store/formula-bar.ts';
 import { TABS } from '../../words.ts';
 import { Trans, langName, useT } from '../../i18n/author.ts';
+import { useNarrow } from '../../ui/narrow.ts';
 
 const NOT_READY = 'not-ready';
 
@@ -23,6 +25,37 @@ export const TAB_LIST = [
   { key: 'effects' as const, get label() { return TABS.effects; } },
   { key: 'records' as const, get label() { return TABS.records; } },
 ];
+
+function PhoneMenu({ children }: { children: ReactNode }) {
+  const t = useT('constructor');
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const outside = (event: Event): void => {
+      if (box.current && event.target instanceof Node && !box.current.contains(event.target)) setOpen(false);
+    };
+    const escape = (event: KeyboardEvent): void => { if (event.key === 'Escape') setOpen(false); };
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [open]);
+  return (
+    <div className="bar-menu" ref={box}>
+      <button type="button" className="bar-menu__button" aria-haspopup="menu" aria-expanded={open} aria-label={t('bar.more')} title={t('bar.more')}
+        onClick={() => setOpen(!open)}>⋯</button>
+      {open ? (
+        <div className="bar-menu__list" role="menu"
+          onClick={event => { if (event.target instanceof Element && event.target.closest('a, button') && !event.target.closest('[data-keep-menu]')) setOpen(false); }}>
+          {children}
+        </div>
+      ) : null}
+    </div>
+  );
+}
 
 export function SystemBar() {
   const system = useWorld(s => s.system);
@@ -36,6 +69,7 @@ export function SystemBar() {
   const setLang = useLocale(s => s.setLang);
   const setOrigin = useWorld(s => s.setOrigin);
   const t = useT('constructor');
+  const narrow = useNarrow();
 
   const [note, setNote] = useState<{ text: string; bad: boolean } | null>(null);
 
@@ -66,6 +100,36 @@ export function SystemBar() {
 
   const saved = saveLabel(saving, origin.systemId ? t('bar.noChanges') : t('bar.notCreated'));
   const details = saving.kind === 'failed' && saving.issues.length ? saving.issues.map(issue => pathWords(issue, system)).join('\n') : undefined;
+
+  const switchLang = () => { useFormulaBar.getState().commit(); setLang(lang === 'ru' ? 'en' : 'ru'); };
+  const publication = origin.systemId && !origin.lesson ? <span
+    className={`worldbar__publication${origin.publication === 'behind' ? ' worldbar__publication--behind' : ''}`}
+    title={origin.publication === 'behind' ? t('publication.behindTitle') : undefined}
+  >{t(`publication.${origin.publication ?? 'draft'}`)}</span> : null;
+  const noteView = note ? <span className={`worldbar__note ${note.bad ? 'field__error' : 'muted'}`} title={note.text}>{note.text}</span> : null;
+  const tabs = <Tabs value={tab} options={TAB_LIST} onChange={next => { useFormulaBar.getState().commit(); pick({ activeTab: next }); }} />;
+  const publishButton = <Button size="sm" variant="primary" onClick={() => void publish()} disabled={!origin.systemId}>{t('bar.publish')}</Button>;
+  const nameInput = <div className="worldbar__name"><Input value={system.name ?? ''} onChange={next => editSystem(draft => { draft.name = next; })} /></div>;
+
+  if (narrow) {
+    return <header className="appbar appbar--narrow">
+      <div className="appbar__row">
+        {nameInput}
+        <span data-guide="problems"><ProblemsButton /></span>
+        {publishButton}
+        <PhoneMenu>
+          <NavLink className="bar-menu__item" role="menuitem" to="/" title={t('bar.brandTitle')}><Trans i18nKey="constructor:bar.brand" components={{ em: <em /> }} /></NavLink>
+          <NavLink className="bar-menu__item" role="menuitem" to="/author/start">{t('bar.switch')}</NavLink>
+          <button type="button" className="bar-menu__item" role="menuitem" title={t('bar.langTitle')} onClick={switchLang}>{t('bar.langButton', { name: langName(lang) })}</button>
+          <div className="bar-menu__item" data-keep-menu><GuideButton /></div>
+          <div className="bar-menu__info"><span>{saved}</span>{publication}<span className="muted">{name}</span></div>
+        </PhoneMenu>
+        {noteView}
+        {tabs}
+      </div>
+      <FormulaBar />
+    </header>;
+  }
 
   return <header className="appbar">
     <div className="appbar__row">

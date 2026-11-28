@@ -4,7 +4,7 @@ import { useDragList } from '../../ui/drag-list.ts';
 import { PickOrder } from '../../ui/pick-order.tsx';
 import { Card, CardHead, Field, Select, Button, DangerButton, LabelInput, Verdict } from '../../ui/primitives.tsx';
 import { readyForSheet } from './table-field.tsx';
-import { blockNames, blockLabel, labelBlock, pageLabel, onSheet, rowKeyOf, fieldsOf, isSingle, recordKinds, pagesOf, cellHead, setWidth, setHeight, GRID, SHEET_LIST_KEYS, SHEET_LISTS, widthWords, splitWords, perRowWords, isRange } from '@vtt/engine';
+import { blockNames, blockLabel, labelBlock, pageLabel, onSheet, rowKeyOf, fieldsOf, isSingle, recordKinds, pagesOf, topPage, pageOfBlock, cellHead, setWidth, setHeight, GRID, SHEET_LIST_KEYS, SHEET_LISTS, widthWords, splitWords, perRowWords, isRange } from '@vtt/engine';
 import type { System, SheetBlock, SheetPart, SheetList } from '@vtt/schema';
 import { useT, t } from '../../i18n/author.ts';
 
@@ -42,6 +42,57 @@ export function moveBlockTo(draft: System, name: string, target: string, after: 
   blocks.splice(blocks.indexOf(moving), 1);
   if (anchor.parent) moving.parent = anchor.parent; else delete moving.parent;
   blocks.splice(blocks.indexOf(anchor) + (after ? 1 : 0), 0, moving);
+}
+
+export type PhoneMode = '' | 'fold' | 'hide';
+
+export function setPhone(draft: System, name: string, mode: PhoneMode): void {
+  const block = (draft.blocks ?? []).find(b => b.key === name);
+  if (!block) return;
+  if (mode) block.phone = mode; else delete block.phone;
+}
+
+export function phoneApplies(system: System, name: string): boolean {
+  const block = (system.blocks ?? []).find(b => b.key === name);
+  if (!block || block.parent) return false;
+  const top = pagesOf(system).length ? topPage(system) : undefined;
+  return !top || pageOfBlock(system, name) !== top.key;
+}
+
+export function setMinor(part: SheetPart, key: string, on: boolean): void {
+  const now = (part.minor ?? []).filter(k => k !== key);
+  if (on) now.push(key);
+  if (now.length) part.minor = now; else delete part.minor;
+}
+
+export function dropMinor(part: SheetPart, shown: string[]): void {
+  if (!part.minor) return;
+  const rest = part.minor.filter(k => shown.includes(k));
+  if (!rest.length || shown.every(k => rest.includes(k))) delete part.minor; else part.minor = rest;
+}
+
+export function neighbourOf(system: System, name: string, step: -1 | 1): string | undefined {
+  const blocks = system.blocks ?? [];
+  const self = blocks.find(b => b.key === name);
+  if (!self) return undefined;
+  const mates = blocks.filter(b => b.parent === self.parent && pageOfBlock(system, b.key) === pageOfBlock(system, name)).map(b => b.key);
+  return mates[mates.indexOf(name) + step];
+}
+
+export function stepBlock(draft: System, name: string, step: -1 | 1): void {
+  const near = neighbourOf(draft, name, step);
+  if (!near) return;
+  moveBlockTo(draft, name, near, step > 0);
+  if (step < 0) return;
+  const blocks = draft.blocks ?? [];
+  const inside = (key: string): boolean => {
+    for (let at = blocks.find(b => b.key === key)?.parent; at; at = blocks.find(b => b.key === at)?.parent) if (at === near) return true;
+    return false;
+  };
+  const moving = blocks.find(b => b.key === name)!;
+  blocks.splice(blocks.indexOf(moving), 1);
+  const last = Math.max(blocks.findIndex(b => b.key === near), ...blocks.map((b, at) => (inside(b.key) ? at : -1)));
+  blocks.splice(last + 1, 0, moving);
 }
 
 export function moveColumnTo(part: SheetPart, all: string[], key: string, target: string, after: boolean): void {
@@ -91,7 +142,9 @@ export function newPart(system: System, table: string): SheetPart {
   return { table, columns: first ? [first] : [] };
 }
 
-function ColumnGroup({ ordered, title, keys, chosen, labelOf, onToggle, onMove }: {
+function ColumnGroup({ ordered, title, keys, chosen, labelOf, onToggle, onMove, minor, onMinor }: {
+  minor?: string[] | undefined;
+  onMinor?: ((key: string, on: boolean) => void) | undefined;
   ordered: boolean;
   title: string;
   keys: string[];
@@ -115,6 +168,16 @@ function ColumnGroup({ ordered, title, keys, chosen, labelOf, onToggle, onMove }
                 <input type="checkbox" checked={on} onChange={() => onToggle(key, on)} />
                 {labelOf(key)}
               </label>
+              {ordered && on && onMinor ? (() => {
+                const marked = (minor ?? []).includes(key);
+                const alone = !marked && keys.filter(k => !(minor ?? []).includes(k)).length <= 1;
+                return (
+                  <label className="inline inline--tight faint">
+                    <input type="checkbox" checked={marked} disabled={alone} onChange={() => onMinor(key, !marked)} />
+                    {t('block.minor')}
+                  </label>
+                );
+              })() : null}
             </span>
           );
         })}
@@ -167,7 +230,15 @@ export function BlockPanel({ name, system }: { name: string; system: System }) {
             if (!clean || clean === blockLabel(system, name) || titleTaken(system, name, clean)) return;
             editSystem(draft => labelBlock(draft, name, clean));
           }} />}
-        actions={<Button size="sm" variant="ghost" onClick={() => pick({ activeBlock: null })}>×</Button>} />
+        actions={
+          <>
+            <Button size="sm" variant="ghost" ariaLabel={t('block.up')} title={t('block.up')} disabled={!neighbourOf(system, name, -1)}
+              onClick={() => editSystem(draft => stepBlock(draft, name, -1))}>↑</Button>
+            <Button size="sm" variant="ghost" ariaLabel={t('block.down')} title={t('block.down')} disabled={!neighbourOf(system, name, 1)}
+              onClick={() => editSystem(draft => stepBlock(draft, name, 1))}>↓</Button>
+            <Button size="sm" variant="ghost" onClick={() => pick({ activeBlock: null })}>×</Button>
+          </>
+        } />
       <Field label={t('block.parent.label')}>
         <Select<string> label={t('block.parent.aria')} value={block.parent ?? ''}
           options={[['', t('block.parent.top')], ...parents.map(p => [p, blockLabel(system, p)] as const)]}
@@ -199,6 +270,13 @@ export function BlockPanel({ name, system }: { name: string; system: System }) {
             editSystem(draft => setHeight(draft, name, clean ? n : undefined));
           }} />
       </Field>
+      {phoneApplies(system, name) ? (
+        <Field label={t('block.phone.label')} hint={t('block.phone.hint')}>
+          <Select<PhoneMode> label={t('block.phone.aria')} value={block.phone ?? ''}
+            options={[['', t('block.phone.show')], ['fold', t('block.phone.fold')], ['hide', t('block.phone.hide')]]}
+            onChange={next => editSystem(draft => setPhone(draft, name, next))} />
+        </Field>
+      ) : null}
       <Field label={t('block.list.label')} hint={t('block.list.hint')}>
         <Select<string> label={t('block.list.aria')} value={block.list ?? ''}
           options={[['', t('common:no')], ...SHEET_LIST_KEYS.map(list => [list, SHEET_LISTS[list]] as const)]}
@@ -257,7 +335,9 @@ export function BlockPanel({ name, system }: { name: string; system: System }) {
                       const all = columns.map(c => c.key);
                       const now = target.columns ?? all;
                       target.columns = on ? now.filter(k => k !== key) : [...now, key];
+                      dropMinor(target, target.columns);
                     })}
+                    {...(single ? {} : { minor: part.minor, onMinor: (key: string, on: boolean) => editPart(index, target => setMinor(target, key, on)) })}
                     onMove={(key, to, after) => editPart(index, target => moveColumnTo(target, columns.map(c => c.key), key, to, after))} />
                 ))}
               </div>

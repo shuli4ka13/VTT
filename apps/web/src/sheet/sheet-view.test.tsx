@@ -303,3 +303,107 @@ describe('таблица блока в несколько столбцов', () 
   });
 });
 
+
+const screenWidth = (narrow: boolean): void => {
+  Object.defineProperty(window, 'matchMedia', {
+    configurable: true,
+    writable: true,
+    value: (query: string) => ({ matches: narrow, media: query, addEventListener: () => undefined, removeEventListener: () => undefined }),
+  });
+};
+
+describe('телефон: блоки и таблицы', () => {
+  afterEach(() => { cleanup(); Reflect.deleteProperty(window, 'matchMedia'); });
+  const base = { sheet, reader, onChange: () => {} };
+  const phoned = () => pagedSystem({
+    pages: [{ key: 'Шапка', top: true }, { key: 'Бой' }],
+    blocks: [
+      { key: 'Главное', page: 'Шапка', phone: 'hide', parts: [{ table: 'а' }] },
+      { key: 'Здоровье', page: 'Бой', phone: 'fold', parts: [{ table: 'б' }] },
+      { key: 'Деньги', page: 'Бой', phone: 'hide', parts: [{ table: 'в' }] },
+      { key: 'Заметка', page: 'Бой', parts: [{ table: 'г' }] },
+    ],
+  });
+  const at = { at: null, onAt: () => {} };
+
+  it('на узком скрытый блок не рисуется, свёрнутый раскрывается касанием; шапка ключ игнорирует', () => {
+    screenWidth(true);
+    render(<SheetView system={phoned()} {...base} pages={at} />);
+    expect(document.body.textContent).not.toContain('Деньги');
+    expect(document.body.textContent).toContain('Сила');
+    expect(document.body.textContent).toContain('Заметка');
+    const head = screen.getByRole('button', { name: /Здоровье/ });
+    expect(head.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByText('Хиты')).toBeNull();
+    fireEvent.click(head);
+    expect(head.getAttribute('aria-expanded')).toBe('true');
+    expect(document.body.textContent).toContain('Хиты');
+    fireEvent.click(head);
+    expect(screen.queryByText('Хиты')).toBeNull();
+  });
+
+  it('на широком оба блока как обычно', () => {
+    screenWidth(false);
+    render(<SheetView system={phoned()} {...base} pages={at} />);
+    expect(screen.queryByRole('button', { name: /Здоровье/ })).toBeNull();
+    expect(document.body.textContent).toContain('Здоровье');
+    expect(document.body.textContent).toContain('Хиты');
+    expect(document.body.textContent).toContain('Деньги');
+  });
+
+  it('в режиме правки блоки не скрываются и не сворачиваются, у них пометка', () => {
+    screenWidth(true);
+    const edit = { onPlace: () => {}, onWidth: () => {}, onHeight: () => {} };
+    render(<SheetView system={phoned()} {...base} pages={at} edit={edit} />);
+    expect(document.body.textContent).toContain('Деньги');
+    expect(document.body.textContent).toContain('Хиты');
+    expect(screen.getByText('на телефоне свёрнут')).toBeTruthy();
+    expect(screen.getByText('на телефоне скрыт')).toBeTruthy();
+  });
+
+  it('шапка и строка имени лежат в закрепляемом контейнере', () => {
+    render(<SheetView system={pagedSystem()} {...base} pages={at} />);
+    const stick = document.querySelector('.sheet__stick')!;
+    expect(stick.querySelector('.sheet__name')).toBeTruthy();
+    expect(stick.textContent).toContain('Сила');
+    expect(stick.textContent).not.toContain('Здоровье');
+  });
+
+  const tabled = (minor: string[]) => ({
+    tables: {
+      навыки: { shape: 'rows', owner: 'sheet', columns: [
+        { key: 'a', label: 'Первая', kind: 'number' },
+        { key: 'b', label: 'Вторая', kind: 'number' },
+      ], rows: [{ value: 'r1', label: 'Атлетика' }, { value: 'r2', label: 'Борьба' }] },
+    },
+    blocks: [{ key: 'Навыки', parts: [{ table: 'навыки', ...(minor.length ? { minor } : {}) }] }],
+  }) as unknown as System;
+  const heads = () => [...document.querySelectorAll('.sheet-table > .field__label')].map(n => n.textContent);
+
+  it('на узком убранная колонка уходит из строки и показывается по кнопке строки', () => {
+    screenWidth(true);
+    render(<SheetView system={tabled(['b'])} {...base} />);
+    expect(heads()).toEqual(['Первая']);
+    expect((document.querySelector('.sheet-table') as HTMLElement).style.getPropertyValue('--cols')).toBe('2');
+    const buttons = screen.getAllByRole('button', { name: 'ещё' });
+    expect(buttons).toHaveLength(2);
+    expect(document.querySelector('.sheet-table__more')).toBeNull();
+    fireEvent.click(buttons[0]!);
+    expect(buttons[0]!.getAttribute('aria-expanded')).toBe('true');
+    const more = document.querySelector('.sheet-table__more')!;
+    expect(more.textContent).toContain('Вторая');
+    expect(more.querySelector('input')).toBeTruthy();
+  });
+
+  it('на широком все колонки и нет кнопки; пустой minor ничего не меняет', () => {
+    screenWidth(false);
+    render(<SheetView system={tabled(['b'])} {...base} />);
+    expect(heads()).toEqual(['Первая', 'Вторая']);
+    expect(screen.queryByRole('button', { name: 'ещё' })).toBeNull();
+    cleanup();
+    screenWidth(true);
+    render(<SheetView system={tabled([])} {...base} />);
+    expect(heads()).toEqual(['Первая', 'Вторая']);
+    expect(screen.queryByRole('button', { name: 'ещё' })).toBeNull();
+  });
+});

@@ -18,6 +18,7 @@ const { ApiError } = await import('../../api/client.ts');
 const { useWorld, publicationOf } = await import('../../store/world.ts');
 const { useAutosave, rememberVersion, markClean } = await import('../../store/autosave.ts');
 const { useProblemsPanel } = await import('./problems-panel.tsx');
+const { useLocale } = await import('../../store/locale.ts');
 const { SystemBar } = await import('./world-bar.tsx');
 
 const bar = () => render(<MemoryRouter><SystemBar /></MemoryRouter>);
@@ -95,5 +96,56 @@ describe('шапка системы: опубликована ли послед�
     fireEvent.click(screen.getByRole('button', { name: 'Опубликовать' }));
     await waitFor(() => expect(screen.getByText('сервер недоступен')).toBeTruthy());
     expect(useProblemsPanel.getState().open).toBe(false);
+  });
+});
+
+describe('шапка на узком экране', () => {
+  beforeEach(() => {
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      writable: true,
+      value: (query: string) => ({ matches: true, media: query, addEventListener: () => undefined, removeEventListener: () => undefined }),
+    });
+    useWorld.setState(state => ({ ...state, origin: { mode: 'system', systemId: 'sys-1', publication: 'draft' } }));
+    useProblemsPanel.getState().set(false);
+  });
+  afterEach(() => {
+    cleanup();
+    Reflect.deleteProperty(window, 'matchMedia');
+  });
+
+  it('на виду «Проблемы» и «Опубликовать», остальное — в меню «⋯»; Esc и касание вне закрывают, выбор пункта тоже', () => {
+    bar();
+    expect(screen.getByRole('button', { name: 'Опубликовать' })).toBeTruthy();
+    expect(document.querySelector('.appbar__row > [data-guide="problems"] button')).toBeTruthy();
+    expect(screen.queryByText('сменить')).toBeNull();
+    expect(screen.queryByText(/язык:/)).toBeNull();
+    const more = screen.getByRole('button', { name: 'ещё' });
+    expect(more.getAttribute('aria-haspopup')).toBe('menu');
+    expect(more.getAttribute('aria-expanded')).toBe('false');
+
+    fireEvent.click(more);
+    expect(more.getAttribute('aria-expanded')).toBe('true');
+    expect(screen.getByText('сменить')).toBeTruthy();
+    expect(screen.getByText(/язык:/)).toBeTruthy();
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByText('сменить')).toBeNull();
+
+    fireEvent.click(more);
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByText('сменить')).toBeNull();
+
+    fireEvent.click(more);
+    fireEvent.click(screen.getByText(/язык:/));
+    expect(screen.queryByText('сменить')).toBeNull();
+    useLocale.getState().setLang('ru');
+  });
+
+  it('на широком экране меню нет', () => {
+    Reflect.deleteProperty(window, 'matchMedia');
+    bar();
+    expect(screen.queryByRole('button', { name: 'ещё' })).toBeNull();
+    expect(screen.getByText('сменить')).toBeTruthy();
   });
 });

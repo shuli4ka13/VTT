@@ -74,7 +74,18 @@
       "aria": "add fields from a table",
       "option": "+ fields from a table…"
     },
-    "remove": "Delete block"
+    "remove": "Delete block",
+    "minor": "on phone — on tap",
+    "up": "move up",
+    "down": "move down",
+    "phone": {
+      "label": "On a phone",
+      "hint": "on a narrow screen the block can be folded to its title or hidden",
+      "aria": "block on a phone",
+      "show": "show",
+      "fold": "fold",
+      "hide": "hide"
+    }
   },
   "blockPick": {
     "placeholder": "name the block",

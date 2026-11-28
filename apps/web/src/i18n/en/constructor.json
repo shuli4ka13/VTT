@@ -7,7 +7,8 @@
     "notCreated": "system not created",
     "publish": "Publish",
     "langButton": "language: {{name}}",
-    "langTitle": "interface language: formula writing and sheet display follow it — the data does not change"
+    "langTitle": "interface language: formula writing and sheet display follow it — the data does not change",
+    "more": "more"
   },
   "publication": {
     "draft": "draft",
