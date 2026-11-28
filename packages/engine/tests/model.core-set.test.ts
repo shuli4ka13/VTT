@@ -205,3 +205,27 @@ describe('набор ядра: копия образца кусков не по�
     expect(bare(next)).toEqual(system);
   });
 });
+
+describe('набор ядра: каждый кусок на полной копии своего донора', () => {
+  for (const sample of SAMPLE_WORLDS as unknown as { system: System; compendium: Compendium }[]) {
+    for (const one of PIECES.filter(candidate => candidate.donor === sample.system.id)) {
+      for (const [name, book] of [['с пустой книгой', { records: [] } as Compendium], ['с книгой образца', sample.compendium]] as const) {
+        it(`«${one.label}» ${name}: выключил — система цела, вернул — «Проблемы» как были, дублей нет`, () => {
+          const system = structuredClone(sample.system);
+          const before = errors(system, book).sort();
+          const plan = dropPlan(system, one.id, book);
+          expect(schema.system.safeParse(plan.system).success).toBe(true);
+          expect(plan.system.pieces!.find(entry => entry.id === one.id)!.off).toBe(true);
+          expect(errors(plan.system, book).sort()).toEqual([...before, ...plan.breaks.map(problem => problem.text)].sort());
+          const back = returnPiece(plan.system, one.id);
+          expect(schema.system.safeParse(back).success).toBe(true);
+          expect(errors(back, book).sort()).toEqual(before);
+          expect(Object.keys(back.effects).sort()).toEqual(Object.keys(system.effects).sort());
+          expect((back.library ?? []).map(record => record.id)).toEqual((system.library ?? []).map(record => record.id));
+          expect(pieceStates(back, book).find(state => state.piece.id === one.id)!.status).toBe('on');
+        });
+      }
+    }
+  }
+});
+

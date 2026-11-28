@@ -274,7 +274,12 @@ function bringRecorded(system: System, piece: Piece): System {
   settleGrants(next, start, piece, was?.given);
   const parts = [...was?.parts ?? []];
   const owned = new Set((next.pieces ?? []).flatMap(entry => entry.parts.map(keyOf)));
-  for (const part of brought.added) if (!owned.has(keyOf(part))) parts.push(part);
+  const extra = was ? new Set(brought.added.filter(part => part.kind === 'record' && !owned.has(keyOf(part))).map(part => part.key)) : new Set<string>();
+  if (extra.size && next.library) {
+    next.library = next.library.filter(record => !extra.has(record.id));
+    if (!next.library.length) delete next.library;
+  }
+  for (const part of brought.added) if (!owned.has(keyOf(part)) && !extra.has(part.key)) parts.push(part);
   const entry: Entry = { id: piece.id, version: versionOf(piece), parts: clone(parts) };
   next.pieces = was
     ? (next.pieces ?? []).map(one => (one.id === piece.id ? entry : one))

@@ -79,6 +79,7 @@ function Plan({ id, onDone }: { id: string; onDone: () => void }): ReactElement 
             ))}
           </>
         ) : <span className="faint">{t('core.plan.safe')}</span>}
+        {plan.removed.some(part => part.kind === 'recordKind') ? <span className="faint">{t('core.plan.books')}</span> : null}
       </div>
       <div className="inline inline--tight">
         <DangerButton size="sm" onConfirm={() => { useWorld.setState({ system: plan.system }); onDone(); }}>{t('core.plan.confirm')}</DangerButton>

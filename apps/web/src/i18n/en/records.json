@@ -319,10 +319,11 @@
       "needed": "needed by the part “{{name}}”",
       "changed": "changed by you",
       "breaks": "Will break:",
-      "safe": "Nothing will break",
+      "safe": "Nothing in the system will break",
       "nothingToRemove": "Nothing to remove: everything this part brought is needed by other parts or changed by you",
       "confirm": "Switch off",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "books": "A record type is going away: check the books that hold records of this type separately — they are not visible from here."
     }
   }
 }
