@@ -448,6 +448,19 @@ export const sheetKind = z.object({
   modifiers: z.array(valueModifier).optional(),
 }).strict();
 
+export const piecePart = z.object({
+  kind: z.enum(['field', 'group', 'block', 'effect', 'table', 'constant', 'rollEdit', 'recordKind', 'record', 'roll', 'tag']),
+  key: z.string().min(1),
+}).strict();
+
+export const systemPiece = z.object({
+  id: z.string().min(1),
+  version: z.number().int().min(1),
+  off: z.literal(true).optional(),
+  parts: z.array(piecePart),
+  given: z.array(z.object({ effect: z.string().min(1), sheet: z.string().min(1).optional() }).strict()).optional(),
+}).strict();
+
 export const system = z.object({
   langs: z.array(z.string().min(2)).min(1).optional(),
   id: z.string().optional(),
@@ -489,6 +502,7 @@ export const system = z.object({
   }).strict().optional(),
 
   library: z.array(z.lazy(() => compendiumRecord)).optional(),
+  pieces: z.array(systemPiece).optional(),
 }).strict();
 
 export const storedValue = z.union([z.number(), z.string(), z.boolean(), z.null(), z.array(z.union([z.number(), z.string(), z.boolean()]))]);

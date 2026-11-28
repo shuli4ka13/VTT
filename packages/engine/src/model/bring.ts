@@ -169,6 +169,8 @@ export function dependencies(donor: System): (part: Part) => Part[] {
   };
 }
 
+export const hasPart = (system: System, part: Part): boolean => exists(system, part);
+
 const exists = (system: System, part: Part): boolean => {
   switch (part.kind) {
     case 'field': return hasField(system, part.key);
@@ -232,6 +234,82 @@ function copyPart(target: System, donor: System, part: Part): void {
     case 'roll': return;
     case 'tag': (target.tags ??= {})[part.key] = clone(donor.tags![part.key]!); return;
   }
+}
+
+export function partValue(system: System, part: Part): unknown {
+  switch (part.kind) {
+    case 'field': {
+      const field = fieldOf(system, part.key);
+      return field && !field.cell ? (system.tables?.[field.home]?.columns ?? []).find(column => column.key === part.key) : undefined;
+    }
+    case 'group': return system.groups?.[part.key];
+    case 'effect': return system.effects?.[part.key];
+    case 'table': return system.tables?.[part.key];
+    case 'constant': return system.constants?.[part.key];
+    case 'rollEdit': return system.roll_edits?.[part.key];
+    case 'recordKind': return system.sheets?.[part.key] ?? system.tables?.[part.key];
+    case 'record': return (system.library ?? []).find(record => record.id === part.key);
+    case 'tag': return system.tags?.[part.key];
+    case 'block':
+    case 'roll': return undefined;
+  }
+}
+
+const without = <T>(map: Record<string, T> | undefined, key: string): Record<string, T> | undefined => {
+  if (!map || !(key in map)) return map;
+  const { [key]: _gone, ...rest } = map;
+  return rest;
+};
+
+export function dropPart(system: System, part: Part): void {
+  switch (part.kind) {
+    case 'field': {
+      const field = fieldOf(system, part.key);
+      if (!field || field.cell) return;
+      const home = system.tables?.[field.home];
+      if (!home) return;
+      const columns = (home.columns ?? []).filter(column => column.key !== part.key);
+      system.tables = columns.length || (home.rows ?? []).length
+        ? { ...system.tables, [field.home]: { ...home, columns } }
+        : without(system.tables, field.home);
+      return;
+    }
+    case 'group': if (system.groups) delete system.groups[part.key]; return;
+    case 'effect': delete system.effects[part.key]; return;
+    case 'table': system.tables = without(system.tables, part.key); return;
+    case 'constant': if (system.constants) delete system.constants[part.key]; return;
+    case 'rollEdit': if (system.roll_edits) delete system.roll_edits[part.key]; return;
+    case 'recordKind':
+      if (system.sheets?.[part.key]) delete system.sheets[part.key];
+      else system.tables = without(system.tables, part.key);
+      return;
+    case 'record': if (system.library) system.library = system.library.filter(record => record.id !== part.key); return;
+    case 'tag': if (system.tags) delete system.tags[part.key]; return;
+    case 'block':
+    case 'roll': return;
+  }
+}
+
+export function resetPart(system: System, donor: System, part: Part): void {
+  const original = partValue(donor, part);
+  if (original === undefined) return;
+  if (part.kind === 'field') {
+    const field = fieldOf(system, part.key);
+    const home = field && !field.cell ? system.tables?.[field.home] : undefined;
+    if (home) {
+      system.tables = { ...system.tables, [field!.home]: { ...home, columns: (home.columns ?? []).map(column => (column.key === part.key ? clone(original) as typeof column : column)) } };
+      return;
+    }
+  }
+  if (part.kind === 'record' && system.library?.some(record => record.id === part.key)) {
+    system.library = system.library.map(record => (record.id === part.key ? clone(original) as typeof record : record));
+    return;
+  }
+  if (part.kind === 'table' && system.tables?.[part.key]) {
+    system.tables = { ...system.tables, [part.key]: clone(original) as Table };
+    return;
+  }
+  copyPart(system, donor, part);
 }
 
 type Column = { table: string; column: string };
