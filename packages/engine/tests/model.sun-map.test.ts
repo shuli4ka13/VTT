@@ -33,6 +33,19 @@ describe('цепочка записи', () => {
     expect(chain.tableLabel.length).toBeGreaterThan(0);
   });
 
+  it('выдача со входами: «Разбор» называет, чем вещь заполняет входы висящего эффекта; выдача без входов — пусто', () => {
+    const system = structuredClone(dnd);
+    const book = structuredClone(world.compendium);
+    system.effects.t_dar = { label: 'Дар', activation: 'passive', params: [{ key: 'sila', label: 'Сила дара', kind: 'number' }], attach: [] } as unknown as Effect;
+    const record = book.records!.find(one => (one.grants ?? []).length === 0 && !one.bindings)!;
+    record.grants = [{ effect: 't_dar', args: { sila: { expr: '3' } } }, 'prone'];
+    const chain = chainOf(system, book, record.id)!;
+    const given = chain.buttons.filter(button => button.via === 'grant');
+    expect(given.map(button => button.effect)).toEqual(['t_dar', 'prone']);
+    expect(given[0]!.fills).toEqual([{ key: 'sila', label: 'Сила дара', value: { expr: '3' } }]);
+    expect(given[1]!.fills).toEqual([]);
+  });
+
   it('цепочка идёт по записи, а не по всем записям того же эффекта: состояния чужих заклинаний не подмешиваются', () => {
     const fireball = chainOf(dnd, world.compendium, 'fireball')!.nodes.flatMap(flat);
     const record = world.compendium.records!.find(one => one.id === 'fireball')!;

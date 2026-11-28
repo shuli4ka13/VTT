@@ -78,6 +78,13 @@ describe('проба висящего эффекта: при наложении 
     expect(reportsOf(out)[0]!.trace).toHaveLength(1);
   });
 
+  it('без уточнений: у эффекта без подписок, но с шагами наложения проба идёт наложением; только правки — по-прежнему «прогонять нечего»', () => {
+    const a = mannequin(system, 'a', 'А');
+    const out = trial({ system, compendium, effectId: 'unconscious', from: a, to: mannequin(system, 'b', 'Б') });
+    expect(out.lines[0]).toContain('при наложении');
+    expect(() => trial({ system, compendium, effectId: 'prone', from: a, to: a })).toThrow(/нет подписки/);
+  });
+
   it('шагов нет — проба говорит, что прогонять нечего', () => {
     const a = mannequin(system, 'a', 'А');
     expect(() => trial({ system, compendium, effectId: 'unconscious', from: a, to: a, hook: 'detach' })).toThrow(/нет шагов «при спадании»/);

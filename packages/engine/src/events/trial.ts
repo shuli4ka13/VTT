@@ -103,7 +103,10 @@ export function trial(given: TrialArgs): TrialResult {
 function trialIn({ system, compendium, effectId, from, to, args, dice = 'avg', random, handler, heard, hook }: TrialArgs): TrialResult {
   const effect: Effect | undefined = system.effects[effectId];
   if (!effect) throw new EngineError(tr`пробный прогон: система не объявляет эффекта «${effectId}»`);
-  if (hook) return trialHook({ system, compendium, effectId, from, to, dice, random, ...(args ? { args } : {}) }, effect, hook);
+  const turn: Turn | undefined = hook ?? (isPipeline(effect) || handler !== undefined || effect.on?.length
+    ? undefined
+    : effect.attach?.length ? 'attach' : effect.detach?.length ? 'detach' : undefined);
+  if (turn) return trialHook({ system, compendium, effectId, from, to, dice, random, ...(args ? { args } : {}) }, effect, turn);
   if (!isPipeline(effect)) return trialHandler({ system, compendium, effectId, from, to, dice, random, ...(handler === undefined ? {} : { handler }), ...(heard ? { heard } : {}) }, effect);
   const filled: Record<string, unknown> = {};
   for (const param of effect.params ?? []) {

@@ -1,5 +1,5 @@
 import type { Compendium, Effect, Step, System, TagContract } from './types.ts';
-import { grantIds, mergeGrants } from './grants.ts';
+import { grantOf, mergeGrants } from './grants.ts';
 import type { StepData } from '../engine/steps/index.ts';
 import { flattenSystem } from './inherit.ts';
 import { listenerOf } from './references.ts';
@@ -117,13 +117,17 @@ export function chainOf(raw: System, book: Compendium | null | undefined, record
     const sun = sunOf(system, id, own);
     if (sun) buttons.push({ effect: id, label: effect.label ?? id, via: 'button', ...(binding.label ? { said: binding.label } : {}), sun, fills, shared: sharedBy(id), node });
   }
-  for (const id of grantIds(mergeGrants(kindOfRecord(system, record)?.grants, record.grants))) {
+  for (const grant of mergeGrants(kindOfRecord(system, record)?.grants, record.grants).map(grantOf)) {
+    const id = grant.effect;
     const effect = system.effects?.[id];
     if (!effect) continue;
     const node = nodeOf(system, own, id, 'grant', null, new Set(), 0);
     nodes.push(node);
+    const fills = Object.entries(grant.args ?? {}).map(([key, value]) => ({
+      key, label: (effect.params ?? []).find(param => param.key === key)?.label ?? key, value,
+    }));
     const sun = sunOf(system, id, own);
-    if (sun) buttons.push({ effect: id, label: effect.label ?? id, via: 'grant', sun, fills: [], shared: [], node });
+    if (sun) buttons.push({ effect: id, label: effect.label ?? id, via: 'grant', sun, fills, shared: [], node });
   }
   const tableId = record.table ?? '';
   const table = system.tables?.[tableId] as { label?: string } | undefined;
