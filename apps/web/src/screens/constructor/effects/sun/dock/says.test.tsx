@@ -4,7 +4,8 @@ import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { SAMPLE_WORLDS } from '@vtt/engine/samples';
 import { sunOf } from '@vtt/engine';
 import type { System } from '@vtt/schema';
-import { SunDock } from './index.tsx';
+import { SunDock, rayOfWhere } from './index.tsx';
+import { Says } from './says.tsx';
 import { RayBody } from '../windows/ray-body.tsx';
 import { load } from '../../../../../testing/round-trip.tsx';
 import { forbiddenKeys, leaks, shownText } from '../../../../../testing/no-keys.tsx';
@@ -99,5 +100,49 @@ describe('вкладка «Словами»', () => {
       expect(leaks(shownText(document.querySelector('.sundock')!), keys)).toEqual([]);
       cleanup();
     }
+  });
+
+  it('каждый эффект каждого образца читается словами: строка на каждый луч, без падения', () => {
+    for (const one of SAMPLE_WORLDS) {
+      const system = one.system as unknown as System;
+      load(structuredClone(one), {});
+      for (const id of Object.keys(system.effects ?? {})) {
+        const sun = sunOf(system, id)!;
+        const view = render(<Says system={system} effectId={id} sun={sun} />);
+        expect([id, view.container.querySelectorAll('.sundock__line').length]).toEqual([id, sun.rays.length]);
+        view.unmount();
+      }
+    }
+  }, 120_000);
+});
+
+describe('находка «Проблем» ведёт к пузырю своего шага', () => {
+  const made = (): System => {
+    const next = structuredClone(dnd);
+    next.effects.t_visit = {
+      label: 'Висит', activation: 'passive',
+      on: [{ on: 'after:damage', confirm: {}, cost: [{ type: 'emit', effect: 'cost_reaction' }], steps: [{ type: 'apply', target: { expr: '@holder.hp_current' }, direction: 'add', value: { expr: '1' } }, { type: 'apply', target: { expr: '@holder.hp_current' }, direction: 'add', value: { expr: '2' } }] }],
+      attach: [{ type: 'apply', target: { expr: '@holder.hp_current' }, direction: 'add', value: { expr: '3' } }],
+      detach: [{ type: 'apply', target: { expr: '@holder.hp_current' }, direction: 'add', value: { expr: '4' } }, { type: 'apply', target: { expr: '@holder.hp_current' }, direction: 'add', value: { expr: '5' } }],
+      modifiers: [{ kind: 'value', target: 'hp_max', op: 'add', value: { expr: '1' } }],
+    } as never;
+    return next;
+  };
+  const spanOf = (system: System, key: string | null) => sunOf(system, 't_visit')!.rays.find(ray => ray.key === key)?.span;
+  const at = (system: System, where: Record<string, unknown>) => spanOf(system, rayOfWhere(system, 't_visit', sunOf(system, 't_visit')!, { tab: 'effects', effect: 't_visit', ...where } as never));
+
+  it('шаг в «когда», в его плате, в «при наложении» и «при спадании» — луч именно этого шага', () => {
+    const system = made();
+    expect(at(system, { handler: 0, step: 1 })).toMatchObject({ part: 'handler', handler: 0, from: 1 });
+    expect(at(system, { part: 'cost', handler: 0, step: 0 })).toMatchObject({ part: 'handler-cost', handler: 0 });
+    expect(at(system, { part: 'attach', step: 0 })).toMatchObject({ part: 'attach', from: 0 });
+    expect(at(system, { part: 'detach', step: 1 })).toMatchObject({ part: 'detach', from: 1 });
+  });
+
+  it('находка про «когда» целиком — луч «когда», про правку «пока» — луч «пока»; про входы — центр', () => {
+    const system = made();
+    expect(at(system, { part: 'on', handler: 0 })).toMatchObject({ part: 'handler-on', handler: 0 });
+    expect(at(system, { part: 'modifiers' })).toMatchObject({ part: 'modifiers' });
+    expect(rayOfWhere(system, 't_visit', sunOf(system, 't_visit')!, { tab: 'effects', effect: 't_visit', part: 'params' } as never)).toBeNull();
   });
 });
