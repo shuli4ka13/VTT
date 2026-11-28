@@ -136,8 +136,9 @@ export function SheetView({ system, sheet, reader, onChange, onShift, mayEdit, m
   );
 
   const health = healthSpec(system);
+  const drawn = new Map(shown.flatMap(([, list]) => list).map(field => [field.tag, field]));
   const pinned = pinnedTags(system).flatMap(tag => {
-    const field = all.find(one => one.tag === tag);
+    const field = drawn.get(tag);
     const got = field ? reader.valueOf(tag) : null;
     if (!field || !got?.ok) return [];
     const max = health?.value === tag && health.max ? reader.valueOf(health.max) : null;

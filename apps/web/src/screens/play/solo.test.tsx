@@ -220,9 +220,9 @@ describe('лист без стола: нет сети', () => {
     expect(sent).toHaveLength(0);
     const frozen = document.querySelector('.solo-frozen')!;
     expect(frozen.tagName, 'обёртка листа — обычный блок: в fieldset браузер не раскладывает лист при входе в «Править»').toBe('DIV');
-    expect(frozen.hasAttribute('inert')).toBe(true);
-    const edit = screen.getByRole('button', { name: /Править/ });
-    expect(edit.matches(':disabled')).toBe(true);
+    expect(frozen.hasAttribute('inert'), 'без связи лист читается: закладки и свёрнутые блоки открываются').toBe(false);
+    expect(frozen.querySelectorAll('.sheet input:not(:disabled), .sheet select:not(:disabled), .sheet textarea:not(:disabled)'), 'поля листа без связи — только чтение').toHaveLength(0);
+    expect(screen.queryByRole('button', { name: /Править/ }), 'правки без связи нет').toBeNull();
   });
 
   it('связь есть — подписи нет', () => {

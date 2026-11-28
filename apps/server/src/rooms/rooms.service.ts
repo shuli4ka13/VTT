@@ -257,7 +257,7 @@ export class RoomsService {
       const log = this.lines([room.solo ? told`Правила листа обновлены: версия ${to}` : told`Стол переведён на версию правил ${to}`], false);
       const delta: RoomDelta = { roomId, sheets: ready.changed, log };
       this.store.commit({
-        roomId, sheets: ready.changed, log: this.rows(log), ruleset: { system: ready.system, compendium: ready.compendium, n: to, was: room.system },
+        roomId, sheets: ready.changed, log: this.rows(log), ruleset: { system: ready.system, compendium: ready.compendium, n: to, was: room.system, systemId: ready.systemId },
         journal: this.journalRow(userId, 'upgrade', { from: room.systemN, to }, [], delta),
       });
       this.worlds.delete(roomId);

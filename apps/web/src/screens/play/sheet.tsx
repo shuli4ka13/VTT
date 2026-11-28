@@ -116,14 +116,14 @@ function SoloSheet({ room }: { room: RoomState }) {
             </div>
             {offline ? <Verdict tone="warn">{t('sheet.solo.offline')}</Verdict> : null}
             <Frozen.Provider value={offline}>
-              <div className="solo-frozen" inert={offline}>
+              <div className="solo-frozen">
                 {sheet ? <SheetBody key={sheet.id} room={room} sheet={sheet} /> : <Empty title={t('sheet.none')} />}
               </div>
             </Frozen.Provider>
           </>
         ),
       }}
-      right={sheet && rest.length ? { head: t('sheet.side'), body: <Frozen.Provider value={offline}><div className="solo-frozen" inert={offline}><SidePanel room={room} sheet={sheet} lists={rest} /></div></Frozen.Provider> } : undefined}
+      right={sheet && rest.length ? { head: t('sheet.side'), body: <Frozen.Provider value={offline}><div className="solo-frozen"><SidePanel room={room} sheet={sheet} lists={rest} /></div></Frozen.Provider> } : undefined}
     />
   );
 }
@@ -150,7 +150,8 @@ function SheetBody({ room, sheet }: { room: RoomState; sheet: Sheet }) {
   const kind = sheetKindOf(room.system as System, sheet);
   const hasGroups = fieldsOf(system).some(field => livesOn(field) === 'group');
   const only = kind?.blocks?.length ? fields.filter(shownOn(system, sheet)).map(f => f.tag) : undefined;
-  const editable = maySheet(room, me, sheet.id);
+  const offline = useRoom(state => state.offline);
+  const editable = !offline && maySheet(room, me, sheet.id);
   const mine = room.members.find(m => m.userId === me);
   const mayDrop = !isDesk && !room.solo && (mine?.role === 'gm' || mine?.sheetId === sheet.id);
   const [claims, setClaims] = useState<string[]>([]);
@@ -238,8 +239,8 @@ function SheetBody({ room, sheet }: { room: RoomState; sheet: Sheet }) {
         onShift={editable ? (tag, by) => tableSocket.shiftValue(room.id, sheet.id, tag, by) : undefined}
         mayEdit={tag => mayField(room, me, sheet.id, tag)}
         editing={editing}
-        {...(mayLook(room, me, sheet.id) ? { onLook: (id: string) => tableSocket.setLooks(room.id, sheet.id, sheet.looks ?? [], id) } : {})}
-        onRoll={tag => {
+        {...(!offline && mayLook(room, me, sheet.id) ? { onLook: (id: string) => tableSocket.setLooks(room.id, sheet.id, sheet.looks ?? [], id) } : {})}
+        onRoll={offline ? undefined : tag => {
           const rolled = fieldsOf(system).find(field => field.tag === tag);
           const pair = rolled?.roll?.pair === true && second !== '' ? second : undefined;
           const named = rolled !== undefined && openRoll(rolled) && versus.trim() !== '' && Number.isFinite(Number(versus)) ? Number(versus) : undefined;

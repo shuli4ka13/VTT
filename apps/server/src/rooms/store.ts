@@ -14,7 +14,7 @@ export interface Commit {
   journal?: { at: string; userId: string; op: string; input: string; dice: string; result: string };
   member?: { userId: string; sheetId: string | null };
   items?: { userId: string; on: boolean };
-  ruleset?: { system: string; compendium: string; n: number; was: string };
+  ruleset?: { system: string; compendium: string; n: number; was: string; systemId: string };
 }
 
 export const openTable = (): boolean => process.env.VTT_OPEN_TABLE === '1';
@@ -140,7 +140,7 @@ export class RoomStore {
       if (change.ruleset) {
         const last = this.raw.prepare('SELECT MAX(seq) AS seq FROM room_journal WHERE room_id = ?').get(roomId) as { seq: number | null };
         this.raw.prepare('INSERT OR REPLACE INTO room_eras (room_id, until, system) VALUES (?, ?, ?)').run(roomId, last.seq ?? 0, change.ruleset.was);
-        this.raw.prepare('UPDATE rooms SET system = ?, compendium = ?, system_n = ? WHERE id = ?').run(change.ruleset.system, change.ruleset.compendium, change.ruleset.n, roomId);
+        this.raw.prepare('UPDATE rooms SET system = ?, compendium = ?, system_n = ?, system_id = ? WHERE id = ?').run(change.ruleset.system, change.ruleset.compendium, change.ruleset.n, change.ruleset.systemId, roomId);
       }
       this.raw.exec('COMMIT');
     } catch (err) {

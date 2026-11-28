@@ -379,6 +379,13 @@ describe('телефон: блоки и таблицы', () => {
     expect(pins.querySelector('input')).toBeNull();
   });
 
+  it('на листе, который отмеченного поля не рисует, в закреплённой строке его нет', () => {
+    const system = pagedSystem();
+    (system.blocks![0]!.parts[0] as { pin?: string[] }).pin = ['а1'];
+    render(<SheetView system={system} {...base} pages={at} only={['б1']} />);
+    expect(document.querySelector('.sheet__stick .sheet__pins')).toBeNull();
+  });
+
   const tabled = (minor: string[]) => ({
     tables: {
       навыки: { shape: 'rows', owner: 'sheet', columns: [

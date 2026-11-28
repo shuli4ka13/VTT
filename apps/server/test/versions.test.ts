@@ -168,7 +168,7 @@ describe('версии системы', () => {
     await s.close();
   });
 
-  it('лист без стола обновляет владелец; пока висит вопрос или мира нет — перевода нет, состояние не падает', async () => {
+  it('лист без стола обновляет владелец; мира нет — перевода нет, состояние не падает', async () => {
     const s = await stand();
     const solo = await s.player.ok(s.http().post('/rooms').send({ worldId: s.worldId, title: 'Мирра', solo: { sheetId: 'mirra' } }));
     const roomId = solo.id as string;
@@ -250,6 +250,7 @@ describe('версии системы', () => {
     expect(plan.to).toBe(2);
     const mirra = (await table.state()).sheets.find(sheet => sheet.id === 'mirra')!;
     expect(mirra.effects).toHaveLength(2);
+    expect(s.db.raw.prepare('SELECT system_id AS id FROM rooms WHERE id = ?').get(table.roomId), 'стол помнит свою систему').toEqual({ id: s.systemId });
     await rooms.setValue(s.gm.id, table.roomId, 'arven', 'secret', 77);
     const journal = await s.player.ok(s.http().get(`/rooms/${table.roomId}/journal`)) as JournalEntry[];
     const sets = journal.filter(entry => entry.op === 'set');

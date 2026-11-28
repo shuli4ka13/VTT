@@ -344,13 +344,14 @@ describe('облики листа', () => {
     await s.close();
   });
 
-  it('пока висит вопрос, облик не меняется', async () => {
+  it('пока висит вопрос, облик не меняется и правила листа не обновляются', async () => {
     const s = await stand(queued([7, 3]));
     const mine = await s.solo('arven');
     const rooms = s.app.get(RoomsService);
     const res = await mine.act('longsword:0', ['~nobody']);
     expect((res.body as RoomDelta).pending, 'атака без цели ждёт ответа «Попал?»').toBeTruthy();
     await expect(rooms.setSheetLooks(s.player.id, mine.roomId, 'arven', [human])).rejects.toThrow(/ждёт/);
+    await expect(rooms.upgrade(s.player.id, mine.roomId, 1), 'и на новую версию правил лист не переводится').rejects.toThrow(/ждёт ответа/);
     await s.close();
   });
 
