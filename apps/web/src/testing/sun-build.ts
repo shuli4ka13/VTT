@@ -74,7 +74,7 @@ export const headIn = (): ReturnType<typeof within> => {
 export const chip = (label: string, kind?: string): HTMLElement => {
   const all = [...document.querySelectorAll<HTMLElement>('.sun-palette [data-palette]')]
     .filter(one => !kind || (one.dataset.palette ?? '').startsWith(`${kind}:`));
-  const found = all.find(one => textOf(one) === label);
+  const found = all.find(one => textOf(one).replace(/^◆ /, '') === label);
   if (!found) throw new Error(`нет чипа «${label}»; есть: ${all.map(textOf).join(' | ')}`);
   return found;
 };

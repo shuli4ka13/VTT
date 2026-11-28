@@ -3,10 +3,12 @@ import { useWorld } from '../../store/world.ts';
 import { bring, undoFresh, useCurrentFresh } from '../../store/fresh.ts';
 import { Select, Empty, Fold, Button } from '../../ui/primitives.tsx';
 import type { System, Effect } from '@vtt/schema';
-import { SAMPLE_SYSTEMS, PIECES, bringPiece, donorOf } from '@vtt/engine/samples';
-import { bringIn, blockParts, closure, blockLine, launchOf, LAUNCHES, fieldsOf, fieldOf, kindOf, NO_BLOCK, blockLabel } from '@vtt/engine';
-import type { Part, PartKind } from '@vtt/engine';
+import { SAMPLE_SYSTEMS, PIECES, bringPiece, donorOf, takePiece } from '@vtt/engine/samples';
+import { bringIn, blockParts, closure, blockLine, launchOf, LAUNCHES, fieldsOf, fieldOf, NO_BLOCK, blockLabel } from '@vtt/engine';
+import type { Part } from '@vtt/engine';
 import { useT, t as tr, Trans } from '../../i18n/author.ts';
+import { partLabel, partWord, PART_ORDER } from './part-label.ts';
+import { CoreSetButton } from './core-set.tsx';
 import { defaultDonor, effectStanding, fieldsStanding, ownWords, piecesStanding } from './donor-compare.ts';
 
 const DONORS = SAMPLE_SYSTEMS as System[];
@@ -22,6 +24,7 @@ export function DonorPalette({ kind }: { kind: 'blocks' | 'effects' }) {
   return (
     <div className="stack">
       <FreshNote />
+      <CoreSetButton />
       <Select
         value={donorId}
         options={[['*', t('donors.all')], ...DONORS.map(d => [d.id ?? '', d.name ?? ''] as const)] as never}
@@ -50,26 +53,6 @@ export function findDonorBlock(tag: string): { donor: System; group: string } | 
 
 export function copyDonorBlock(donor: System, group: string): void {
   bring(tr('records:donors.blockBrought', { name: blockLabel(donor, group) }), system => bringIn(system, donor, blockParts(donor, group)));
-}
-
-const partWord = (kind: PartKind): string => tr(`records:donors.part.${kind}`);
-
-const PART_ORDER: PartKind[] = ['field', 'block', 'effect', 'record', 'recordKind', 'table', 'roll', 'rollEdit', 'constant', 'group', 'tag'];
-
-function partLabel(system: System, part: Part): string {
-  switch (part.kind) {
-    case 'field': return fieldOf(system, part.key)?.label ?? part.key;
-    case 'effect': return system.effects[part.key]?.label ?? part.key;
-    case 'table': return system.tables?.[part.key]?.label ?? part.key;
-    case 'constant': return system.constants?.[part.key]?.label ?? part.key;
-    case 'rollEdit': return system.roll_edits?.[part.key]?.label ?? part.key;
-    case 'recordKind': return kindOf(system, part.key)?.label ?? part.key;
-    case 'record': return system.library?.find(r => r.id === part.key)?.label ?? part.key;
-    case 'roll': return system.rolls?.[part.key]?.label ?? part.key;
-    case 'group': return blockLabel(system, part.key);
-    case 'block': return blockLabel(system, part.key);
-    case 'tag': return system.tags?.[part.key]?.label ?? part.key;
-  }
 }
 
 function FreshNote() {
@@ -136,7 +119,7 @@ function Pieces({ donor }: { donor: System }) {
           className="card card--pick"
           title={piece.hint}
           disabled={!added.length}
-          onClick={() => bring(`«${piece.label}»`, current => bringPiece(current, piece))}
+          onClick={() => bring(`«${piece.label}»`, current => ({ ...bringPiece(current, piece), system: takePiece(current, piece) }))}
           style={added.length ? undefined : { opacity: 0.5, cursor: 'default' }}
         >
           <span className="card__title">{piece.label}</span>

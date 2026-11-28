@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent, ReactElement } from 'react';
+import { originOf, PIECES } from '@vtt/engine/samples';
 import { PHASES, rolledLabel, seenLabel } from '@vtt/engine';
 import type { Sun, SunRay } from '@vtt/engine';
 import type { Effect, System } from '@vtt/schema';
@@ -9,6 +10,7 @@ import { useWorld } from '../../../../../store/world.ts';
 import { BRICKS, SEEN_BRICKS } from '../../../cards.ts';
 import { callableOf } from '../../chain.tsx';
 import { withRole } from '../../roles.ts';
+import { CoreSetButton } from '../../../core-set.tsx';
 import { HAPPENINGS, addHandler, addLasts, addHook, addWhile, canInsert, happeningFor, insertStep, placeFor } from './ops.ts';
 import type { HappeningKind, HookTurn, Mode, Template } from './ops.ts';
 import type { SunEdit } from './use-sun-edit.ts';
@@ -58,6 +60,7 @@ export function Palette({ system, sun, effectId, effect, ray, mode, edit, onSele
   const t = useT('sunEdit');
   const compendium = useWorld(state => state.compendium);
   const [query, setQuery] = useState('');
+  const origin = useMemo(() => originOf(system), [system]);
 
   if (collapsed) {
     return (
@@ -73,12 +76,18 @@ export function Palette({ system, sun, effectId, effect, ray, mode, edit, onSele
   const hooks: Chip[] = sun.launch === 'manual' ? [] : (['attach', 'detach'] as const).map(turn => ({ key: `hook:${turn}`, label: tt(`effects:hooks.${turn}.title`).toLowerCase(), kind: 'heard', hint: tt(`effects:hooks.${turn}.hint`), hook: turn }));
   const whiles: Chip[] = sun.launch === 'manual' ? [] : (['field', 'call'] as const).map(kind => ({ key: `while:${kind}`, label: strip(tt(kind === 'field' ? 'fields:mod.addField' : 'fields:mod.addCall')), kind: 'step', hint: '', whiling: kind }));
   const lasts: Chip[] = sun.launch === 'manual' ? [] : [{ key: 'lasts', label: tt('effects:editor.extras.duration'), kind: 'step', hint: t('palette.lastsTitle'), lasts: true }];
-  const calls: Chip[] = callableOf(system, effectId).map(([key, one]) => ({ key: `call:${key}`, label: one.label || key, kind: 'call', hint: one.description ?? '', template: { kind: 'call', effect: key } }));
+  const mark = (key: string, label: string, hint: string): { label: string; hint: string } => {
+    const id = origin.get(`effect:${key}`);
+    if (!id) return { label, hint };
+    const name = t('palette.origin', { name: PIECES.find(piece => piece.id === id)?.label ?? id });
+    return { label: `◆ ${label}`, hint: hint ? `${hint} · ${name}` : name };
+  };
+  const calls: Chip[] = callableOf(system, effectId).map(([key, one]) => ({ key: `call:${key}`, ...mark(key, one.label || key, one.description ?? ''), kind: 'call', template: { kind: 'call', effect: key } }));
   const states: Chip[] = Object.entries(system.effects ?? {})
     .filter(([key, one]) => key !== effectId && (one.activation ?? 'manual') === 'passive')
-    .map(([key, one]) => ({ key: `status:${key}`, label: one.label || key, kind: 'state', hint: one.description ?? '', template: { kind: 'status', effect: key } }));
+    .map(([key, one]) => ({ key: `status:${key}`, ...mark(key, one.label || key, one.description ?? ''), kind: 'state', template: { kind: 'status', effect: key } }));
   const costs: Chip[] = withRole(system, compendium, 'pay', effectId)
-    .map(([key, one]) => ({ key: `pay:${key}`, label: one.label || key, kind: 'cost', hint: one.description ?? '', template: { kind: 'pay', effect: key } }));
+    .map(([key, one]) => ({ key: `pay:${key}`, ...mark(key, one.label || key, one.description ?? ''), kind: 'cost', template: { kind: 'pay', effect: key } }));
 
   const reasonOf = (chip: Chip): string | null => {
     if (!chip.template) return null;
@@ -156,9 +165,10 @@ export function Palette({ system, sun, effectId, effect, ray, mode, edit, onSele
     );
   };
 
-  const zone = (title: string, groups: Group[]): ReactElement => (
+  const zone = (title: string, groups: Group[], extra?: ReactElement): ReactElement => (
     <section className="sun-palette__zone">
       <h3 className="sun-palette__zone-title">{title}</h3>
+      {extra}
       {groups.filter(group => group.chips.length).map(group => (
         <div key={group.key} className="sun-palette__group">
           <span className="sun-palette__group-title">{group.title}</span>
@@ -184,7 +194,7 @@ export function Palette({ system, sun, effectId, effect, ray, mode, edit, onSele
         value={query}
         onChange={event => setQuery(event.target.value)}
       />
-      {zone(`◆ ${t('palette.core')}`, core)}
+      {zone(`◆ ${t('palette.core')}`, core, <CoreSetButton />)}
       {zone(t('palette.mine'), mine)}
       {nothing ? <p className="muted">{t('palette.nothing')}</p> : null}
     </aside>

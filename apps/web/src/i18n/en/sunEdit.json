@@ -51,7 +51,8 @@
     "while": "While",
     "hooks": "On applying and ending",
     "lasts": "Duration",
-    "lastsTitle": "How long the effect lasts: edited in the panel on the right"
+    "lastsTitle": "How long the effect lasts: edited in the panel on the right",
+    "origin": "from the core set: “{{name}}”"
   },
   "drag": {
     "here": "here"

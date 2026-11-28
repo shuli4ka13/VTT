@@ -291,5 +291,38 @@
     "stepsNumbers": "Steps are numbers from the bottom to the top (at most 8). For words, use the \"choice\" type and a table.",
     "stepsTable": "Steps are the rows of the table \"{{table}}\" in order; captions come from there.",
     "stepsNone": "Options are set like this: the \"choice\" type → \"From a table\"."
+  },
+  "core": {
+    "title": "Core set for the system “{{name}}”",
+    "sub": "which of the ready-made parts this system needs",
+    "note": "A switched-off part leaves the system and the palette but is not lost: “restore” puts it back. What you changed stays.",
+    "notTaken": "Not taken yet",
+    "open": "core set",
+    "done": "Done",
+    "changedBy": "changed by you:",
+    "missingBy": "removed by you:",
+    "status": {
+      "on": "on",
+      "changed": "changed",
+      "off": "off"
+    },
+    "act": {
+      "drop": "switch off",
+      "return": "restore",
+      "take": "take",
+      "restore": "restore original",
+      "restoreMissing": "restore removed"
+    },
+    "plan": {
+      "goes": "Will go:",
+      "stays": "Will stay:",
+      "needed": "needed by the part “{{name}}”",
+      "changed": "changed by you",
+      "breaks": "Will break:",
+      "safe": "Nothing will break",
+      "nothingToRemove": "Nothing to remove: everything this part brought is needed by other parts or changed by you",
+      "confirm": "Switch off",
+      "cancel": "Cancel"
+    }
   }
 }
