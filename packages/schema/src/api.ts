@@ -76,6 +76,7 @@ export const worldSummary = z.object({
 export const createRoomRequest = z.object({
   worldId: z.string(),
   title: z.string().min(1).max(120),
+  solo: z.object({ sheetId: z.string().min(1).optional(), of: z.string().min(1).optional() }).strict().optional(),
 });
 
 export const roomSummary = z.object({
@@ -86,6 +87,7 @@ export const roomSummary = z.object({
   createdAt: z.string(),
   gmName: z.string(),
   gm: z.boolean(),
+  solo: z.literal(true).optional(),
 });
 
 export const member = z.object({
@@ -157,6 +159,7 @@ export const roomState = z.object({
   pending: pendingState.nullable().optional(),
   places: places.optional(),
   rules: tableRules.optional(),
+  solo: z.literal(true).optional(),
 });
 
 const sheetList = z.array(z.string().min(1)).min(1).refine(list => new Set(list).size === list.length, 'лист указан дважды');

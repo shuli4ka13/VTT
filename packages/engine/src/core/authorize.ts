@@ -30,6 +30,7 @@ export interface Room {
   sheets: readonly Sheet[];
   members: readonly Member[];
   clock?: Clock | null;
+  solo?: boolean;
 }
 
 const isGroup = (sheet: Sheet, sheets: readonly Sheet[]): boolean => sheets.some(other => other.group === sheet.id);
@@ -75,6 +76,7 @@ function mayField(room: Room, me: Member, sheetId: string, tag: string): string 
 
 function mayItem(room: Room, me: Member, sheetId: string): string | null {
   if (me.role === 'gm') return null;
+  if (room.solo) return maySheet(room, me, sheetId);
   if (!me.editsItems) return tr`значения вещей меняет ведущий — или тот, кому он разрешил`;
   return maySheet(room, me, sheetId);
 }
@@ -90,9 +92,9 @@ function subjectOf(op: Op): string | null {
 export function authorize(room: Room, userId: string, want: Want): string | null {
   const me = room.members.find(member => member.userId === userId);
   if (!me) return tr`вы не в этой комнате`;
-  if (want.kind === 'close') return me.role === 'gm' ? null : tr`убрать стол может только ведущий`;
-  if (want.kind === 'cancel') return me.role === 'gm' ? null : tr`отменить действие может только ведущий`;
-  if (want.kind === 'answer') return maySheet(room, me, want.sheetId);
+  if (want.kind === 'close') return me.role === 'gm' || room.solo ? null : tr`убрать стол может только ведущий`;
+  if (want.kind === 'cancel') return me.role === 'gm' || room.solo ? null : tr`отменить действие может только ведущий`;
+  if (want.kind === 'answer') return room.solo ? null : maySheet(room, me, want.sheetId);
   if (want.kind === 'place') {
     const sheet = room.sheets.find(s => s.id === want.sheetId);
     if (!sheet) return tr`в комнате нет листа «${want.sheetId}»`;
@@ -118,7 +120,10 @@ export function authorize(room: Room, userId: string, want: Want): string | null
   }
   if (want.hidden && me.role !== 'gm') return tr`втайне бросает только ведущий`;
   if (want.op.op === 'act' && want.op.intent.waive && me.role !== 'gm') return tr`без платы действие проводит только ведущий`;
-  if (want.op.op === 'act' && want.op.intent.toIds.some(isNobody) && me.role !== 'gm') return tr`без цели за столом действует только ведущий`;
+  if (want.op.op === 'act' && room.solo && me.role !== 'gm' && want.op.intent.toIds.some(id => !isNobody(id) && id !== me.sheetId)) {
+    return tr`без стола действуют на себя или без цели`;
+  }
+  if (want.op.op === 'act' && want.op.intent.toIds.some(isNobody) && me.role !== 'gm' && !room.solo) return tr`без цели за столом действует только ведущий`;
   if (want.op.op === 'set' || want.op.op === 'shift') {
     return parseItemTag(want.op.tag) ? mayItem(room, me, want.op.sheetId) : mayField(room, me, want.op.sheetId, want.op.tag);
   }

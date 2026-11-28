@@ -47,6 +47,7 @@ export const CORE: Record<string, string> = {
   "этим листом уже играет кто-то другой": "someone else is already playing this sheet",
   "втайне бросает только ведущий": "only the game master rolls in secret",
   "без платы действие проводит только ведущий": "only the GM runs an action without payment",
+  "без стола действуют на себя или без цели": "without a table you act on yourself or with no target",
   "без цели за столом действует только ведущий": "at the table only the GM acts with no target",
   "бой, отдых и сцену ведёт ведущий": "the game master runs combat, rest and the scene",
   "следующий ход передаёт ведущий или тот, чей сейчас ход": "the next turn is passed by the game master or whoever's turn it is now",

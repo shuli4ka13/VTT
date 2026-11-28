@@ -2,7 +2,7 @@ import type { DatabaseSync } from 'node:sqlite';
 import type { Sheet, ClockState, LogEntry, Places, TableRules } from '@vtt/schema';
 import type { Member } from '@vtt/engine';
 
-export interface RoomRow { id: string; title: string; worldId: string; system: string; compendium: string }
+export interface RoomRow { id: string; title: string; worldId: string; system: string; compendium: string; solo: boolean }
 
 export interface Commit {
   roomId: string;
@@ -22,7 +22,10 @@ export class RoomStore {
   constructor(private readonly raw: DatabaseSync) {}
 
   room(roomId: string): RoomRow | null {
-    return (this.raw.prepare('SELECT id, title, world_id AS worldId, system, compendium FROM rooms WHERE id = ?').get(roomId) as RoomRow | undefined) ?? null;
+    const row = this.raw.prepare('SELECT id, title, world_id AS worldId, system, compendium, kind FROM rooms WHERE id = ?').get(roomId) as (Omit<RoomRow, 'solo'> & { kind: string | null }) | undefined;
+    if (!row) return null;
+    const { kind, ...room } = row;
+    return { ...room, solo: kind === 'solo' };
   }
 
   sheets(roomId: string): Sheet[] {

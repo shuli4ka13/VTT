@@ -79,6 +79,12 @@ function addLinesColumn(raw: DatabaseSync): void {
   raw.exec('ALTER TABLE log_entries ADD COLUMN lines TEXT');
 }
 
+function addRoomKindColumn(raw: DatabaseSync): void {
+  const columns = raw.prepare('PRAGMA table_info(rooms)').all() as { name: string }[];
+  if (columns.some(column => column.name === 'kind')) return;
+  raw.exec('ALTER TABLE rooms ADD COLUMN kind TEXT');
+}
+
 function addItemsColumn(raw: DatabaseSync): void {
   const columns = raw.prepare('PRAGMA table_info(members)').all() as { name: string }[];
   if (columns.some(column => column.name === 'items')) return;
@@ -96,6 +102,7 @@ export function openDatabase(file = ':memory:'): Database {
   addHiddenColumn(raw);
   addLinesColumn(raw);
   addItemsColumn(raw);
+  addRoomKindColumn(raw);
 
   const db = drizzle<typeof schema>(async (sql, params, method) => {
     const statement = raw.prepare(sql);

@@ -58,7 +58,7 @@ export class RoomsController {
   @UsePipes(new ZodValidationPipe(api.createRoomRequest))
   async createRoom(@Body() body: CreateRoomRequest, @Headers('authorization') header?: string) {
     const { userId } = await this.auth.whoIs(bearer(header));
-    return this.roomsService.create(userId, body.worldId, body.title);
+    return this.roomsService.create(userId, body.worldId, body.title, body.solo);
   }
 
   @Delete('rooms/:id')
@@ -78,6 +78,7 @@ export class RoomsController {
   @Get('rooms/:id')
   async state(@Param('id') id: string, @Headers('authorization') header?: string) {
     const { userId } = await this.auth.whoIs(bearer(header));
+    this.roomsService.seat(userId, id);
     return seenBy(await this.roomsService.state(id), this.roomsService.sight(id, userId));
   }
 

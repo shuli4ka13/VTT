@@ -50,6 +50,7 @@ export const rooms = sqliteTable('rooms', {
   system: text('system').notNull(),
   compendium: text('compendium').notNull(),
   createdAt: text('created_at').notNull(),
+  kind: text('kind'),
 });
 
 export const roomSheets = sqliteTable('room_sheets', {

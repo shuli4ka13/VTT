@@ -12,7 +12,7 @@ import type {
   RoomState, RoomSummary, RoomDelta, JournalEntry, ActIntent, TurnIntent, AnswerIntent, CancelIntent, ClockState, PendingState,
   Sheet, System, Compendium, StoredValue, LogEntry, Place, Places, TableRules,
 } from '@vtt/schema';
-import { flattenSystem, perform, authorize, emptyJournal, deskOf, hasDesk, blankDesk, DESK_ID, idleClock, EngineError, askOneWords, askDeskTitle, knows, findField, NO_SHEET, mainLang, inSystemTongue, inTongue, QUIET } from '@vtt/engine';
+import { flattenSystem, perform, authorize, emptyJournal, deskOf, hasDesk, blankDesk, freshSheet, isDesk, DESK_ID, idleClock, EngineError, askOneWords, askDeskTitle, knows, findField, NO_SHEET, mainLang, inSystemTongue, inTongue, QUIET } from '@vtt/engine';
 import type { Op, Performed, Want, Journal, Question } from '@vtt/engine';
 import { say, sayIn, langNow } from '../common/words.ts';
 
@@ -34,7 +34,7 @@ interface PendingRecord {
 
 type Started = Omit<PendingRecord, 'id' | 'question'>;
 
-type RoomRow = { id: string; system: string; compendium: string };
+type RoomRow = { id: string; system: string; compendium: string; solo?: boolean };
 
 @Injectable()
 export class RoomsService {
@@ -98,28 +98,46 @@ export class RoomsService {
     return this.sights(roomId)(userId);
   }
 
-  async create(userId: string, worldId: string, title: string): Promise<RoomSummary> {
+  async create(userId: string, worldId: string, title: string, solo?: { sheetId?: string; of?: string }): Promise<RoomSummary> {
     const world = await this.worldsService.get(worldId);
+    const flat = flattenSystem(world.system);
+    const own = solo ? this.soloSheet(world.sheets, flat, title, solo) : null;
     const id = this.newId();
     const createdAt = this.now();
     await this.db.insert(rooms).values({
-      id, title, worldId, system: JSON.stringify(world.system), compendium: JSON.stringify(world.compendium), createdAt,
+      id, title, worldId, system: JSON.stringify(world.system), compendium: JSON.stringify(world.compendium), createdAt, ...(own ? { kind: 'solo' } : {}),
     });
-    const withDesk = hasDesk(world.system) && !deskOf(world.sheets)
-      ? [...world.sheets, blankDesk(flattenSystem(world.system))]
-      : world.sheets;
+    const brought = own ? [own, ...world.sheets.filter(sheet => isDesk(sheet))] : world.sheets;
+    const withDesk = hasDesk(world.system) && !deskOf(brought) ? [...brought, blankDesk(flat)] : brought;
     for (const sheet of withDesk) await this.db.insert(roomSheets).values({ roomId: id, sheetId: sheet.id, data: JSON.stringify(sheet) });
-    await this.db.insert(members).values({ roomId: id, userId, role: 'gm', sheetId: null });
+    await this.db.insert(members).values({ roomId: id, userId, role: own ? 'player' : 'gm', sheetId: own ? own.id : null });
+    if (own) this.store.saveRules(id, { payment: 'trust' });
     const [me] = await this.db.select().from(users).where(eq(users.id, userId));
-    return { id, title, worldId, memberCount: 1, createdAt, gmName: me?.name ?? say`неизвестен`, gm: true };
+    return { id, title, worldId, memberCount: 1, createdAt, gmName: own ? '—' : me?.name ?? say`неизвестен`, gm: !own, ...(own ? { solo: true as const } : {}) };
+  }
+
+  private soloSheet(sheets: readonly Sheet[], system: System, title: string, solo: { sheetId?: string; of?: string }): Sheet {
+    if (solo.sheetId) {
+      const found = sheets.find(sheet => sheet.id === solo.sheetId && !isDesk(sheet));
+      if (!found) throw new NotFoundException(say`в мире нет листа «${solo.sheetId}»`);
+      return found;
+    }
+    if (solo.of && !system.sheets?.[solo.of]) throw new NotFoundException(say`в системе нет типа листа «${solo.of}»`);
+    return { ...freshSheet(system, { id: this.newId(), name: title, ...(solo.of ? { of: solo.of } : {}) }), systemId: system.id ?? 'system' };
   }
 
   join(userId: string, roomId: string): Promise<void> {
     return this.inTurn(roomId, async () => {
-      this.requireRoom(roomId);
+      const room = this.requireRoom(roomId);
       if (this.store.members(roomId).some(member => member.userId === userId)) return;
+      if (room.solo) throw new ForbiddenException(say`это чужой лист без стола`);
       await this.db.insert(members).values({ roomId, userId, role: 'player', sheetId: null });
     });
+  }
+
+  seat(userId: string, roomId: string): void {
+    const room = this.requireRoom(roomId);
+    if (room.solo && !this.store.members(roomId).some(member => member.userId === userId)) throw new ForbiddenException(say`это чужой лист без стола`);
   }
 
   async state(roomId: string): Promise<RoomState> {
@@ -135,6 +153,7 @@ export class RoomsService {
       id: room.id, title: room.title, ...this.worldOf(room), sheets, members: people,
       log: this.store.log(roomId), clock: this.store.clock(roomId) ?? idleClock(), places: this.store.places(roomId), rules: this.store.rules(roomId),
       pending: pending ? this.pendingView(pending, sheets, this.worldOf(room).system) : null,
+      ...(room.solo ? { solo: true as const } : {}),
     };
   }
 
@@ -248,7 +267,7 @@ export class RoomsService {
       if (!record || record.id !== intent.pendingId) throw new BadRequestException(say`стол никого не ждёт — этот вопрос уже закрыт`);
       const sheets = this.changed(this.store.sheets(intent.roomId), record.snapshot);
       const told = sayIn(mainLang(this.worldOf(room).system));
-      const log = this.lines([told`Ведущий отменил действие: всё вернулось как было до него`], false);
+      const log = this.lines([room.solo ? told`Действие отменено: всё вернулось как было до него` : told`Ведущий отменил действие: всё вернулось как было до него`], false);
       const delta: RoomDelta = { roomId: intent.roomId, sheets, log, clock: record.clock, pending: null };
       this.store.commit({ roomId: intent.roomId, sheets, clock: record.clock, pending: null, log: this.rows(log), journal: this.journalRow(userId, 'cancel', intent, [], delta) });
       this.emit(delta);
@@ -314,12 +333,14 @@ export class RoomsService {
     const names = new Map((await this.db.select().from(users)).map(user => [user.id, user.name]));
     const mine = new Set(seats.filter(m => m.userId === userId).map(m => m.roomId));
     return all
+      .filter(room => room.kind !== 'solo' || mine.has(room.id))
       .map(room => {
         const at = seats.filter(m => m.roomId === room.id);
         const gm = at.find(m => m.role === 'gm');
         return {
           id: room.id, title: room.title, worldId: room.worldId, memberCount: at.length, createdAt: room.createdAt,
           gmName: gm ? names.get(gm.userId) ?? say`неизвестен` : '—', gm: openTable() ? mine.has(room.id) : gm?.userId === userId,
+          ...(room.kind === 'solo' ? { solo: true as const } : {}),
         };
       })
       .sort((a, b) => Number(mine.has(b.id)) - Number(mine.has(a.id)));
@@ -345,6 +366,7 @@ export class RoomsService {
   private allow(room: RoomRow, userId: string, want: Want, refusalIsBad = false): void {
     const why = inTongue(langNow(), () => authorize({
       system: this.worldOf(room).system, sheets: this.store.sheets(room.id), members: this.store.members(room.id), clock: this.store.clock(room.id),
+      ...(room.solo ? { solo: true } : {}),
     }, userId, want));
     if (!why) return;
     if (refusalIsBad && this.store.members(room.id).some(member => member.userId === userId)) throw new BadRequestException(why);
