@@ -6326,12 +6326,26 @@
       "rest_short": {
         "label": "Короткий отдых",
         "group": "otdyh_i_smert",
-        "description": "Отдых вне боя: возвращает ресурсы класса, которые восстанавливает короткий отдых. Кости хитов тратит кнопка «Потратить кость хитов».",
+        "tags": [
+          "korotkiy_otdyh"
+        ],
+        "description": "Отдых вне боя. Сам ничего не возвращает — объявляет короткий отдых: ресурсы класса, которые он восстанавливает, возвращает их правило. Кости хитов тратит кнопка «Потратить кость хитов».",
         "params": [
           {
             "key": "deystvuyuschiy",
             "label": "Кто действует",
             "kind": "sheet"
+          }
+        ],
+        "returns": [
+          {
+            "key": "otdohnul",
+            "label": "отдохнул",
+            "kind": "boolean",
+            "no": "не отдыхал",
+            "expr": {
+              "expr": "true"
+            }
           }
         ],
         "steps": [
@@ -6364,30 +6378,32 @@
           },
           {
             "type": "end"
-          },
-          {
-            "type": "emit",
-            "effect": "restore_resources",
-            "args": {
-              "list": {
-                "expr": "@deystvuyuschiy"
-              },
-              "short_only": {
-                "expr": "true"
-              }
-            }
           }
         ]
       },
       "rest_long": {
         "label": "Долгий отдых",
         "group": "otdyh_i_smert",
-        "description": "Отдых вне боя: полные хиты, все кости хитов, все ячейки и ресурсы класса, спасброски от смерти сброшены, истощение меньше на ступень.",
+        "tags": [
+          "dolgiy_otdyh"
+        ],
+        "description": "Отдых вне боя. Сам ничего не возвращает — объявляет долгий отдых: хиты, кости хитов, ячейки, ресурсы класса, спасброски от смерти и истощение возвращают свои правила.",
         "params": [
           {
             "key": "deystvuyuschiy",
             "label": "Кто действует",
             "kind": "sheet"
+          }
+        ],
+        "returns": [
+          {
+            "key": "otdohnul",
+            "label": "отдохнул",
+            "kind": "boolean",
+            "no": "не отдыхал",
+            "expr": {
+              "expr": "true"
+            }
           }
         ],
         "steps": [
@@ -6420,51 +6436,6 @@
           },
           {
             "type": "end"
-          },
-          {
-            "type": "emit",
-            "effect": "restore_health",
-            "args": {
-              "list": {
-                "expr": "@deystvuyuschiy"
-              }
-            }
-          },
-          {
-            "type": "emit",
-            "effect": "restore_slots",
-            "args": {
-              "list": {
-                "expr": "@deystvuyuschiy"
-              }
-            }
-          },
-          {
-            "type": "emit",
-            "effect": "restore_resources",
-            "args": {
-              "list": {
-                "expr": "@deystvuyuschiy"
-              }
-            }
-          },
-          {
-            "type": "emit",
-            "effect": "restore_death_saves",
-            "args": {
-              "list": {
-                "expr": "@deystvuyuschiy"
-              }
-            }
-          },
-          {
-            "type": "emit",
-            "effect": "restore_exhaustion",
-            "args": {
-              "list": {
-                "expr": "@deystvuyuschiy"
-              }
-            }
           }
         ]
       },
@@ -9138,6 +9109,23 @@
                 }
               }
             ]
+          },
+          {
+            "on": "after:dolgiy_otdyh",
+            "if": {
+              "expr": "@deystvuyuschiy == @holder and @otdohnul"
+            },
+            "steps": [
+              {
+                "type": "emit",
+                "effect": "restore_death_saves",
+                "args": {
+                  "list": {
+                    "expr": "@holder"
+                  }
+                }
+              }
+            ]
           }
         ]
       },
@@ -9304,6 +9292,23 @@
                 }
               }
             ]
+          },
+          {
+            "on": "after:dolgiy_otdyh",
+            "if": {
+              "expr": "@deystvuyuschiy == @holder and @otdohnul"
+            },
+            "steps": [
+              {
+                "type": "emit",
+                "effect": "restore_health",
+                "args": {
+                  "list": {
+                    "expr": "@holder"
+                  }
+                }
+              }
+            ]
           }
         ]
       },
@@ -9318,6 +9323,23 @@
         "on": [
           {
             "on": "moment:long-rest",
+            "steps": [
+              {
+                "type": "emit",
+                "effect": "restore_slots",
+                "args": {
+                  "list": {
+                    "expr": "@holder"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "on": "after:dolgiy_otdyh",
+            "if": {
+              "expr": "@deystvuyuschiy == @holder and @otdohnul"
+            },
             "steps": [
               {
                 "type": "emit",
@@ -9360,6 +9382,43 @@
           },
           {
             "on": "moment:long-rest",
+            "steps": [
+              {
+                "type": "emit",
+                "effect": "restore_resources",
+                "args": {
+                  "list": {
+                    "expr": "@holder"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "on": "after:korotkiy_otdyh",
+            "if": {
+              "expr": "@deystvuyuschiy == @holder and @otdohnul"
+            },
+            "steps": [
+              {
+                "type": "emit",
+                "effect": "restore_resources",
+                "args": {
+                  "list": {
+                    "expr": "@holder"
+                  },
+                  "short_only": {
+                    "expr": "true"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "on": "after:dolgiy_otdyh",
+            "if": {
+              "expr": "@deystvuyuschiy == @holder and @otdohnul"
+            },
             "steps": [
               {
                 "type": "emit",
@@ -9489,6 +9548,23 @@
         "on": [
           {
             "on": "moment:long-rest",
+            "steps": [
+              {
+                "type": "emit",
+                "effect": "restore_exhaustion",
+                "args": {
+                  "list": {
+                    "expr": "@holder"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "on": "after:dolgiy_otdyh",
+            "if": {
+              "expr": "@deystvuyuschiy == @holder and @otdohnul"
+            },
             "steps": [
               {
                 "type": "emit",
@@ -10466,6 +10542,36 @@
           "celi": "цели",
           "cel": "цель"
         }
+      },
+      "dolgiy_otdyh": {
+        "label": "долгий отдых",
+        "inputs": [
+          {
+            "key": "deystvuyuschiy",
+            "kind": "sheet"
+          }
+        ],
+        "outputs": [
+          {
+            "key": "otdohnul",
+            "kind": "boolean"
+          }
+        ]
+      },
+      "korotkiy_otdyh": {
+        "label": "короткий отдых",
+        "inputs": [
+          {
+            "key": "deystvuyuschiy",
+            "kind": "sheet"
+          }
+        ],
+        "outputs": [
+          {
+            "key": "otdohnul",
+            "kind": "boolean"
+          }
+        ]
       }
     },
     "blocks": [

@@ -597,7 +597,7 @@ describe('общие эффекты D&D собираются руками: ци�
     expect(built('restore_resources')).toEqual(folded(goal));
   });
 
-  it('D&D «Ресурсы классов после отдыха» (resources_rest): две подписки зовут «Вернуть ресурсы класса», у короткого отдыха «только короткого»', { timeout: 120000 }, () => {
+  it('D&D «Ресурсы классов после отдыха» (resources_rest): отдых стола и отдых кнопкой зовут «Вернуть ресурсы класса», у короткого отдыха «только короткого»', { timeout: 180000 }, () => {
     const [goal] = start('dnd5e', ['resources_rest']);
     const ui = fresh('+ висит', goal!.label!, 'resources_rest', goal!.group!, goal!.description!);
     ['short-rest', 'long-rest'].forEach((moment, index) => {
@@ -606,6 +606,21 @@ describe('общие эффекты D&D собираются руками: ци�
       if (index === 0) lifetime('permanent');
       within(handlerHead(n)).select('Что случилось', 'moment');
       within(handlerHead(n)).select('Когда', moment);
+      within(handlerAt(n)).click('+ изменение');
+      let card = stepCard(/^1 · /, handlerAt(n));
+      within(card).click('вызов');
+      card = stepCard(/^1 · /, handlerAt(n));
+      within(card).select('Какой эффект', 'restore_resources');
+      within(card).formula(within(card).arg('Лист'), '@holder');
+      if (index === 0) within(card).formula(within(card).arg('Только короткого отдыха'), 'true');
+    });
+    ['korotkiy_otdyh', 'dolgiy_otdyh'].forEach((tag, index) => {
+      const n = index + 3;
+      ui.click('+ когда');
+      within(handlerHead(n)).select('Что именно', tag);
+      within(handlerHead(n)).select('Когда именно', 'after');
+      within(handlerHead(n)).select('Кого касается', '@deystvuyuschiy == @holder');
+      within(handlerHead(n)).when('=@otdohnul');
       within(handlerAt(n)).click('+ изменение');
       let card = stepCard(/^1 · /, handlerAt(n));
       within(card).click('вызов');

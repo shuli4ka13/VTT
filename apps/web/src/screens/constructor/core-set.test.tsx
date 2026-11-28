@@ -54,8 +54,8 @@ describe('окно «Набор ядра»', () => {
     fireEvent.click(within(row).getByText('выключить'));
     expect(within(rowOf('Спасброски от смерти')).getByText('Уйдёт:')).toBeTruthy();
     expect(rowOf('Спасброски от смерти').textContent).toContain('Подъём');
-    expect(rowOf('Спасброски от смерти').textContent).toContain('Сломается:');
-    expect(rowOf('Спасброски от смерти').textContent).toContain('Долгий отдых');
+    expect(rowOf('Спасброски от смерти').textContent).toContain('В системе ничего не сломается');
+    expect(rowOf('Спасброски от смерти').textContent).toContain('Состояния D&D');
 
     confirm('Спасброски от смерти', 'Выключить');
     expect(useWorld.getState().system.effects.wake).toBeUndefined();

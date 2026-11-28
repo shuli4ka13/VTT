@@ -175,7 +175,7 @@ describe('набор ядра: копия образца кусков не по�
     expect(pieceStates(system, compendium).filter(one => one.status === 'changed').map(one => one.piece.id)).toEqual(['dnd-damage']);
   });
 
-  it('выключение записывает все стоящие куски разом, уносит своё и снимает правила с типа листа; «что сломается» называет «Долгий отдых»', () => {
+  it('выключение записывает все стоящие куски разом, уносит своё и снимает правила с типа листа; ничего не ломается', () => {
     const { system, compendium } = world();
     system.effects.damage!.description = 'Своё';
     const plan = dropPlan(system, 'dnd-death', compendium);
@@ -183,8 +183,8 @@ describe('набор ядра: копия образца кусков не по�
     expect(keys(plan.removed).sort()).toEqual([...OWN].sort());
     expect(plan.system.sheets!.personazh!.grants).not.toEqual(expect.arrayContaining(['fall']));
     expect(plan.system.pieces!.find(entry => entry.id === 'dnd-death')!.given).toEqual(expect.arrayContaining([{ effect: 'fall', sheet: 'personazh' }]));
-    expect(plan.breaks.length).toBeGreaterThan(0);
-    expect(plan.breaks.every(problem => problem.where.effect === 'rest_long')).toBe(true);
+    expect(plan.breaks).toEqual([]);
+    expect(errors(plan.system, compendium)).toEqual([]);
     expect(plan.system.effects.damage!.description).toBe('Своё');
     expect(schema.system.safeParse(plan.system).success).toBe(true);
   });
@@ -203,6 +203,17 @@ describe('набор ядра: копия образца кусков не по�
     const { system, compendium } = world();
     const next = takePiece(system, piece('dnd-death'));
     expect(bare(next)).toEqual(system);
+  });
+});
+
+describe('набор ядра: кнопки отдыха образца D&D не зовут чужие правила', () => {
+  it('«Спасброски от смерти», «Истощение», «Ячейки заклинаний», «Ресурсы классов», «Отдых» выключаются из полной копии без поломок', () => {
+    for (const id of ['dnd-death', 'dnd-exhaustion', 'dnd-slots', 'dnd-resources', 'dnd-rest']) {
+      const { system, compendium } = structuredClone(SAMPLE_WORLDS[0]) as unknown as { system: System; compendium: Compendium };
+      const plan = dropPlan(system, id, { records: [] });
+      expect([id, plan.breaks.filter(problem => /rest_(long|short)/.test(String(problem.where.effect))).map(problem => problem.text)]).toEqual([id, []]);
+      expect(compendium.records!.length).toBeGreaterThan(0);
+    }
   });
 });
 
