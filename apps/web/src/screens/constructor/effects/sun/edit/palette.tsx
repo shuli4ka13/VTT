@@ -9,7 +9,7 @@ import { useWorld } from '../../../../../store/world.ts';
 import { BRICKS, SEEN_BRICKS } from '../../../cards.ts';
 import { callableOf } from '../../chain.tsx';
 import { withRole } from '../../roles.ts';
-import { HAPPENINGS, addHandler, addHook, addWhile, canInsert, happeningFor, insertStep, placeFor } from './ops.ts';
+import { HAPPENINGS, addHandler, addLasts, addHook, addWhile, canInsert, happeningFor, insertStep, placeFor } from './ops.ts';
 import type { HappeningKind, HookTurn, Mode, Template } from './ops.ts';
 import type { SunEdit } from './use-sun-edit.ts';
 
@@ -35,6 +35,7 @@ interface Chip {
   template?: Template;
   happening?: HappeningKind;
   hook?: HookTurn;
+  lasts?: boolean;
   whiling?: 'field' | 'call';
 }
 
@@ -71,6 +72,7 @@ export function Palette({ system, sun, effectId, effect, ray, mode, edit, onSele
   const happened: Chip[] = sun.launch === 'manual' ? [] : HAPPENINGS.map(kind => ({ key: `happen:${kind}`, label: happeningLabel(kind), kind: 'heard', hint: '', happening: kind }));
   const hooks: Chip[] = sun.launch === 'manual' ? [] : (['attach', 'detach'] as const).map(turn => ({ key: `hook:${turn}`, label: tt(`effects:hooks.${turn}.title`).toLowerCase(), kind: 'heard', hint: tt(`effects:hooks.${turn}.hint`), hook: turn }));
   const whiles: Chip[] = sun.launch === 'manual' ? [] : (['field', 'call'] as const).map(kind => ({ key: `while:${kind}`, label: strip(tt(kind === 'field' ? 'fields:mod.addField' : 'fields:mod.addCall')), kind: 'step', hint: '', whiling: kind }));
+  const lasts: Chip[] = sun.launch === 'manual' ? [] : [{ key: 'lasts', label: tt('effects:editor.extras.duration'), kind: 'step', hint: t('palette.lastsTitle'), lasts: true }];
   const calls: Chip[] = callableOf(system, effectId).map(([key, one]) => ({ key: `call:${key}`, label: one.label || key, kind: 'call', hint: one.description ?? '', template: { kind: 'call', effect: key } }));
   const states: Chip[] = Object.entries(system.effects ?? {})
     .filter(([key, one]) => key !== effectId && (one.activation ?? 'manual') === 'passive')
@@ -94,6 +96,7 @@ export function Palette({ system, sun, effectId, effect, ray, mode, edit, onSele
     { key: 'while', title: t('palette.while'), chips: found(whiles) },
     { key: 'happened', title: t('palette.happened'), chips: found(happened) },
     { key: 'hooks', title: t('palette.hooks'), chips: found(hooks) },
+    { key: 'lasts', title: t('palette.lasts'), chips: found(lasts) },
   ];
   const mine: Group[] = [
     { key: 'effects', title: t('palette.effects'), chips: found(calls) },
@@ -105,6 +108,11 @@ export function Palette({ system, sun, effectId, effect, ray, mode, edit, onSele
     if (chip.whiling) {
       edit(draft => { addWhile(draft, system, chip.whiling!); }, { typing: false });
       onSelect('while');
+      return;
+    }
+    if (chip.lasts) {
+      if (effect.duration === undefined) edit(draft => { addLasts(draft); }, { typing: false });
+      onSelect(sun.rays.find(one => one.span?.part === 'duration')?.key ?? null);
       return;
     }
     if (chip.hook) {

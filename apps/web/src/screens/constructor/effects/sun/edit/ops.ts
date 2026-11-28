@@ -329,6 +329,10 @@ export function addWhile(draft: Effect, system: System, kind: 'field' | 'call'):
   return 'while';
 }
 
+export function addLasts(draft: Effect): void {
+  if (draft.duration === undefined) draft.duration = { kind: 'permanent' };
+}
+
 export function removeHandler(draft: Effect, index: number): null {
   draft.on = (draft.on ?? []).filter((_, at) => at !== index);
   if (!draft.on.length) delete draft.on;

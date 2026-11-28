@@ -5,7 +5,7 @@ import type { Effect, Step, System } from '@vtt/schema';
 import { addArm, removeSteps, validFlow } from '../../../cards.ts';
 import { withRole } from '../../roles.ts';
 import { newFieldModifier, newCallModifier } from '../../../factory.ts';
-import { addHandler, addHook, addWhile, removeHook, canInsert, canMoveTo, insertStep, moveAtom, moveAtomTo, placeFor, removeAtom, removeHandler, templateKey } from './ops.ts';
+import { addHandler, addHook, addLasts, addWhile, removeHook, canInsert, canMoveTo, insertStep, moveAtom, moveAtomTo, placeFor, removeAtom, removeHandler, templateKey } from './ops.ts';
 import type { Mode, Template } from './ops.ts';
 
 const dnd = SAMPLE_WORLDS.find(world => world.system.name === 'D&D 5e')!;
@@ -350,5 +350,16 @@ describe('операции пузырей: наложение, спадание 
     expect(effect.modifiers).toEqual([newFieldModifier(system), newCallModifier(system)]);
     expect(effect.modifiers![0]).toMatchObject({ kind: 'value', op: 'add', value: { expr: '1' } });
     expect(effect.modifiers![1]).toMatchObject({ kind: 'edit', param: 'edits' });
+  });
+});
+
+describe('addLasts', () => {
+  it('ставит бессрочный срок, только когда срока нет', () => {
+    const bare = blank();
+    addLasts(bare);
+    expect(bare.duration).toEqual({ kind: 'permanent' });
+    const timed = { ...blank(), duration: { kind: 'rounds', max: 10 } } as unknown as Effect;
+    addLasts(timed);
+    expect(timed.duration).toEqual({ kind: 'rounds', max: 10 });
   });
 });

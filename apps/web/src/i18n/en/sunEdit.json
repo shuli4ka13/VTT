@@ -49,7 +49,9 @@
     "chipTitle": "Insert: {{name}}",
     "handlerTitle": "Add a \"when\": {{name}}",
     "while": "While",
-    "hooks": "On applying and ending"
+    "hooks": "On applying and ending",
+    "lasts": "Duration",
+    "lastsTitle": "How long the effect lasts: edited in the panel on the right"
   },
   "drag": {
     "here": "here"
