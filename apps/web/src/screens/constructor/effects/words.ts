@@ -80,7 +80,8 @@ export function titleOf(kind: string, step: Step | undefined, system: System, ef
   if (kind === 'number') return named(STEP_TITLES.number, s);
   if (kind === 'table') return named(CARD_TITLES[kind] ?? kind, s);
   if (kind === "seen" && typeof s?.type === "string" && s.type in STEP_WORDS) return STEP_WORDS[s.type as keyof typeof STEP_WORDS].label;
-  return CARD_TITLES[kind] ?? kind;
+  if (CARD_TITLES[kind]) return CARD_TITLES[kind];
+  return typeof s?.type === 'string' && s.type in STEP_WORDS ? STEP_WORDS[s.type as keyof typeof STEP_WORDS].label : kind;
 }
 
 export const cardTitle = (cards: CardGroup[], index: number, system: System, effect?: Effect): string | undefined => {
