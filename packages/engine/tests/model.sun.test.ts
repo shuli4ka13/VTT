@@ -240,6 +240,42 @@ describe('пузыри: края расчёта', () => {
   });
 });
 
+describe('пузыри: при наложении и при спадании', () => {
+  const hung = (extra: Record<string, unknown>): System => withEffect('t_visit', { label: 'Висит', activation: 'passive', ...extra });
+  const hooks = (system: System) => sunOf(system, 't_visit')!.rays.filter(ray => ray.span && /^(attach|detach)/u.test(ray.span.part));
+
+  it('без наложения и спадания лучей про них нет', () => {
+    expect(hooks(hung({ on: [{ on: 'after:uron', steps: [] }] }))).toEqual([]);
+  });
+
+  it('пустое «при наложении» — один стартовый луч словами журнала, за него есть что выбрать', () => {
+    const rays = hooks(hung({ attach: [] }));
+    expect(rays.map(ray => [ray.key, ray.stage, ray.kind, ray.label, ray.span!.part])).toEqual([['attach:when', 'when', 'heard', 'при наложении', 'attach-on']]);
+  });
+
+  it('шаги встают за своим стартовым лучом и называются сами, без приставки', () => {
+    const rays = hooks(hung({
+      attach: [{ id: 'b', type: 'roll', die: 'lead_die' }, { type: 'apply', target: { expr: '@holder.hp' }, op: 'sub', value: { expr: '@b.total' } }],
+      detach: [{ type: 'apply', target: { expr: '@holder.hp' }, op: 'add', value: { expr: '1' } }],
+    }));
+    expect(rays.map(ray => ray.span!.part)).toEqual(['attach-on', 'attach', 'attach', 'detach-on', 'detach']);
+    expect(rays.map(ray => ray.stage)).toEqual(['when', 'does', 'does', 'when', 'does']);
+    expect(rays[3]!.label).toBe('при спадании');
+    expect(rays.filter(ray => ray.stage === 'does').every(ray => !/налож|спадан/u.test(ray.label))).toBe(true);
+  });
+
+  it('стартовый луч наложения не путается с «когда» подписки: у него нет номера подписки', () => {
+    const sun = sunOf(hung({ on: [{ on: 'after:uron', steps: [] }], attach: [] }), 't_visit')!;
+    expect(sun.rays.filter(ray => ray.span?.part === 'handler-on').map(ray => ray.group)).toEqual([0]);
+    expect(sun.rays.find(ray => ray.key === 'attach:when')!.group).toBeNull();
+  });
+
+  it('слова переводятся', () => {
+    const sun = inTongue('en', () => sunOf(hung({ attach: [], detach: [] }), 't_visit')!);
+    expect(sun.rays.map(ray => ray.label).every(label => !/[а-яё]/iu.test(label))).toBe(true);
+  });
+});
+
 describe('пузыри: любой эффект любого образца читается', () => {
   for (const system of SAMPLE_SYSTEMS as System[]) {
     it(`${String((system as { label?: string }).label ?? Object.keys(system.effects).length)}: расчёт не падает, места существуют, привязка и «встаёт в» зеркальны`, () => {

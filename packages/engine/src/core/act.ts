@@ -32,6 +32,8 @@ import { TARGETS_SEED } from '../model/references.ts';
 import { basedOn } from '../model/inherit.ts';
 import { tr } from '../words/tongue.ts';
 import { inSystemTongue } from '../model/localize.ts';
+import { HOOK_WORDS } from '../events/lifecycle.ts';
+import type { Turn } from '../events/lifecycle.ts';
 
 export { tableOf };
 
@@ -65,7 +67,9 @@ export function act(world: ActWorld, intent: ActIntent): ActOutcome {
   return inSystemTongue(world.system, () => actIn(world, intent));
 }
 
-export interface Staged { holderId: string; effectId: string; handler: number; heard: Record<string, unknown> }
+export type Staged =
+  | { holderId: string; effectId: string; handler: number; heard: Record<string, unknown> }
+  | { holderId: string; effectId: string; hook: Turn; args?: NonNullable<WornEffect['args']> };
 
 export function stage(world: ActWorld, staged: Staged): ActOutcome {
   return inSystemTongue(world.system, () => actIn(world, null, staged));
@@ -136,6 +140,13 @@ function runStaged(run: Run, staged: Staged, root: Path): void {
   const holder = run.sheet(staged.holderId);
   if (!holder) throw new EngineError(tr`в комнате нет листа «${staged.holderId}»`, NO_SHEET);
   const effect = requireEffect(run.world.system, staged.effectId, tr`проба`);
+  if ('hook' in staged) {
+    if (!effect[staged.hook]?.length) throw new EngineError(tr`пробный прогон: у «${effect.label ?? staged.effectId}» нет шагов «${HOOK_WORDS[staged.hook]}» — прогонять нечего`);
+    const rest = (holder.effects ?? []).filter(entry => entry.effectId !== staged.effectId);
+    const entry: WornEffect = { effectId: staged.effectId, ...(staged.args && Object.keys(staged.args).length ? { args: staged.args } : {}) };
+    run.state.put({ ...holder, effects: staged.hook === 'attach' ? [...rest, entry] : rest });
+    return;
+  }
   const sub = run.subs(holder).find(one => one.effectId === staged.effectId && one.handler === effect.on?.[staged.handler]);
   if (!sub) throw new EngineError(tr`у «${holder.name}» сейчас не висит «${effect.label ?? staged.effectId}»`);
   run.pressed(sub, root, effect.label ?? staged.effectId, false, staged.heard);

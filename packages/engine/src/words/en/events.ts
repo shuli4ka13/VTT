@@ -29,4 +29,5 @@ export const EVENTS: Record<string, string> = {
   "пробный прогон: система не объявляет эффекта «{0}»": "trial run: the system does not declare effect “{0}”",
   "Проба": "Trial",
   "пробный прогон: у «{0}» нет подписки — он только правит цифры, пока висит, прогонять нечего": "trial run: “{0}” has no subscription — it only edits numbers while it hangs, there is nothing to run",
+  "пробный прогон: «{0}» действует на этот лист и без наложения (выдан системой или типом листа) — «{1}» не случается": "trial run: “{0}” already acts on this sheet without being applied (granted by the system or the sheet type) — “{1}” never happens",
 };

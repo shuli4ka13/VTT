@@ -1,6 +1,7 @@
 export const CORE: Record<string, string> = {
   "в комнате нет листа «{0}»": "there is no sheet “{0}” in the room",
   "проба": "trial",
+  "пробный прогон: у «{0}» нет шагов «{1}» — прогонять нечего": "trial run: “{0}” has no “{1}” steps — there is nothing to run",
   "у «{0}» сейчас не висит «{1}»": "“{1}” is not hanging on “{0}” right now",
   "действие «{0}»": "action “{0}”",
   "действие «{0}» зовёт пассивный эффект «{1}» — его вешают, а не применяют": "action “{0}” calls the passive effect “{1}” — it is hung, not applied",

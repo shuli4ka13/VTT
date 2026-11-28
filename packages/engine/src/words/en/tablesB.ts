@@ -278,8 +278,6 @@ export const TABLES_B: Record<string, string> = {
   "{0}?": "{0}?",
   "решает игрок": "the player decides",
   "сам или кнопкой": "on its own or by button",
-  "когда повесили": "when applied",
-  "когда сняли": "when removed",
   "{0} · {1}": "{0} · {1}",
   "{0}: {1}": "{0}: {1}",
 };
