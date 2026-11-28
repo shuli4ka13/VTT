@@ -28,6 +28,7 @@ import { FieldCell } from '../../sheet/field-cell.tsx';
 import { missingOf } from '../../sheet/missing.ts';
 import { useT } from '../../i18n/play.ts';
 import { Frozen } from '../../ui/frozen.ts';
+import { SheetTurnStrip } from './turn-strip.tsx';
 
 export function SheetScreen() {
   const t = useT('play');
@@ -316,6 +317,7 @@ function SheetBody({ room, sheet }: { room: RoomState; sheet: Sheet }) {
       ) : null}
       {!isDesk && !inBlock('hanging') ? pieces.hangingNow : null}
       {isDesk ? null : <HealthLine room={room} sheet={sheet} />}
+      {isDesk || asGroup ? null : <SheetTurnStrip room={room} sheet={sheet} />}
       <SheetView
         system={system}
         fields={fields}

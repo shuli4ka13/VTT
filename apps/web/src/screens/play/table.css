@@ -233,3 +233,26 @@
 .botbar__space { flex: none; height: calc(var(--bar-h, 56px) + env(safe-area-inset-bottom, 0px)); }
 .topbar--table { gap: var(--s-3); flex-wrap: nowrap; }
 .topbar__title { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+
+.log__earlier { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; padding-bottom: var(--s-2); }
+.turn-strip { display: flex; flex-wrap: wrap; align-items: flex-start; gap: var(--s-3); }
+.turn-strip--full { padding: var(--s-2) 0; }
+.turn-mark { display: inline-flex; align-items: center; gap: var(--s-2); color: var(--text); background: transparent; border: 0; padding: 0; font: inherit; }
+.turn-mark--compact { flex-direction: column; gap: 2px; font-size: var(--fs-1); }
+.turn-mark--btn { cursor: pointer; }
+.turn-mark__dot { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--accent); background: var(--accent); color: var(--surface-1, var(--surface-2)); font-size: var(--fs-1); line-height: 1; font-variant-numeric: tabular-nums; flex: none; }
+.turn-mark--spent .turn-mark__dot { background: transparent; border: 2px dashed var(--text-faint); }
+.turn-mark--spent .turn-mark__label, .turn-mark--spent .turn-mark__short { color: var(--text-faint); text-decoration: line-through; }
+.turn-mark--btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.turn-table__scroll { overflow-x: auto; }
+.turn-table__grid { width: 100%; border-collapse: collapse; }
+.turn-table__grid th, .turn-table__grid td { padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--border); text-align: center; }
+.turn-table__grid thead th { color: var(--text-faint); font-weight: 500; font-size: var(--fs-1); }
+.turn-table__grid .turn-table__name, .turn-table__grid .turn-table__corner { text-align: left; }
+.turn-table__name { font-weight: 500; }
+.turn-table__cell .turn-mark { justify-content: center; }
+.turn-table__cell .turn-mark__short { display: none; }
+@media (pointer: coarse) {
+  .turn-mark--btn { min-width: 44px; min-height: 44px; justify-content: center; }
+  .turn-strip--full .turn-mark--btn { padding: 0 var(--s-2); }
+}

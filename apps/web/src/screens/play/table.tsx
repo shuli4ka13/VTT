@@ -23,6 +23,7 @@ import { useReader } from '../../engine/use-calc.ts';
 import { FieldCell } from '../../sheet/field-cell.tsx';
 import { CombatBar } from './combat.tsx';
 import { Journal } from './journal.tsx';
+import { SceneTurn } from './turn-strip.tsx';
 import { Prompt } from './prompt.tsx';
 import { claimsOf, ClaimWordsRow, listActions, unpaidWhy, isBlind } from './action-kit.tsx';
 import { Hanging } from './hanging.tsx';
@@ -116,6 +117,7 @@ function useParts(room: RoomState, aim: Aim, narrow: boolean): Parts {
       {error && !(acted && sender) ? <Verdict tone="bad">{error}</Verdict> : null}
 
       <CombatBar room={room} onError={elsewhere} />
+      <SceneTurn room={room} />
       {room.pending ? <div id={QUESTION_ID}><Prompt room={room} onError={elsewhere} /></div> : null}
 
       <Card>

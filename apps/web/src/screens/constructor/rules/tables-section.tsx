@@ -9,6 +9,7 @@ import { formulaAsLabels } from '../../../ui/formula-labels.ts';
 import { LiveValue } from '../live-value.tsx';
 import { FormulaField } from '../../../ui/formula-field.tsx';
 import { ColumnCard } from './column-card.tsx';
+import { TurnSetting } from './turn-setting.tsx';
 import { UsageRow } from '../effects/call-map.tsx';
 import type { ColumnPatch } from './column-card.tsx';
 import { SheetGrid } from '../../../ui/sheet-grid.tsx';
@@ -301,6 +302,7 @@ export function TableCard({ id, table, system, editSystem, usage, opened, onReke
         ]}
       />
 
+      <TurnSetting id={id} table={table} system={system} editSystem={editSystem} />
       <UsageRow title={t('card.usedIn')} items={users.map(text => ({ key: text, text }))} />
       </Fold>
 

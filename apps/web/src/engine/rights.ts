@@ -8,6 +8,8 @@ const roomOf = (room: RoomState): Room => ({
   members: room.members.map(m => ({ userId: m.userId, role: m.role === 'gm' ? 'gm' : 'player', sheetId: m.sheetId ?? null, ...(m.editsItems ? { editsItems: true } : {}) })),
   clock: room.clock ?? null,
   ...(room.solo ? { solo: true } : {}),
+  ...(room.scene ? { scene: room.scene } : {}),
+  ...(room.rules?.payment ? { payment: room.rules.payment } : {}),
 });
 
 export const mayTurn = (room: RoomState, userId: string, turn: TurnOp): boolean =>

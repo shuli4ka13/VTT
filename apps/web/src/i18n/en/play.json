@@ -75,10 +75,20 @@
     "remove": "remove",
     "removeNamed": "remove “{{name}}”"
   },
+  "turn": {
+    "label": "What is spent this turn",
+    "table": "What is spent this turn",
+    "who": "Participant",
+    "spent": "spent",
+    "free": "not spent"
+  },
   "journal": {
     "empty": "Everything that happens at the table will appear here.",
     "secret": "visible to the game master only",
-    "secretLabel": "secret"
+    "secretLabel": "secret",
+    "earlier": "Show earlier",
+    "earlierBusy": "Loading…",
+    "earlierFailed": "Could not load: {{message}}"
   },
   "pending": {
     "mine": "Waiting for your answer · <b>{{question}}</b>",

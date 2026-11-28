@@ -1,12 +1,16 @@
 import { create } from 'zustand';
 import { tableSocket } from '../api/socket.ts';
-import { currentToken, onTokenChange } from '../api/client.ts';
+import { currentToken, onTokenChange, getLogPage } from '../api/client.ts';
 import type { RoomState, Sheet, LogEntry } from '@vtt/schema';
 import { t } from '../i18n/index.ts';
 
 export interface RoomStore {
   room: RoomState | null;
   log: LogEntry[];
+  logMore: boolean;
+  olderBusy: boolean;
+  olderError: string | null;
+  olderLog: (roomId: string) => Promise<void>;
   error: string | null;
   offline: boolean;
 
@@ -67,9 +71,41 @@ function refreshLink(): void {
   }
 }
 
-export const useRoom = create<RoomStore>(set => ({
+export function prependLog(known: LogEntry[], older: LogEntry[]): LogEntry[] {
+  const have = new Set(known.map(entry => entry.id));
+  const fresh: LogEntry[] = [];
+  for (const entry of older) {
+    if (have.has(entry.id)) continue;
+    have.add(entry.id);
+    fresh.push(entry);
+  }
+  return [...fresh, ...known];
+}
+
+export function earliestSeq(log: LogEntry[]): number | null {
+  let least: number | null = null;
+  for (const entry of log) if (entry.seq !== undefined && (least === null || entry.seq < least)) least = entry.seq;
+  return least;
+}
+
+export const useRoom = create<RoomStore>((set, get) => ({
   room: null,
   log: [],
+  logMore: false,
+  olderBusy: false,
+  olderError: null,
+  olderLog: async roomId => {
+    const before = earliestSeq(get().log);
+    if (before === null || get().olderBusy) return;
+    set({ olderBusy: true, olderError: null });
+    try {
+      const page = await getLogPage(roomId, before);
+      if (get().room?.id !== roomId) { set({ olderBusy: false }); return; }
+      set(current => ({ log: prependLog(current.log, page.log), logMore: page.more, olderBusy: false }));
+    } catch (err) {
+      set({ olderBusy: false, olderError: (err as Error).message });
+    }
+  },
   error: null,
   offline: false,
   mySheetId: null,
@@ -93,7 +129,7 @@ export const useRoom = create<RoomStore>(set => ({
   leave: () => {
     localStorage.removeItem(LAST_ROOM);
     tableSocket.close();
-    set({ room: null, log: [], mySheetId: null, sentAt: null, secret: false, expected: null, filling: null, editingId: null });
+    set({ room: null, log: [], logMore: false, olderBusy: false, olderError: null, mySheetId: null, sentAt: null, secret: false, expected: null, filling: null, editingId: null });
   },
 
   pickSheet: sheetId => set({ mySheetId: sheetId }),
@@ -130,6 +166,9 @@ export function listenToRoom(): void {
       useRoom.setState({
         room: message.state,
         log: message.state.log,
+        logMore: message.state.logMore === true,
+        olderBusy: false,
+        olderError: null,
         error: null,
 
         mySheetId: state.mySheetId ?? (message.state.sheets.length === 1

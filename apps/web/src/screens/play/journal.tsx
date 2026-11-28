@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react';
 import type { LogEntry } from '@vtt/schema';
 import { useT } from '../../i18n/play.ts';
+import { useRoom } from '../../store/room.ts';
+import { Button } from '../../ui/primitives.tsx';
 
 const timeOf = (at: string): string => {
   const stamp = new Date(at);
@@ -14,11 +16,24 @@ export function Journal({ log, still, empty }: { log: LogEntry[]; still?: boolea
   const end = useRef<HTMLDivElement>(null);
   const last = log.at(-1)?.id;
   useEffect(() => { if (!still) end.current?.scrollIntoView?.({ block: 'end' }); }, [last, still]);
+  const roomId = useRoom(s => s.room?.id);
+  const more = useRoom(s => s.logMore);
+  const busy = useRoom(s => s.olderBusy);
+  const failed = useRoom(s => s.olderError);
+  const older = useRoom(s => s.olderLog);
 
-  if (!log.length) return <span className="faint">{empty ?? t('journal.empty')}</span>;
+  if (!log.length && !more) return <span className="faint">{empty ?? t('journal.empty')}</span>;
   return (
     <div className="log">
-      {log.slice(-200).map(entry => <Line key={entry.id} entry={entry} />)}
+      {more && roomId ? (
+        <div className="log__earlier">
+          <Button size="sm" variant="ghost" disabled={busy} onClick={() => { void older(roomId); }}>
+            {busy ? t('journal.earlierBusy') : t('journal.earlier')}
+          </Button>
+          {failed ? <span className="faint">{t('journal.earlierFailed', { message: failed })}</span> : null}
+        </div>
+      ) : null}
+      {log.map(entry => <Line key={entry.id} entry={entry} />)}
       <div ref={end} />
     </div>
   );

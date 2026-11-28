@@ -1,5 +1,5 @@
 import { api } from '@vtt/schema';
-import type { Session, SystemSummary, PublishedSystem, CompendiumSummary, PublishedCompendium, WorldSummary, RoomSummary, CreateRoomRequest, WorldSheets, RoomState, ActIntent, RoomDelta, System, Compendium, Sheet, SavedRef, UpgradePlan } from '@vtt/schema';
+import type { Session, SystemSummary, PublishedSystem, CompendiumSummary, PublishedCompendium, WorldSummary, RoomSummary, CreateRoomRequest, WorldSheets, RoomState, ActIntent, RoomDelta, System, Compendium, Sheet, SavedRef, UpgradePlan, LogPage } from '@vtt/schema';
 import { z } from 'zod';
 import type { ZodType } from 'zod';
 import { t } from '../i18n/index.ts';
@@ -155,6 +155,9 @@ export const deleteWorld = (id: string): Promise<{ ok: boolean }> =>
 
 export const roomState = (roomId: string): Promise<RoomState> =>
   call(`/rooms/${roomId}`, api.roomState);
+
+export const getLogPage = (roomId: string, before: number): Promise<LogPage> =>
+  call(`/rooms/${roomId}/log?before=${before}`, api.logPage);
 
 export const act = (intent: ActIntent): Promise<RoomDelta> =>
   post(`/rooms/${intent.roomId}/act`, api.roomDelta, intent);
