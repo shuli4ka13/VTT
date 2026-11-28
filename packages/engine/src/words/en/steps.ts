@@ -84,6 +84,8 @@ export const STEPS: Record<string, string> = {
   "применению нужна величина — что именно менять": "an apply needs a quantity — what exactly to change",
   "неизвестное направление «{0}» — умею: {1}": "unknown direction “{0}” — I handle: {1}",
   "применено: {0} {1} → {2} ({3}{4})": "applied: {0} {1} → {2} ({3}{4})",
+  "применено: {0} {1}{2}": "applied: {0} {1}{2}",
+  "применено: {0}": "applied: {0}",
   "{0} — не число ({1} даёт {2})": "{0} — not a number ({1} gives {2})",
   "{0}: неизвестное направление «{1}» — умею: {2}": "{0}: unknown direction “{1}” — I handle: {2}",
   "система не объявляет поля «{0}» — применять некуда": "the system does not declare field “{0}” — nowhere to apply",

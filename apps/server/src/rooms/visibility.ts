@@ -1,21 +1,75 @@
-import type { RoomDelta, RoomState, Sheet, System } from '@vtt/schema';
-import { sheetsFor, mainLang } from '@vtt/engine';
+import type { RoomDelta, RoomState, Sheet, System, Compendium, SceneState, TableRules, ClockState, Places, HealthDigest } from '@vtt/schema';
+import { sheetsFor, sheetsOnScene, closedOf, healthFor, unveil, mainLang } from '@vtt/engine';
 import { sayIn } from '../common/words.ts';
-import type { Viewer } from '@vtt/engine';
+import type { Viewer, SceneRoom } from '@vtt/engine';
 
 export const hiddenWords = (system: System): string => sayIn(mainLang(system))`Ведущий бросает втайне`;
 
 export interface Sight extends Viewer {
   system: System;
   sheets: readonly Sheet[];
+  compendium?: Compendium;
+  members?: readonly { sheetId: string | null }[];
+  scene?: SceneState | null;
+  rules?: TableRules;
 }
 
-type Viewable = Pick<RoomState, 'log'> & { pending?: RoomState['pending']; sheets?: Sheet[] };
+type Viewable = Pick<RoomState, 'log'> & {
+  pending?: RoomState['pending']; sheets?: Sheet[]; clock?: ClockState; places?: Places; scene?: SceneState; health?: Record<string, HealthDigest>;
+};
+
+const roomOf = (sight: Sight): SceneRoom => ({
+  system: sight.system, sheets: sight.sheets, members: sight.members ?? [], scene: sight.scene ?? null, health: sight.rules?.health ?? null,
+});
+
+export const hiddenAsk = (system: System): string => sayIn(mainLang(system))`Стол ждёт решения ведущего`;
+
+export function placesSeen(places: Places, sight: Sight): Places {
+  if (sight.gm || !sight.scene) return places;
+  const room = roomOf(sight);
+  return Object.fromEntries(Object.entries(places).filter(([id]) => !closedOf(room, sight, id).all));
+}
 
 export function seenBy<T extends Viewable | RoomDelta>(payload: T, sight: Sight): T {
-  if (sight.gm) return payload;
-  const log = payload.log.map(entry => (entry.hidden ? { id: entry.id, at: entry.at, text: hiddenWords(sight.system), hidden: true } : entry));
-  const pending = payload.pending && payload.pending.hidden ? { ...payload.pending, preview: [] } : payload.pending;
-  const sheets = payload.sheets ? sheetsFor(sight.system, payload.sheets, sight, sight.sheets) : undefined;
-  return { ...payload, log, ...(pending !== undefined ? { pending } : {}), ...(sheets ? { sheets } : {}) };
+  const room = roomOf(sight);
+  const off = (id: string): boolean => closedOf(room, sight, id).all;
+  const opened = (sheetId: string, tag: string): boolean => {
+    if (sight.gm) return true;
+    const closed = closedOf(room, sight, sheetId);
+    return !closed.all && !closed.tags.has(tag);
+  };
+  const plain = (text: string): string => unveil(text, opened);
+  const log = payload.log.map(entry => (!sight.gm && entry.hidden
+    ? { id: entry.id, at: entry.at, text: hiddenWords(sight.system), hidden: true }
+    : { ...entry, text: plain(entry.text), ...(entry.lines ? { lines: entry.lines.map(plain) } : {}) }));
+  const asked = payload.pending;
+  const veiledAsk = Boolean(asked) && !sight.gm && Boolean(sight.scene) && off(asked!.sheetId);
+  const pending = asked
+    ? (veiledAsk
+      ? { id: asked.id, sheetId: '', stage: asked.stage, question: hiddenAsk(sight.system), options: [], preview: [], hidden: true }
+      : { ...asked, preview: !sight.gm && asked.hidden ? [] : asked.preview.map(plain) })
+    : asked;
+  const sheets = payload.sheets
+    ? (sight.gm ? payload.sheets : sheetsOnScene(room, sight, sheetsFor(sight.system, payload.sheets, sight, sight.sheets)))
+    : undefined;
+  const digest = payload.sheets ? healthFor(room, sight, sight.compendium) : null;
+  const viewed = payload as Viewable;
+  const clock = viewed.clock && !sight.gm && sight.scene
+    ? {
+      ...viewed.clock, order: viewed.clock.order.filter(id => !off(id)),
+      active: viewed.clock.active && off(viewed.clock.active) ? null : viewed.clock.active,
+      ...(viewed.clock.scores ? { scores: Object.fromEntries(Object.entries(viewed.clock.scores).filter(([id]) => !off(id))) } : {}),
+    }
+    : viewed.clock;
+  const places = viewed.places ? placesSeen(viewed.places, sight) : viewed.places;
+  const scene = viewed.scene && !sight.gm ? { cast: viewed.scene.cast.filter(entry => !entry.hidden) } : viewed.scene;
+  return {
+    ...payload, log,
+    ...(pending !== undefined ? { pending } : {}),
+    ...(sheets ? { sheets } : {}),
+    ...(digest ? { health: digest } : {}),
+    ...(clock !== undefined ? { clock } : {}),
+    ...(places !== undefined ? { places } : {}),
+    ...(scene !== undefined ? { scene } : {}),
+  };
 }

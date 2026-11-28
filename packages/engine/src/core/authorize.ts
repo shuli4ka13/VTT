@@ -4,6 +4,8 @@ import { parseItemTag } from '../model/item-ref.ts';
 import { fieldOf } from '../model/sheet-columns.ts';
 import { archiveShown, knows, shows } from '../model/roles.ts';
 import { noArchived } from '../model/versions.ts';
+import { sideOf } from '../model/scene.ts';
+import type { Scene } from '../model/scene.ts';
 import type { Op } from './perform.ts';
 import type { Clock } from '../engine/clock.ts';
 import type { System, Sheet } from '../model/types.ts';
@@ -33,12 +35,19 @@ export interface Room {
   members: readonly Member[];
   clock?: Clock | null;
   solo?: boolean;
+  scene?: Scene | null;
 }
 
 const isGroup = (sheet: Sheet, sheets: readonly Sheet[]): boolean => sheets.some(other => other.group === sheet.id);
 
+export const byGm = (): string => tr`этим листом играет ведущий`;
+
 export function maySheet(room: Room, me: Member, sheetId: string): string | null {
   if (me.role === 'gm') return null;
+  if (room.scene) {
+    const side = sideOf(room, { gm: false, sheetId: me.sheetId }, sheetId);
+    if (side === 'foe' || side === 'npc') return byGm();
+  }
   const sheet = room.sheets.find(s => s.id === sheetId);
   if (sheetId === DESK_ID || (sheet && isDesk(sheet))) return tr`стол правит ведущий`;
   if (!sheet) return null;
@@ -91,6 +100,35 @@ function subjectOf(op: Op): string | null {
   }
 }
 
+export const noSheetHere = (id: string): string => tr`в комнате нет листа «${id}»`;
+
+const namedBy = (want: Want): string[] => {
+  if (want.kind === 'answer' || want.kind === 'place') return [want.sheetId];
+  if (want.kind === 'claim') return want.sheetId ? [want.sheetId] : [];
+  if (want.kind !== 'world') return [];
+  const op = want.op;
+  if (op.op === 'act') {
+    const told = Object.values(op.intent.inputs ?? {}).flatMap(value => (value && typeof value === 'object' && !Array.isArray(value) ? Object.keys(value).filter(id => !isNobody(id)) : []));
+    return [op.intent.fromId, ...op.intent.toIds.filter(id => !isNobody(id)), ...Object.keys(op.intent.claims ?? {}), ...told];
+  }
+  if (op.op === 'turn') return [...(op.order ?? []), ...(op.who ?? [])];
+  if (op.op === 'group') return [op.sheetId, ...(op.group ? [op.group] : [])];
+  return 'sheetId' in op ? [op.sheetId] : [];
+};
+
+export function unseenSheet(room: Room, userId: string, want: Want): string | null {
+  const me = room.members.find(member => member.userId === userId);
+  if (!me || me.role === 'gm' || !room.scene) return null;
+  const viewer = { gm: false, sheetId: me.sheetId };
+  const hidden = namedBy(want).find(id => sideOf(room, viewer, id) === 'off');
+  if (hidden !== undefined) return noSheetHere(hidden);
+  if (want.kind !== 'world' || want.op.op !== 'act') return null;
+  const sent = Object.values(want.op.intent.inputs ?? {}).flatMap(value => (typeof value === 'string' ? [value]
+    : value && typeof value === 'object' && !Array.isArray(value) ? Object.values(value).filter((item): item is string => typeof item === 'string') : []));
+  const veiled = sent.find(id => room.sheets.some(sheet => sheet.id === id) && sideOf(room, viewer, id) === 'off');
+  return veiled === undefined ? null : noSheetHere(veiled);
+}
+
 export function authorize(room: Room, userId: string, want: Want): string | null {
   const me = room.members.find(member => member.userId === userId);
   if (!me) return tr`вы не в этой комнате`;
@@ -116,6 +154,11 @@ export function authorize(room: Room, userId: string, want: Want): string | null
   if (want.kind === 'claim') {
     if (room.solo && me.role !== 'gm') return want.sheetId === me.sheetId ? null : tr`лист без стола один — другого здесь не выбрать`;
     if (!want.sheetId) return null;
+    if (room.scene && me.role !== 'gm' && want.sheetId !== me.sheetId) {
+      const side = sideOf(room, { gm: false, sheetId: me.sheetId }, want.sheetId);
+      if (side === 'off') return noSheetHere(want.sheetId);
+      if (side === 'foe' || side === 'npc') return byGm();
+    }
     const sheet = room.sheets.find(s => s.id === want.sheetId);
     if (!sheet) return tr`в комнате нет листа «${want.sheetId}»`;
     if (isDesk(sheet)) return tr`стол общий — за ним не играют, его правит ведущий`;

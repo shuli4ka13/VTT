@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { Sheet, ClockState, LogEntry, Places, TableRules } from '@vtt/schema';
+import type { Sheet, ClockState, LogEntry, Places, TableRules, SceneState } from '@vtt/schema';
 import type { Member } from '@vtt/engine';
 
 export interface RoomRow { id: string; title: string; worldId: string; system: string; compendium: string; solo: boolean; systemN: number | null; systemId: string | null }
@@ -58,6 +58,16 @@ export class RoomStore {
     return row ? JSON.parse(row.data) as TableRules : {};
   }
 
+  scene(roomId: string): SceneState | null {
+    const row = this.raw.prepare('SELECT data FROM room_scene WHERE room_id = ?').get(roomId) as { data: string } | undefined;
+    return row ? JSON.parse(row.data) as SceneState : null;
+  }
+
+  saveScene(roomId: string, scene: SceneState | null): void {
+    this.raw.prepare('DELETE FROM room_scene WHERE room_id = ?').run(roomId);
+    if (scene) this.raw.prepare('INSERT INTO room_scene (room_id, data) VALUES (?, ?)').run(roomId, JSON.stringify(scene));
+  }
+
   saveRules(roomId: string, rules: TableRules): void {
     this.raw.prepare('DELETE FROM room_rules WHERE room_id = ?').run(roomId);
     if (Object.keys(rules).length) this.raw.prepare('INSERT INTO room_rules (room_id, data) VALUES (?, ?)').run(roomId, JSON.stringify(rules));
@@ -81,7 +91,7 @@ export class RoomStore {
   close(roomId: string): void {
     this.raw.exec('BEGIN');
     try {
-      for (const table of ['room_sheets', 'room_clocks', 'room_places', 'room_rules', 'room_pending', 'room_journal', 'room_eras', 'members', 'log_entries']) {
+      for (const table of ['room_sheets', 'room_clocks', 'room_places', 'room_rules', 'room_scene', 'room_pending', 'room_journal', 'room_eras', 'members', 'log_entries']) {
         this.raw.prepare(`DELETE FROM ${table} WHERE room_id = ?`).run(roomId);
       }
       this.raw.prepare('DELETE FROM rooms WHERE id = ?').run(roomId);
@@ -106,6 +116,8 @@ export class RoomStore {
         this.raw.prepare('UPDATE members SET sheet_id = NULL WHERE room_id = ? AND sheet_id = ?').run(roomId, id);
       }
       if (change.gone?.length) {
+        const scene = this.scene(roomId);
+        if (scene) this.saveScene(roomId, { cast: scene.cast.filter(entry => !change.gone!.includes(entry.sheet)) });
         const places = this.places(roomId);
         const kept = Object.fromEntries(Object.entries(places).filter(([id]) => !change.gone!.includes(id)));
         if (Object.keys(kept).length !== Object.keys(places).length) this.savePlaces(roomId, kept);

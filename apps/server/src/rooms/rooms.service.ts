@@ -11,13 +11,24 @@ import { RoomStore, openTable } from './store.ts';
 import { world as W } from '@vtt/schema';
 import type {
   RoomState, RoomSummary, RoomDelta, JournalEntry, ActIntent, WorldSheets, TurnIntent, AnswerIntent, CancelIntent, ClockState, PendingState,
-  Sheet, SheetLook, System, Compendium, StoredValue, LogEntry, Place, Places, TableRules, UpgradePlan,
+  Sheet, SheetLook, System, Compendium, StoredValue, LogEntry, Place, Places, TableRules, UpgradePlan, SceneState,
 } from '@vtt/schema';
-import { flattenSystem, perform, authorize, shows, archiveShown, parseItemTag, migrateSheets, diffSystems, lintSystem, errorsOf, calcAll, newPass, serializeSheet, emptyJournal, deskOf, hasDesk, blankDesk, freshSheet, isDesk, DESK_ID, idleClock, EngineError, askOneWords, askDeskTitle, knows, findField, NO_SHEET, mainLang, inSystemTongue, inTongue, QUIET } from '@vtt/engine';
+import { flattenSystem, perform, authorize, unseenSheet, healthTags, closedOf, sceneProblem, shows, archiveShown, parseItemTag, migrateSheets, diffSystems, lintSystem, errorsOf, calcAll, newPass, serializeSheet, emptyJournal, deskOf, hasDesk, blankDesk, freshSheet, isDesk, DESK_ID, idleClock, EngineError, askOneWords, askDeskTitle, knows, findField, NO_SHEET, mainLang, inSystemTongue, inTongue, QUIET } from '@vtt/engine';
 import type { Op, Performed, Want, Journal, Question } from '@vtt/engine';
 import { say, sayIn, langNow } from '../common/words.ts';
 
 export type Role = 'gm' | 'player';
+
+const namedIn = (input: unknown): string[] => {
+  if (!input || typeof input !== 'object') return [];
+  const one = input as { sheetId?: unknown; fromId?: unknown; toIds?: unknown; who?: unknown; order?: unknown; cast?: unknown };
+  const list = (value: unknown): string[] => (Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []);
+  return [
+    ...(typeof one.sheetId === 'string' ? [one.sheetId] : []), ...(typeof one.fromId === 'string' ? [one.fromId] : []),
+    ...list(one.toIds), ...list(one.who), ...list(one.order),
+    ...(Array.isArray(one.cast) ? one.cast.flatMap(entry => (entry && typeof (entry as { sheet?: unknown }).sheet === 'string' && (entry as { hidden?: unknown }).hidden ? [(entry as { sheet: string }).sheet] : [])) : []),
+  ];
+};
 
 interface PendingRecord {
   id?: string;
@@ -92,12 +103,14 @@ export class RoomsService {
   }
 
   sights(roomId: string): (userId: string) => Sight {
-    const { system } = this.worldOf(this.requireRoom(roomId));
+    const { system, compendium } = this.worldOf(this.requireRoom(roomId));
     const members = this.store.members(roomId);
     const sheets = this.store.sheets(roomId);
+    const scene = this.store.scene(roomId);
+    const rules = this.store.rules(roomId);
     return userId => {
       const me = members.find(member => member.userId === userId);
-      return { gm: me?.role === 'gm', sheetId: me?.sheetId ?? null, system, sheets };
+      return { gm: me?.role === 'gm', sheetId: me?.sheetId ?? null, system, sheets, compendium, members, scene, rules };
     };
   }
 
@@ -167,11 +180,13 @@ export class RoomsService {
     const pending = this.store.pending<PendingRecord>(roomId);
     const sheets = this.store.sheets(roomId);
     const version = await this.versionOf(room);
+    const scene = this.store.scene(roomId);
     return {
       id: room.id, title: room.title, ...this.worldOf(room), sheets, members: people,
       log: this.store.log(roomId), clock: this.store.clock(roomId) ?? idleClock(), places: this.store.places(roomId), rules: this.store.rules(roomId),
       pending: pending ? this.pendingView(pending, sheets, this.worldOf(room).system) : null,
       ...(room.solo ? { solo: true as const } : {}),
+      ...(scene ? { scene } : {}),
       ...(version ? { version } : {}),
     };
   }
@@ -274,15 +289,18 @@ export class RoomsService {
     const now = this.sight(roomId, userId);
     const { gm } = now;
     const eras = gm ? [] : this.eras(roomId, rows.map(row => row.seq));
+    const sceneRoom = { system: now.system, sheets: now.sheets, members: now.members ?? [], scene: now.scene ?? null, health: now.rules?.health ?? null };
+    const offNamed = (input: unknown): boolean => !gm && Boolean(now.scene) && namedIn(input).some(id => now.sheets.some(sheet => sheet.id === id) && closedOf(sceneRoom, now, id).all);
     return rows.map((row, at) => {
       const sight = eras[at] ? { ...now, system: eras[at]! } : now;
       const input = JSON.parse(row.input) as { hidden?: boolean; sheetId?: unknown; tag?: unknown };
       const result = JSON.parse(row.result) as RoomDelta;
-      const secret = !gm && (Boolean(input?.hidden) || (result.log ?? []).some(entry => entry.hidden) || Boolean(result.pending?.hidden));
+      const secret = !gm && (Boolean(input?.hidden) || (result.log ?? []).some(entry => entry.hidden) || Boolean(result.pending?.hidden) || offNamed(input));
       const tagged = typeof input?.tag === 'string' && typeof input.sheetId === 'string';
       const field = tagged && !parseItemTag(input.tag as string) ? findField(sight.system, input.tag as string) : undefined;
-      const closed = !gm && tagged && !parseItemTag(input.tag as string)
-        && (!field || !knows(sight.sheets, sight, { id: input.sheetId as string }, field));
+      const veiledNow = !gm && tagged ? closedOf(sceneRoom, sight, input.sheetId as string) : null;
+      const closed = !gm && tagged && (Boolean(veiledNow?.all) || Boolean(veiledNow?.tags.has(input.tag as string)) || (!parseItemTag(input.tag as string)
+        && (!field || !knows(sight.sheets, sight, { id: input.sheetId as string }, field))));
       const shown = (row.op === 'set' || row.op === 'shift') && closed ? { sheetId: input.sheetId, tag: input.tag }
         : row.op === 'archive' && !gm ? { sheetId: input.sheetId } : input;
       return {
@@ -414,7 +432,12 @@ export class RoomsService {
       if (sheetId && !this.store.sheets(roomId).some(sheet => sheet.id === sheetId)) throw new NotFoundException(say`в комнате нет листа «${sheetId}»`);
       this.allow(room, userId, { kind: 'claim', sheetId }, true);
       const delta: RoomDelta = { roomId, sheets: [], log: [] };
+      const scene = this.store.scene(roomId);
+      const left = this.store.members(roomId).find(member => member.userId === userId && member.role !== 'gm')?.sheetId ?? null;
       this.store.commit({ roomId, member: { userId, sheetId }, journal: this.journalRow(userId, 'claim', { sheetId }, [], delta) });
+      if (scene && left && left !== sheetId && !scene.cast.some(entry => entry.sheet === left)) {
+        this.store.saveScene(roomId, { cast: [...scene.cast, { sheet: left, as: 'pc' }] });
+      }
       return delta;
     });
   }
@@ -433,11 +456,25 @@ export class RoomsService {
     return this.inTurn(roomId, () => {
       const room = this.requireRoom(roomId);
       this.allow(room, userId, { kind: 'rules' });
-      const kept = Object.fromEntries(Object.entries(rules).filter(([, on]) => on === true || typeof on === 'string')) as TableRules;
+      const kept = Object.fromEntries(Object.entries(rules).filter(([, on]) => on === true || typeof on === 'string' || (on !== null && typeof on === 'object' && Object.keys(on).length > 0))) as TableRules;
       const delta: RoomDelta = { roomId, sheets: [], log: [] };
       this.store.saveRules(roomId, kept);
       this.store.commit({ roomId, journal: this.journalRow(userId, 'rules', kept, [], delta) });
       return kept;
+    });
+  }
+
+  setScene(userId: string, roomId: string, scene: SceneState | null): Promise<SceneState | null> {
+    return this.inTurn(roomId, () => {
+      const room = this.requireRoom(roomId);
+      this.allow(room, userId, { kind: 'rules' });
+      if (room.solo) throw new BadRequestException(say`у листа без стола сцены нет`);
+      const wrong = scene ? sceneProblem(scene, this.store.sheets(roomId)) : null;
+      if (wrong) throw new BadRequestException(say`в составе сцены лист, которого на сцену не поставить: «${wrong}»`);
+      const delta: RoomDelta = { roomId, sheets: [], log: [] };
+      this.store.saveScene(roomId, scene);
+      this.store.commit({ roomId, journal: this.journalRow(userId, 'scene', scene ?? {}, [], delta) });
+      return scene;
     });
   }
 
@@ -497,10 +534,14 @@ export class RoomsService {
   }
 
   private allow(room: RoomRow, userId: string, want: Want, refusalIsBad = false): void {
-    const why = inTongue(langNow(), () => authorize({
+    const scene = this.store.scene(room.id);
+    const seen = {
       system: this.worldOf(room).system, sheets: this.store.sheets(room.id), members: this.store.members(room.id), clock: this.store.clock(room.id),
-      ...(room.solo ? { solo: true } : {}),
-    }, userId, want));
+      ...(room.solo ? { solo: true } : {}), ...(scene ? { scene } : {}),
+    };
+    const lost = inTongue(langNow(), () => unseenSheet(seen, userId, want));
+    if (lost) throw new NotFoundException(lost);
+    const why = inTongue(langNow(), () => authorize(seen, userId, want));
     if (!why) return;
     if (refusalIsBad && this.store.members(room.id).some(member => member.userId === userId)) throw new BadRequestException(why);
     throw new ForbiddenException(why);
@@ -514,6 +555,7 @@ export class RoomsService {
       out = perform({
         system, compendium, clock: record.clock, sheets: record.snapshot, journal: record.journal, newId: this.newId,
         ...(Object.keys(record.rules ?? {}).length ? { table: record.rules } : {}),
+        veil: healthTags(system),
         die: sides => { const value = this.die(sides); dice.push(value); return value; },
       }, record.op);
     } catch (err) {

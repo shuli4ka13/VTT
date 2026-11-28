@@ -22,6 +22,7 @@ export const CORE: Record<string, string> = {
   "против {0}: {1}{2}{3}": "against {0}: {1}{2}{3}",
   "костей": "dice",
   "{0} гасит «{1}»": "{0} cancels “{1}”",
+  "этим листом играет ведущий": "the GM plays this sheet",
   "стол правит ведущий": "the game master edits the desk",
   "это чужой лист — правит его владелец или ведущий": "this is someone else's sheet — only its owner or the game master edits it",
   "лист группы правят её участники и ведущий": "a group's sheet is edited by its members and the game master",

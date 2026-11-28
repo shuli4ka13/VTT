@@ -141,10 +141,30 @@ export const place = z.object({ x: z.number().int().min(0).max(199), y: z.number
 
 export const places = z.record(z.string(), place);
 
+export const healthWay = z.enum(['number', 'bar', 'words', 'dot']);
+
+const healthWays = z.array(healthWay).max(4).refine(list => new Set(list).size === list.length);
+
 export const tableRules = z.object({
   reactionRolls: z.boolean().optional(),
   reactionUseful: z.boolean().optional(),
   payment: z.enum(['trust', 'strict']).optional(),
+  health: z.object({ foe: healthWays.optional(), npc: healthWays.optional(), ally: healthWays.optional() }).strict().optional(),
+}).strict();
+
+export const scene = z.object({
+  cast: z.array(z.object({
+    sheet: z.string().min(1),
+    as: z.enum(['foe', 'npc', 'pc']),
+    hidden: z.literal(true).optional(),
+  }).strict()).max(500),
+}).strict();
+
+export const healthDigest = z.object({
+  value: z.number().optional(),
+  max: z.number().optional(),
+  share: z.number().optional(),
+  step: z.object({ key: z.string(), label: z.string(), at: z.number().int() }).optional(),
 }).strict();
 
 export const logEntry = z.object({
@@ -169,6 +189,8 @@ export const roomState = z.object({
   places: places.optional(),
   rules: tableRules.optional(),
   solo: z.literal(true).optional(),
+  scene: scene.optional(),
+  health: z.record(z.string(), healthDigest).optional(),
   version: z.object({ n: z.number().int().positive().optional(), latest: z.number().int().positive().optional() }).strict().optional(),
 });
 
@@ -216,6 +238,7 @@ export const roomDelta = z.object({
 
   clock: clockState.optional(),
   pending: pendingState.nullable().optional(),
+  health: z.record(z.string(), healthDigest).optional(),
 });
 
 const fieldNote = z.object({ tag: z.string(), label: z.string(), was: z.string().optional(), now: z.string().optional() });
@@ -236,6 +259,7 @@ export const serverMessage = z.discriminatedUnion('type', [
   z.object({ type: z.literal('room:members'), members: z.array(member) }),
   z.object({ type: z.literal('room:places'), roomId: z.string(), places }),
   z.object({ type: z.literal('room:rules'), roomId: z.string(), rules: tableRules }),
+  z.object({ type: z.literal('room:scene'), roomId: z.string(), scene: scene.nullable() }),
   z.object({ type: z.literal('room:closed'), roomId: z.string() }),
   z.object({ type: z.literal('error'), message: z.string() }),
 ]);
@@ -247,6 +271,7 @@ export const clientMessage = z.discriminatedUnion('type', [
   z.object({ type: z.literal('room:answer'), intent: answerIntent }),
   z.object({ type: z.literal('room:cancel'), intent: cancelIntent }),
   z.object({ type: z.literal('room:rules'), roomId: z.string(), rules: tableRules }),
+  z.object({ type: z.literal('room:scene'), roomId: z.string(), scene: scene.nullable() }),
   z.object({ type: z.literal('sheet:set'), roomId: z.string(), sheetId: z.string(), tag: z.string(), value: storedValue }),
   z.object({ type: z.literal('sheet:shift'), roomId: z.string(), sheetId: z.string(), tag: z.string().min(1), by: z.number().finite() }),
 
@@ -330,5 +355,7 @@ export type TableRules = z.infer<typeof tableRules>;
 export type JournalEntry = z.infer<typeof journalEntry>;
 export type ServerMessage = z.infer<typeof serverMessage>;
 export type UpgradePlan = z.infer<typeof upgradePlan>;
+export type SceneState = z.infer<typeof scene>;
+export type HealthDigest = z.infer<typeof healthDigest>;
 export type UpgradeRequest = z.infer<typeof upgradeRequest>;
 export type ClientMessage = z.infer<typeof clientMessage>;

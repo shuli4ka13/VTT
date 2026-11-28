@@ -1,0 +1,234 @@
+import { describe, it, expect } from 'vitest';
+import request from 'supertest';
+import { Test } from '@nestjs/testing';
+import { WsAdapter } from '@nestjs/platform-ws';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import type { JournalEntry, RoomDelta, RoomState } from '@vtt/schema';
+import { allowBigWorlds } from '../src/common/body-limit.ts';
+import { AppModule } from '../src/app.module.ts';
+import { openDatabase } from '../src/db/db.ts';
+import { RoomsService } from '../src/rooms/rooms.service.ts';
+
+const dnd = () => JSON.parse(readFileSync(fileURLToPath(new URL('../../../samples/dnd5e.world.json', import.meta.url)), 'utf8')) as { system: any; compendium: any; sheets: any[] };
+
+const MARKS = /[-]/u;
+
+async function stand() {
+  const db = openDatabase(':memory:');
+  let idAt = 0;
+  const ref = await Test.createTestingModule({
+    imports: [AppModule.create({ database: db, now: () => '2026-11-28T00:00:00.000Z', newId: () => `id-${++idAt}`, die: sides => (sides === 20 ? 17 : 4) })],
+  }).compile();
+  const app = ref.createNestApplication({ bodyParser: false });
+  allowBigWorlds(app);
+  app.useWebSocketAdapter(new WsAdapter(app));
+  await app.init();
+  const http = () => request(app.getHttpServer());
+  const user = async (name: string) => {
+    const login = await http().post('/auth/login').send({ name });
+    const call = (r: request.Test) => r.set('Authorization', `Bearer ${login.body.token as string}`);
+    const ok = async (r: request.Test) => { const res = await call(r); if (res.status >= 300) throw new Error(`${res.status} ${JSON.stringify(res.body)}`); return res.body; };
+    return { id: login.body.userId as string, call, ok };
+  };
+  const gm = await user('Ведущий');
+  const player = await user('Игрок');
+  const novice = await user('Новичок');
+  const { system, compendium, sheets } = dnd();
+  const systemId = (await gm.ok(http().post('/systems').send({ title: system.name, system }))).id;
+  const bookId = (await gm.ok(http().post('/compendiums').send({ title: 'Книга', systemId, compendium }))).id;
+  await gm.ok(http().post(`/systems/${systemId}/publish`).send({}));
+  await gm.ok(http().post(`/compendiums/${bookId}/publish`).send({}));
+  const worldId = (await gm.ok(http().post('/worlds').send({ title: 'Мир', systemId, compendiumIds: [bookId], sheets }))).id as string;
+  const roomId = (await gm.ok(http().post('/rooms').send({ worldId, title: 'Стол' }))).id as string;
+  await player.ok(http().post(`/rooms/${roomId}/join`).send({}));
+  await novice.ok(http().post(`/rooms/${roomId}/join`).send({}));
+  const rooms = app.get(RoomsService);
+  await rooms.claimSheet(player.id, roomId, 'arven');
+  type Who = typeof gm;
+  const state = (by: Who): Promise<RoomState> => by.ok(http().get(`/rooms/${roomId}`));
+  const journal = (by: Who): Promise<JournalEntry[]> => by.ok(http().get(`/rooms/${roomId}/journal`));
+  const act = (by: Who, toIds: string[]) => by.call(http().post(`/rooms/${roomId}/act`).send({ roomId, actionId: 'longsword:0', fromId: 'arven', toIds }));
+  const strike = async (toId: string): Promise<RoomDelta[]> => {
+    const got: RoomDelta[] = [];
+    let res = await act(player, [toId]);
+    for (let round = 0; round < 12; round += 1) {
+      expect(res.status, JSON.stringify(res.body)).toBeLessThan(300);
+      const delta = res.body as RoomDelta;
+      got.push(delta);
+      if (!delta.pending) return got;
+      const answerer = delta.pending.sheetId === 'arven' ? player : gm;
+      res = await answerer.call(http().post(`/rooms/${roomId}/answer`).send({ roomId, pendingId: delta.pending.id, chosen: [] }));
+    }
+    throw new Error('вопросы не кончаются');
+  };
+  const scene = { cast: [{ sheet: 'ogre', as: 'foe' as const }, { sheet: 'goblin', as: 'npc' as const }, { sheet: 'orc', as: 'foe' as const, hidden: true as const }, { sheet: 'doran', as: 'pc' as const }] };
+  return { app, db, http, rooms, gm, player, novice, roomId, state, journal, act, strike, scene, close: async () => { await app.close(); db.close(); } };
+}
+
+describe('сцена стола и видимость здоровья', () => {
+  it('без сцены всё как раньше: игрок видит хиты врага в листе и в строке журнала, сводки нет, пометок нет', async () => {
+    const s = await stand();
+    const deltas = await s.strike('ogre');
+    const seen = await s.state(s.player);
+    expect(seen).not.toHaveProperty('health');
+    expect(seen).not.toHaveProperty('scene');
+    expect(seen.sheets.map(sheet => sheet.id)).toContain('orc');
+    expect(seen.sheets.find(sheet => sheet.id === 'ogre')!.values).toHaveProperty('hp_current');
+    expect(seen.log.map(line => line.text).join('\n')).toMatch(/Хиты: 59 → \d+/);
+    expect(JSON.stringify([deltas, seen, await s.journal(s.player), await s.state(s.gm)])).not.toMatch(MARKS);
+    await s.close();
+  });
+
+  it('сторож: при явной сцене и «только слова» игроку не уходит ни одного числа хитов врага, а ступень уходит; ведущий видит числа; пометок нет ни у кого', async () => {
+    const s = await stand();
+    await s.rooms.setScene(s.gm.id, s.roomId, s.scene);
+    const deltas = await s.strike('ogre');
+    await s.rooms.setValue(s.gm.id, s.roomId, 'ogre', 'hp_current', 23);
+    const mine = { state: await s.state(s.player), journal: await s.journal(s.player), deltas };
+    const full = { state: await s.state(s.gm), journal: await s.journal(s.gm) };
+    expect(JSON.stringify([mine, full])).not.toMatch(MARKS);
+
+    const ogre = mine.state.sheets.find(sheet => sheet.id === 'ogre')!;
+    expect(ogre.values).not.toHaveProperty('hp_current');
+    expect(mine.state.health!.ogre).not.toHaveProperty('value');
+    expect(mine.state.health!.ogre).not.toHaveProperty('max');
+    expect(mine.state.health!.ogre!.step, 'ступень словами есть').toBeTruthy();
+    expect(mine.state.health!.arven).toMatchObject({ value: 49, max: 49 });
+    expect(deltas.at(-1)!.health!.ogre).not.toHaveProperty('value');
+
+    const text = JSON.stringify(mine);
+    expect(text, 'ни «было → стало», ни текущих хитов огра').not.toMatch(/59 → |→ 51|"hp_current":\s*(51|23)/);
+    expect(mine.state.log.map(line => line.text).join('\n')).toContain('Хиты: меньше');
+    const set = mine.journal.find(entry => entry.op === 'set')!;
+    expect(set.input, 'правка хитов врага ведущим — без значения').toEqual({ sheetId: 'ogre', tag: 'hp_current' });
+
+    expect(full.state.log.map(line => line.text).join('\n')).toMatch(/Хиты: 59 → 51/);
+    expect(full.state.sheets.find(sheet => sheet.id === 'ogre')!.values).toMatchObject({ hp_current: 23 });
+    expect(full.state.health!.ogre).toMatchObject({ value: 23, max: 59 });
+    expect((full.journal.find(entry => entry.op === 'set')!.input as { value: number }).value).toBe(23);
+
+    expect(mine.state.log).toHaveLength(full.state.log.length);
+    for (const [at, line] of mine.state.log.entries()) {
+      const open = full.state.log[at]!.text;
+      if (line.text !== open) expect(line.text, `строка ${at} отличается только закрытым куском`).toMatch(/Хиты/);
+    }
+    await s.close();
+  });
+
+  it('скрытый участник и лист из запаса игроку не приходят и для него не существуют; свободного персонажа новичок берёт, врага — нет', async () => {
+    const s = await stand();
+    await s.rooms.setScene(s.gm.id, s.roomId, s.scene);
+    const mine = await s.state(s.player);
+    expect(mine.sheets.map(sheet => sheet.id).sort()).toEqual(['arven', 'desk', 'doran', 'goblin', 'mirra', 'ogre'].filter(id => id !== 'mirra').sort());
+    expect(mine.scene!.cast.map(entry => entry.sheet)).toEqual(['ogre', 'goblin', 'doran']);
+    expect(Object.keys(mine.health!)).not.toContain('orc');
+    expect((await s.state(s.gm)).sheets.map(sheet => sheet.id)).toContain('orc');
+
+    const hidden = await s.act(s.player, ['orc']);
+    const reserve = await s.act(s.player, ['sil']);
+    const ghost = await s.act(s.player, ['ghost']);
+    expect([hidden.status, reserve.status, ghost.status]).toEqual([404, 404, 404]);
+    expect(String(hidden.body.message).replace('orc', 'X')).toBe(String(ghost.body.message).replace('ghost', 'X'));
+
+    await expect(s.rooms.claimSheet(s.novice.id, s.roomId, 'orc')).rejects.toThrow(/нет листа «orc»/);
+    await expect(s.rooms.claimSheet(s.novice.id, s.roomId, 'ogre')).rejects.toThrow(/играет ведущий/);
+    await s.rooms.claimSheet(s.novice.id, s.roomId, 'doran');
+    expect((await s.state(s.novice)).health!.doran, 'свой лист — числом').toHaveProperty('value');
+    expect((await s.state(s.player)).health!.doran, 'союзник — числом по умолчанию').toHaveProperty('value');
+    await s.close();
+  });
+
+  it('порядок хода и вопрос скрытого листа игроку не называют; игрок отпустил персонажа — тот остаётся свободным «для игрока»', async () => {
+    const s = await stand();
+    await s.rooms.setScene(s.gm.id, s.roomId, s.scene);
+    await s.gm.ok(s.http().post(`/rooms/${s.roomId}/turn`).send({ roomId: s.roomId, op: 'start', order: ['arven', 'orc', 'ogre'] }));
+    const mine = await s.state(s.player);
+    const full = await s.state(s.gm);
+    expect(full.clock!.order).toContain('orc');
+    expect(mine.clock!.order).toEqual(full.clock!.order.filter(id => id !== 'orc'));
+    expect(Object.keys(mine.clock!.scores ?? {})).not.toContain('orc');
+    expect(JSON.stringify(mine)).not.toContain('"orc"');
+
+    const sight = s.rooms.sight(s.roomId, s.player.id);
+    const { seenBy, placesSeen } = await import('../src/rooms/visibility.ts');
+    expect(placesSeen({ orc: { x: 1, y: 1 }, ogre: { x: 2, y: 2 }, sil: { x: 3, y: 3 } }, sight)).toEqual({ ogre: { x: 2, y: 2 } });
+    expect(placesSeen({ orc: { x: 1, y: 1 } }, s.rooms.sight(s.roomId, s.gm.id))).toEqual({ orc: { x: 1, y: 1 } });
+    const asked = { id: 'q', sheetId: 'orc', stage: 'target' as const, question: 'Орк-воин: парировать?', options: [{ id: 'yes', label: 'да' }], preview: ['бросок 17'] };
+    const veiled = seenBy({ roomId: s.roomId, sheets: [], log: [], pending: asked }, sight).pending!;
+    expect(veiled).toMatchObject({ sheetId: '', options: [], preview: [], hidden: true });
+    expect(veiled.question).not.toMatch(/Орк/);
+    expect(seenBy({ roomId: s.roomId, sheets: [], log: [], pending: { ...asked, sheetId: 'ogre' } }, sight).pending!.question).toBe('Орк-воин: парировать?');
+    expect(seenBy({ roomId: s.roomId, sheets: [], log: [], gone: ['goblin'] }, sight).gone, 'убранный лист клиент должен убрать у себя').toEqual(['goblin']);
+
+    await s.rooms.setScene(s.gm.id, s.roomId, { cast: s.scene.cast.filter(entry => entry.sheet !== 'doran') });
+    await s.gm.ok(s.http().post(`/rooms/${s.roomId}/turn`).send({ roomId: s.roomId, op: 'stop' }));
+    await s.rooms.claimSheet(s.player.id, s.roomId, null);
+    const cast = (await s.state(s.gm)).scene!.cast;
+    expect(cast.find(entry => entry.sheet === 'arven'), 'отпущенный лист партии не уходит в запас').toEqual({ sheet: 'arven', as: 'pc' });
+    await s.rooms.claimSheet(s.novice.id, s.roomId, 'arven');
+    await s.close();
+  });
+
+  it('по каналу стола: место скрытой фишки игроку не приходит; смена настройки здоровья приходит без перезахода', async () => {
+    const s = await stand();
+    await s.rooms.setScene(s.gm.id, s.roomId, s.scene);
+    const { WebSocket } = await import('ws');
+    await s.app.listen(0, '127.0.0.1');
+    const port = (s.app.getHttpServer().address() as { port: number }).port;
+    const open = async (who: { id: string }, token: string) => {
+      const socket = new WebSocket(`ws://127.0.0.1:${port}/ws`);
+      const got: any[] = [];
+      socket.on('message', raw => { const message = JSON.parse(String(raw)); got.push(message.data ?? message); });
+      await new Promise(resolve => socket.on('open', resolve));
+      socket.send(JSON.stringify({ event: 'room:join', data: { roomId: s.roomId, token } }));
+      const until = async (test: (message: any) => boolean) => {
+        for (let round = 0; round < 100; round += 1) {
+          const found = got.find(test);
+          if (found) return found;
+          await new Promise(resolve => setTimeout(resolve, 20));
+        }
+        throw new Error(`не дождались сообщения для ${who.id}: ${got.map(one => one.type).join(', ')}`);
+      };
+      return { socket, got, until };
+    };
+    const tokenOf = async (name: string) => ((await s.http().post('/auth/login').send({ name })).body.token as string);
+    const mine = await open(s.player, await tokenOf('Игрок'));
+    const lead = await open(s.gm, await tokenOf('Ведущий'));
+    await mine.until(message => message.type === 'room:state');
+    await lead.until(message => message.type === 'room:state');
+    const hasGrid = Boolean((await s.state(s.gm)).system.grid);
+    if (hasGrid) {
+      lead.socket.send(JSON.stringify({ event: 'piece:place', data: { roomId: s.roomId, sheetId: 'orc', at: { x: 1, y: 1 } } }));
+      const places = await mine.until(message => message.type === 'room:places');
+      expect(places.places).not.toHaveProperty('orc');
+      expect((await lead.until(message => message.type === 'room:places')).places).toHaveProperty('orc');
+    }
+    mine.got.length = 0;
+    lead.socket.send(JSON.stringify({ event: 'room:rules', data: { roomId: s.roomId, rules: { health: { foe: ['number'] } } } }));
+    const fresh = await mine.until(message => message.type === 'room:state');
+    expect(fresh.state.health.ogre).toMatchObject({ value: 59, max: 59 });
+    expect(fresh.state.sheets.find((sheet: { id: string }) => sheet.id === 'ogre').values).toHaveProperty('hp_current');
+    mine.socket.close();
+    lead.socket.close();
+    await s.close();
+  });
+
+  it('ведущий открыл числа — игрок видит хиты врага и прежние строки журнала раскрытыми; состав и настройку меняет только ведущий', async () => {
+    const s = await stand();
+    await s.rooms.setScene(s.gm.id, s.roomId, s.scene);
+    await s.strike('ogre');
+    await expect(s.rooms.setScene(s.player.id, s.roomId, { cast: [] })).rejects.toThrow();
+    await expect(s.rooms.setRules(s.player.id, s.roomId, { health: { foe: ['number'] } })).rejects.toThrow();
+    const kept = await s.rooms.setRules(s.gm.id, s.roomId, { health: { foe: ['number'] } });
+    expect(kept).toEqual({ health: { foe: ['number'] } });
+    const mine = await s.state(s.player);
+    expect(mine.sheets.find(sheet => sheet.id === 'ogre')!.values).toHaveProperty('hp_current', 51);
+    expect(mine.health!.ogre).toMatchObject({ value: 51, max: 59 });
+    expect(mine.log.map(line => line.text).join('\n')).toMatch(/Хиты: 59 → 51/);
+    await expect(s.rooms.setScene(s.gm.id, s.roomId, { cast: [{ sheet: 'desk', as: 'foe' }] })).rejects.toThrow(/не поставить/);
+    await s.rooms.dropSheet(s.gm.id, s.roomId, 'goblin');
+    expect((await s.state(s.gm)).scene!.cast.map(entry => entry.sheet), 'убранный лист ушёл и из состава').toEqual(['ogre', 'orc', 'doran']);
+    await s.close();
+  });
+});

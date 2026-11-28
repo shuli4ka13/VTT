@@ -1,5 +1,6 @@
 import { NAMES } from '../words/names.ts';
 import { itemCellWords } from '../model/item-ref.ts';
+import { veiled, turnWord } from '../words/veil.ts';
 import { translateFormula, NEUTRAL_WORDS, RU_WORDS } from '../formula/words.ts';
 import { loopOf } from '../engine/steps/each.ts';
 import { effectLabelOf } from './actions.ts';
@@ -100,8 +101,9 @@ export function describeParts(
       ? tr`${nameOf(entry.fromId)} отвечает «${label}» по ${nameOf(entry.toId)}`
       : tr`${nameOf(entry.fromId)} применяет «${label}» по ${nameOf(entry.toId)}`;
 
-  const changes = ((entry.report.changes ?? []) as { tag: string; from: unknown; to: unknown }[]).filter(c => !isSecret(fieldOf(system, c.tag)));
-  const shown = changes.map(c => `${labelOf(c.tag)}: ${valueWord(c.from)} → ${valueWord(c.to)}`);
+  const changes = ((entry.report.changes ?? []) as { tag: string; from: unknown; to: unknown; sheetId?: string }[]).filter(c => !isSecret(fieldOf(system, c.tag)));
+  const shown = changes.map(c => veiled(c.sheetId ?? entry.toId, c.tag,
+    `${labelOf(c.tag)}: ${valueWord(c.from)} → ${valueWord(c.to)}`, `${labelOf(c.tag)}: ${turnWord(c.from, c.to)}`));
   function labelOf(tag: string): string {
     const item = itemCellWords(system, compendium, sheets, tag);
     if (item) return item;

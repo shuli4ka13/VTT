@@ -17,6 +17,7 @@ import { freshSheet } from '../model/fresh.ts';
 import { isSecret } from '../model/roles.ts';
 import { looksProblem, withLooks } from '../model/looks.ts';
 import { noArchived, withoutArchived } from '../model/versions.ts';
+import { noSheetHere } from './authorize.ts';
 import { DESK_ID, isDesk, isNobody } from '../engine/owners.ts';
 import { External, Pause, emptyJournal } from './external.ts';
 import { Path } from './path.ts';
@@ -33,6 +34,7 @@ import type { System, Sheet, SheetLook, Compendium, Die, StoredValue, WornEffect
 import { CALL_WORDS } from '../words/calls.ts';
 import { tr } from '../words/tongue.ts';
 import { inSystemTongue } from '../model/localize.ts';
+import { veiling } from '../words/veil.ts';
 
 export type Op =
   | { op: 'act'; intent: ActIntent }
@@ -58,6 +60,7 @@ export interface PerformWorld {
   journal?: Partial<Journal>;
   mode?: Mode;
   table?: TableRules;
+  veil?: ReadonlySet<string>;
 }
 
 export type Performed =
@@ -65,7 +68,7 @@ export type Performed =
   | { kind: 'paused'; sheets: Sheet[]; clock: Clock | null; log: string[]; lines: (string[] | null)[]; entries: Entry[]; journal: Journal; fresh: number[]; question: Question };
 
 export function perform(world: PerformWorld, op: Op): Performed {
-  return inSystemTongue(world.system, () => performIn(world, op));
+  return veiling(world.veil, () => inSystemTongue(world.system, () => performIn(world, op)));
 }
 
 function performIn(world: PerformWorld, op: Op): Performed {
@@ -103,7 +106,7 @@ type Handler<K extends Op['op']> = (run: Run, op: Extract<Op, { op: K }>, root: 
 
 const sheetOf = (run: Run, id: string): Sheet => {
   const sheet = run.sheet(id);
-  if (!sheet) throw new EngineError(tr`в комнате нет листа «${id}»`, NO_SHEET);
+  if (!sheet) throw new EngineError(noSheetHere(id), NO_SHEET);
   return sheet;
 };
 

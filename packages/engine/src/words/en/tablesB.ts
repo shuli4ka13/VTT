@@ -280,4 +280,7 @@ export const TABLES_B: Record<string, string> = {
   "сам или кнопкой": "on its own or by button",
   "{0} · {1}": "{0} · {1}",
   "{0}: {1}": "{0}: {1}",
+  "меньше": "lower",
+  "больше": "higher",
+  "изменилось": "changed",
 };

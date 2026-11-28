@@ -1,6 +1,6 @@
 export { act, aimOf } from '../core/act.ts';
 export type { Aim } from '../core/act.ts';
-export { authorize, fieldByGm, fieldByRules, fieldUnseen, groupByGm } from '../core/authorize.ts';
+export { authorize, fieldByGm, fieldByRules, fieldUnseen, groupByGm, noSheetHere, unseenSheet } from '../core/authorize.ts';
 export type { Member, Room, Want } from '../core/authorize.ts';
 export { archiveShown, circleOf, handEdited, isSecret, isService, knows, sheetsFor, shows } from '../model/roles.ts';
 export type { Circle, Viewer } from '../model/roles.ts';
@@ -26,3 +26,6 @@ export type { AskedParam, Inputs } from '../model/asks.ts';
 export { freshSheet, freshValues } from '../model/fresh.ts';
 export { itemCells } from '../model/item-ref.ts';
 export { parseItemTag } from '../model/item-ref.ts';
+export { closedOf, coarseShare, expandScene, HEALTH_DEFAULT, healthFor, healthTags, onScene, sceneProblem, sheetsOnScene, sideOf, tidyScene, WAYS, waysOf } from '../model/scene.ts';
+export type { CastAs, CastEntry, Closed, HealthDigest, HealthRule, Scene, SceneRoom, Side, Way } from '../model/scene.ts';
+export { hasVeil, unveil } from '../words/veil.ts';
