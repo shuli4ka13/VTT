@@ -23,14 +23,14 @@ export interface DryRun {
   reports: { fromId: string; toId: string; report: unknown }[];
 }
 
-export interface Staged { handler: number; heard?: Record<string, unknown> }
+export type Staged = { handler: number; heard?: Record<string, unknown> } | { hook: 'attach' | 'detach' };
 
 export function dryRun(
   system: System, compendium: Compendium | undefined, effectId: string, dice: DiceMode, pair: Sheet[] = mannequinsOf(system), staged?: Staged,
 ): DryRun {
   const [from, to] = pair;
   try {
-    const out = trial({ system: system as never, compendium: compendium as never, effectId, from: from as never, to: to as never, dice, random: Math.random, ...(staged ? { handler: staged.handler, ...(staged.heard ? { heard: staged.heard } : {}) } : {}) });
+    const out = trial({ system: system as never, compendium: compendium as never, effectId, from: from as never, to: to as never, dice, random: Math.random, ...(staged ? ('hook' in staged ? { hook: staged.hook } : { handler: staged.handler, ...(staged.heard ? { heard: staged.heard } : {}) }) : {}) });
     const changes = out.reports.flatMap(entry =>
       ((entry.report.changes ?? []) as { tag: string; from: unknown; to: unknown }[]).map(change => ({
         sheet: out.sheets.find(s => s.id === entry.toId)?.name ?? entry.toId,

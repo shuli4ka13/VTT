@@ -1,8 +1,8 @@
 {
   "happened": "What happened",
   "reset": "defaults",
-  "whichLabel": "Which subscription",
-  "which": "Subscription {{n}}",
+  "whichLabel": "What to try",
+  "which": "When #{{n}}",
   "holder": "holder",
   "other": "second sheet",
   "unset": "not set",

@@ -30,6 +30,9 @@ vi.mock('../../../../../engine/dry-run.ts', async importOriginal => {
 const dnd = SAMPLE_WORLDS.find(world => world.system.name === 'D&D 5e')!;
 const system = dnd.system as unknown as System;
 
+const shadowrun = SAMPLE_WORLDS.find(world => world.system.name.startsWith('Shadowrun'))!;
+const srSystem = shadowrun.system as unknown as System;
+
 const canvas = (): HTMLElement => document.querySelector<HTMLElement>('.sun-canvas')!;
 const bubble = (key: string): HTMLElement => canvas().querySelector<HTMLElement>(`[data-bubble="${key}"]`)!;
 const keyOf = (effect: string, label: string): string => sunOf(system, effect)!.rays.find(ray => ray.label === label)!.key;
@@ -38,8 +41,8 @@ const litKeys = (prefix: string): string[] => [...canvas().querySelectorAll<HTML
 const combo = (value: string): HTMLElement =>
   [...document.querySelectorAll<HTMLElement>('[role="combobox"]')].find(one => comboOptions(one).some(option => option.value === value))!;
 
-function open(effect: string, dice?: string): void {
-  load(structuredClone(dnd), { activeTab: 'effects', activeEffectId: effect });
+function open(effect: string, dice?: string, world: typeof dnd = dnd): void {
+  load(structuredClone(world), { activeTab: 'effects', activeEffectId: effect });
   useEffectView.setState({ view: 'sun', trail: [] });
   render(<EffectsTab />);
   fireEvent.click(screen.getByRole('tab', { name: 'Проба' }));
@@ -82,7 +85,7 @@ describe('вкладка «Проба» в пузырях', () => {
     open('shield');
     const block = document.querySelector<HTMLElement>('.sundock__case')!;
     expect(block.textContent).toContain('Что случилось');
-    expect(comboOptions(combo('1')).map(option => option.value)).toEqual(expect.arrayContaining(['0', '1']));
+    expect(comboOptions(combo('on:1')).map(option => option.value)).toEqual(expect.arrayContaining(['on:0', 'on:1']));
     const target = [...block.querySelectorAll<HTMLElement>('.field')].find(one => one.querySelector('.field__label')?.textContent === 'цель')!;
     expect((target.querySelector('[role="combobox"]') as HTMLInputElement).value).toBe('носитель');
     expect((screen.getByRole('checkbox', { name: 'попал' }) as HTMLInputElement).checked).toBe(true);
@@ -97,7 +100,7 @@ describe('вкладка «Проба» в пузырях', () => {
     expect(litKeys('on0:').length).toBeGreaterThan(0);
     expect(lit('on0:when')).toBe(true);
     expect(litKeys('on1:')).toEqual([]);
-    pickCombo(combo('1'), '1');
+    pickCombo(combo('on:1'), 'on:1');
     expect(litKeys('on1:').length).toBeGreaterThan(0);
     expect(litKeys('on0:')).toEqual([]);
   });
@@ -115,6 +118,29 @@ describe('вкладка «Проба» в пузырях', () => {
   it('«Лежит» без подписок: прогонять нечего', () => {
     open('prone');
     expect(document.querySelector('.sundock__body')!.textContent).toContain('прогонять нечего');
+  });
+
+  it('«Без сознания» без подписок: проба прогоняет «при наложении» и зажигает его луч', () => {
+    open('unconscious');
+    const body = document.querySelector('.sundock__body')!.textContent!;
+    expect(body).not.toContain('прогонять нечего');
+    expect(body).toContain('при наложении');
+    expect(lit('attach:when')).toBe(true);
+  });
+
+  it('«Горение»: в списке и подписки, и «при наложении»; подписи не сдвинуты; «при наложении» прячет «Что случилось»', () => {
+    open('burning', undefined, shadowrun);
+    const sun = sunOf(srSystem, 'burning')!;
+    const first = sun.rays.find(ray => ray.span?.part === 'handler-on')!.label;
+    const picker = [...document.querySelectorAll<HTMLElement>('[role="combobox"]')].find(one => comboOptions(one).some(option => option.value === 'attach'))!;
+    const labels = comboOptions(picker).map(option => option.label);
+    expect(labels[0]).toBe(first);
+    expect(labels).toContain('при наложении');
+    expect(comboOptions(picker).map(option => option.value)).toEqual(['on:0', 'on:1', 'attach']);
+    expect(document.querySelector('.sundock__case-head')).toBeTruthy();
+    pickCombo(picker, 'attach');
+    expect(document.querySelector('.sundock__case-head')).toBeNull();
+    expect(document.querySelector('.sundock__body')!.textContent).not.toContain('прогонять нечего');
   });
 
   it('при английском интерфейсе в блоке «Что случилось» нет русских подписей экрана', () => {
