@@ -2,6 +2,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { CharacterSection } from './rules/character-section.tsx';
+import { SheetTab } from './sheet-tab.tsx';
 import { useWorld } from '../../store/world.ts';
 import { fieldsOf } from '@vtt/engine';
 
@@ -78,5 +79,23 @@ describe('блоки листа: папки эффектов на «Листе»
     expect(text).toContain('Новый блок');
     expect(text).not.toContain('Механика');
     expect(text).not.toContain('Черты');
+  });
+});
+
+describe('пустой лист: у пустого состояния есть действие', () => {
+  it('«+ блок» в пустом состоянии заводит блок', () => {
+    useWorld.setState(state => ({
+      ...state,
+      system: { ...state.system, blocks: [], tables: {}, effects: {} },
+      activeFieldTag: null, activeBlock: null,
+    }));
+    render(<SheetTab />);
+    const fold = document.querySelector('.column--side.column--folded .column__fold');
+    if (fold) fireEvent.click(fold);
+    expect(screen.getByText('Лист пока пуст')).toBeTruthy();
+    const empty = document.querySelector('.empty') as HTMLElement;
+    fireEvent.click(empty.querySelector('button')!);
+    expect(useWorld.getState().system.blocks).toHaveLength(1);
+    expect(useWorld.getState().activeBlock).toBe(useWorld.getState().system.blocks![0]!.key);
   });
 });

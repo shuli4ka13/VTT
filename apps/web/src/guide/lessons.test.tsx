@@ -19,6 +19,11 @@ import { within, stepCard, block, addToArm, pickCombo, comboOptions } from '../t
 import { TABS } from '../words.ts';
 import { GuideLayer, PAUSE_MS, useView, movesOf, moveAt, pointOf } from './guide-card.tsx';
 import { LESSONS, lessonOf } from './lessons/index.ts';
+
+vi.mock('../screens/constructor/problems.ts', async importOriginal => {
+  const real = await importOriginal<typeof import('../screens/constructor/problems.ts')>();
+  return { ...real, useProblems: (wait = 0) => real.useProblems(wait) };
+});
 import { findAnchor, firstOf, openedDialog } from './anchor.ts';
 import { compile, bringIn, lintSystem, flattenSystem, labelBlock, fieldsOf, foreignKeys, singleTableOf, soleLang, setTongue } from '@vtt/engine';
 import { FORBIDDEN_STEMS } from '../words.ts';
@@ -181,10 +186,7 @@ const SOLVE: Record<string, Record<string, (() => void) | (() => void)[]>> = {
       () => act(() => { useWorld.getState().editColumn(sheetKey(), 'hity', c => { c.label = 'Хиты'; }); }),
     ],
     'hp-start': () => act(() => { useWorld.getState().editColumn(sheetKey(), 'hity', c => { c.default = 10; }); }),
-    'hp-min': [
-      () => { openBar(''); typeBar('0'); },
-      () => act(() => { useWorld.getState().editColumn(sheetKey(), 'hity', c => { c.min = 0; }); }),
-    ],
+    'hp-min': () => act(() => { useWorld.getState().editColumn(sheetKey(), 'hity', c => { c.min = 0; }); }),
     ac: [
       () => { edit(d => addColumn(d, { key: 'klass_broni', label: 'Новое поле', kind: 'number' }, 'sheet', 'novyy_blok')); pick({ activeFieldTag: 'klass_broni', activeBlock: null }); },
       () => act(() => { useWorld.getState().editColumn(sheetKey(), 'klass_broni', c => { c.label = 'Класс брони'; }); }),
@@ -912,7 +914,7 @@ describe('уроки конструктора', () => {
       ui.type(screen.getByPlaceholderText('как зовётся поле'), 'Хиты');
     });
     await pass('hp-start', () => { ui.type('В новом листе', '10'); });
-    await pass('hp-min', () => { inBar(ui.field('Не ниже'), '0'); });
+    await pass('hp-min', () => { ui.type('Не ниже', '0'); });
     await closing('ac', () => {
       clickAt({ text: 'Бой', in: 'Листы' });
       clickAt({ text: '+ поле', in: 'Листы' });

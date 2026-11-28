@@ -137,7 +137,10 @@
     "more": "+ or / except"
   },
   "bound": {
-    "placeholder": "number or formula"
+    "placeholder": "number or formula",
+    "asFormula": "formula",
+    "asNumber": "as number",
+    "numberTip": "the field holds a formula, not a number — simplify it first"
   },
   "lookup": {
     "head": "Where this comes from",
@@ -162,7 +165,8 @@
     "noneHint": "All references are in place, names are filled in, effects are connected.",
     "open": "Open",
     "errors_other": "{{count}} errors",
-    "warnings_other": "{{count}} warnings"
+    "warnings_other": "{{count}} warnings",
+    "places": "in {{count}} places"
   },
   "cards": {
     "condition": "condition"

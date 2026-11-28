@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { describe, it, expect, afterEach, beforeEach } from 'vitest';
-import { render, cleanup, fireEvent, screen } from '@testing-library/react';
+import { describe, it, expect, afterEach, beforeEach, vi } from 'vitest';
+import { render, cleanup, fireEvent, screen, renderHook, act } from '@testing-library/react';
 import { useWorld, emptySystem } from '../../store/world.ts';
 import { ProblemsButton, problemsWord } from './problems-panel.tsx';
+import { useProblems, groupProblems } from './problems.ts';
 import type { System } from '@vtt/schema';
 
 const broken = (): System => {
@@ -51,5 +52,40 @@ describe('панель проблем', () => {
     expect(problemsWord(0, 5)).toBe('Проблемы: 5 замечаний');
     expect(problemsWord(11, 21)).toBe('Проблемы: 11 ошибок, 21 замечание');
     expect(problemsWord(0, 0)).toBe('Проблем нет');
+  });
+
+  it('проверка идёт после паузы, первый расчёт сразу', () => {
+    vi.useFakeTimers();
+    try {
+      useWorld.setState(state => ({ ...state, system: emptySystem() }));
+      const { result } = renderHook(() => useProblems());
+      const before = result.current.length;
+      act(() => { useWorld.setState(state => ({ ...state, system: broken() })); });
+      expect(result.current.length).toBe(before);
+      act(() => { vi.advanceTimersByTime(450); });
+      expect(result.current.length).toBeGreaterThan(before);
+      act(() => { useWorld.setState(state => ({ ...state, system: emptySystem() })); });
+      expect(renderHook(() => useProblems(0)).result.current.length).toBe(before);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it('одинаковые находки одного места объединяются в одну строку', () => {
+    const where = { tab: 'rules' as const, section: 'tables', key: 'skills' };
+    const one = { where, level: 'error' as const, text: 'нет колонки' };
+    const groups = groupProblems([one, { ...one }, { ...one, where: { ...where, key: 'other' } }, { ...one, text: 'иное' }]);
+    expect(groups.map(g => g.count)).toEqual([2, 1, 1]);
+  });
+
+  it('Esc закрывает окно, но не в поле ввода', () => {
+    render(<><input aria-label="поле" /><ProblemsButton /></>);
+    fireEvent.click(screen.getByRole('button', { name: /Проблемы: \d+/ }));
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    const input = screen.getByLabelText('поле');
+    input.focus();
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeTruthy();
+    input.blur();
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });

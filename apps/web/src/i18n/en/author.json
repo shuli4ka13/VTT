@@ -24,7 +24,10 @@
     "copyHint": "A copy takes everything as a whole, other people's parts too. If you only need pieces, use \"Start from scratch\" and \"Ready-made from samples\".",
     "emptyTitle": "No systems yet",
     "emptyHint": "Start from scratch — it will appear here right after it is created.",
-    "drafts": "Your drafts"
+    "drafts": "Your drafts",
+    "firstHint": "You have no systems yet. Take a short lesson or start from a ready-made sample.",
+    "firstLesson": "Take a lesson",
+    "firstSample": "Take a sample"
   },
   "act": {
     "open": "Open",

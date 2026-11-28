@@ -8,7 +8,8 @@
     "publish": "Publish",
     "langButton": "language: {{name}}",
     "langTitle": "interface language: formula writing and sheet display follow it — the data does not change",
-    "more": "more"
+    "more": "more",
+    "publishSure": "Sure: everyone will see it"
   },
   "publication": {
     "version": "version {{n}}",
@@ -19,7 +20,10 @@
   },
   "publish": {
     "notSaved": "not published: changes were not saved",
-    "problems": "not published — errors in \"Problems\""
+    "problems": "not published — errors in \"Problems\"",
+    "done": "Published, version {{n}}. Next, build a world:",
+    "doneNoVersion": "Published. Next, build a world:",
+    "build": "\"Build a world\""
   },
   "die": {
     "one": "one die — d20",

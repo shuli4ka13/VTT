@@ -52,9 +52,7 @@
   },
   "hpMin": {
     "say": "So that hit points do not go negative, in the same place type 0 into “Not below”.",
-    "hint": "“Not below” is a formula field: after you click, typing goes into the formula bar at the top of the screen. Enter or “done” saves.",
-    "click": "Click “Not below” and type 0.",
-    "enter": "Press Enter or “done”.",
+    "hint": "“Not below” is a plain number: type 0 right into the field. A formula opens with the “formula” button next to it.",
     "result": "Hit points: 10 in a new sheet, not below 0."
   },
   "ac": {

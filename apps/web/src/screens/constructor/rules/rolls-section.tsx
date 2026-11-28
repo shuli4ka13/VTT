@@ -285,6 +285,7 @@ export function RollsSection({ system, editSystem }: { system: System; editSyste
         <Empty
           title={t('section.emptyTitle')}
           hint={die ? t('section.emptyWithDie') : t('section.emptyNoDie')}
+          {...(die ? { action: <Button size="sm" onClick={() => editSystem(draft => { addRoll(draft, die); })}>{t('section.add')}</Button> } : {})}
         />
       )}
     </Card>

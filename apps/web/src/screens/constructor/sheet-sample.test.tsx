@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { MemoryRouter } from 'react-router';
 import { pickCombo } from '../../testing/cards.ts';
 import { SheetSample, sampleValues } from './sheet-sample.tsx';
 import { ThingPanel } from './thing-panel.tsx';
@@ -162,5 +163,70 @@ describe('значения образца идут за полем', () => {
     expect(useWorld.getState().system.sample).toEqual({ сила: 5, 'умения.атлетика.уровень': 3 });
     edit(draft => { delete draft.tables!['умения']; draft.tables!['лист']!.columns![0]!.expr = { expr: '1' }; });
     expect(useWorld.getState().system).not.toHaveProperty('sample');
+  });
+});
+
+describe('образец листа: как видят игрок и ведущий, телефон', () => {
+  afterEach(cleanup);
+  const roles = {
+    id: 'x', name: 'x', effects: {},
+    tables: {
+      лист: { shape: 'single', columns: [
+        { key: 'сила', label: 'Сила', kind: 'number', default: 10 },
+        { key: 'тайна', label: 'Тайна', kind: 'number', default: 1, sees: 'gm' },
+        { key: 'своё', label: 'Своё', kind: 'number', default: 2, sees: 'owner' },
+        { key: 'служба', label: 'Служба', kind: 'number', default: 3, sees: 'none' },
+      ] },
+    },
+    blocks: [{ key: 'Основа', parts: [{ table: 'лист' }] }],
+  } as unknown as System;
+  const open = () => {
+    useWorld.setState(state => ({ ...state, system: roles, compendium: { records: [] }, activePage: null, activeBlock: null }));
+    render(<SheetSample system={roles} />);
+  };
+
+  it('«автор» показывает всё, «игрок» — без «только ведущему» и служебного, «ведущий» — без служебного', () => {
+    open();
+    expect(screen.getByText('Тайна')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'игрок' }));
+    expect(screen.getByText('Сила')).toBeTruthy();
+    expect(screen.getByText('Своё')).toBeTruthy();
+    expect(screen.queryByText('Тайна')).toBeNull();
+    expect(screen.queryByText('Служба')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'ведущий' }));
+    expect(screen.getByText('Тайна')).toBeTruthy();
+    expect(screen.queryByText('Служба')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'автор' }));
+    expect(screen.getByText('Тайна')).toBeTruthy();
+  });
+
+  it('в предпросмотре числа читаются, как в игре, а не правятся полем', () => {
+    open();
+    expect(screen.getByText('Сила').closest('.field')!.querySelector('input')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'игрок' }));
+    expect(screen.getByText('Сила').closest('.field')!.querySelector('input')).toBeNull();
+    expect(useWorld.getState().system).toBe(roles);
+  });
+
+  it('«телефон» рисует рамку с адресом предпросмотра и ролью; «автор» на телефоне переходит в «игрок»', () => {
+    open();
+    fireEvent.click(screen.getByRole('button', { name: 'телефон' }));
+    const frame = document.querySelector('iframe')!;
+    expect(frame.getAttribute('src')).toBe('/author/preview?as=player');
+    expect(frame.getAttribute('width')).toBe('390');
+    expect(screen.getByRole('button', { name: 'игрок' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'ведущий' }));
+    expect(document.querySelector('iframe')!.getAttribute('src')).toBe('/author/preview?as=gm');
+    fireEvent.click(screen.getByRole('button', { name: 'автор' }));
+    expect(document.querySelector('iframe')).toBeNull();
+  });
+
+  it('маршрут предпросмотра рисует лист из черновика без ручек правки', async () => {
+    const { default: PreviewApp } = await import('../../apps/preview.tsx');
+    useWorld.setState(state => ({ ...state, system: roles, compendium: { records: [] } }));
+    render(<MemoryRouter initialEntries={['/author/preview?as=gm']}><PreviewApp /></MemoryRouter>);
+    expect(screen.getByText('Тайна')).toBeTruthy();
+    expect(screen.queryByText('Служба')).toBeNull();
+    expect(document.querySelector('[draggable="true"], .sheet-grid__handle')).toBeNull();
   });
 });

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { render, cleanup, fireEvent, screen, waitFor, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 
 const publishSystem = vi.fn();
@@ -20,6 +20,11 @@ const { useAutosave, rememberVersion, markClean } = await import('../../store/au
 const { useProblemsPanel } = await import('./problems-panel.tsx');
 const { useLocale } = await import('../../store/locale.ts');
 const { SystemBar } = await import('./world-bar.tsx');
+
+const publishNow = () => {
+  fireEvent.click(screen.getByRole('button', { name: 'Опубликовать' }));
+  if (useWorld.getState().origin.publication === 'draft') fireEvent.click(screen.getByRole('button', { name: 'Точно: увидят все' }));
+};
 
 const bar = () => render(<MemoryRouter><SystemBar /></MemoryRouter>);
 
@@ -87,14 +92,14 @@ describe('шапка системы: опубликована ли послед�
     publishSystem.mockResolvedValue({ id: 'sys-1', updatedAt: 'v3', version: 2 });
     bar();
     expect(screen.queryByText('версия 2')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Опубликовать' }));
+    publishNow();
     expect(await screen.findByText('версия 2')).toBeTruthy();
   });
 
   it('отказ по линту даёт короткую запись и открывает «Проблемы»', async () => {
     publishSystem.mockRejectedValue(new ApiError('система не готова к публикации: 6 ошибок — смотрите «Проблемы»', 400, [], 'not-ready'));
     bar();
-    fireEvent.click(screen.getByRole('button', { name: 'Опубликовать' }));
+    publishNow();
     await waitFor(() => expect(screen.getByText('не опубликовано — ошибки в «Проблемах»')).toBeTruthy());
     expect(useProblemsPanel.getState().open).toBe(true);
   });
@@ -102,9 +107,42 @@ describe('шапка системы: опубликована ли послед�
   it('прочий отказ остаётся как есть и панель не открывает', async () => {
     publishSystem.mockRejectedValue(new ApiError('сервер недоступен', 500, []));
     bar();
-    fireEvent.click(screen.getByRole('button', { name: 'Опубликовать' }));
+    publishNow();
     await waitFor(() => expect(screen.getByText('сервер недоступен')).toBeTruthy());
     expect(useProblemsPanel.getState().open).toBe(false);
+  });
+});
+
+describe('публикация: подтверждение и следующий шаг', () => {
+  beforeEach(() => {
+    publishSystem.mockReset();
+    useWorld.setState(state => ({ ...state, origin: { mode: 'system', systemId: 'sys-1', publication: 'draft' } }));
+    markClean();
+    useAutosave.getState().set({ kind: 'idle' });
+  });
+  afterEach(() => { cleanup(); });
+
+  it('первая публикация — два шага той же кнопкой, отмена возвращает кнопку', async () => {
+    publishSystem.mockResolvedValue({ id: 'sys-1', updatedAt: 'v3', version: 1 });
+    bar();
+    fireEvent.click(screen.getByRole('button', { name: 'Опубликовать' }));
+    expect(publishSystem).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'отмена' }));
+    expect(screen.getByRole('button', { name: 'Опубликовать' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Опубликовать' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Точно: увидят все' }));
+    await waitFor(() => expect(publishSystem).toHaveBeenCalledTimes(1));
+  });
+
+  it('повторная публикация — одним нажатием, после неё подсказка с версией, правка её снимает', async () => {
+    publishSystem.mockResolvedValue({ id: 'sys-1', updatedAt: 'v3', version: 4 });
+    useWorld.getState().setOrigin({ publication: 'behind' });
+    bar();
+    fireEvent.click(screen.getByRole('button', { name: 'Опубликовать' }));
+    expect(await screen.findByText(/Опубликовано, версия 4/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: '«Собрать мир»' }).getAttribute('href')).toBe('/play');
+    act(() => { useWorld.getState().editSystem(draft => { draft.name = 'Иначе'; }); });
+    await waitFor(() => expect(screen.queryByText(/Опубликовано, версия 4/)).toBeNull());
   });
 });
 

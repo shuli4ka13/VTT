@@ -4,7 +4,7 @@ import { useLookupPane } from './lookup-panel.tsx';
 import { Button, Empty, DangerButton, Card } from '../../ui/primitives.tsx';
 import { takesBounds } from '../../sheet/views/index.tsx';
 import { DonorPalette } from './donors.tsx';
-import { CharacterSection } from './rules/character-section.tsx';
+import { CharacterSection, addSheetBlock } from './rules/character-section.tsx';
 import { useState, useRef, useEffect, Fragment } from 'react';
 import type { ReactNode } from 'react';
 import { useUsage } from './usage.ts';
@@ -67,7 +67,7 @@ export function SheetTab() {
                   ? <Docked kind="page" id={activePage!}><PagePanel name={activePage!} system={system} /></Docked>
                   : (system.blocks ?? []).length
                     ? <Empty title={t('tab.clickTitle')} hint={t('tab.clickHint')} />
-                    : <Empty title={t('tab.emptyTitle')} hint={t('tab.emptyHint')} />,
+                    : <Empty title={t('tab.emptyTitle')} hint={t('tab.emptyHint')} action={<Button size="sm" onClick={() => addSheetBlock(system, editSystem, pick)}>{t('tab.addBlock')}</Button>} />,
       }}
       main={{
         body: (

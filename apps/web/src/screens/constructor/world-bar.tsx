@@ -73,6 +73,9 @@ export function SystemBar() {
 
   const [version, setVersion] = useState<number | null>(null);
   const [note, setNote] = useState<{ text: string; bad: boolean } | null>(null);
+  const [armed, setArmed] = useState(false);
+  const [next, setNext] = useState(false);
+  useEffect(() => { if (origin.publication !== 'live') setNext(false); }, [origin.publication]);
 
   const fail = (err: unknown) => {
     const issues = err instanceof ApiError && err.issues.length ? ` (${pathWords(err.issues[0]!, system)})` : '';
@@ -81,6 +84,7 @@ export function SystemBar() {
 
   const publish = async () => {
     if (!origin.systemId) return;
+    setArmed(false);
     if (!await settle()) {
       setNote({ text: t('publish.notSaved'), bad: true });
       return;
@@ -92,6 +96,7 @@ export function SystemBar() {
       if (saved.version !== undefined) setVersion(saved.version);
       setOrigin({ publication: 'live' });
       setNote(null);
+      setNext(true);
     } catch (err) {
       if (err instanceof ApiError && err.code === NOT_READY) {
         setNote({ text: t('publish.problems'), bad: true });
@@ -111,7 +116,19 @@ export function SystemBar() {
   const versionView = version !== null && origin.systemId && !origin.lesson ? <span className="muted">{t('publication.version', { n: version })}</span> : null;
   const noteView = note ? <span className={`worldbar__note ${note.bad ? 'field__error' : 'muted'}`} title={note.text}>{note.text}</span> : null;
   const tabs = <Tabs value={tab} options={TAB_LIST} onChange={next => { useFormulaBar.getState().commit(); pick({ activeTab: next }); }} />;
-  const publishButton = <Button size="sm" variant="primary" onClick={() => void publish()} disabled={!origin.systemId}>{t('bar.publish')}</Button>;
+  const first = (origin.publication ?? 'draft') === 'draft';
+  const publishButton = armed
+    ? <span className="danger-confirm">
+      <Button size="sm" variant="primary" onClick={() => void publish()}>{t('bar.publishSure')}</Button>
+      <Button size="sm" variant="ghost" onClick={() => setArmed(false)}>{t('common:cancel')}</Button>
+    </span>
+    : <Button size="sm" variant="primary" onClick={() => (first ? setArmed(true) : void publish())} disabled={!origin.systemId}>{t('bar.publish')}</Button>;
+  const nextView = next && origin.systemId && !origin.lesson
+    ? <span className="muted worldbar__next">
+      {version !== null ? t('publish.done', { n: version }) : t('publish.doneNoVersion')}{' '}
+      <NavLink className="topbar__link" to="/play">{t('publish.build')}</NavLink>
+    </span>
+    : null;
   const nameInput = <div className="worldbar__name"><Input value={system.name ?? ''} onChange={next => editSystem(draft => { draft.name = next; })} /></div>;
 
   if (narrow) {
@@ -128,6 +145,7 @@ export function SystemBar() {
           <div className="bar-menu__info"><span>{saved}</span>{publication}{versionView}<span className="muted">{name}</span></div>
         </PhoneMenu>
         {noteView}
+        {nextView}
         {tabs}
       </div>
       <FormulaBar />
@@ -154,13 +172,13 @@ export function SystemBar() {
       >{t(`publication.${origin.publication ?? 'draft'}`)}</span> : null}
       {versionView}
       {note ? <span className={`worldbar__note ${note.bad ? 'field__error' : 'muted'}`} title={note.text}>{note.text}</span> : null}
+      {nextView}
       <span className="muted">{name}</span>
       <button type="button" className="worldbar__lang" title={t('bar.langTitle')}
         onClick={() => { useFormulaBar.getState().commit(); setLang(lang === 'ru' ? 'en' : 'ru'); }}>{t('bar.langButton', { name: langName(lang) })}</button>
       <GuideButton />
       <span data-guide="problems"><ProblemsButton /></span>
-      <Button size="sm" variant="primary" onClick={() => void publish()}
-        disabled={!origin.systemId}>{t('bar.publish')}</Button>
+      {publishButton}
     </div>
     <FormulaBar />
   </header>;

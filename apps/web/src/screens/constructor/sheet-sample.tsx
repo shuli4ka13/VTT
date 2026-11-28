@@ -4,14 +4,15 @@ import type { ReactNode } from 'react';
 import { useWorld, useBook } from '../../store/world.ts';
 import { useReader } from '../../engine/use-calc.ts';
 import { SheetView } from '../../sheet/sheet-view.tsx';
-import { Card, Chip, Field, Select, Button, Fold } from '../../ui/primitives.tsx';
+import { Card, Chip, Field, Select, Button, Fold, Segmented } from '../../ui/primitives.tsx';
 import { recordDetails } from '../../sheet/record-view.tsx';
 import { ThingsList, ThingLine } from '../../sheet/things-list.tsx';
-import { sheetKinds, shownOn, recordKinds, recordKindOf, availableActions, pageOfBlock, placeBlock, setWidth, setHeight, SHEET_LISTS, dice, fieldsOf, fieldOf, listOf, optionsOf, freshSheet } from '@vtt/engine';
+import { shows, sheetKinds, shownOn, recordKinds, recordKindOf, availableActions, pageOfBlock, placeBlock, setWidth, setHeight, SHEET_LISTS, dice, fieldsOf, fieldOf, listOf, optionsOf, freshSheet } from '@vtt/engine';
 import { OPEN_PAGE } from './page-panel.tsx';
 import type { SheetList } from '@vtt/schema';
 import type { Sheet, StoredValue, System, CompendiumRecord, Column } from '@vtt/schema';
 import { useT, t } from '../../i18n/author.ts';
+import { useNarrow } from '../../ui/narrow.ts';
 
 const DICE = [[1, 4], [1, 6], [1, 8], [1, 10], [1, 12], [2, 6]].map(([count, sides]) => dice(count, sides!));
 
@@ -62,6 +63,43 @@ export function sampleBase(system: System, of: string): Record<string, StoredVal
   return { ...sampleValues(system), ...freshSheet(system, { id: 'sample', name: t('sheetTab:sample.name'), ...(of ? { of } : {}) }).values };
 }
 
+export type PreviewWho = 'player' | 'gm';
+
+export const PREVIEW_PATH = '/author/preview';
+
+export function SamplePreview({ system, who, of }: { system: System; who: PreviewWho; of: string }) {
+  const t = useT('sheetTab');
+  const compendium = useBook();
+  const [typed, setTyped] = useState<Record<string, StoredValue>>({});
+  const [at, setAt] = useState<string | null>(null);
+  const kind = of ? system.sheets?.[of] : undefined;
+  const base = useMemo(() => sampleBase(system, of), [system, of]);
+  const sheet = useMemo<Sheet>(() => ({
+    id: 'sample', systemId: system.id ?? '', name: kind?.label ?? t('sample.name'),
+    ...(of ? { of } : {}), values: { ...base, ...(system.sample ?? {}), ...typed }, has: [], effects: [],
+  }), [system, of, kind?.label, base, typed, t]);
+  const reader = useReader(system, sheet, compendium);
+  const fields = useMemo(() => {
+    const viewer = who === 'gm' ? { gm: true, sheetId: null } : { gm: false, sheetId: 'sample' };
+    return fieldsOf(system).filter(field => shows([sheet], viewer, sheet, field));
+  }, [system, sheet, who]);
+  const visible = shownOn(system, sheet);
+  const only = fields.filter(f => f.placements?.length && (!kind?.blocks?.length || visible(f))).map(f => f.tag);
+  return (
+    <SheetView
+      system={system}
+      sheet={sheet}
+      reader={reader}
+      fields={fields}
+      only={only}
+      badge={t('sample.badge')}
+      editing={false}
+      pages={{ at, onAt: setAt }}
+      onChange={(tag, value) => setTyped(now => ({ ...now, [tag]: value }))}
+    />
+  );
+}
+
 export function SheetSample({ system, picked, onPick, onPickBlock, onPickRow }: {
   system: System; picked?: string | null; onPick?: (tag: string, block?: string) => void;
   onPickBlock?: (name: string) => void; onPickRow?: (table: string, row: string) => void;
@@ -74,6 +112,10 @@ export function SheetSample({ system, picked, onPick, onPickBlock, onPickRow }: 
   const activeBlock = useWorld(s => s.activeBlock);
   const kinds = sheetKinds(system);
   const [of, setOf] = useState('');
+  const [who, setWho] = useState<'author' | PreviewWho>('author');
+  const [size, setSize] = useState<'desktop' | 'phone'>('desktop');
+  const narrow = useNarrow();
+  const phone = size === 'phone' && !narrow;
   const [bag, setBag] = useState<{ table: string; label?: string; cells: Record<string, CellValue> }[]>([]);
   const kind = of ? system.sheets?.[of] : undefined;
   const bookKinds = recordKinds(system);
@@ -133,19 +175,20 @@ export function SheetSample({ system, picked, onPick, onPickBlock, onPickRow }: 
     hanging: <span className="faint">{t('sample.nothingHangs')}</span>,
   };
 
-  return (
+  const switches = (
+    <div className="inline sample-switch">
+      <Segmented value={who} onChange={next => { setWho(next); if (next === 'author') setSize('desktop'); }}
+        options={[{ key: 'author', label: t('preview.author') }, { key: 'player', label: t('preview.player') }, { key: 'gm', label: t('preview.gm') }]} />
+      {narrow ? null : (
+        <Segmented value={size} onChange={next => { setSize(next); if (next === 'phone' && who === 'author') setWho('player'); }}
+          options={[{ key: 'desktop', label: t('preview.desktop') }, { key: 'phone', label: t('preview.phone') }]} />
+      )}
+    </div>
+  );
+  const asked = who === 'author' ? 'player' : who;
+
+  const authored = (
     <>
-      {kinds.length ? (
-        <Card>
-          <Field label={t('sample.sheetKind')}>
-            <Select
-              value={of}
-              options={[['', t('sample.allBlocks')], ...kinds.map(([key, k]) => [key, k.label ?? key] as const)] as never}
-              onChange={setOf}
-            />
-          </Field>
-        </Card>
-      ) : null}
       <SheetView
         system={system}
         sheet={sample}
@@ -176,6 +219,28 @@ export function SheetSample({ system, picked, onPick, onPickBlock, onPickRow }: 
           <div className="inline inline--tight">{service.map(f => <Chip key={f.tag}>{f.label || f.tag}</Chip>)}</div>
         </Fold>
       ) : null}
+    </>
+  );
+
+  return (
+    <>
+      {switches}
+      {kinds.length ? (
+        <Card>
+          <Field label={t('sample.sheetKind')}>
+            <Select
+              value={of}
+              options={[['', t('sample.allBlocks')], ...kinds.map(([key, k]) => [key, k.label ?? key] as const)] as never}
+              onChange={setOf}
+            />
+          </Field>
+        </Card>
+      ) : null}
+      {phone ? (
+        <div className="sample-phone">
+          <iframe title={t('preview.frame')} src={`${PREVIEW_PATH}?as=${asked}${of ? `&of=${encodeURIComponent(of)}` : ''}`} width={390} height={760} />
+        </div>
+      ) : who !== 'author' ? <SamplePreview system={system} who={who} of={of} /> : authored}
     </>
   );
 }

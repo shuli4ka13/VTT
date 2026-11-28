@@ -6,6 +6,8 @@ import { RowsTable } from '../../ui/layout.tsx';
 import { stampOf } from '../../ui/stamp.ts';
 import { listSystems, getSystem, createSystem, deleteSystem } from '../../api/client.ts';
 import { rememberVersion, markClean } from '../../store/autosave.ts';
+import { useGuide } from '../../store/guide.ts';
+import { lessonsNow } from '../../guide/lessons/index.ts';
 import type { SystemSummary } from '@vtt/schema';
 import { t, useT } from '../../i18n/author.ts';
 
@@ -49,10 +51,12 @@ export function SystemStart() {
   const [busy, setBusy] = useState(false);
   const [trouble, setTrouble] = useState<string | null>(null);
   const [order, setOrder] = useState<Order>('time');
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     if (mode !== 'edit' && mode !== 'copy') return;
-    listSystems().then(setSystems).catch(err => setTrouble((err as Error).message));
+    setLoaded(false);
+    listSystems().then(list => { setSystems(list); setLoaded(true); }).catch(err => setTrouble((err as Error).message));
   }, [mode]);
 
   const start = async (name: string, system = emptySystem()) => {
@@ -93,6 +97,11 @@ export function SystemStart() {
     } catch (err) {
       setTrouble((err as Error).message);
     } finally { setBusy(false); }
+  };
+
+  const lesson = async () => {
+    const first = lessonsNow()[0];
+    if (first && await useGuide.getState().start(first.id, false)) navigate('/author/system');
   };
 
   const remove = (item: SystemSummary) => {
@@ -154,7 +163,13 @@ export function SystemStart() {
             actions={<Segmented value={order} options={orders} onChange={setOrder} />}
           />
           {shown.length === 0
-            ? <Empty title={t('list.emptyTitle')} hint={t('list.emptyHint')} />
+            ? (mode === 'edit' && loaded
+              ? <Empty title={t('list.emptyTitle')} hint={t('list.firstHint')} action={
+                <div className="inline">
+                  <Button variant="primary" disabled={busy} onClick={() => void lesson()}>{t('list.firstLesson')}</Button>
+                  <Button disabled={busy} onClick={() => setMode('copy')}>{t('list.firstSample')}</Button>
+                </div>} />
+              : <Empty title={t('list.emptyTitle')} hint={t('list.emptyHint')} />)
             : (
               <>
                 <SystemList items={sortSystems(main, order)} busy={busy} act={mode === 'copy' ? t('act.copy') : t('act.open')} onOpen={item => void open(item)}

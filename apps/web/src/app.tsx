@@ -10,6 +10,7 @@ import { useT } from './i18n/index.ts';
 const AuthorApp = lazy(() => import('./apps/author.tsx'));
 const BookApp = lazy(() => import('./apps/book.tsx'));
 const PlayApp = lazy(() => import('./apps/play.tsx'));
+const PreviewApp = lazy(() => import('./apps/preview.tsx'));
 
 export function App() {
   const { pathname } = useLocation();
@@ -24,12 +25,13 @@ export function App() {
   return (
     <div className="shell">
       <Fragment key={lang}>
-        {pathname === '/' || pathname.startsWith('/author/system') ? null : (
+        {pathname === '/' || pathname.startsWith('/author/system') || pathname.startsWith('/author/preview') ? null : (
           <TopBar where={whereOf(pathname)} bare={pathname.endsWith('/start')} />
         )}
         <Suspense fallback={<div className="column column--main"><span className="faint">{t('loading')}</span></div>}>
           <Routes>
             <Route path="/" element={<GateScreen />} />
+            <Route path="/author/preview" element={<Guarded><PreviewApp /></Guarded>} />
             <Route path="/author/*" element={<Guarded><AuthorApp /></Guarded>} />
             <Route path="/book/*" element={<Guarded><BookApp /></Guarded>} />
             <Route path="/play/*" element={<Guarded><PlayApp /></Guarded>} />

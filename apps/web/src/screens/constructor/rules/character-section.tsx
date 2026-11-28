@@ -19,7 +19,7 @@ import type { System, Column, SheetBlock, SheetPart } from '@vtt/schema';
 import type { WorldState } from '../../../store/world.ts';
 import { focusNew } from '../../../ui/focus-new.ts';
 import { instanceOf, columnAddress } from '../instance.ts';
-import { useT, dataT } from '../../../i18n/author.ts';
+import { useT, dataT, t as tPlain } from '../../../i18n/author.ts';
 
 export const isCharacterColumn = (field: FieldModel): boolean => !field.cell;
 
@@ -40,6 +40,16 @@ function treeOf(blocks: SheetBlock[]): BlockNode[] {
 }
 
 type Picked = { table: string; column: string } | null;
+
+export function addSheetBlock(system: System, editSystem: WorldState['editSystem'], pick: WorldState['pick'], parent?: string): void {
+  focusNew(tPlain('common:name.block'));
+  const { key, title: shown } = newGroup(system);
+  editSystem(draft => {
+    (draft.blocks ??= []).push({ key, ...(parent ? { parent } : {}), parts: [] });
+    labelBlock(draft, key, shown);
+  });
+  pick({ activeBlock: key, activeFieldTag: null, activeColumn: null, activeRow: null });
+}
 
 export function CharacterSection({ system, editSystem, docked }: {
   docked?: boolean;
@@ -93,15 +103,7 @@ export function CharacterSection({ system, editSystem, docked }: {
     pick({ activeSheetTable: made.key, activeFieldTag: null, activeColumn: null, activeBlock: null, activeRow: null });
   };
   const showTable = (table: string) => pick({ activeSheetTable: table, activeFieldTag: null, activeColumn: null, activeBlock: null, activeRow: null });
-  const addBlock = (parent?: string) => {
-    focusNew(t('common:name.block'));
-    const { key, title: shown } = newGroup(system);
-    editSystem(draft => {
-      (draft.blocks ??= []).push({ key, ...(parent ? { parent } : {}), parts: [] });
-      labelBlock(draft, key, shown);
-    });
-    pick({ activeBlock: key, activeFieldTag: null, activeColumn: null, activeRow: null });
-  };
+  const addBlock = (parent?: string) => addSheetBlock(system, editSystem, pick, parent);
   const addType = () => {
     focusNew(t('common:name.sheetKind'));
     const key = freeId([...Object.keys(system.sheets ?? {}), ...Object.keys(system.tables ?? {})], 'list');
@@ -252,7 +254,7 @@ export function CharacterSection({ system, editSystem, docked }: {
           edit={change => editSystem(draft => { const target = draft.tables?.[open.table]; if (target) change(target); })}
           onClose={() => { setCell(null); pick({ activeFieldTag: null }); }} />
       ) : null}
-      {tree.length === 0 && loose.length === 0 ? <Empty title={t('character.emptySheet')} /> : null}
+      {tree.length === 0 && loose.length === 0 ? <Empty title={t('character.emptySheet')} action={<Button size="sm" onClick={() => addBlock()}>{t('character.addBlock')}</Button>} /> : null}
       {branch(tree, 0)}
       {loose.length ? (
         <div className="stack stack--tight">

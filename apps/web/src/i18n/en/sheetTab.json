@@ -132,7 +132,8 @@
     "emptyTitle": "The sheet is empty",
     "emptyHint": "Take ready-made pieces from “Ready-made from samples” or add a block: in it “+ field” is one value, “+ table” is rows and columns.",
     "viewSample": "sheet sample",
-    "viewKinds": "blocks and sheet types"
+    "viewKinds": "blocks and sheet types",
+    "addBlock": "+ block"
   },
   "view": {
     "alsoIn": "The field is also in other blocks: {{blocks}} — each has its own view.",
@@ -166,6 +167,21 @@
   "live": {
     "tip": "A new sheet with default values: this is how the formula looks in numbers without a character.",
     "onNew": "on a new sheet",
-    "depends": "Depends on:"
+    "depends": "Depends on:",
+    "onTried": "with the substituted value",
+    "tryTip": "substitute a value, for checking only",
+    "try": "substitute",
+    "asIs": "as on a new sheet",
+    "yes": "yes",
+    "no": "no",
+    "reset": "reset"
+  },
+  "preview": {
+    "author": "author",
+    "player": "player",
+    "gm": "GM",
+    "desktop": "computer",
+    "phone": "phone",
+    "frame": "Sheet on a phone screen"
   }
 }

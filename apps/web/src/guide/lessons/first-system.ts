@@ -132,10 +132,7 @@ export const firstSystem: Lesson = lazyLesson('first-system', words => {
         tab: 'sheet',
         say: t('lessonFirstSystem:hpMin.say'),
         hint: t('lessonFirstSystem:hpMin.hint'),
-        at: [
-          { at: { text: NOT_BELOW }, say: t('lessonFirstSystem:hpMin.click'), done: view => barText(view).trim() === '0' || numberOf(columnOf(view.system, hp(view))?.min) === 0 },
-          { at: [FORMULA_DONE, { text: NOT_BELOW }], say: t('lessonFirstSystem:hpMin.enter') },
-        ],
+        at: { text: NOT_BELOW },
         via: [{ text: MORE, in: SHEET_TAB }, { text: HP, in: SHEETS }, { text: BLOCK, in: SHEETS }, { text: KINDS }],
         done: view => numberOf(columnOf(view.system, hp(view))?.min) === 0,
         result: () => t('lessonFirstSystem:hpMin.result'),
