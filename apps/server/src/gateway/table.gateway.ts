@@ -302,6 +302,24 @@ export class TableGateway {
     }
   }
 
+  @SubscribeMessage('sheet:look')
+  async setSheetLooks(@MessageBody() raw: unknown, @ConnectedSocket() socket: WebSocket) {
+    const guest = this.guestOf(socket);
+    if (!guest) return this.fail(socket, say`сначала войдите в комнату`);
+
+    const parsed = api.clientMessage.safeParse({ type: 'sheet:look', ...(raw as object) });
+    if (!parsed.success || parsed.data.type !== 'sheet:look') {
+      return this.fail(socket, say`облики листа не проходят схему`);
+    }
+
+    const { roomId, sheetId, looks, look } = parsed.data;
+    try {
+      await this.roomsService.setSheetLooks(guest.userId, roomId, sheetId, looks, look);
+    } catch (err) {
+      this.fail(socket, (err as Error).message);
+    }
+  }
+
   @SubscribeMessage('sheet:group')
   async setSheetGroup(@MessageBody() raw: unknown, @ConnectedSocket() socket: WebSocket) {
     const guest = this.guestOf(socket);

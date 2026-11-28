@@ -84,7 +84,7 @@ function mayItem(room: Room, me: Member, sheetId: string): string | null {
 function subjectOf(op: Op): string | null {
   switch (op.op) {
     case 'act': return op.intent.fromId;
-    case 'roll': case 'belonging': case 'kind': case 'group': return op.sheetId;
+    case 'roll': case 'belonging': case 'kind': case 'group': case 'look': return op.sheetId;
     default: return null;
   }
 }

@@ -10,7 +10,7 @@ import { WorldsService } from '../worlds/worlds.service.ts';
 import { RoomStore, openTable } from './store.ts';
 import type {
   RoomState, RoomSummary, RoomDelta, JournalEntry, ActIntent, WorldSheets, TurnIntent, AnswerIntent, CancelIntent, ClockState, PendingState,
-  Sheet, System, Compendium, StoredValue, LogEntry, Place, Places, TableRules,
+  Sheet, SheetLook, System, Compendium, StoredValue, LogEntry, Place, Places, TableRules,
 } from '@vtt/schema';
 import { flattenSystem, perform, authorize, emptyJournal, deskOf, hasDesk, blankDesk, freshSheet, isDesk, DESK_ID, idleClock, EngineError, askOneWords, askDeskTitle, knows, findField, NO_SHEET, mainLang, inSystemTongue, inTongue, QUIET } from '@vtt/engine';
 import type { Op, Performed, Want, Journal, Question } from '@vtt/engine';
@@ -247,6 +247,11 @@ export class RoomsService {
 
   setSheetKind(userId: string, roomId: string, sheetId: string, of: string | null): Promise<RoomDelta> {
     return this.world(roomId, userId, 'kind', { sheetId, of }, { op: 'kind', sheetId, of }, false);
+  }
+
+  setSheetLooks(userId: string, roomId: string, sheetId: string, looks: SheetLook[], look?: string): Promise<RoomDelta> {
+    const input = { sheetId, looks, ...(look !== undefined ? { look } : {}) };
+    return this.world(roomId, userId, 'look', input, { op: 'look', ...input }, false);
   }
 
   setSheetGroup(userId: string, roomId: string, sheetId: string, group: string | null): Promise<RoomDelta> {

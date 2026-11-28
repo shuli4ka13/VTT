@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { system, compendium, sheet, storedValue } from './world.ts';
+import { system, compendium, sheet, sheetLook, storedValue } from './world.ts';
 
 export const loginRequest = z.object({
   name: z.string().min(1).max(64),
@@ -250,6 +250,14 @@ export const clientMessage = z.discriminatedUnion('type', [
     roomId: z.string(),
     sheetId: z.string(),
     of: z.string().min(1).nullable(),
+  }),
+
+  z.object({
+    type: z.literal('sheet:look'),
+    roomId: z.string(),
+    sheetId: z.string(),
+    looks: z.array(sheetLook).max(24),
+    look: z.string().min(1).optional(),
   }),
 
   z.object({

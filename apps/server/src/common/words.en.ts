@@ -41,6 +41,7 @@ export const EN: Readonly<Record<string, string>> = {
   "место фишки не проходит схему": "the token place does not pass the schema",
   "бросок с листа не проходит схему": "the roll from the sheet does not pass the schema",
   "тип листа не проходит схему": "the sheet type does not pass the schema",
+  "облики листа не проходят схему": "the sheet looks do not pass the schema",
   "группа листа не проходит схему": "the sheet group does not pass the schema",
   "правка принадлежностей не проходит схему": "the belongings edit does not pass the schema",
   "в мире нет листа «{0}»": "the world has no sheet “{0}”",

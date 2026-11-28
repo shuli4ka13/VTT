@@ -15,6 +15,7 @@ import { itemCell, parseItemTag, withItemValue, withoutItemValue } from '../mode
 import { isBlank } from '../model/blank.ts';
 import { freshSheet } from '../model/fresh.ts';
 import { isSecret } from '../model/roles.ts';
+import { looksProblem, withLooks } from '../model/looks.ts';
 import { DESK_ID, isDesk, isNobody } from '../engine/owners.ts';
 import { External, Pause, emptyJournal } from './external.ts';
 import { Path } from './path.ts';
@@ -27,7 +28,7 @@ import type { Journal, Mode, Question, TableRules } from './external.ts';
 import type { Entry } from './log.ts';
 import type { Clock } from '../engine/clock.ts';
 import type { TurnOp } from '../events/moments.ts';
-import type { System, Sheet, Compendium, Die, StoredValue, WornEffect, Owned, Field } from '../model/types.ts';
+import type { System, Sheet, SheetLook, Compendium, Die, StoredValue, WornEffect, Owned, Field } from '../model/types.ts';
 import { CALL_WORDS } from '../words/calls.ts';
 import { tr } from '../words/tongue.ts';
 import { inSystemTongue } from '../model/localize.ts';
@@ -40,6 +41,7 @@ export type Op =
   | { op: 'belonging'; sheetId: string; list: 'has' | 'effects'; id: string; on: boolean; off?: boolean; inst?: string; add?: boolean; in?: string | null }
   | { op: 'kind'; sheetId: string; of: string | null }
   | { op: 'group'; sheetId: string; group: string | null }
+  | { op: 'look'; sheetId: string; looks: SheetLook[]; look?: string }
   | { op: 'turn'; turn: TurnOp; order?: string[]; who?: string[]; seconds?: number }
   | { op: 'sheet'; name: string; of?: string }
   | { op: 'drop'; sheetId: string };
@@ -333,6 +335,16 @@ const OPS: { [K in Op['op']]: Handler<K> } = {
     const next: Sheet = of === null ? rest : { ...rest, of };
     withinLimits(run, sheet, next);
     run.state.put(next);
+    return true;
+  },
+
+  look(run, { sheetId, looks, look }) {
+    const sheet = sheetOf(run, sheetId);
+    if (isDesk(sheet)) throw new EngineError(tr`у стола обликов нет`);
+    const why = looksProblem(looks);
+    if (why) throw new EngineError(why);
+    if (look !== undefined && !looks.some(one => one.id === look)) throw new EngineError(tr`активного облика нет среди обликов листа`);
+    run.state.put(withLooks(sheet, looks, look));
     return true;
   },
 

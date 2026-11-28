@@ -304,6 +304,74 @@ describe('лист без стола: чего владельцу не поло�
   });
 });
 
+describe('облики листа', () => {
+  const human = { id: 'human', label: 'Человек', token: 'https://pics.example/arven.png', art: 'https://pics.example/arven-art.png' };
+  const cloak = { id: 'cloak', label: 'В плаще', art: 'https://pics.example/cloak.png' };
+
+  it('владелец листа без стола задаёт облики и активный; чужой и кривая ссылка — отказ; ход ложится в журнал и переигрывается', async () => {
+    const s = await stand(queued([]));
+    const mine = await s.solo('arven');
+    const rooms = s.app.get(RoomsService);
+    await rooms.setSheetLooks(s.player.id, mine.roomId, 'arven', [human, cloak], 'cloak');
+    const arven = async () => (await mine.state()).sheets.find(sheet => sheet.id === 'arven')!;
+    expect(await arven()).toMatchObject({ looks: [human, cloak], look: 'cloak' });
+
+    await expect(rooms.setSheetLooks(s.gm.id, mine.roomId, 'arven', [human])).rejects.toThrow();
+    await expect(rooms.setSheetLooks(s.player.id, mine.roomId, 'arven', [{ id: 'x', label: 'Скрипт', token: 'javascript:alert(1)' }])).rejects.toThrow(/не ссылка/);
+    await expect(rooms.setSheetLooks(s.player.id, mine.roomId, 'arven', [human], 'cloak')).rejects.toThrow(/нет среди обликов/);
+    expect(await arven()).toMatchObject({ looks: [human, cloak], look: 'cloak' });
+
+    await rooms.setSheetLooks(s.player.id, mine.roomId, 'arven', [cloak, human]);
+    expect((await arven()).look, 'активный стал первым — ключ снят').toBeUndefined();
+    expect((await arven()).looks).toEqual([cloak, human]);
+
+    const written = (await mine.journal()).filter(entry => entry.op === 'look');
+    expect(written.map(entry => entry.input)).toEqual([
+      { sheetId: 'arven', looks: [human, cloak], look: 'cloak' },
+      { sheetId: 'arven', looks: [cloak, human] },
+    ]);
+
+    const again = await s.solo('arven');
+    for (const entry of written) {
+      const input = entry.input as { sheetId: string; looks: typeof human[]; look?: string };
+      await rooms.setSheetLooks(s.player.id, again.roomId, input.sheetId, input.looks, input.look);
+    }
+    const replayed = (await again.state()).sheets.find(sheet => sheet.id === 'arven')!;
+    expect(JSON.stringify(replayed)).toBe(JSON.stringify(await arven()));
+
+    await rooms.setSheetLooks(s.player.id, mine.roomId, 'arven', []);
+    expect(await arven()).not.toHaveProperty('looks');
+    await s.close();
+  });
+
+  it('пока висит вопрос, облик не меняется', async () => {
+    const s = await stand(queued([7, 3]));
+    const mine = await s.solo('arven');
+    const rooms = s.app.get(RoomsService);
+    const res = await mine.act('longsword:0', ['~nobody']);
+    expect((res.body as RoomDelta).pending, 'атака без цели ждёт ответа «Попал?»').toBeTruthy();
+    await expect(rooms.setSheetLooks(s.player.id, mine.roomId, 'arven', [human])).rejects.toThrow(/ждёт/);
+    await s.close();
+  });
+
+  it('за столом облик меняют владелец листа и ведущий, чужой игрок — нет; лист с обликом приходит всем', async () => {
+    const s = await stand(queued([]));
+    const roomId = (await s.gm.ok(s.http().post('/rooms').send({ worldId: s.worldId, title: 'Стол' }))).id as string;
+    const other = await s.http().post('/auth/login').send({ name: 'Второй' });
+    const second = { id: other.body.userId as string, call: (r: request.Test) => r.set('Authorization', `Bearer ${other.body.token as string}`) };
+    await s.player.ok(s.http().post(`/rooms/${roomId}/join`).send({}));
+    await second.call(s.http().post(`/rooms/${roomId}/join`).send({}));
+    const rooms = s.app.get(RoomsService);
+    await rooms.claimSheet(s.player.id, roomId, 'arven');
+    await rooms.setSheetLooks(s.player.id, roomId, 'arven', [human]);
+    await expect(rooms.setSheetLooks(second.id, roomId, 'arven', [cloak])).rejects.toThrow();
+    await rooms.setSheetLooks(s.gm.id, roomId, 'arven', [human, cloak], 'cloak');
+    const seen = (await second.call(s.http().get(`/rooms/${roomId}`))).body as RoomState;
+    expect(seen.sheets.find(sheet => sheet.id === 'arven')).toMatchObject({ looks: [human, cloak], look: 'cloak' });
+    await s.close();
+  });
+});
+
 describe('лист без стола: откуда берётся лист', () => {
   it('мир отдаёт готовые листы и типы; лист из группы приходит без группы; новый лист — по типу или без него; оба сразу — отказ', async () => {
     const blades = (): World => JSON.parse(readFileSync(fileURLToPath(new URL('../../../samples/blades.world.json', import.meta.url)), 'utf8'));

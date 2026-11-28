@@ -121,6 +121,8 @@ export const CORE: Record<string, string> = {
   "активируемый эффект не вешают — его применяют действием": "an activatable effect is not hung — it is applied by an action",
   "тип «стол» только у стола комнаты": "the type “desk” belongs only to the room's desk",
   "система не объявляет типа листа «{0}»": "the system does not declare sheet type “{0}”",
+  "у стола обликов нет": "the table has no looks",
+  "активного облика нет среди обликов листа": "the active look is not among the sheet looks",
   "лист не может быть группой самому себе": "a sheet cannot be a group for itself",
   "стол и так общий для всех — группой его не назначают": "the desk is already shared by all — it is not made a group",
   "«{0}» — группа для других листов, в группу её не поставить": "“{0}” is a group for other sheets, it cannot be put into a group",

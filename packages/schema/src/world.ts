@@ -159,6 +159,7 @@ export const sheetPart = z.object({
   rows: z.array(z.string().min(1)).optional(),
   by: z.string().min(1).optional(),
   views: z.record(z.string(), control).optional(),
+  minor: z.array(z.string().min(1)).optional(),
 }).strict();
 
 export const sheetList = z.enum(['hanging', 'things', 'actions']);
@@ -176,6 +177,7 @@ export const sheetBlock = z.object({
   list: sheetList.optional(),
   kinds: z.array(z.string().min(1)).optional(),
   per: z.number().int().min(1).max(12).optional(),
+  phone: z.enum(['fold', 'hide']).optional(),
   parts: z.array(sheetPart),
 }).strict();
 
@@ -528,6 +530,15 @@ export const owned = z.object({
   values: z.record(z.string(), storedValue).optional(),
 }).strict();
 
+export const pictureLink = z.string().max(2048).regex(/^https?:\/\/\S+$/u);
+
+export const sheetLook = z.object({
+  id: z.string().min(1).max(64).regex(/^[a-z][a-z0-9_]*$/u),
+  label: z.string().min(1).max(64),
+  token: pictureLink.optional(),
+  art: pictureLink.optional(),
+}).strict().refine(look => look.token !== undefined || look.art !== undefined);
+
 export const sheet = z.object({
   id: z.string().min(1),
   systemId: z.string(),
@@ -539,6 +550,8 @@ export const sheet = z.object({
   has: z.array(owned),
   effects: z.array(wornEffect),
   quiet: z.array(z.string().min(1)).optional(),
+  looks: z.array(sheetLook).max(24).optional(),
+  look: z.string().min(1).optional(),
 }).strict();
 
 export const compendiumRecord = z.object({
@@ -600,6 +613,7 @@ export type Step = z.infer<typeof step>;
 export type Ask = z.infer<typeof ask>;
 export type Control = z.infer<typeof control>;
 export type SheetBlock = z.infer<typeof sheetBlock>;
+export type SheetLook = z.infer<typeof sheetLook>;
 export type SheetPart = z.infer<typeof sheetPart>;
 export type SheetPage = z.infer<typeof sheetPage>;
 export type SheetList = z.infer<typeof sheetList>;

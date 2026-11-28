@@ -1,5 +1,6 @@
 import type { Sheet } from './types.ts';
 import { tr } from '../words/tongue.ts';
+import { looksProblem } from './looks.ts';
 
 export class SheetShapeError extends Error {
   constructor(message: string) {
@@ -8,9 +9,9 @@ export class SheetShapeError extends Error {
   }
 }
 
-const TOP_KEYS = ['id', 'systemId', 'of', 'group', 'name', 'values', 'has', 'effects', 'quiet'];
+const TOP_KEYS = ['id', 'systemId', 'of', 'group', 'name', 'values', 'has', 'effects', 'quiet', 'looks', 'look'];
 
-const OPTIONAL_KEYS = ['of', 'group', 'quiet'];
+const OPTIONAL_KEYS = ['of', 'group', 'quiet', 'looks', 'look'];
 
 const isScalar = (v: unknown) => v === null || ['number', 'boolean', 'string'].includes(typeof v);
 
@@ -70,6 +71,17 @@ export function assertSheetShape(sheet: unknown): Sheet {
     }
   }
 
+  if (s.looks !== undefined) {
+    const why = looksProblem(s.looks);
+    if (why) throw new SheetShapeError(why);
+    if (!s.looks.length) throw new SheetShapeError(tr`пустой список обликов в листе не хранится`);
+  }
+  if (s.look !== undefined) {
+    const at = Array.isArray(s.looks) ? s.looks.findIndex((look: { id: string }) => look.id === s.look) : -1;
+    if (at < 0) throw new SheetShapeError(tr`активного облика нет среди обликов листа`);
+    if (at === 0) throw new SheetShapeError(tr`первый облик активен сам — в листе он не записывается`);
+  }
+
   return s as Sheet;
 }
 
@@ -102,6 +114,8 @@ export function deserializeSheet(json: string): Sheet {
     has: parsed.has.map((e: { values?: object }) => ({ ...e, ...(e.values ? { values: { ...e.values } } : {}) })),
     effects: parsed.effects.map((e: object) => ({ ...e })),
     ...(Array.isArray(parsed.quiet) && parsed.quiet.length ? { quiet: [...parsed.quiet] } : {}),
+    ...(parsed.looks ? { looks: parsed.looks.map((look: object) => ({ ...look })) } : {}),
+    ...(parsed.look ? { look: parsed.look } : {}),
   };
 }
 

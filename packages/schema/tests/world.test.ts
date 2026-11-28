@@ -328,3 +328,30 @@ describe('цена эффекта', () => {
     for (const cell of [{ tag: 'сила' }, { expr: 1 }, [{ expr: '1' }], { expr: '1', extra: 2 }]) expect(ok(cell), JSON.stringify(cell)).toBe(false);
   });
 });
+
+describe('облики листа и отметки блока для телефона', () => {
+  const base = { id: 'а', systemId: 'с', name: 'Арвен', values: {}, has: [], effects: [] };
+  const look = { id: 'human', label: 'Человек', token: 'https://pics.example/a.png' };
+
+  it('лист с обликами проходит; облик без картинки, с чужой схемой ссылки и с нелатинским ключом — нет', () => {
+    expect(W.sheet.safeParse({ ...base, looks: [look, { id: 'wolf', label: 'Волк', art: 'http://pics.example/w.png' }], look: 'wolf' }).success).toBe(true);
+    expect(W.sheet.safeParse({ ...base, looks: [{ id: 'x', label: 'Пусто' }] }).success).toBe(false);
+    expect(W.sheet.safeParse({ ...base, looks: [{ ...look, token: 'javascript:alert(1)' }] }).success).toBe(false);
+    expect(W.sheet.safeParse({ ...base, looks: [{ ...look, token: 'data:image/png;base64,AAAA' }] }).success).toBe(false);
+    expect(W.sheet.safeParse({ ...base, looks: [{ ...look, id: 'волк' }] }).success).toBe(false);
+    expect(W.sheet.safeParse({ ...base, looks: [{ ...look, size: 2 }] }).success).toBe(false);
+  });
+
+  it('сообщение стола «облики» несёт список и активный', () => {
+    expect(api.clientMessage.safeParse({ type: 'sheet:look', roomId: 'к', sheetId: 'а', looks: [look], look: 'human' }).success).toBe(true);
+    expect(api.clientMessage.safeParse({ type: 'sheet:look', roomId: 'к', sheetId: 'а', looks: [] }).success).toBe(true);
+    expect(api.clientMessage.safeParse({ type: 'sheet:look', roomId: 'к', sheetId: 'а' }).success).toBe(false);
+  });
+
+  it('у блока — «на телефоне: свернуть / скрыть», у части — второстепенные колонки', () => {
+    const block = { key: 'skills', label: 'Навыки', parts: [{ table: 'skills', minor: ['rank'] }] };
+    expect(W.sheetBlock.safeParse({ ...block, phone: 'fold' }).success).toBe(true);
+    expect(W.sheetBlock.safeParse({ ...block, phone: 'hide' }).success).toBe(true);
+    expect(W.sheetBlock.safeParse({ ...block, phone: 'show' }).success).toBe(false);
+  });
+});

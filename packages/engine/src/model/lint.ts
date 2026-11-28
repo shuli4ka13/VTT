@@ -33,7 +33,7 @@ import { basedOn, paramsOf, flattenSystem } from './inherit.ts';
 import { danglingRows } from './integrity.ts';
 import { recordsOf, argsWithProps, propKeysOf, recordKinds, kindsOf, kindOf, isBook } from './owned.ts';
 import { blockLabel, sheetBlockNames } from './blocks.ts';
-import { pageLabel } from './pages.ts';
+import { pageLabel, pageOfBlock, topPage } from './pages.ts';
 import { columnFamily, viewsFor, viewNeeds, VIEW_LABELS } from './views.ts';
 import { bindingsOf } from '../events/actions.ts';
 import { kindOfRecord } from './owned.ts';
@@ -1388,6 +1388,21 @@ function pageProblems(system: System): Problem[] {
     if (block.page && !names.has(block.page)) out.push({ where, level: 'error', text: tr`блок «${blockLabel(system, block.key)}» стоит на странице «${pageLabel(system, block.page)}», а её нет` });
     for (const kind of block.kinds ?? []) if (!system.tables?.[kind]) out.push({ where, level: 'warn', text: tr`блок «${blockLabel(system, block.key)}» показывает в снаряжении тип «${kind}», а его нет` });
     if (block.under && block.width) out.push({ where, level: 'warn', text: tr`блок «${blockLabel(system, block.key)}» стоит под предыдущим — ширину задаёт верхний блок, своя не действует` });
+    if (block.phone) {
+      const top = topPage(system);
+      if (block.parent) out.push({ where, level: 'error', text: tr`блок «${blockLabel(system, block.key)}» вложен — как он выглядит на телефоне, решает верхний блок` });
+      else if (top && pageOfBlock(system, block.key) === top.key) out.push({ where, level: 'error', text: tr`блок «${blockLabel(system, block.key)}» стоит в шапке листа — шапка видна на телефоне всегда` });
+    }
+    for (const part of block.parts) {
+      if (!part.minor?.length) continue;
+      const table = system.tables?.[part.table];
+      if (!table) continue;
+      if (isSingle(table)) { out.push({ where, level: 'error', text: tr`блок «${blockLabel(system, block.key)}» убирает на телефоне колонки, а «${table.label || blockLabel(system, block.key)}» — не таблица со строками` }); continue; }
+      const shown = part.columns ?? (table.columns ?? []).map(column => column.key);
+      const stray = part.minor.filter(column => !shown.includes(column));
+      for (const column of stray) out.push({ where, level: 'error', text: tr`блок «${blockLabel(system, block.key)}» убирает на телефоне колонку «${table.columns?.find(one => one.key === column)?.label ?? column}», а в блоке её нет` });
+      if (!stray.length && shown.every(column => part.minor!.includes(column))) out.push({ where, level: 'error', text: tr`блок «${blockLabel(system, block.key)}» убирает на телефоне все колонки таблицы «${table.label || blockLabel(system, block.key)}» — в строке ничего не останется` });
+    }
   }
   return out;
 }

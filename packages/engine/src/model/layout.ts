@@ -11,6 +11,7 @@ export function renameLayoutColumn(system: System, table: string, from: string, 
     if (part.table !== table) continue;
     if (part.columns) part.columns = part.columns.map(key => (key === from ? to : key));
     if (part.by === from) part.by = to;
+    if (part.minor) part.minor = part.minor.map(key => (key === from ? to : key));
     if (part.views) part.views = Object.fromEntries(Object.entries(part.views).map(([key, view]) => {
       const [a, b] = key.split('.');
       return [b === undefined ? (a === from ? to : a) : `${a}.${b === from ? to : b}`, view];
@@ -101,6 +102,9 @@ export function tidyLayout(system: System): void {
         return b === undefined ? keys.includes(a!) : rowKeys.includes(a!) && keys.includes(b);
       });
       if (views.length) next.views = Object.fromEntries(views);
+      const shown = next.columns ?? keys;
+      const minor = isSingle(table) ? [] : (part.minor ?? []).filter(key => shown.includes(key));
+      if (minor.length) next.minor = minor;
       return [next];
     });
   }
