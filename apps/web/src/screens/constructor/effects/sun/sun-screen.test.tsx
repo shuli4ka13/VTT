@@ -134,4 +134,42 @@ describe('вид «Пузыри»', () => {
     expect(russianIn(pieces)).toEqual([]);
     useLocale.getState().setLang('ru');
   });
+
+  describe('телефон и широкий экран', () => {
+    const phone = (matches: boolean): void => {
+      Object.defineProperty(window, 'matchMedia', {
+        configurable: true,
+        writable: true,
+        value: (query: string) => ({ matches, media: query, addEventListener: () => undefined, removeEventListener: () => undefined }),
+      });
+    };
+    afterEach(() => { Reflect.deleteProperty(window, 'matchMedia'); });
+
+    it('на узком экране щелчок по лучу открывает окно, панель правки свёрнута, холст не даёт тянуть шаг', () => {
+      phone(true);
+      useEffectView.setState({ view: 'sun' });
+      render(<EffectsTab />);
+      const first = canvas().querySelector<HTMLElement>('.sun-bubble--ray')!;
+      expect(screen.queryByRole('dialog')).toBeNull();
+      fireEvent.click(first);
+      expect(screen.getByRole('dialog')).toBeTruthy();
+      const fold = document.querySelector<HTMLDetailsElement>('.sun__fold details')!;
+      expect(fold).toBeTruthy();
+      expect(fold.open).toBe(false);
+      expect(fold.querySelector('summary')!.textContent).toContain('Правка');
+      fireEvent.pointerDown(first, { pointerId: 1, clientX: 5, clientY: 5 });
+      expect(document.querySelector('.sun-ghost')).toBeNull();
+      expect(document.querySelector<HTMLDetailsElement>('.sun-says')?.open ?? false).toBe(false);
+    });
+
+    it('на широком экране щелчок по лучу окна не открывает и панель не прячется под заголовок', () => {
+      phone(false);
+      useEffectView.setState({ view: 'sun' });
+      render(<EffectsTab />);
+      fireEvent.click(canvas().querySelector<HTMLElement>('.sun-bubble--ray')!);
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(document.querySelector('.sun__fold')).toBeNull();
+      expect(document.querySelector('.sun-panel')).toBeTruthy();
+    });
+  });
 });

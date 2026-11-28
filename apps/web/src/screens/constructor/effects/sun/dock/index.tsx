@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import type { ReactElement } from 'react';
 import { bindingsOf, recordsOf } from '@vtt/engine';
-import type { Lit, Sun, System } from '@vtt/engine';
+import type { Lit, Sun, System, Where } from '@vtt/engine';
 import { useEffectView } from '../../../../../store/effect-view.ts';
 import { useWorld } from '../../../../../store/world.ts';
 import { useT } from '../../../../../i18n/author.ts';
 import { Trial } from './trial.tsx';
+import { Says } from './says.tsx';
+import { rayKey } from '../edit/ops.ts';
 import { useProblems, whereLabel } from '../../../problems.ts';
 import { bookButtonsOf, callMap } from '../../call-map.ts';
 import './dock.css';
@@ -17,11 +19,29 @@ export interface SunDockProps {
   onOpenEffect: (id: string) => void;
   onOpenForm: (step: number | null) => void;
   onLit?: (lit: Lit | null) => void;
+  onSelect?: (key: string | null) => void;
 }
 
-type Tab = 'trial' | 'problems' | 'used';
+type Tab = 'trial' | 'says' | 'problems' | 'used';
 
-export function SunDock({ system, effectId, sun, onOpenEffect, onOpenForm, onLit }: SunDockProps): ReactElement {
+export function rayOfWhere(system: System, effectId: string, sun: Sun, where: Where): string | null {
+  const effect = system.effects?.[effectId];
+  if (!effect) return null;
+  const handler = where.handler;
+  if (where.part === 'on' || where.part === 'modifiers') {
+    const part = where.part === 'modifiers' ? 'modifiers' : 'handler-on';
+    return sun.rays.find(ray => ray.span?.part === part && (part === 'modifiers' || ray.span.handler === handler))?.key ?? null;
+  }
+  const index = where.step ?? 0;
+  if (where.part === 'cost') {
+    return rayKey(system, effectId, effect, handler === undefined ? { part: 'cost' } : { part: 'handler-cost', handler }, index);
+  }
+  if (where.part === 'attach' || where.part === 'detach') return rayKey(system, effectId, effect, { part: where.part }, index);
+  if (where.step === undefined) return null;
+  return rayKey(system, effectId, effect, handler === undefined ? { part: 'steps' } : { part: 'handler', handler }, index);
+}
+
+export function SunDock({ system, effectId, sun, onOpenEffect, onOpenForm, onLit, onSelect }: SunDockProps): ReactElement {
   const t = useT('sunWindow');
   const found = useProblems().filter(problem => problem.where.effect === effectId);
   const [chosen, setChosen] = useState<Tab | null>(null);
@@ -29,6 +49,7 @@ export function SunDock({ system, effectId, sun, onOpenEffect, onOpenForm, onLit
   const tab: Tab = chosen ?? (found.length ? 'problems' : 'trial');
   const tabs: { key: Tab; label: string }[] = [
     { key: 'trial', label: t('dock.trial') },
+    { key: 'says', label: t('dock.says') },
     { key: 'problems', label: t('dock.problems', { n: found.length }) },
     { key: 'used', label: t('dock.used') },
   ];
@@ -46,13 +67,17 @@ export function SunDock({ system, effectId, sun, onOpenEffect, onOpenForm, onLit
       </div>
       <div className="sundock__body" role="tabpanel" hidden={folded}>
         {tab === 'trial' ? <Trial key={effectId} system={system} effectId={effectId} sun={sun} {...(onLit ? { onLit } : {})} /> : null}
+        {tab === 'says' ? <Says system={system} effectId={effectId} sun={sun} {...(onSelect ? { onSelect } : {})} /> : null}
         {tab === 'problems' ? (
           found.length ? found.map((problem, index) => (
             <div key={index} className="sundock__row">
-              <div className="sundock__text">
+              <button
+                type="button" className="sundock__text sundock__text--pick" title={t('dock.showOnCanvas')}
+                onClick={() => onSelect?.(rayOfWhere(system, effectId, sun, problem.where) ?? 'center')}
+              >
                 <span>{problem.text}</span>
                 <span className="faint">{whereLabel(problem.where, system)}</span>
-              </div>
+              </button>
               <button type="button" className="sunw__link" onClick={() => onOpenForm(problem.where.step ?? null)}>{t('dock.openForm')}</button>
             </div>
           )) : <p className="faint">{t('dock.noProblems')}</p>

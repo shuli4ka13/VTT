@@ -179,3 +179,20 @@
 .sun-lit-legend__item--skipped { opacity: 0.6; }
 .sun-lit-legend__item--stopped::before { border-color: var(--danger); background: var(--danger); }
 .sun-lit-legend__item--seam::before { border-color: var(--warn); background: var(--warn); }
+
+@media (max-width: 700px) {
+  .sun { height: 100%; overflow-x: hidden; overflow-y: auto; }
+  .sun > * { flex: none; }
+  .sun__body, .sun__body--shut { display: contents; }
+  .sun__stage { order: 1; flex: none; height: max(320px, 62vh); }
+  .sundock { order: 2; }
+  .sun-palette { order: 3; flex: none; overflow: visible; border-right: 0; border-top: 1px solid var(--border); }
+  .sun__fold, .sun-panel { order: 4; }
+  .sun__fold { padding: var(--s-3) var(--s-4); background: var(--surface); border-top: 1px solid var(--border); min-width: 0; }
+  .sun__fold .sun-panel { border: 0; padding: var(--s-3) 0; overflow: visible; }
+  .sun-stage { display: flex; flex-direction: column; }
+  .sun-canvas { position: relative; inset: auto; flex: 1; min-height: 0; }
+  .sun-lit-legend, .sun-legend-note { position: static; flex: none; align-self: stretch; border-radius: 0; border-width: 1px 0 0; justify-content: flex-start; }
+  .sun-says { max-width: 60%; }
+  .sun-empty { bottom: var(--s-8, 48px); }
+}

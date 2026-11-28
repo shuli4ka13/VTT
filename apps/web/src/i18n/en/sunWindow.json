@@ -42,7 +42,7 @@
     "when": "Waits for this to happen.",
     "onlyIf": "Fires only if the condition holds.",
     "decides": "Asks the player or lets them press a button.",
-    "does": "Does what the subscription is for.",
+    "does": "Does what this \"when\" is for.",
     "while": "Edits while the effect hangs on.",
     "lasts": "How long the effect lasts."
   },
@@ -122,16 +122,19 @@
   "dock": {
     "tabs": "Bottom panel",
     "trial": "Trial",
+    "says": "In words",
     "problems": "Problems · {{n}}",
     "used": "Where it is used",
     "noProblems": "no problems",
     "openForm": "open in form",
     "callers": "Called by a step",
     "book": "Given as a button",
-    "heard": "Subscribed to it",
+    "heard": "Wait for it in \"when\"",
     "moreN": "{{n}} more",
     "nobody": "nobody calls it",
     "fold": "fold",
-    "unfold": "unfold"
+    "unfold": "unfold",
+    "saysEmpty": "No steps yet",
+    "showOnCanvas": "Show on canvas"
   }
 }

@@ -11,16 +11,33 @@ import { Inspector } from './inspector.tsx';
 import { layoutOf, type Placed } from './layout.ts';
 import { BubbleWindow } from './windows/index.tsx';
 import { SunDock } from './dock/index.tsx';
-import { Button } from '../../../../ui/primitives.tsx';
+import { Button, Fold } from '../../../../ui/primitives.tsx';
 import { useT } from '../../../../i18n/author.ts';
 import { Palette } from './edit/palette.tsx';
 import { SunPanel } from './edit/panel.tsx';
 import { useSunEdit } from './edit/use-sun-edit.ts';
 import { canMove } from './edit/ops.ts';
-import type { Mode } from './edit/ops.ts';
+import type { Mode, Template } from './edit/ops.ts';
 import { useSunDrag } from './edit/drag.ts';
 import type { Geometry } from './edit/drag.ts';
 import './sun.css';
+
+const NARROW = '(max-width: 700px)';
+
+const narrowNow = (): boolean => typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia(NARROW).matches;
+
+export function useNarrow(): boolean {
+  const [narrow, setNarrow] = useState(narrowNow);
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return undefined;
+    const query = window.matchMedia(NARROW);
+    const on = (): void => setNarrow(query.matches);
+    on();
+    query.addEventListener?.('change', on);
+    return () => query.removeEventListener?.('change', on);
+  }, []);
+  return narrow;
+}
 
 export function SunScreen({ id }: { id: string }): ReactElement | null {
   const system = useWorld(s => s.system);
@@ -35,6 +52,8 @@ export function SunScreen({ id }: { id: string }): ReactElement | null {
   const [notice, setNotice] = useState<unknown>(null);
   const [lit, setLit] = useState<Lit | null>(null);
   const e = useT('sunEdit');
+  const t = useT('sun');
+  const narrow = useNarrow();
   const editing = useSunEdit(id);
   const geometry = useRef<Geometry | null>(null);
 
@@ -57,7 +76,7 @@ export function SunScreen({ id }: { id: string }): ReactElement | null {
 
   const onPick = (placed: Placed) => {
     setSelectedId(placed.id);
-    setOpened(placed.what === 'group');
+    setOpened(narrow || placed.what === 'group');
   };
   const onOpenEffect = (next: string) => {
     push(id);
@@ -90,6 +109,19 @@ export function SunScreen({ id }: { id: string }): ReactElement | null {
     <Inspector system={system} sun={sun} selected={selected} onOpenEffect={onOpenEffect} onOpenForm={onOpenForm} />
   );
 
+  const panel = effect ? (
+    <SunPanel
+      system={system} sun={sun} effectId={id} effect={effect} ray={ray}
+      around={around} aroundOpen={!ray || selected?.what === 'group'}
+      edit={editing.edit} mode={mode} onMode={setMode} onSelect={setSelectedId}
+      onRemoved={() => setNotice(useWorld.getState().system.effects[id] ?? null)}
+      onAbout={() => setOpened(true)}
+    />
+  ) : null;
+
+  const grabChip = (chip: { label: string; template: Template }, event: ReactPointerEvent<HTMLButtonElement>) =>
+    dragging.begin({ kind: 'chip', template: chip.template, label: chip.label }, event);
+
   return (
     <div className="sun">
       <SunHead
@@ -101,7 +133,7 @@ export function SunScreen({ id }: { id: string }): ReactElement | null {
           <Palette
             system={system} sun={sun} effectId={id} effect={effect} ray={ray} mode={mode}
             edit={editing.edit} onSelect={setSelectedId} collapsed={shut} onToggle={() => setShut(!shut)}
-            onGrab={(chip, event) => dragging.begin({ kind: 'chip', template: chip.template, label: chip.label }, event)}
+            {...(narrow ? {} : { onGrab: grabChip })}
           />
         ) : null}
         <div className="sun__stage">
@@ -120,7 +152,8 @@ export function SunScreen({ id }: { id: string }): ReactElement | null {
             onEscape={() => setOpened(false)}
             geometry={geometry}
             drop={dropping}
-            onGrab={lifted}
+            narrow={narrow}
+            {...(narrow ? {} : { onGrab: lifted })}
             lit={lit}
             onClearLit={() => setLit(null)}
           />
@@ -136,15 +169,7 @@ export function SunScreen({ id }: { id: string }): ReactElement | null {
             />
           ) : null}
         </div>
-        {effect ? (
-          <SunPanel
-            system={system} sun={sun} effectId={id} effect={effect} ray={ray}
-            around={around} aroundOpen={!ray || selected?.what === 'group'}
-            edit={editing.edit} mode={mode} onMode={setMode} onSelect={setSelectedId}
-            onRemoved={() => setNotice(useWorld.getState().system.effects[id] ?? null)}
-            onAbout={() => setOpened(true)}
-          />
-        ) : null}
+        {panel && narrow ? <div className="sun__fold"><Fold title={t('panelFold')}>{panel}</Fold></div> : panel}
       </div>
       {drag ? (
         <div className={`sun-ghost${dropping && !dropping.ok ? ' sun-ghost--no' : ''}`} style={{ left: drag.x + 14, top: drag.y + 14 }} aria-hidden>
@@ -152,7 +177,7 @@ export function SunScreen({ id }: { id: string }): ReactElement | null {
           {dropping && !dropping.ok ? <span className="sun-ghost__note">{dropping.note}</span> : null}
         </div>
       ) : null}
-      <SunDock system={system} effectId={id} sun={sun} onOpenEffect={onOpenEffect} onOpenForm={onOpenForm} onLit={setLit} />
+      <SunDock system={system} effectId={id} sun={sun} onOpenEffect={onOpenEffect} onOpenForm={onOpenForm} onLit={setLit} onSelect={setSelectedId} />
     </div>
   );
 }

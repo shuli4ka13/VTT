@@ -18,6 +18,7 @@ export interface CanvasProps {
   onGrab?: (placed: Placed, event: ReactPointerEvent<HTMLButtonElement>) => void;
   lit?: Lit | null;
   onClearLit?: () => void;
+  narrow?: boolean;
 }
 
 export function neighbour(layout: SunLayout, fromId: string, key: string): string | null {
@@ -42,7 +43,7 @@ export function neighbour(layout: SunLayout, fromId: string, key: string): strin
   return null;
 }
 
-export function Canvas({ sun, layout, selectedId, description, onPick, onEscape, geometry, drop, onGrab, lit, onClearLit }: CanvasProps): ReactElement {
+export function Canvas({ sun, layout, selectedId, description, onPick, onEscape, geometry, drop, onGrab, lit, onClearLit, narrow }: CanvasProps): ReactElement {
   const t = useT('sun');
   const port = useViewport(layout, sun.effect);
   const { view } = port;
@@ -93,7 +94,7 @@ export function Canvas({ sun, layout, selectedId, description, onPick, onEscape,
       {sun.rays.length === 0 ? <p className="sun-empty">{t('canvas.empty')}</p> : null}
 
       {description ? (
-        <details className="sun-says" open>
+        <details className="sun-says" open={!narrow}>
           <summary className="sun-says__head">{t('canvas.says')}</summary>
           <p>{description}</p>
         </details>
