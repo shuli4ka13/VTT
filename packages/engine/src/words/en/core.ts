@@ -52,6 +52,7 @@ export const CORE: Record<string, string> = {
   "без платы действие проводит только ведущий": "only the GM runs an action without payment",
   "без стола действуют на себя или без цели": "without a table you act on yourself or with no target",
   "без цели за столом действует только ведущий": "at the table only the GM acts with no target",
+  "что потрачено за ход, отмечает ведущий — игрок сам только при плате «на доверии»": "what is spent this turn is marked by the GM — a player may do it only when payment is “on trust”",
   "бой, отдых и сцену ведёт ведущий": "the game master runs combat, rest and the scene",
   "следующий ход передаёт ведущий или тот, чей сейчас ход": "the next turn is passed by the game master or whoever's turn it is now",
   "лист без стола один: второй не завести, а убирают его целиком": "a sheet without a table stands alone: no second one can be added, and it is removed as a whole",

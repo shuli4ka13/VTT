@@ -5,6 +5,7 @@ import { fieldOf } from '../model/sheet-columns.ts';
 import { archiveShown, knows, shows } from '../model/roles.ts';
 import { noArchived } from '../model/versions.ts';
 import { sideOf } from '../model/scene.ts';
+import { turnMarks } from '../model/per-turn.ts';
 import type { Scene } from '../model/scene.ts';
 import type { Op } from './perform.ts';
 import type { Clock } from '../engine/clock.ts';
@@ -36,6 +37,7 @@ export interface Room {
   clock?: Clock | null;
   solo?: boolean;
   scene?: Scene | null;
+  payment?: 'trust' | 'strict';
 }
 
 const isGroup = (sheet: Sheet, sheets: readonly Sheet[]): boolean => sheets.some(other => other.group === sheet.id);
@@ -172,6 +174,9 @@ export function authorize(room: Room, userId: string, want: Want): string | null
   }
   if (want.op.op === 'act' && want.op.intent.toIds.some(isNobody) && me.role !== 'gm' && !room.solo) return tr`без цели за столом действует только ведущий`;
   if (want.op.op === 'set' || want.op.op === 'shift') {
+    if (me.role !== 'gm' && !room.solo && room.payment !== 'trust' && turnMarks(room.system).some(mark => mark.tag === (want.op as { tag: string }).tag)) {
+      return tr`что потрачено за ход, отмечает ведущий — игрок сам только при плате «на доверии»`;
+    }
     return parseItemTag(want.op.tag) ? mayItem(room, me, want.op.sheetId) : mayField(room, me, want.op.sheetId, want.op.tag);
   }
   if (want.op.op === 'roll' && me.role !== 'gm') {

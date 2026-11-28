@@ -233,6 +233,22 @@ describe('сцена стола и видимость здоровья', () => {
   });
 });
 
+describe('строка журнала знает, кто действовал и по кому', () => {
+  it('у строки действия — листы действующего и цели; игроку ключ скрытого листа не уходит', async () => {
+    const s = await stand();
+    await s.strike('ogre');
+    const open = (await s.state(s.player)).log.filter(line => line.from === 'arven');
+    expect(open.length).toBeGreaterThan(0);
+    expect(open.some(line => line.to === 'ogre' && /Арвен применяет/.test(line.text))).toBe(true);
+    await s.rooms.setScene(s.gm.id, s.roomId, { cast: [{ sheet: 'ogre', as: 'foe', hidden: true }] });
+    const mine = (await s.state(s.player)).log.filter(line => /Арвен применяет/.test(line.text));
+    expect(mine.every(line => line.from === 'arven' && line.to === undefined)).toBe(true);
+    const full = (await s.state(s.gm)).log.filter(line => /Арвен применяет/.test(line.text));
+    expect(full.every(line => line.to === 'ogre')).toBe(true);
+    await s.close();
+  });
+});
+
 describe('журнал стола хвостом', () => {
   it('при входе приходит хвост журнала и признак «есть раньше»; старое подгружается страницами по номеру строки, скрытое остаётся скрытым', async () => {
     const s = await stand();

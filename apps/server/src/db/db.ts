@@ -109,6 +109,12 @@ function addVersions(raw: DatabaseSync): void {
   if (fresh.includes('worlds')) raw.exec('UPDATE worlds SET system_n = 1 WHERE system_id IN (SELECT system_id FROM system_versions)');
 }
 
+function addLogSheets(raw: DatabaseSync): void {
+  const columns = raw.prepare('PRAGMA table_info(log_entries)').all() as { name: string }[];
+  if (!columns.some(column => column.name === 'from_id')) raw.exec('ALTER TABLE log_entries ADD COLUMN from_id TEXT');
+  if (!columns.some(column => column.name === 'to_id')) raw.exec('ALTER TABLE log_entries ADD COLUMN to_id TEXT');
+}
+
 function addItemsColumn(raw: DatabaseSync): void {
   const columns = raw.prepare('PRAGMA table_info(members)').all() as { name: string }[];
   if (columns.some(column => column.name === 'items')) return;
@@ -128,6 +134,7 @@ export function openDatabase(file = ':memory:'): Database {
   addItemsColumn(raw);
   addRoomKindColumn(raw);
   addVersions(raw);
+  addLogSheets(raw);
 
   const db = drizzle<typeof schema>(async (sql, params, method) => {
     const statement = raw.prepare(sql);

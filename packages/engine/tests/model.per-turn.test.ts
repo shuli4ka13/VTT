@@ -7,6 +7,7 @@ import { lintSystem } from '../src/model/lint.ts';
 import { renameLayoutColumn, renameLayoutRow, renameLayoutTable } from '../src/model/layout.ts';
 import { calc, newPass } from '../src/engine/calc.ts';
 import { exchange } from './play.ts';
+import { authorize } from '../src/core/authorize.ts';
 import type { System, Sheet, Compendium } from '../src/model/types.ts';
 
 const dnd = (SAMPLE_WORLDS as { system: System; compendium: Compendium; sheets: Sheet[] }[])[0]!;
@@ -36,6 +37,19 @@ describe('полоса хода: что потрачено', () => {
     const after = leftOf(out.sheets, 'arven');
     expect(after.map(one => [one.label, one.spent])).toEqual([['Действие', true], ['Бонусное действие', false], ['Реакция', false]]);
     expect(after[0]!.left).toBe(0);
+  });
+
+  it('отметку вручную ставит ведущий всегда, игрок — только при плате «на доверии»; обычные поля листа этим не задеты', () => {
+    const members = [{ userId: 'gm', role: 'gm' as const, sheetId: null }, { userId: 'a', role: 'player' as const, sheetId: 'arven' }];
+    const mark = { kind: 'world' as const, op: { op: 'shift' as const, sheetId: 'arven', tag: 'turn.deystvie.left', by: -1 } };
+    const room = (payment?: 'trust' | 'strict') => ({ system, sheets: dnd.sheets, members, ...(payment ? { payment } : {}) });
+    expect(authorize(room(), 'gm', mark)).toBeNull();
+    expect(authorize(room('strict'), 'gm', mark)).toBeNull();
+    expect(authorize(room('trust'), 'a', mark)).toBeNull();
+    expect(authorize(room('strict'), 'a', mark)).toMatch(/отмечает ведущий/);
+    expect(authorize(room(), 'a', mark)).toMatch(/отмечает ведущий/);
+    expect(authorize(room('strict'), 'a', { kind: 'world', op: { op: 'shift', sheetId: 'arven', tag: 'hp_current', by: -1 } })).toBeNull();
+    expect(authorize({ ...room(), solo: true, members: [members[1]!] }, 'a', mark), 'на листе без стола владелец отмечает сам').toBeNull();
   });
 
   it('«Проблемы» ловят неверное объявление; переименование таблицы, колонки и строки объявление не рвёт', () => {

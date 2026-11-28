@@ -174,6 +174,8 @@ export const logEntry = z.object({
   lines: z.array(z.string()).optional(),
   hidden: z.boolean().optional(),
   seq: z.number().int().nonnegative().optional(),
+  from: z.string().min(1).optional(),
+  to: z.string().min(1).optional(),
 });
 
 export const logPage = z.object({ log: z.array(logEntry), more: z.boolean() });
