@@ -122,7 +122,7 @@ export function placeFor(effect: Effect, sun: Sun, ray: SunRay | null, mode: Mod
 }
 
 export function canInsert(effect: Effect, system: System, id: string, spot: Spot | null, template: Template): true | string {
-  if (!spot) return 'reason.noPlace';
+  if (!spot) return template.kind === 'pay' ? 'reason.payConfirm' : 'reason.noPlace';
   const cost = COST_PARTS.has(spot.part);
   if (template.kind === 'pay') {
     if (!cost) return 'reason.payHere';
