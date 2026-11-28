@@ -22,7 +22,7 @@ export function renameLayoutColumn(system: System, table: string, from: string, 
   if (steps?.table === table) {
     if (steps.from === from) steps.from = to;
     if (steps.state === from) steps.state = to;
-  }
+  }  if (system.perTurn?.table === table && system.perTurn.left === from) system.perTurn.left = to;
 }
 
 export function renameLayoutRow(system: System, table: string, from: unknown, to: unknown): void {
@@ -36,12 +36,13 @@ export function renameLayoutRow(system: System, table: string, from: unknown, to
       const [a, b] = key.split('.');
       return [b !== undefined && a === old ? `${next}.${b}` : key, view];
     }));
-  }
+  }  if (system.perTurn?.table === table) system.perTurn.rows = system.perTurn.rows.map(key => (key === old ? next : key));
 }
 
 export function renameLayoutTable(system: System, from: string, to: string): void {
   for (const part of parts(system)) if (part.table === from) part.table = to;
   if (system.health?.steps?.table === from) system.health.steps.table = to;
+  if (system.perTurn?.table === from) system.perTurn.table = to;
   for (const block of system.blocks ?? []) if (block.kinds) block.kinds = block.kinds.map(kind => (kind === from ? to : kind));
 }
 

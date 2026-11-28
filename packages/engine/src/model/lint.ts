@@ -606,6 +606,22 @@ function roleProblems(system: System): Problem[] {
   return out;
 }
 
+function perTurnProblems(system: System): Problem[] {
+  const spec = system.perTurn;
+  if (!spec) return [];
+  const where: Where = { tab: 'rules', section: 'tables', key: spec.table };
+  const bad = (text: string): Problem[] => [{ where, level: 'error', text: tr`полоса хода: ${text}` }];
+  const table = system.tables?.[spec.table];
+  if (!table) return bad(tr`таблицы «${spec.table}» в системе нет`);
+  const name = `«${table.label || spec.table}»`;
+  if (holderOf(table) !== 'sheet' || isSingle(table) || isBook(table)) return bad(tr`${name} должна быть таблицей листа со строками — что потрачено, у каждого листа своё`);
+  const left = (table.columns ?? []).find(column => column.key === spec.left);
+  if (!left) return bad(tr`в таблице ${name} нет колонки «${spec.left}»`);
+  if ((left.kind ?? 'number') !== 'number') return bad(tr`колонка «${left.label || left.key}» в ${name} — не число`);
+  const known = new Set((table.rows ?? []).map(row => rowKeyOf(row)));
+  return spec.rows.filter(row => !known.has(row)).flatMap(row => bad(tr`в таблице ${name} нет строки «${row}»`));
+}
+
 function healthProblems(system: System): Problem[] {
   const health = system.health;
   if (!health) return [];
@@ -2008,7 +2024,7 @@ function lintSystemIn(system: System, compendium?: Compendium): Problem[] {
   out.push(...rowNameProblems(system));
   out.push(...labelTwinProblems(system));
   out.push(...tableFieldProblems(system));
-  out.push(...startProblems(system), ...sampleProblems(system), ...noteProblems(system, named), ...roleProblems(system), ...healthProblems(system));
+  out.push(...startProblems(system), ...sampleProblems(system), ...noteProblems(system, named), ...roleProblems(system), ...healthProblems(system), ...perTurnProblems(system));
   for (const found of [...variantProblems(system), ...cellScopeProblems(system)]) {
     if (!out.some(p => sameWhere(p.where, found.where) && p.text === found.text)) out.push({ where: found.where, level: 'error', text: found.text });
   }

@@ -3546,6 +3546,15 @@
         "state": "state"
       }
     },
+    "perTurn": {
+      "table": "turn",
+      "left": "left",
+      "rows": [
+        "deystvie",
+        "bonusnoe",
+        "reakciya"
+      ]
+    },
     "initiative": {
       "die": "lead_die",
       "bonus": {

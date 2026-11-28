@@ -18,6 +18,8 @@ export { renameRow, renameRowInBook, rowUsers } from '../model/integrity.ts';
 export { renameLayoutColumn, renameLayoutTable, retagFields, tidyLayout, tidySample } from '../model/layout.ts';
 export { healthOf, healthSpec, healthSteps, shareOf } from '../model/health.ts';
 export type { Health, HealthSpec, HealthStep } from '../model/health.ts';
+export { turnMarks, turnSpent } from '../model/per-turn.ts';
+export type { TurnMark, TurnSpent } from '../model/per-turn.ts';
 export { faceOf, initialsOf, lookOf, LOOK_LABEL_MAX, LOOK_LINK_MAX, LOOKS_MAX, looksProblem, withLooks } from '../model/looks.ts';
 export type { Face } from '../model/looks.ts';
 export { diffSystems, effectTag, migrateSheet, migrateSheets, withoutArchived } from '../model/versions.ts';

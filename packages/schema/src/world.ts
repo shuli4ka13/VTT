@@ -496,6 +496,11 @@ export const system = z.object({
     max: z.string().min(1),
     steps: z.object({ table: z.string().min(1), from: z.string(), state: z.string().min(1).optional() }).strict().optional(),
   }).strict().optional(),
+  perTurn: z.object({
+    table: z.string().min(1),
+    left: z.string().min(1),
+    rows: z.array(z.string().min(1)).min(1),
+  }).strict().optional(),
   limits: z.object({
     handlerDepth: z.number().int().positive().optional(),
     budget: z.number().int().positive().optional(),
