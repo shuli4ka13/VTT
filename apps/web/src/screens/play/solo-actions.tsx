@@ -10,6 +10,7 @@ import { Prompt } from './prompt.tsx';
 import { QUESTION_ID } from './pending-bar.tsx';
 import { NOBODY, claimsOf, ClaimWordsRow, listActions, unpaidWhy, isBlind } from './action-kit.tsx';
 import { useT } from '../../i18n/play.ts';
+import { UpgradeNote } from './upgrade.tsx';
 import './solo.css';
 
 type Aim = 'nobody' | 'self';
@@ -32,6 +33,7 @@ export function SoloTop({ room }: { room: RoomState }) {
   const shown = entry ? resultOf(entry) : null;
   return (
     <>
+      <UpgradeNote room={room} solo />
       {room.pending ? <div id={QUESTION_ID}><Prompt room={room} onError={setError} /></div> : null}
       {shown ? (
         <Card className="result">

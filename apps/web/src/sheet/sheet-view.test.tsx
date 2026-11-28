@@ -361,12 +361,22 @@ describe('телефон: блоки и таблицы', () => {
     expect(screen.getByText('на телефоне скрыт')).toBeTruthy();
   });
 
-  it('шапка и строка имени лежат в закрепляемом контейнере', () => {
+  it('закреплена только строка имени; страница-шапка листается вместе с листом', () => {
     render(<SheetView system={pagedSystem()} {...base} pages={at} />);
     const stick = document.querySelector('.sheet__stick')!;
     expect(stick.querySelector('.sheet__name')).toBeTruthy();
-    expect(stick.textContent).toContain('Сила');
-    expect(stick.textContent).not.toContain('Здоровье');
+    expect(stick.querySelector('.card')).toBeNull();
+    expect(stick.querySelector('.sheet__pins')).toBeNull();
+    expect(document.body.textContent).toContain('Сила');
+  });
+
+  it('поля, отмеченные «на виду при прокрутке», стоят в закреплённой строке подписью и значением', () => {
+    const system = pagedSystem();
+    (system.blocks![0]!.parts[0] as { pin?: string[] }).pin = ['а1'];
+    render(<SheetView system={system} {...base} pages={at} />);
+    const pins = document.querySelector('.sheet__stick .sheet__pins')!;
+    expect(pins.textContent).toContain('Сила');
+    expect(pins.querySelector('input')).toBeNull();
   });
 
   const tabled = (minor: string[]) => ({

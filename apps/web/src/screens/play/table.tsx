@@ -1,4 +1,5 @@
 import { aimOf, expectAction, availableActions, isDesk, isGroup, fieldsFor, sheetKinds, distanceOf, distanceWords, fieldsOf, claimWords, baseValue, shiftOf, Views, isService, isSecret } from '@vtt/engine';
+import { UpgradeNote } from './upgrade.tsx';
 import { mayAnswer, mayAllowItems, mayField, seesField } from '../../engine/rights.ts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRoom } from '../../store/room.ts';
@@ -88,6 +89,7 @@ function RoomTable({ room }: { room: RoomState }) {
                 {room.members.map(member => <Chip key={member.userId}>{member.name}</Chip>)}
               </div>
               <ItemRights room={room} />
+              {gm ? <UpgradeNote room={room} solo={false} /> : null}
               {gm ? <TableRules room={room} /> : null}
             </div>
           ),

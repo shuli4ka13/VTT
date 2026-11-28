@@ -218,8 +218,9 @@ describe('лист без стола: нет сети', () => {
     fireEvent.click(button);
     expect(document.querySelector('.solo-action--open')).toBeNull();
     expect(sent).toHaveLength(0);
-    const inputs = [...document.querySelectorAll<HTMLInputElement>('.solo-frozen input')];
-    for (const input of inputs) expect(input.matches(':disabled')).toBe(true);
+    const frozen = document.querySelector('.solo-frozen')!;
+    expect(frozen.tagName, 'обёртка листа — обычный блок: в fieldset браузер не раскладывает лист при входе в «Править»').toBe('DIV');
+    expect(frozen.hasAttribute('inert')).toBe(true);
     const edit = screen.getByRole('button', { name: /Править/ });
     expect(edit.matches(':disabled')).toBe(true);
   });

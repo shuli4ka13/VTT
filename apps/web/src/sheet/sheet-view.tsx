@@ -6,7 +6,7 @@ import { FieldCell } from './field-cell.tsx';
 import type { Reader } from '../engine/use-calc.ts';
 import { Tabs } from '../ui/layout.tsx';
 import type { Sheet, System, StoredValue, SheetList } from '@vtt/schema';
-import { faceOf, fieldsOf, rowKeyOf, fieldOf, optionsOf, fieldsByBlock, blockShown, pagesOf, topPage, tabPages, pageOfBlock, isNoteField, blockLabel, pageLabel } from '@vtt/engine';
+import { faceOf, pinnedTags, healthSpec, valueWord, fieldsOf, rowKeyOf, fieldOf, optionsOf, fieldsByBlock, blockShown, pagesOf, topPage, tabPages, pageOfBlock, isNoteField, blockLabel, pageLabel } from '@vtt/engine';
 import type { Field as FieldModel } from '@vtt/engine';
 import { SheetGrid } from './sheet-grid.tsx';
 import { t as say, useT } from '../i18n/index.ts';
@@ -135,6 +135,30 @@ export function SheetView({ system, sheet, reader, onChange, onShift, mayEdit, m
     </div>
   );
 
+  const health = healthSpec(system);
+  const pinned = pinnedTags(system).flatMap(tag => {
+    const field = all.find(one => one.tag === tag);
+    const got = field ? reader.valueOf(tag) : null;
+    if (!field || !got?.ok) return [];
+    const max = health?.value === tag && health.max ? reader.valueOf(health.max) : null;
+    return [{ tag, label: field.label, value: max?.ok ? `${valueWord(got.value)} / ${valueWord(max.value)}` : valueWord(got.value) }];
+  });
+  const stick = (
+    <div className="sheet__stick">
+      {head}
+      {pinned.length ? (
+        <div className="sheet__pins">
+          {pinned.map(pin => (
+            <span key={pin.tag} className="sheet__pin">
+              <span className="field__label">{pin.label}</span>
+              <b>{pin.value}</b>
+            </span>
+          ))}
+        </div>
+      ) : null}
+    </div>
+  );
+
   const byName = new Map(shown);
   const grid = (page: string | undefined, names: readonly string[]) => (
     <SheetGrid system={system} page={page} names={names} edit={edit} render={name => card(name, byName.get(name) ?? [])} />
@@ -143,7 +167,7 @@ export function SheetView({ system, sheet, reader, onChange, onShift, mayEdit, m
   if (!pages || !pagesOf(system).length) {
     return (
       <div className="sheet">
-        <div className="sheet__stick">{head}</div>
+        {stick}
         {grid(undefined, shown.map(([group]) => group))}
       </div>
     );
@@ -159,10 +183,8 @@ export function SheetView({ system, sheet, reader, onChange, onShift, mayEdit, m
 
   return (
     <div className="sheet sheet--paged">
-      <div className="sheet__stick">
-        {head}
-        {top ? body(top) : null}
-      </div>
+      {stick}
+      {top ? body(top) : null}
       {visible.length ? (
         <Tabs value={current?.key ?? ''} options={visible.map(page => ({ key: page.key, label: pageLabel(system, page.key) }))} onChange={pages.onAt} />
       ) : null}

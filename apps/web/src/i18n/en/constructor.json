@@ -11,6 +11,7 @@
     "more": "more"
   },
   "publication": {
+    "version": "version {{n}}",
     "draft": "draft",
     "live": "published",
     "behind": "changes not published",

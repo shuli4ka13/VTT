@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { useRoom } from '../../store/room.ts';
 import { tableSocket } from '../../api/socket.ts';
 import { useReader } from '../../engine/use-calc.ts';
-import { maySheet, mayField, mayLook, seesField } from '../../engine/rights.ts';
+import { maySheet, mayField, mayLook, mayArchive, seesField } from '../../engine/rights.ts';
 import { Columns, List, ListItem } from '../../ui/layout.tsx';
 import { Card, CardHead, DangerButton, Empty, Fold, Chip, Input, Button, Field, Select, Verdict } from '../../ui/primitives.tsx';
 import { SheetView } from '../../sheet/sheet-view.tsx';
@@ -14,6 +14,7 @@ import { Lobby } from './lobby.tsx';
 import { useShownRoom, LangSwitch } from './shown.tsx';
 import { Hanging } from './hanging.tsx';
 import { LooksEditor } from './looks-edit.tsx';
+import { ArchiveSection } from './archive.tsx';
 import { Journal } from './journal.tsx';
 import { SoloActions, SoloTop } from './solo-actions.tsx';
 import type { Sheet, System, RoomState, Owned, CompendiumRecord, SheetList } from '@vtt/schema';
@@ -115,14 +116,14 @@ function SoloSheet({ room }: { room: RoomState }) {
             </div>
             {offline ? <Verdict tone="warn">{t('sheet.solo.offline')}</Verdict> : null}
             <Frozen.Provider value={offline}>
-              <fieldset className="solo-frozen" disabled={offline}>
+              <div className="solo-frozen" inert={offline}>
                 {sheet ? <SheetBody key={sheet.id} room={room} sheet={sheet} /> : <Empty title={t('sheet.none')} />}
-              </fieldset>
+              </div>
             </Frozen.Provider>
           </>
         ),
       }}
-      right={sheet && rest.length ? { head: t('sheet.side'), body: <Frozen.Provider value={offline}><fieldset className="solo-frozen" disabled={offline}><SidePanel room={room} sheet={sheet} lists={rest} /></fieldset></Frozen.Provider> } : undefined}
+      right={sheet && rest.length ? { head: t('sheet.side'), body: <Frozen.Provider value={offline}><div className="solo-frozen" inert={offline}><SidePanel room={room} sheet={sheet} lists={rest} /></div></Frozen.Provider> } : undefined}
     />
   );
 }
@@ -249,6 +250,7 @@ function SheetBody({ room, sheet }: { room: RoomState; sheet: Sheet }) {
         }}
       />
       {!isDesk && !asGroup && editing && mayLook(room, me, sheet.id) ? <LooksEditor key={sheet.id} roomId={room.id} sheet={sheet} /> : null}
+      {!isDesk && !asGroup && editing ? <ArchiveSection roomId={room.id} sheet={sheet} may={mayArchive(room, me, sheet.id)} /> : null}
       {room.solo ? (
         <Card>
           <CardHead title={t('sheet.solo.journal')} />

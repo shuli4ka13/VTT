@@ -82,6 +82,15 @@ describe('шапка системы: опубликована ли послед�
     expect(await screen.findByText('правки не опубликованы')).toBeTruthy();
   });
 
+  it('после публикации рядом со статусом видно номер версии', async () => {
+    saveSystem.mockResolvedValue({ id: 'sys-1', updatedAt: 'v2' });
+    publishSystem.mockResolvedValue({ id: 'sys-1', updatedAt: 'v3', version: 2 });
+    bar();
+    expect(screen.queryByText('версия 2')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Опубликовать' }));
+    expect(await screen.findByText('версия 2')).toBeTruthy();
+  });
+
   it('отказ по линту даёт короткую запись и открывает «Проблемы»', async () => {
     publishSystem.mockRejectedValue(new ApiError('система не готова к публикации: 6 ошибок — смотрите «Проблемы»', 400, [], 'not-ready'));
     bar();

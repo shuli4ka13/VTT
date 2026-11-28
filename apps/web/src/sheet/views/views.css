@@ -408,12 +408,18 @@ span.v-chip { cursor: default; }
   top: var(--sheet-stick, 0px);
   z-index: 5;
   display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding-bottom: var(--s-2);
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-4);
+  padding: var(--s-2) 0;
   background: var(--bg);
   border-bottom: 1px solid var(--border);
 }
+.sheet__stick .sheet__top { flex: 1 1 auto; min-width: 0; }
+.sheet__stick .sheet__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.sheet__pins { display: flex; flex-wrap: nowrap; gap: var(--s-4); margin-left: auto; min-width: 0; }
+.sheet__pin { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; white-space: nowrap; }
+.sheet__pin b { font-family: var(--font-head); font-size: 18px; line-height: 1; font-variant-numeric: tabular-nums; }
 .phone-fold .card__headline { width: 100%; }
 .phone-fold .card__head, .phone-fold .card__title { width: 100%; margin: 0; }
 .phone-fold__head {
@@ -601,9 +607,9 @@ span.v-chip { cursor: default; }
 .sheet-table__pair { display: flex; flex-direction: column; gap: var(--s-1); min-width: 0; }
 
 @media (max-width: 700px) {
-  .sheet__stick { max-width: 100%; }
-  .sheet__stick .row { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-3); }
-  .sheet__stick .row > * { flex: 1 1 0; min-width: 72px; }
-  .sheet__stick .row .field__label { font-size: 9px; }
-  .sheet__stick .row .input, .sheet__stick .row .select { white-space: nowrap; min-width: 0; width: 100%; }
+  .sheet__stick { max-width: 100%; flex-wrap: nowrap; }
+  .sheet__stick .sheet__name { font-size: 20px; }
+  .sheet__stick .chip { display: none; }
+  .sheet__pins { gap: var(--s-4); }
+  .sheet__pin .field__label { font-size: 9px; }
 }

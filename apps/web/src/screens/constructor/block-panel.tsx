@@ -59,6 +59,17 @@ export function phoneApplies(system: System, name: string): boolean {
   return !top || pageOfBlock(system, name) !== top.key;
 }
 
+export function pinApplies(system: System, name: string): boolean {
+  const top = pagesOf(system).length ? topPage(system) : undefined;
+  return Boolean(top) && pageOfBlock(system, name) === top!.key;
+}
+
+export function setPin(part: SheetPart, key: string, on: boolean): void {
+  const now = (part.pin ?? []).filter(k => k !== key);
+  if (on) now.push(key);
+  if (now.length) part.pin = now; else delete part.pin;
+}
+
 export function setMinor(part: SheetPart, key: string, on: boolean): void {
   const now = (part.minor ?? []).filter(k => k !== key);
   if (on) now.push(key);
@@ -69,6 +80,12 @@ export function dropMinor(part: SheetPart, shown: string[]): void {
   if (!part.minor) return;
   const rest = part.minor.filter(k => shown.includes(k));
   if (!rest.length || shown.every(k => rest.includes(k))) delete part.minor; else part.minor = rest;
+}
+
+export function dropPin(part: SheetPart, shown: string[]): void {
+  if (!part.pin) return;
+  const rest = part.pin.filter(k => shown.includes(k));
+  if (rest.length) part.pin = rest; else delete part.pin;
 }
 
 export function neighbourOf(system: System, name: string, step: -1 | 1): string | undefined {
@@ -142,7 +159,9 @@ export function newPart(system: System, table: string): SheetPart {
   return { table, columns: first ? [first] : [] };
 }
 
-function ColumnGroup({ ordered, title, keys, chosen, labelOf, onToggle, onMove, minor, onMinor }: {
+function ColumnGroup({ ordered, title, keys, chosen, labelOf, onToggle, onMove, minor, onMinor, pin, onPin }: {
+  pin?: string[] | undefined;
+  onPin?: ((key: string, on: boolean) => void) | undefined;
   minor?: string[] | undefined;
   onMinor?: ((key: string, on: boolean) => void) | undefined;
   ordered: boolean;
@@ -178,6 +197,12 @@ function ColumnGroup({ ordered, title, keys, chosen, labelOf, onToggle, onMove, 
                   </label>
                 );
               })() : null}
+              {ordered && on && onPin ? (
+                <label className="inline inline--tight faint">
+                  <input type="checkbox" checked={(pin ?? []).includes(key)} onChange={() => onPin(key, !(pin ?? []).includes(key))} />
+                  {t('block.pin')}
+                </label>
+              ) : null}
             </span>
           );
         })}
@@ -230,15 +255,7 @@ export function BlockPanel({ name, system }: { name: string; system: System }) {
             if (!clean || clean === blockLabel(system, name) || titleTaken(system, name, clean)) return;
             editSystem(draft => labelBlock(draft, name, clean));
           }} />}
-        actions={
-          <>
-            <Button size="sm" variant="ghost" ariaLabel={t('block.up')} title={t('block.up')} disabled={!neighbourOf(system, name, -1)}
-              onClick={() => editSystem(draft => stepBlock(draft, name, -1))}>↑</Button>
-            <Button size="sm" variant="ghost" ariaLabel={t('block.down')} title={t('block.down')} disabled={!neighbourOf(system, name, 1)}
-              onClick={() => editSystem(draft => stepBlock(draft, name, 1))}>↓</Button>
-            <Button size="sm" variant="ghost" onClick={() => pick({ activeBlock: null })}>×</Button>
-          </>
-        } />
+        actions={<Button size="sm" variant="ghost" onClick={() => pick({ activeBlock: null })}>×</Button>} />
       <Field label={t('block.parent.label')}>
         <Select<string> label={t('block.parent.aria')} value={block.parent ?? ''}
           options={[['', t('block.parent.top')], ...parents.map(p => [p, blockLabel(system, p)] as const)]}
@@ -336,7 +353,9 @@ export function BlockPanel({ name, system }: { name: string; system: System }) {
                       const now = target.columns ?? all;
                       target.columns = on ? now.filter(k => k !== key) : [...now, key];
                       dropMinor(target, target.columns);
+                      dropPin(target, target.columns);
                     })}
+                    {...(single && pinApplies(system, name) ? { pin: part.pin, onPin: (key: string, on: boolean) => editPart(index, target => setPin(target, key, on)) } : {})}
                     {...(single ? {} : { minor: part.minor, onMinor: (key: string, on: boolean) => editPart(index, target => setMinor(target, key, on)) })}
                     onMove={(key, to, after) => editPart(index, target => moveColumnTo(target, columns.map(c => c.key), key, to, after))} />
                 ))}
@@ -377,6 +396,10 @@ export function BlockPanel({ name, system }: { name: string; system: System }) {
         <Select<string> label={t('block.add.aria')} value=""
           options={[['', t('block.add.option')], ...tables.map(([id, label]) => [id, label] as const)]}
           onChange={id => { if (id) choose(id); }} />
+        <Button size="sm" variant="ghost" disabled={!neighbourOf(system, name, -1)}
+          onClick={() => editSystem(draft => stepBlock(draft, name, -1))}>↑ {t('block.up')}</Button>
+        <Button size="sm" variant="ghost" disabled={!neighbourOf(system, name, 1)}
+          onClick={() => editSystem(draft => stepBlock(draft, name, 1))}>↓ {t('block.down')}</Button>
         <DangerButton size="sm" onConfirm={() => { editSystem(draft => removeBlock(draft, name)); pick({ activeBlock: null }); }}>{t('block.remove')}</DangerButton>
       </div>
     </Card>

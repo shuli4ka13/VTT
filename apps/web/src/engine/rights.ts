@@ -42,3 +42,6 @@ export const seesField = (room: RoomState, userId: string, sheetId: string, fiel
 
 export const mayLook = (room: RoomState, userId: string, sheetId: string): boolean =>
   authorize(roomOf(room), userId, { kind: 'world', op: { op: 'look', sheetId, looks: [] } }) === null;
+
+export const mayArchive = (room: RoomState, userId: string, sheetId: string): boolean =>
+  authorize(roomOf(room), userId, { kind: 'world', op: { op: 'archive', sheetId, tag: '' } }) === null;

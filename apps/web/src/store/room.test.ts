@@ -63,4 +63,19 @@ describe('стор комнаты: слияние дельт', () => {
     useRoom.getState().doneFilling();
     expect(useRoom.getState().filling).toBeNull();
   });
+
+  it('после перевода на новую версию приходит полное состояние: система и листы заменены, сохранённый лист без стола переписан', () => {
+    listenToRoom();
+    const old = { id: 'п', title: 'Лист', solo: true, members: [], version: { n: 1, latest: 2 }, system: { id: 'x', name: 'старая', tables: {}, effects: {} }, compendium: { records: [] }, sheets: [{ id: 'а', values: { luck: 4 } }], log: [] } as unknown as RoomState;
+    deliver({ type: 'room:state', state: old });
+    const fresh = { ...old, version: { n: 2, latest: 2 }, system: { id: 'x', name: 'новая', tables: {}, effects: {} }, sheets: [{ id: 'а', values: {}, archive: [{ tag: 'luck', label: 'Удача', value: 4, why: 'removed' }] }] } as unknown as RoomState;
+    deliver({ type: 'room:state', state: fresh });
+    const now = useRoom.getState().room!;
+    expect((now.system as { name: string }).name).toBe('новая');
+    expect(now.sheets[0]!.values).toEqual({});
+    expect(now.version).toEqual({ n: 2, latest: 2 });
+    const saved = JSON.parse(localStorage.getItem('vtt.solo.п')!);
+    expect(saved.system.name).toBe('новая');
+    expect(saved.sheets[0].archive).toHaveLength(1);
+  });
 });

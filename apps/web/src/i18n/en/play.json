@@ -310,5 +310,28 @@
       "hours": "hours",
       "days": "days"
     }
+  },
+  "upgrade": {
+    "newer": "A new version of the rules is out",
+    "what": "What will change",
+    "titleFromTo": "Rules version {{from}} → {{to}}",
+    "titleTo": "Rules version {{to}}",
+    "loading": "counting…",
+    "added": "New fields",
+    "removed": "Going away — values move to the sheet archive",
+    "computed": "now worked out on its own",
+    "retyped": "Changing type — previous values move to the archive",
+    "was": "{{label}}: {{was}} → {{now}}",
+    "bySheet": "By sheet",
+    "problems": "Will break",
+    "same": "Sheet fields do not change",
+    "go": "Move the table over",
+    "later": "Not now",
+    "yes": "yes",
+    "no": "no",
+    "solo": {
+      "newer": "A new version of the sheet rules is out",
+      "go": "Update the sheet rules"
+    }
   }
 }

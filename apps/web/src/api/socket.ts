@@ -138,6 +138,10 @@ export class TableSocket {
     this.send('sheet:look', { roomId, sheetId, looks, ...(look ? { look } : {}) });
   }
 
+  dropArchived(roomId: string, sheetId: string, tag: string): void {
+    this.send('sheet:archive', { roomId, sheetId, tag });
+  }
+
   setSheetGroup(roomId: string, sheetId: string, group: string | null): void {
     this.send('sheet:group', { roomId, sheetId, group });
   }

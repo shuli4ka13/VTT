@@ -71,6 +71,7 @@ export function SystemBar() {
   const t = useT('constructor');
   const narrow = useNarrow();
 
+  const [version, setVersion] = useState<number | null>(null);
   const [note, setNote] = useState<{ text: string; bad: boolean } | null>(null);
 
   const fail = (err: unknown) => {
@@ -88,6 +89,7 @@ export function SystemBar() {
       const saved = await publishSystem(origin.systemId);
       rememberVersion({ system: saved.updatedAt });
       markClean();
+      if (saved.version !== undefined) setVersion(saved.version);
       setOrigin({ publication: 'live' });
       setNote(null);
     } catch (err) {
@@ -106,6 +108,7 @@ export function SystemBar() {
     className={`worldbar__publication${origin.publication === 'behind' ? ' worldbar__publication--behind' : ''}`}
     title={origin.publication === 'behind' ? t('publication.behindTitle') : undefined}
   >{t(`publication.${origin.publication ?? 'draft'}`)}</span> : null;
+  const versionView = version !== null && origin.systemId && !origin.lesson ? <span className="muted">{t('publication.version', { n: version })}</span> : null;
   const noteView = note ? <span className={`worldbar__note ${note.bad ? 'field__error' : 'muted'}`} title={note.text}>{note.text}</span> : null;
   const tabs = <Tabs value={tab} options={TAB_LIST} onChange={next => { useFormulaBar.getState().commit(); pick({ activeTab: next }); }} />;
   const publishButton = <Button size="sm" variant="primary" onClick={() => void publish()} disabled={!origin.systemId}>{t('bar.publish')}</Button>;
@@ -122,7 +125,7 @@ export function SystemBar() {
           <NavLink className="bar-menu__item" role="menuitem" to="/author/start">{t('bar.switch')}</NavLink>
           <button type="button" className="bar-menu__item" role="menuitem" title={t('bar.langTitle')} onClick={switchLang}>{t('bar.langButton', { name: langName(lang) })}</button>
           <div className="bar-menu__item" data-keep-menu><GuideButton /></div>
-          <div className="bar-menu__info"><span>{saved}</span>{publication}<span className="muted">{name}</span></div>
+          <div className="bar-menu__info"><span>{saved}</span>{publication}{versionView}<span className="muted">{name}</span></div>
         </PhoneMenu>
         {noteView}
         {tabs}
@@ -149,6 +152,7 @@ export function SystemBar() {
         className={`worldbar__publication${origin.publication === 'behind' ? ' worldbar__publication--behind' : ''}`}
         title={origin.publication === 'behind' ? t('publication.behindTitle') : undefined}
       >{t(`publication.${origin.publication ?? 'draft'}`)}</span> : null}
+      {versionView}
       {note ? <span className={`worldbar__note ${note.bad ? 'field__error' : 'muted'}`} title={note.text}>{note.text}</span> : null}
       <span className="muted">{name}</span>
       <button type="button" className="worldbar__lang" title={t('bar.langTitle')}

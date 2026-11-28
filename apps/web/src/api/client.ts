@@ -1,5 +1,5 @@
 import { api } from '@vtt/schema';
-import type { Session, SystemSummary, PublishedSystem, CompendiumSummary, PublishedCompendium, WorldSummary, RoomSummary, CreateRoomRequest, WorldSheets, RoomState, ActIntent, RoomDelta, System, Compendium, Sheet, SavedRef } from '@vtt/schema';
+import type { Session, SystemSummary, PublishedSystem, CompendiumSummary, PublishedCompendium, WorldSummary, RoomSummary, CreateRoomRequest, WorldSheets, RoomState, ActIntent, RoomDelta, System, Compendium, Sheet, SavedRef, UpgradePlan } from '@vtt/schema';
 import { z } from 'zod';
 import type { ZodType } from 'zod';
 import { t } from '../i18n/index.ts';
@@ -94,8 +94,14 @@ export const saveSystem = (
   id: string, title: string, system: System, since?: string,
 ): Promise<SavedRef> => put(`/systems/${id}`, api.savedRef, { title, system, since });
 
-export const publishSystem = (id: string): Promise<SavedRef> =>
-  post(`/systems/${id}/publish`, api.savedRef, {});
+export const publishSystem = (id: string): Promise<SavedRef & { version?: number }> =>
+  post(`/systems/${id}/publish`, api.savedRef.extend({ version: z.number().int().positive().optional() }), {});
+
+export const getUpgradePlan = (roomId: string): Promise<UpgradePlan> =>
+  call(`/rooms/${roomId}/upgrade`, api.upgradePlan);
+
+export const upgradeRoom = (roomId: string, to: number): Promise<UpgradePlan> =>
+  post(`/rooms/${roomId}/upgrade`, api.upgradePlan, { to });
 
 export const listCompendiums = (systemId?: string): Promise<CompendiumSummary[]> =>
   call(`/compendiums${systemId ? `?systemId=${encodeURIComponent(systemId)}` : ''}`,
