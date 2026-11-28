@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { useRoom } from '../../store/room.ts';
 import { tableSocket } from '../../api/socket.ts';
 import { useReader } from '../../engine/use-calc.ts';
-import { maySheet, mayField, seesField } from '../../engine/rights.ts';
+import { maySheet, mayField, mayLook, seesField } from '../../engine/rights.ts';
 import { Columns, List, ListItem } from '../../ui/layout.tsx';
 import { Card, CardHead, DangerButton, Empty, Fold, Chip, Input, Button, Field, Select, Verdict } from '../../ui/primitives.tsx';
 import { SheetView } from '../../sheet/sheet-view.tsx';
@@ -13,6 +13,7 @@ import { useSession } from '../../store/session.ts';
 import { Lobby } from './lobby.tsx';
 import { useShownRoom, LangSwitch } from './shown.tsx';
 import { Hanging } from './hanging.tsx';
+import { LooksEditor } from './looks-edit.tsx';
 import { Journal } from './journal.tsx';
 import { SoloActions, SoloTop } from './solo-actions.tsx';
 import type { Sheet, System, RoomState, Owned, CompendiumRecord, SheetList } from '@vtt/schema';
@@ -236,6 +237,7 @@ function SheetBody({ room, sheet }: { room: RoomState; sheet: Sheet }) {
         onShift={editable ? (tag, by) => tableSocket.shiftValue(room.id, sheet.id, tag, by) : undefined}
         mayEdit={tag => mayField(room, me, sheet.id, tag)}
         editing={editing}
+        {...(mayLook(room, me, sheet.id) ? { onLook: (id: string) => tableSocket.setLooks(room.id, sheet.id, sheet.looks ?? [], id) } : {})}
         onRoll={tag => {
           const rolled = fieldsOf(system).find(field => field.tag === tag);
           const pair = rolled?.roll?.pair === true && second !== '' ? second : undefined;
@@ -246,6 +248,7 @@ function SheetBody({ room, sheet }: { room: RoomState; sheet: Sheet }) {
           setVersus('');
         }}
       />
+      {!isDesk && !asGroup && editing && mayLook(room, me, sheet.id) ? <LooksEditor key={sheet.id} roomId={room.id} sheet={sheet} /> : null}
       {room.solo ? (
         <Card>
           <CardHead title={t('sheet.solo.journal')} />

@@ -10,6 +10,7 @@ import { Card, CardHead, Button, Empty, Verdict, Chip, Fold, Input, Select } fro
 import { Lobby } from './lobby.tsx';
 import { useShownRoom, LangSwitch } from './shown.tsx';
 import { useSession } from '../../store/session.ts';
+import { Face } from '../../ui/face.tsx';
 import type { RoomState, Sheet, System } from '@vtt/schema';
 import { useReader } from '../../engine/use-calc.ts';
 import { FieldCell } from '../../sheet/field-cell.tsx';
@@ -206,10 +207,9 @@ function Piece({ sheet, room, pick, pinned, field, fixed }: {
         : sheet.id === from ? t('table.piece.actor') : to.includes(sheet.id) ? t('table.piece.target') : t('table.piece.click')}
       onClick={() => pick.onPick(sheet.id)}
     >
-      <span className="token__face" aria-hidden="true">
-        {initialsOf(name)}
+      <Face sheet={sheet} name={name} className="token__face">
         {to.includes(sheet.id) ? <span className="token__aim">◎</span> : null}
-      </span>
+      </Face>
       {field ? null : <span className="token__name">{name}</span>}
       {field ? null : sheet.id === turn ? <span className="token__turn">{t('table.piece.turn')}</span> : null}
       {field || !pinned ? null : <span className="token__hp num">{String(shown?.value ?? '—')}</span>}
@@ -509,9 +509,6 @@ function Actions({ room, sender, targets, to, repeating, onDrop, places, refused
     </Card>
   );
 }
-
-const initialsOf = (name: string): string =>
-  name.split(/[\s-]+/u).filter(Boolean).slice(0, 2).map(word => word[0]!.toUpperCase()).join('');
 
 function ItemRights({ room }: { room: RoomState }) {
   const t = useT('play');

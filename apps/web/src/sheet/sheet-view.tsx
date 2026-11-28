@@ -1,18 +1,20 @@
 import { Fragment, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
-import { Card, CardHead, Chip } from '../ui/primitives.tsx';
+import { Card, CardHead, Chip, Select } from '../ui/primitives.tsx';
+import { Face, ArtView } from '../ui/face.tsx';
 import { FieldCell } from './field-cell.tsx';
 import type { Reader } from '../engine/use-calc.ts';
 import { Tabs } from '../ui/layout.tsx';
 import type { Sheet, System, StoredValue, SheetList } from '@vtt/schema';
-import { fieldsOf, rowKeyOf, fieldOf, optionsOf, fieldsByBlock, blockShown, pagesOf, topPage, tabPages, pageOfBlock, isNoteField, blockLabel, pageLabel } from '@vtt/engine';
+import { faceOf, fieldsOf, rowKeyOf, fieldOf, optionsOf, fieldsByBlock, blockShown, pagesOf, topPage, tabPages, pageOfBlock, isNoteField, blockLabel, pageLabel } from '@vtt/engine';
 import type { Field as FieldModel } from '@vtt/engine';
 import { SheetGrid } from './sheet-grid.tsx';
 import { t as say, useT } from '../i18n/index.ts';
 import { useNarrow } from '../ui/narrow.ts';
 import type { GridEdit } from './sheet-grid.tsx';
 
-export function SheetView({ system, sheet, reader, onChange, onShift, mayEdit, marks, onRoll, badge, only, fields, onPick, picked, onPickBlock, onPickRow, pages, lists, edit, editing }: {
+export function SheetView({ system, sheet, reader, onChange, onShift, mayEdit, marks, onRoll, badge, only, fields, onPick, picked, onPickBlock, onPickRow, pages, lists, edit, editing, onLook }: {
+  onLook?: (id: string) => void;
   editing?: boolean;
   edit?: GridEdit;
   pages?: { at: string | null; onAt: (name: string) => void; all?: boolean };
@@ -112,9 +114,23 @@ export function SheetView({ system, sheet, reader, onChange, onShift, mayEdit, m
     );
   };
 
+  const [artOpen, setArtOpen] = useState(false);
+  const face = faceOf(sheet);
+  const looks = sheet.looks ?? [];
   const head = (
     <div className="sheet__top">
+      {looks.length ? (
+        face.art ? (
+          <button type="button" className="face__btn" title={t('looks.show', { name: face.label ?? '' })} onClick={() => setArtOpen(true)}>
+            <Face sheet={sheet} className="face--sm" />
+          </button>
+        ) : <Face sheet={sheet} className="face--sm" />
+      ) : null}
       <h2 className="sheet__name">{sheet.name ?? sheet.id}</h2>
+      {looks.length > 1 && onLook ? (
+        <Select value={sheet.look ?? looks[0]!.id} label={t('looks.pick')} options={looks.map(look => [look.id, look.label] as const)} onChange={onLook} />
+      ) : null}
+      {artOpen && face.art ? <ArtView src={face.art} {...(face.label ? { label: face.label } : {})} onClose={() => setArtOpen(false)} /> : null}
       {badge ? <Chip>{badge}</Chip> : null}
     </div>
   );

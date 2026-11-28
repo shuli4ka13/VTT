@@ -46,7 +46,7 @@ const AUTHOR_ONLY = [
   'constructor/rules/tables-section.tsx',
 ];
 
-const PLAY_SCREENS = ['screens/play/sheet.tsx', 'screens/play/table.tsx', 'screens/play/lobby.tsx', 'screens/play/prompt.tsx', 'screens/play/action-kit.tsx', 'screens/play/solo-actions.tsx'];
+const PLAY_SCREENS = ['screens/play/sheet.tsx', 'screens/play/table.tsx', 'screens/play/lobby.tsx', 'screens/play/prompt.tsx', 'screens/play/action-kit.tsx', 'screens/play/solo-actions.tsx', 'screens/play/looks-edit.tsx'];
 
 const AUTHOR_MARKERS = ['не хватило — действие не состоится', 'Библиотека эффектов', 'Висит на владельце', 'Готовое из образцов'];
 const PLAY_MARKERS = ['Кто действует?', 'За столом', 'Создать стол'];

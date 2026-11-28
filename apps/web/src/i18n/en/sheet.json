@@ -83,5 +83,25 @@
   },
   "missing": {
     "pick": "choose"
+  },
+  "looks": {
+    "title": "Looks",
+    "label": "Name",
+    "token": "Token link",
+    "art": "Art link",
+    "remove": "remove",
+    "add": "+ look",
+    "active": "Current",
+    "save": "Save looks",
+    "hint": "A picture is an https://… link; there is no image storage here.",
+    "labelPh": "e.g. in armour",
+    "tokenPh": "https://… small picture",
+    "artPh": "https://… large picture",
+    "empty": "No looks.",
+    "max": "No more looks can be added.",
+    "pick": "Look",
+    "show": "Show look “{{name}}” large",
+    "close": "close",
+    "first": "— first —"
   }
 }

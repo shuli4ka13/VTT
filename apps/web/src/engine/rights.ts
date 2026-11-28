@@ -39,3 +39,6 @@ export const seesField = (room: RoomState, userId: string, sheetId: string, fiel
   return shows(room.sheets, viewerOf(room, userId), { id: holder }, field);
 };
 
+
+export const mayLook = (room: RoomState, userId: string, sheetId: string): boolean =>
+  authorize(roomOf(room), userId, { kind: 'world', op: { op: 'look', sheetId, looks: [] } }) === null;

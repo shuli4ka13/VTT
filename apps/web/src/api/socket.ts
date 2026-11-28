@@ -1,5 +1,5 @@
 import { api } from '@vtt/schema';
-import type { TableRules, ServerMessage, ActIntent, TurnIntent, AnswerIntent, CancelIntent, StoredValue } from '@vtt/schema';
+import type { TableRules, ServerMessage, ActIntent, TurnIntent, AnswerIntent, CancelIntent, StoredValue, SheetLook } from '@vtt/schema';
 import { useLocale } from '../store/locale.ts';
 
 type Listener = (message: ServerMessage) => void;
@@ -132,6 +132,10 @@ export class TableSocket {
 
   setSheetKind(roomId: string, sheetId: string, of: string | null): void {
     this.send('sheet:of', { roomId, sheetId, of });
+  }
+
+  setLooks(roomId: string, sheetId: string, looks: SheetLook[], look?: string): void {
+    this.send('sheet:look', { roomId, sheetId, looks, ...(look ? { look } : {}) });
   }
 
   setSheetGroup(roomId: string, sheetId: string, group: string | null): void {

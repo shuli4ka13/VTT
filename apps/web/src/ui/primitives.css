@@ -989,3 +989,61 @@
 .roll-flow__kind { opacity: .6; white-space: nowrap; width: 1%; }
 .roll-flow__said { opacity: .75; }
 .roll-form__body--wrap > .combo--multi, .combo--multi { flex: 1 1 auto; width: 100%; max-width: none; }
+
+.face {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+}
+.face__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.face--sm {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--accent);
+  font-size: var(--fs-2);
+  font-weight: 700;
+}
+.face__btn { padding: 0; border: 0; background: none; border-radius: 50%; cursor: zoom-in; display: inline-flex; }
+.looks-art {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: var(--s-4);
+  background: rgb(0 0 0 / 0.7);
+}
+.looks-art__box { display: flex; flex-direction: column; align-items: center; max-width: 100%; }
+.looks-art__img {
+  max-width: 100%;
+  max-height: calc(100vh - 96px);
+  border-radius: var(--r-3);
+  object-fit: contain;
+}
+.looks-art__close { margin-top: var(--s-3); }
+.looks-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1.4fr) auto;
+  gap: var(--s-2);
+  align-items: center;
+  padding: var(--s-2) 0;
+  border-bottom: 1px solid var(--border);
+}
+.looks-problem { color: var(--danger); font-size: var(--fs-2); }
+@media (max-width: 720px) {
+  .looks-row { grid-template-columns: minmax(0, 1fr); }
+}
+@media (pointer: coarse) {
+  .face--sm { width: 44px; height: 44px; }
+  .looks-row .btn, .looks-row .input, .looks-art__close { min-height: 44px; }
+}
