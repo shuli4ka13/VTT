@@ -9,7 +9,7 @@ import { rooms, roomSheets, roomJournal, members, users } from '../db/schema.ts'
 import { WorldsService } from '../worlds/worlds.service.ts';
 import { RoomStore, openTable } from './store.ts';
 import type {
-  RoomState, RoomSummary, RoomDelta, JournalEntry, ActIntent, TurnIntent, AnswerIntent, CancelIntent, ClockState, PendingState,
+  RoomState, RoomSummary, RoomDelta, JournalEntry, ActIntent, WorldSheets, TurnIntent, AnswerIntent, CancelIntent, ClockState, PendingState,
   Sheet, System, Compendium, StoredValue, LogEntry, Place, Places, TableRules,
 } from '@vtt/schema';
 import { flattenSystem, perform, authorize, emptyJournal, deskOf, hasDesk, blankDesk, freshSheet, isDesk, DESK_ID, idleClock, EngineError, askOneWords, askDeskTitle, knows, findField, NO_SHEET, mainLang, inSystemTongue, inTongue, QUIET } from '@vtt/engine';
@@ -120,10 +120,20 @@ export class RoomsService {
     if (solo.sheetId) {
       const found = sheets.find(sheet => sheet.id === solo.sheetId && !isDesk(sheet));
       if (!found) throw new NotFoundException(say`в мире нет листа «${solo.sheetId}»`);
-      return found;
+      const { group: _group, ...alone } = found;
+      return alone;
     }
     if (solo.of && !system.sheets?.[solo.of]) throw new NotFoundException(say`в системе нет типа листа «${solo.of}»`);
-    return { ...freshSheet(system, { id: this.newId(), name: title, ...(solo.of ? { of: solo.of } : {}) }), systemId: system.id ?? 'system' };
+    return freshSheet(system, { id: this.newId(), name: title, ...(solo.of ? { of: solo.of } : {}) });
+  }
+
+  async worldSheets(worldId: string): Promise<WorldSheets> {
+    const world = await this.worldsService.get(worldId);
+    const system = flattenSystem(world.system);
+    const kinds = Object.entries(system.sheets ?? {}).filter(([key]) => key !== DESK_ID).map(([key, kind]) => ({ key, label: kind.label ?? key }));
+    const sheets = world.sheets.filter(sheet => !isDesk(sheet) && !world.sheets.some(other => other.group === sheet.id))
+      .map(sheet => ({ id: sheet.id, name: sheet.name, ...(sheet.of && system.sheets?.[sheet.of]?.label ? { kind: system.sheets[sheet.of]!.label! } : {}) }));
+    return { sheets, kinds };
   }
 
   join(userId: string, roomId: string): Promise<void> {
@@ -339,7 +349,7 @@ export class RoomsService {
         const gm = at.find(m => m.role === 'gm');
         return {
           id: room.id, title: room.title, worldId: room.worldId, memberCount: at.length, createdAt: room.createdAt,
-          gmName: gm ? names.get(gm.userId) ?? say`неизвестен` : '—', gm: openTable() ? mine.has(room.id) : gm?.userId === userId,
+          gmName: gm ? names.get(gm.userId) ?? say`неизвестен` : '—', gm: room.kind === 'solo' ? false : openTable() ? mine.has(room.id) : gm?.userId === userId,
           ...(room.kind === 'solo' ? { solo: true as const } : {}),
         };
       })

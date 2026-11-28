@@ -111,6 +111,7 @@ export function authorize(room: Room, userId: string, want: Want): string | null
     return who.role === 'gm' ? tr`ведущему разрешать не нужно` : null;
   }
   if (want.kind === 'claim') {
+    if (room.solo && me.role !== 'gm') return want.sheetId === me.sheetId ? null : tr`лист без стола один — другого здесь не выбрать`;
     if (!want.sheetId) return null;
     const sheet = room.sheets.find(s => s.id === want.sheetId);
     if (!sheet) return tr`в комнате нет листа «${want.sheetId}»`;
@@ -142,6 +143,7 @@ export function authorize(room: Room, userId: string, want: Want): string | null
     if (want.op.turn !== 'next') return tr`бой, отдых и сцену ведёт ведущий`;
     return me.sheetId && room.clock?.active === me.sheetId ? null : tr`следующий ход передаёт ведущий или тот, чей сейчас ход`;
   }
+  if (room.solo && me.role !== 'gm' && (want.op.op === 'sheet' || want.op.op === 'drop')) return tr`лист без стола один: второй не завести, а убирают его целиком`;
   if (want.op.op === 'drop') {
     if (me.role === 'gm') return null;
     return me.sheetId === want.op.sheetId ? null : tr`убрать лист может ведущий или тот, кто им играет`;

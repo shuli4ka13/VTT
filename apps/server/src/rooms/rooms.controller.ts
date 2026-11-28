@@ -48,6 +48,12 @@ export class RoomsController {
     return this.worldsService.update(userId, id, body.title, body.systemId, body.compendiumIds, body.sheets);
   }
 
+  @Get('worlds/:id/sheets')
+  async worldSheets(@Param('id') id: string, @Headers('authorization') header?: string) {
+    await this.auth.whoIs(bearer(header));
+    return this.roomsService.worldSheets(id);
+  }
+
   @Get('rooms')
   async rooms(@Headers('authorization') header?: string) {
     const { userId } = await this.auth.whoIs(bearer(header));

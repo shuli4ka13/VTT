@@ -76,8 +76,14 @@ export const worldSummary = z.object({
 export const createRoomRequest = z.object({
   worldId: z.string(),
   title: z.string().min(1).max(120),
-  solo: z.object({ sheetId: z.string().min(1).optional(), of: z.string().min(1).optional() }).strict().optional(),
+  solo: z.object({ sheetId: z.string().min(1).optional(), of: z.string().min(1).optional() }).strict()
+    .refine(solo => !(solo.sheetId && solo.of), 'лист мира или тип нового листа — что-то одно').optional(),
 });
+
+export const worldSheets = z.object({
+  sheets: z.array(z.object({ id: z.string(), name: z.string(), kind: z.string().optional() }).strict()),
+  kinds: z.array(z.object({ key: z.string(), label: z.string() }).strict()),
+}).strict();
 
 export const roomSummary = z.object({
   id: z.string(),
@@ -280,6 +286,7 @@ export type PublishedCompendium = z.infer<typeof publishedCompendium>;
 export type PublishRequest = z.infer<typeof publishRequest>;
 export type WorldSummary = z.infer<typeof worldSummary>;
 export type CreateRoomRequest = z.infer<typeof createRoomRequest>;
+export type WorldSheets = z.infer<typeof worldSheets>;
 export type RoomSummary = z.infer<typeof roomSummary>;
 export type RoomState = z.infer<typeof roomState>;
 export type Member = z.infer<typeof member>;

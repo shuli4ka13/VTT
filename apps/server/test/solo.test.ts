@@ -9,6 +9,7 @@ import { availableActions, flattenSystem, isDesk } from '@vtt/engine';
 import { allowBigWorlds } from '../src/common/body-limit.ts';
 import { AppModule } from '../src/app.module.ts';
 import { openDatabase } from '../src/db/db.ts';
+import { RoomsService } from '../src/rooms/rooms.service.ts';
 
 type World = { system: any; compendium: any; sheets: any[] };
 
@@ -55,7 +56,7 @@ async function stand(die: (sides: number) => number, world: World = dnd()) {
     const journal = (by = who): Promise<JournalEntry[]> => by.ok(http().get(`/rooms/${roomId}/journal`));
     return { made, roomId, sheetId, act, answer, cancel, state, journal };
   };
-  return { http, gm, player, worldId, solo, close: async () => { await app.close(); db.close(); } };
+  return { app, http, gm, player, worldId, solo, close: async () => { await app.close(); db.close(); } };
 }
 
 const queued = (d20: number[], rest = 4) => (sides: number): number => (sides === 20 && d20.length ? d20.shift()! : Math.min(rest, sides));
@@ -244,6 +245,112 @@ describe('лист без стола: личная комната', () => {
     }
     expect(refused).toEqual([]);
   }, 180_000);
+});
+
+describe('лист без стола: чего владельцу не положено', () => {
+  it('второй лист не завести, закреплённый не сменить, свой лист по одному не убрать — только весь лист без стола целиком', async () => {
+    const s = await stand(queued([]));
+    const mine = await s.solo('arven');
+    const rooms = s.app.get(RoomsService);
+    await expect(rooms.createSheet(s.player.id, mine.roomId, 'Второй')).rejects.toThrow(/лист без стола один/);
+    await expect(rooms.claimSheet(s.player.id, mine.roomId, null)).rejects.toThrow(/другого здесь не выбрать/);
+    await expect(rooms.dropSheet(s.player.id, mine.roomId, 'arven')).rejects.toThrow(/убирают его целиком/);
+    expect((await mine.state()).sheets.filter(sheet => !isDesk(sheet))).toHaveLength(1);
+    expect((await s.player.call(s.http().delete(`/rooms/${mine.roomId}`))).status).toBeLessThan(300);
+    expect((await s.player.ok(s.http().get('/rooms'))).map((room: { id: string }) => room.id)).not.toContain(mine.roomId);
+    await s.close();
+  });
+
+  it('правила стола, бой, отдых стола, тайный бросок и поле листа-стола остаются закрыты', async () => {
+    const s = await stand(queued([]));
+    const mine = await s.solo('arven');
+    const rooms = s.app.get(RoomsService);
+    const desk = (await mine.state()).sheets.find(sheet => isDesk(sheet))!;
+    await expect(rooms.setRules(s.player.id, mine.roomId, { payment: 'strict' })).rejects.toThrow();
+    await expect(rooms.turn(s.player.id, { roomId: mine.roomId, op: 'start', order: ['arven'] })).rejects.toThrow();
+    await expect(rooms.turn(s.player.id, { roomId: mine.roomId, op: 'long-rest' })).rejects.toThrow();
+    await expect(rooms.rollField(s.player.id, mine.roomId, 'arven', 'abilities.sila.check', true)).rejects.toThrow(/втайне/);
+    await expect(rooms.setBelonging(s.player.id, mine.roomId, desk.id, 'effects', 'prone', true)).rejects.toThrow();
+    expect((await mine.state()).rules).toEqual({ payment: 'trust' });
+    await s.close();
+  });
+
+  it('чужой не отвечает на вопрос и не отменяет действие; по каналу в лист не войти', async () => {
+    const s = await stand(queued([10]));
+    const mine = await s.solo('arven');
+    const pending = ((await mine.act('longsword:0', ['~nobody'])).body as RoomDelta).pending!;
+    expect((await mine.answer(pending.id, [], s.gm)).status).toBe(403);
+    expect((await mine.cancel(pending.id, s.gm)).status).toBe(403);
+    const rooms = s.app.get(RoomsService);
+    await expect(rooms.join(s.gm.id, mine.roomId)).rejects.toThrow(/чужой лист/);
+    await s.close();
+  });
+
+  it('режим «все ведущие» на стенде владельца личного листа ведущим не делает', async () => {
+    process.env.VTT_OPEN_TABLE = '1';
+    try {
+      const s = await stand(queued([]));
+      const mine = await s.solo('arven');
+      expect((await mine.state()).members[0]!.role).toBe('player');
+      expect((await s.player.ok(s.http().get('/rooms'))).find((room: { id: string }) => room.id === mine.roomId)).toMatchObject({ solo: true, gm: false });
+      const free = await s.player.call(s.http().post(`/rooms/${mine.roomId}/act`).send({ roomId: mine.roomId, actionId: 'longsword:0', fromId: 'arven', toIds: ['~nobody'], waive: true }));
+      expect(free.status).toBe(403);
+      await s.close();
+    } finally {
+      delete process.env.VTT_OPEN_TABLE;
+    }
+  });
+});
+
+describe('лист без стола: откуда берётся лист', () => {
+  it('мир отдаёт готовые листы и типы; лист из группы приходит без группы; новый лист — по типу или без него; оба сразу — отказ', async () => {
+    const blades = (): World => JSON.parse(readFileSync(fileURLToPath(new URL('../../../samples/blades.world.json', import.meta.url)), 'utf8'));
+    const world = blades();
+    const grouped = world.sheets.find(sheet => sheet.group);
+    expect(Boolean(grouped), 'в образце есть лист в группе').toBe(true);
+    const s = await stand(queued([], 3), world);
+    const offer = await s.player.ok(s.http().get(`/worlds/${s.worldId}/sheets`));
+    expect(offer.sheets.map((sheet: { id: string }) => sheet.id)).toContain(grouped.id);
+    expect(offer.sheets.map((sheet: { id: string }) => sheet.id)).not.toContain(grouped.group);
+
+    const mine = await s.solo(grouped.id);
+    const own = (await mine.state()).sheets.find(sheet => sheet.id === grouped.id)!;
+    expect(own.group).toBeUndefined();
+    const refused: string[] = [];
+    for (const action of availableActions(own, { system: flattenSystem(world.system), compendium: world.compendium })) {
+      let res = await mine.act(action.id, action.manual ? [] : ['~nobody']);
+      for (let guard = 0; guard < 12 && res.status < 300 && (res.body as RoomDelta).pending; guard += 1) {
+        const pending = (res.body as RoomDelta).pending!;
+        res = await mine.answer(pending.id, pending.one ? [pending.options[0]!.id] : []);
+      }
+      if (res.status === 403 || res.status >= 500) refused.push(`${action.id}: ${res.status} ${JSON.stringify(res.body.message)}`);
+      const left = (await mine.state()).pending;
+      if (left) await mine.cancel(left.id);
+    }
+    expect(refused).toEqual([]);
+    const again = await s.player.call(s.http().post('/rooms').send({ worldId: s.worldId, title: 'Ещё раз', solo: { sheetId: grouped.id } }));
+    expect(again.status).toBeLessThan(300);
+    await s.close();
+  }, 120_000);
+
+  it('новый лист заводится по типу или без него; лист мира и тип сразу — отказ', async () => {
+    const s = await stand(queued([]));
+    const offer = await s.player.ok(s.http().get(`/worlds/${s.worldId}/sheets`));
+    expect(offer.sheets.map((sheet: { id: string }) => sheet.id)).toEqual(expect.arrayContaining(['arven', 'mirra']));
+    expect(offer.sheets.every((sheet: { id: string }) => sheet.id !== 'desk')).toBe(true);
+    expect(offer.kinds.length).toBeGreaterThan(0);
+    expect(offer.kinds.every((kind: { key: string; label: string }) => kind.label && kind.key !== 'desk')).toBe(true);
+    const kind = offer.kinds[0].key as string;
+    const typed = await s.player.ok(s.http().post('/rooms').send({ worldId: s.worldId, title: 'Новый', solo: { of: kind } }));
+    const fresh = (await s.player.ok(s.http().get(`/rooms/${typed.id}`))) as RoomState;
+    expect(fresh.sheets.find(sheet => !isDesk(sheet))).toMatchObject({ name: 'Новый', of: kind });
+    expect(fresh.members[0]!.sheetId).toBe(fresh.sheets.find(sheet => !isDesk(sheet))!.id);
+    const bare = await s.player.call(s.http().post('/rooms').send({ worldId: s.worldId, title: 'Без типа', solo: {} }));
+    expect(bare.status).toBeLessThan(300);
+    const both = await s.player.call(s.http().post('/rooms').send({ worldId: s.worldId, title: 'Оба', solo: { sheetId: 'arven', of: kind } }));
+    expect(both.status).toBe(400);
+    await s.close();
+  });
 });
 
 describe('комната стола не ослаблена', () => {

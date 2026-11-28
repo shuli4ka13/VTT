@@ -13,7 +13,7 @@ export type {
   LoginRequest, Session, PublishSystemRequest, SystemSummary, PublishedSystem,
   PublishCompendiumRequest, CompendiumSummary, PublishedCompendium,
   PublishRequest, WorldSummary, CreateRoomRequest,
-  RoomSummary, RoomState, ActIntent, TurnIntent, ClockState, PendingState, AnswerIntent, CancelIntent,
+  RoomSummary, RoomState, WorldSheets, ActIntent, TurnIntent, ClockState, PendingState, AnswerIntent, CancelIntent,
   RoomDelta, LogEntry, Place, Places, TableRules, JournalEntry, ServerMessage, ClientMessage,
   PublishState, SavedRef,
 } from './api.ts';
