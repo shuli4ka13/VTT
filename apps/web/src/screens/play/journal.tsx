@@ -3,6 +3,7 @@ import type { LogEntry } from '@vtt/schema';
 import { useT } from '../../i18n/play.ts';
 import { useRoom } from '../../store/room.ts';
 import { Button } from '../../ui/primitives.tsx';
+import { useDiceText } from './dice-text.tsx';
 
 const timeOf = (at: string): string => {
   const stamp = new Date(at);
@@ -41,6 +42,7 @@ export function Journal({ log, still, empty }: { log: LogEntry[]; still?: boolea
 
 function Line({ entry }: { entry: LogEntry }) {
   const t = useT('play');
+  const dice = useDiceText(entry);
   const lines = entry.lines?.length ? entry.lines : null;
   const head = lines ? lines[0]! : entry.text;
   const rest = lines ? lines.slice(1) : [];
@@ -53,11 +55,11 @@ function Line({ entry }: { entry: LogEntry }) {
         <span className="log-line__head">
           {entry.hidden ? <span title={t('journal.secret')} aria-label={t('journal.secretLabel')}>🔒 </span> : null}{head}
         </span>
-        {outcome ? <span className="log-line__outcome">{outcome}</span> : null}
+        {outcome ? <span className="log-line__outcome">{dice(outcome)}</span> : null}
         {details.length ? (
           <details className="log-line__more">
             <summary>{t('common:more')}</summary>
-            {details.map((line, i) => <div key={i} className="log-line__detail">{line}</div>)}
+            {details.map((line, i) => <div key={i} className="log-line__detail">{dice(line)}</div>)}
           </details>
         ) : null}
       </div>

@@ -2,6 +2,7 @@ import type { RoomState, Sheet } from '@vtt/schema';
 import { expiryWords } from './clock-words.ts';
 import { useT } from '../../i18n/play.ts';
 import { StateIcon } from '../../ui/state-icon.tsx';
+import { useTokenStyle } from './token-style.ts';
 
 type Worn = NonNullable<Sheet['effects']>[number];
 
@@ -39,6 +40,7 @@ export function Hanging({ room, sheet, compact, limit, onRemove, may }: {
   may?: (entry: Worn) => boolean;
 }) {
   const t = useT('play');
+  const style = useTokenStyle(room, sheet.id);
   const list = hangingOf(room, sheet);
   if (!list.length) return compact ? null : <span className="faint">{t('hanging.none')}</span>;
   if (compact) {
@@ -46,7 +48,7 @@ export function Hanging({ room, sheet, compact, limit, onRemove, may }: {
     const shown = limit === undefined ? newest : newest.slice(0, limit);
     return (
       <span className="hang hang--compact">
-        {shown.map(one => <StateIcon key={one.key} icon={one.icon} label={one.label} left={one.left} size="token" />)}
+        {shown.map(one => <StateIcon key={one.key} icon={one.icon} art={style.icons[one.entry.effectId]} label={one.label} left={one.left} size="token" />)}
         {limit !== undefined && newest.length > limit ? (
           <span className="state-icon state-icon--token state-icon--more" title={newest.slice(limit).map(one => one.label).join(', ')}>+{newest.length - limit}</span>
         ) : null}

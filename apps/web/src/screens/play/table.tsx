@@ -10,6 +10,7 @@ import { useSearchParams } from 'react-router';
 import { useRoom, useAheadRules, sendRules } from '../../store/room.ts';
 import { tableSocket } from '../../api/socket.ts';
 import { Stage, BackdropPanel } from './backdrop.tsx';
+import { ModulesPanel } from './modules.tsx';
 import { Dock } from './dock.tsx';
 import { NewSheet } from './new-sheet.tsx';
 import { SheetDrawer, DrawerQueue } from '../../ui/sheet-drawer.tsx';
@@ -20,6 +21,7 @@ import { Card, CardHead, Button, Empty, Verdict, Chip } from '../../ui/primitive
 import { Lobby } from './lobby.tsx';
 import { useShownRoom, LangSwitch } from './shown.tsx';
 import { useSession } from '../../store/session.ts';
+import { useActive } from '../../store/modules.ts';
 import type { RoomState, Sheet, System, LogEntry } from '@vtt/schema';
 import { useReader } from '../../engine/use-calc.ts';
 import { FieldCell } from '../../sheet/field-cell.tsx';
@@ -69,6 +71,7 @@ interface Parts {
   rules: ReactNode;
   health: ReactNode;
   backdrop: ReactNode;
+  modules: ReactNode;
   hasHealth: boolean;
   upgrade: ReactNode;
   itemRights: ReactNode;
@@ -306,6 +309,7 @@ function useParts(room: RoomState, aim: Aim, narrow: boolean): Parts {
     rules: gm ? <TableRules room={room} /> : null,
     health: gm ? <HealthRules room={room} /> : null,
     backdrop: gm ? <BackdropPanel room={room} onAsking={setBackdropAsking} /> : null,
+    modules: <ModulesPanel room={room} gm={gm} />,
     hasHealth: Boolean(healthSpec(room.system as System)),
     leave,
   };
@@ -326,6 +330,7 @@ function WideTable({ room, parts }: { room: RoomState; parts: Parts }) {
               {parts.upgrade}
               {parts.cast}
               {parts.backdrop}
+              {parts.modules}
               {parts.rules}
               {parts.health}
             </div>
@@ -338,21 +343,24 @@ function WideTable({ room, parts }: { room: RoomState; parts: Parts }) {
   );
 }
 
-type DeskAt = 'scene' | 'backdrop' | 'visible' | 'rules';
+type DeskAt = 'scene' | 'backdrop' | 'visible' | 'rules' | 'modules';
 
 function NarrowTable({ room, parts }: { room: RoomState; parts: Parts }) {
   const t = useT('play');
   const [params] = useSearchParams();
   const view = params.get('view');
-  const [deskAt, setDeskAt] = useState<DeskAt>('scene');
+  const [deskAt, setDeskAt] = useState<DeskAt>(params.get('module') ? 'modules' : 'scene');
   let body: ReactNode = parts.scene;
   if (view === 'chat') {
     body = <Badges items={[{ key: 'system', label: t('shell.chat.system') }]} value="system" onChange={() => undefined} label={t('shell.bar.chat')}>{parts.journal}</Badges>;
-  } else if (view === 'desk' && parts.gm) {
+  } else if ((view === 'desk' || params.get('module')) && !parts.gm) {
+    body = <div className="stack stack--tight">{parts.modules}</div>;
+  } else if (view === 'desk' || params.get('module')) {
     const items: { key: DeskAt; label: string }[] = [
       { key: 'scene', label: t('shell.desk.scene') },
       { key: 'backdrop', label: t('shell.desk.backdrop') },
       ...(parts.hasHealth ? [{ key: 'visible' as const, label: t('shell.desk.health') }] : []),
+      { key: 'modules', label: t('shell.desk.modules') },
       { key: 'rules', label: t('shell.desk.rules') },
     ];
     const at = items.some(item => item.key === deskAt) ? deskAt : 'scene';
@@ -362,6 +370,7 @@ function NarrowTable({ room, parts }: { room: RoomState; parts: Parts }) {
           {at === 'scene' ? parts.cast : null}
           {at === 'backdrop' ? parts.backdrop : null}
           {at === 'visible' ? parts.health : null}
+          {at === 'modules' ? parts.modules : null}
           {at === 'rules' ? <>{parts.members}{parts.itemRights}{parts.upgrade}{parts.rules}</> : null}
         </div>
       </Badges>
@@ -372,6 +381,7 @@ function NarrowTable({ room, parts }: { room: RoomState; parts: Parts }) {
 
 function DeskPanel({ room, desk }: { room: RoomState; desk: Sheet }) {
   const t = useT('play');
+  useActive();
   const userId = useSession(s => s.userId);
   const gm = room.members.some(m => m.userId === userId && m.role === 'gm');
   const system = room.system as System;

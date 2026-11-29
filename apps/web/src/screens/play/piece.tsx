@@ -7,6 +7,7 @@ import { useT } from '../../i18n/play.ts';
 import { shownDigest, toneOf } from './health.tsx';
 import { useHold } from './hold.ts';
 import { Hanging } from './hanging.tsx';
+import { useTokenStyle } from './token-style.ts';
 
 export interface Pick {
   me: string | null;
@@ -63,6 +64,7 @@ export function Piece({ sheet, room, pick, pinned, fixed, hidden, dense }: {
   const tone = digest?.step ? toneOf(room.system as System, digest.step) : null;
   const word = digest?.step?.label;
   const tap = usePieceTap(sheet.id, pick);
+  const style = useTokenStyle(room, sheet.id);
   return (
     <button
       type="button"
@@ -75,6 +77,7 @@ export function Piece({ sheet, room, pick, pinned, fixed, hidden, dense }: {
       onClick={tap.onClick}
     >
       <Face sheet={sheet} name={name} className="token__face">
+        {style.frame ? <img className="token__frame" src={style.frame} alt="" draggable={false} /> : null}
         {to.includes(sheet.id) ? <span className="token__aim">◎</span> : null}
         {tone ? <span className={`token__dot health-dot health-dot--${tone}`} aria-hidden="true" /> : null}
       </Face>
@@ -90,7 +93,7 @@ export function Piece({ sheet, room, pick, pinned, fixed, hidden, dense }: {
       {sheet.id === turn ? <span className="token__turn">{t('table.piece.turn')}</span> : null}
       {!pinned || digest ? null : <span className="token__hp num">{String(shown?.value ?? '—')}</span>}
       {digest?.value === undefined ? null : <span className="token__hp num">{String(digest.value)}</span>}
-      {digest?.share === undefined || digest.value !== undefined ? null : <span className="token__bar" role="img" aria-label={t('health.share', { n: digest.share })}><span className="token__bar-fill" style={{ width: `${digest.share}%` }} /></span>}
+      {digest?.share === undefined || digest.value !== undefined ? null : <span className="token__bar" role="img" aria-label={t('health.share', { n: digest.share })} style={style.barHeight ? { height: style.barHeight } : undefined}><span className="token__bar-fill" style={{ width: `${digest.share}%`, ...(style.barColor ? { background: style.barColor } : {}) }} /></span>}
       {!pinned || !shown?.by ? null : <span className="token__shift">{shown.by > 0 ? '↑ +' : '↓ −'}{Math.abs(shown.by)}</span>}
       <Hanging room={room} sheet={sheet} compact limit={dense ? 2 : 3} />
     </button>

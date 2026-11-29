@@ -118,8 +118,8 @@ describe('виды полей листа', () => {
     expect(screen.getByText('— / 10')).toBeTruthy();
   });
 
-  it('видов двенадцать, у каждого подпись, подсказка и образец', () => {
-    expect(VIEW_KEYS).toHaveLength(12);
+  it('видов тринадцать, у каждого подпись, подсказка и образец', () => {
+    expect(VIEW_KEYS).toHaveLength(13);
     for (const key of VIEW_KEYS) {
       expect(VIEWS[key].label.length, key).toBeGreaterThan(3);
       expect(VIEWS[key].hint.length, key).toBeGreaterThan(3);

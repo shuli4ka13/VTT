@@ -14,6 +14,9 @@ const AuthorApp = lazy(() => import('./apps/author.tsx'));
 const BookApp = lazy(() => import('./apps/book.tsx'));
 const PlayApp = lazy(() => import('./apps/play.tsx'));
 const PreviewApp = lazy(() => import('./apps/preview.tsx'));
+const WorkshopApp = lazy(() => import('./apps/workshop.tsx'));
+const CatalogApp = lazy(() => import('./apps/catalog.tsx'));
+const SandboxApp = lazy(() => import('./apps/sandbox.tsx'));
 
 export function App() {
   const { pathname } = useLocation();
@@ -35,8 +38,11 @@ export function App() {
           <Routes>
             <Route path="/" element={<GateScreen />} />
             <Route path="/author/preview" element={<Guarded><PreviewApp /></Guarded>} />
+            <Route path="/author/modules/*" element={<Guarded><WorkshopApp /></Guarded>} />
             <Route path="/author/*" element={<Guarded><AuthorApp /></Guarded>} />
             <Route path="/book/*" element={<Guarded><BookApp /></Guarded>} />
+            <Route path="/play/modules/*" element={<Guarded><CatalogApp /></Guarded>} />
+            <Route path="/play/sandbox" element={<Guarded><SandboxApp /></Guarded>} />
             <Route path="/play/*" element={<Guarded><PlayApp /></Guarded>} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
@@ -74,10 +80,17 @@ function TopBar({ where, bare }: { where: Where; bare?: boolean }) {
         <em>VTT</em> {title}
       </NavLink>
       <nav className="topbar__nav">
+        {bare || where !== 'system' ? null : (
+          <>
+            <NavLink className="topbar__link" to="/author/start">{t('nav.systems')}</NavLink>
+            <NavLink className="topbar__link" to="/author/modules">{t('nav.workshop')}</NavLink>
+          </>
+        )}
         {bare || where !== 'play' ? null : (
           <>
             <NavLink className="topbar__link" to="/play/sheet">{t('nav.sheet')}</NavLink>
             {solo ? null : <NavLink className="topbar__link" to="/play/table">{t('nav.table')}</NavLink>}
+            <NavLink className="topbar__link" to="/play/modules">{t('nav.catalog')}</NavLink>
           </>
         )}
       </nav>

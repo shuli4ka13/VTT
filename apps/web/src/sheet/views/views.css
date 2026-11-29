@@ -646,3 +646,8 @@ span.v-chip { cursor: default; }
 .icon-picker__item--on { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
 .icon-picker__sample { width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; }
 .icon-picker__circle { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--accent); box-sizing: border-box; }
+
+.v-icon--img { width: 1.4em; height: 1.4em; object-fit: contain; display: block; }
+.v-animated { display: inline-flex; align-items: center; gap: var(--s-2, 8px); }
+.v-animated__art { width: 64px; height: 64px; display: inline-block; }
+.v-animated__art svg { width: 100%; height: 100%; }

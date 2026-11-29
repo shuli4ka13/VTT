@@ -3,6 +3,7 @@ import type { KeyboardEvent, ReactNode } from 'react';
 import { MOST_DOTS, clamp, numberOf, signed, shareOf, toneOf, roundTo } from './kit.ts';
 import type { ViewProps } from './kit.ts';
 import { iconOf } from './icons.tsx';
+import { useModuleArt } from './module-art.ts';
 import { t, useT } from '../../i18n/index.ts';
 
 export function Missing({ label, needs }: { label: string; needs: string }) {
@@ -153,6 +154,7 @@ function Dots({ value, label, min = 0, max, onChange, render }: ViewProps & {
 
 export function Pips(props: ViewProps) {
   const { label, onChange, control } = props;
+  useModuleArt();
   const icon = iconOf(control?.icons);
   return (
     <Dots {...props} render={(slots, now, pick) => (
@@ -176,6 +178,7 @@ export function Pips(props: ViewProps) {
 
 export function Charges(props: ViewProps) {
   const { label, onChange, control } = props;
+  useModuleArt();
   const icon = iconOf(control?.icons);
   if (icon) return <Pips {...props} />;
   return (
