@@ -449,6 +449,18 @@ export const scenarios: Scenario[] = [
     expect: { values: { orc: { hp_current: 29 } }, asked: ['Силь: Скрытая атака?'], shows: ['hit@sil>orc'] },
   },
   {
+    name: 'Хитрое действие (плут 2): «Рывок» бонусным действием — действие остаётся',
+    rule: 'SRD 5.2.1, «Cunning Action»: в свой ход бонусным действием — Рывок, Отход или Засада. Силь (плут 2) в бою делает «Рывок» через «Хитрое действие»: тратится бонусное действие, действие на этом ходу остаётся; Силь «в рывке».',
+    world: 'dnd5e',
+    sheets: { sil: { values: { level: 2 }, has: [{ of: 'rapier' }] }, orc: fat(40) },
+    dice: [],
+    steps: [
+      { turn: 'start', order: ['sil', 'orc'] },
+      { act: 'feature_cunning:0', from: 'sil', to: 'sil' },
+    ],
+    expect: { values: { sil: { 'turn.bonusnoe.left': 0, 'turn.deystvie.left': 1 } }, effects: { sil: { has: ['dashing'] } } },
+  },
+  {
     name: 'Развитие класса: воин 5 уровня без записей на листе — «Второе дыхание» от класса, скрытой атаки нет',
     rule: 'SRD 5.2.1, «Fighter Features»: Second Wind — с 1 уровня, лечит 1к10 + уровень воина. Арвен (воин 5) с одним мечом, хиты 20 из 44: «Второе дыхание» — 1к10 (6) + 5 = 11, хиты 31.',
     world: 'dnd5e',
