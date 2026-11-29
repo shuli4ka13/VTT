@@ -2,6 +2,7 @@ import { module } from '@vtt/schema';
 import type { ModuleProblem, System } from '@vtt/schema';
 import { tr } from '../words/tongue.ts';
 import { isBlank } from './blank.ts';
+import { columnFamily, TAKES_BOUNDS, viewsFor } from './views.ts';
 import type { Problem } from './lint.ts';
 import type { Where } from './references.ts';
 
@@ -44,4 +45,20 @@ export function showProblems(system: System, step: { own?: unknown }, where: Whe
   if (!ref) return [{ where, level: 'error', text: tr`анимация модуля «${String(step.own)}»: пишется как «автор/имя:ключ»` }];
   if (!(system.modules ?? []).some(use => use.id === ref.id)) return [{ where, level: 'warn', text: tr`анимация модуля «${step.own as string}»: модуль «${ref.id}» в системе не включён — за столом, где его не включил ведущий, будет встроенная` }];
   return [];
+}
+
+export function widgetProblems(system: System): Problem[] {
+  const out: Problem[] = [];
+  for (const [key, table] of Object.entries(system.tables ?? {})) {
+    for (const column of table.columns ?? []) {
+      if (!column.widget) continue;
+      const where = { tab: 'rules' as const, section: 'tables', key };
+      const name = column.label || column.key;
+      if (table.owner !== 'desk' && table.owner !== 'group') out.push({ where, level: 'error', text: tr`поле «${name}»: над сценой стоят только поля стола или группы` });
+      const view = column.widget.view?.kind;
+      if (view && !viewsFor(columnFamily(column), column.expr !== undefined).includes(view)) out.push({ where, level: 'error', text: tr`поле «${name}»: вид над сценой не подходит полю` });
+      if (view && TAKES_BOUNDS.includes(view) && view !== 'stepper' && column.max === undefined) out.push({ where, level: 'error', text: tr`поле «${name}»: виду над сценой нужен верх` });
+    }
+  }
+  return out;
 }

@@ -150,6 +150,7 @@ export const column = columnValue.extend({
   stages: z.array(stage).optional(),
   bound: z.enum(['from', 'to']).optional(),
   setting: z.boolean().optional(),
+  widget: z.object({ at: z.enum(['top', 'side']).optional(), view: control.optional() }).strict().optional(),
   sees: z.enum(['owner', 'gm', 'none']).optional(),
   edits: z.enum(['gm', 'none']).optional(),
 }).strict();

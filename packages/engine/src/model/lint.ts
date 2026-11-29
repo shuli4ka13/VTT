@@ -61,7 +61,7 @@ import { hasBands } from '../engine/place.ts';
 import { ROLLED_NAME, ROLL_NAME, NUMBER_NAME, SUCCESS_NAME, MARGIN_NAME, THRESHOLD_NAME } from '../engine/check.ts';
 import type { Node } from '../formula/index.ts';
 import { tr, live } from '../words/tongue.ts';
-import { moduleUseProblems, showProblems } from './modules.ts';
+import { moduleUseProblems, showProblems, widgetProblems } from './modules.ts';
 import { inAskedTongue } from './localize.ts';
 
 export type Level = 'error' | 'warn';
@@ -1909,7 +1909,7 @@ export function lintSystem(system: System, compendium?: Compendium, lang?: strin
 
 function lintSystemIn(system: System, compendium?: Compendium): Problem[] {
   const declared = declaredOf(system);
-  const out: Problem[] = [...perTargetProblems(system), ...aimProblems(system), ...measureProblems(system), ...langProblems(system), ...grantArgProblems(system, compendium), ...moduleUseProblems(system)];
+  const out: Problem[] = [...perTargetProblems(system), ...aimProblems(system), ...measureProblems(system), ...langProblems(system), ...grantArgProblems(system, compendium), ...moduleUseProblems(system), ...widgetProblems(system)];
 
   for (const [id, effect] of Object.entries(system.effects)) {
     for (const chain of chainsOf(id, effect)) {
