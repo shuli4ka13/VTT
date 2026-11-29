@@ -1,4 +1,4 @@
-import { sideOf, claimWords, blockLabel, blockNames, blockOf, NO_BLOCK, availableActions, recordsOf, isItem, sheetKinds, sheetKindOf, shownOn, recordKindOf, fieldsFor, livesOn, isGroup, sharedOf, isDesk as atDesk, fieldsOf, itemCells, blockOfList, pagesOf, SHEET_LIST_KEYS, fieldShown } from '@vtt/engine';
+import { sideOf, claimWords, blockLabel, blockNames, blockOf, NO_BLOCK, availableActions, recordsOf, isItem, sheetKinds, sheetKindOf, shownOn, recordKindOf, fieldsFor, livesOn, isGroup, sharedOf, isDesk as atDesk, fieldsOf, itemCells, blockOfList, pagesOf, SHEET_LIST_KEYS, fieldShown, givenRecords } from '@vtt/engine';
 import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useRoom } from '../../store/room.ts';
@@ -32,7 +32,7 @@ import type { Sheet, System, RoomState, Owned, CompendiumRecord, SheetList } fro
 import { ThingsList, ThingLine } from '../../sheet/things-list.tsx';
 import { FieldCell } from '../../sheet/field-cell.tsx';
 import { missingOf } from '../../sheet/missing.ts';
-import { courseOf, givenRecords } from '../../sheet/growth.ts';
+import { courseOf } from '../../sheet/growth.ts';
 import type { GrowthControls } from '../../sheet/growth-bar.tsx';
 import { useT } from '../../i18n/play.ts';
 import { Frozen } from '../../ui/frozen.ts';
@@ -471,7 +471,7 @@ function useSheetPieces(room: RoomState, sheet: Sheet): { hangingNow: ReactNode;
 
   const items = records.filter(record => isItem(system, record));
   const actions = records.filter(record => !isItem(system, record));
-  const granted = useMemo(() => givenRecords(system, sheet), [system, sheet]);
+  const granted = useMemo(() => new Set(givenRecords(system, sheet)), [system, sheet]);
   const carried = items.filter(item => owned(item.id) || granted.has(item.id)).length;
   const known = actions.filter(action => owned(action.id) || granted.has(action.id)).length;
   const shared = useMemo(() => sharedOf(system, room.sheets), [system, room.sheets]);

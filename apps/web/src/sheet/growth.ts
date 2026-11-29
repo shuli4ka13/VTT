@@ -59,11 +59,6 @@ export const stepWords = (system: System, compendium: Compendium | null | undefi
 export const openChoices = (system: System, sheet: Sheet): Slot[] =>
   growthOf(system, sheet).slots.filter(slot => slot.chosen.length < slot.count);
 
-export const givenRecords = (system: System, sheet: Sheet): Set<string> => {
-  const have = new Set((sheet.has ?? []).map(entry => entry.of));
-  return new Set(growthOf(system, sheet).records.filter(id => !have.has(id)));
-};
-
 export interface Option { id: string; label: string; chosen: boolean }
 
 export const optionsOf = (system: System, compendium: Compendium | null | undefined, slot: Slot): Option[] =>
