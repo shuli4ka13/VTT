@@ -393,3 +393,36 @@ describe('фон стола', () => {
     await s.close();
   });
 });
+
+describe('режим новеллы: вид сцены и стороны кадра не теряются', () => {
+  it('после «Взять», создания и удаления листа режим и поля строк на месте; игроку режим приходит, скрытые строки — нет', async () => {
+    const s = await stand();
+    const scene = {
+      mode: 'novel' as const,
+      cast: [
+        { sheet: 'ogre', as: 'foe' as const, at: 'right' as const },
+        { sheet: 'goblin', as: 'npc' as const, aside: true as const },
+        { sheet: 'orc', as: 'foe' as const, hidden: true as const, at: 'left' as const },
+        { sheet: 'doran', as: 'pc' as const, at: 'left' as const },
+      ],
+    };
+    await s.rooms.setScene(s.gm.id, s.roomId, scene);
+    await s.rooms.claimSheet(s.player.id, s.roomId, 'doran');
+    const made = (await s.rooms.createSheet(s.gm.id, s.roomId, 'Тролль', 'protivnik', 'foe')).sheets[0]!;
+    await s.rooms.createSheet(s.novice.id, s.roomId, 'Нова', 'personazh');
+    await s.rooms.dropSheet(s.gm.id, s.roomId, made.id);
+    const kept = (await s.state(s.gm)).scene!;
+    expect(kept.mode).toBe('novel');
+    expect(kept.cast.slice(0, 4)).toEqual(scene.cast);
+    expect(kept.cast.some(entry => entry.sheet === 'arven' && entry.as === 'pc')).toBe(true);
+    expect(kept.cast.some(entry => entry.sheet === made.id)).toBe(false);
+    const seen = (await s.state(s.player)).scene!;
+    expect(seen.mode).toBe('novel');
+    expect(seen.cast.find(entry => entry.sheet === 'ogre')).toEqual({ sheet: 'ogre', as: 'foe', at: 'right' });
+    expect(seen.cast.find(entry => entry.sheet === 'goblin')).toEqual({ sheet: 'goblin', as: 'npc', aside: true });
+    expect(seen.cast.some(entry => entry.sheet === 'orc')).toBe(false);
+    await s.rooms.setScene(s.gm.id, s.roomId, { cast: scene.cast });
+    expect((await s.state(s.player)).scene).not.toHaveProperty('mode');
+    await s.close();
+  });
+});

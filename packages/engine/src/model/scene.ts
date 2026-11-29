@@ -10,9 +10,9 @@ export type Way = 'number' | 'bar' | 'words' | 'dot';
 
 export type CastAs = 'foe' | 'npc' | 'pc';
 
-export interface CastEntry { sheet: string; as: CastAs; hidden?: true }
+export interface CastEntry { sheet: string; as: CastAs; hidden?: true; at?: 'left' | 'right'; aside?: true }
 
-export interface Scene { cast: CastEntry[] }
+export interface Scene { cast: CastEntry[]; mode?: 'novel' }
 
 export interface HealthRule { foe?: Way[]; npc?: Way[]; ally?: Way[] }
 
@@ -156,4 +156,4 @@ export function sceneProblem(scene: unknown, sheets: readonly Sheet[]): string |
 }
 
 export const tidyScene = (scene: Scene, sheets: readonly Sheet[]): Scene =>
-  ({ cast: scene.cast.filter(entry => sheets.some(sheet => sheet.id === entry.sheet)) });
+  ({ ...scene, cast: scene.cast.filter(entry => sheets.some(sheet => sheet.id === entry.sheet)) });

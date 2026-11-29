@@ -386,7 +386,7 @@ export class RoomsService {
         const made = delta.sheets.find(sheet => !started.snapshot.some(was => was.id === sheet.id));
         if (!made || room.solo) return;
         const side = gm ? as : 'pc';
-        if (scene && side) this.store.saveScene(roomId, { cast: [...scene.cast, { sheet: made.id, as: side }] });
+        if (scene && side) this.store.saveScene(roomId, { ...scene, cast: [...scene.cast, { sheet: made.id, as: side }] });
         if (!gm && me && !me.sheetId) this.store.commit({ roomId, member: { userId, sheetId: made.id } });
       });
     });
@@ -469,7 +469,7 @@ export class RoomsService {
       const left = this.store.members(roomId).find(member => member.userId === userId && member.role !== 'gm')?.sheetId ?? null;
       this.store.commit({ roomId, member: { userId, sheetId }, journal: this.journalRow(userId, 'claim', { sheetId }, [], delta) });
       if (scene && left && left !== sheetId && !scene.cast.some(entry => entry.sheet === left)) {
-        this.store.saveScene(roomId, { cast: [...scene.cast, { sheet: left, as: 'pc' }] });
+        this.store.saveScene(roomId, { ...scene, cast: [...scene.cast, { sheet: left, as: 'pc' }] });
       }
       return delta;
     });

@@ -139,7 +139,7 @@ export class RoomStore {
       }
       if (change.gone?.length) {
         const scene = this.scene(roomId);
-        if (scene) this.saveScene(roomId, { cast: scene.cast.filter(entry => !change.gone!.includes(entry.sheet)) });
+        if (scene) this.saveScene(roomId, { ...scene, cast: scene.cast.filter(entry => !change.gone!.includes(entry.sheet)) });
         const places = this.places(roomId);
         const kept = Object.fromEntries(Object.entries(places).filter(([id]) => !change.gone!.includes(id)));
         if (Object.keys(kept).length !== Object.keys(places).length) this.savePlaces(roomId, kept);

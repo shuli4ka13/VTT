@@ -26,6 +26,8 @@ export type { AskedParam, Inputs } from '../model/asks.ts';
 export { freshSheet, freshValues } from '../model/fresh.ts';
 export { itemCells } from '../model/item-ref.ts';
 export { parseItemTag } from '../model/item-ref.ts';
+export { novelCast, novelFrame, NOVEL_SIDE } from '../model/novel.ts';
+export type { NovelFrame } from '../model/novel.ts';
 export { closedOf, coarseShare, expandScene, HEALTH_DEFAULT, healthFor, healthTags, onScene, sceneProblem, sheetsOnScene, sideOf, tidyScene, WAYS, waysOf } from '../model/scene.ts';
 export type { CastAs, CastEntry, Closed, HealthDigest, HealthRule, Scene, SceneRoom, Side, Way } from '../model/scene.ts';
 export { hasVeil, unveil } from '../words/veil.ts';

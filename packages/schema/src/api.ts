@@ -179,7 +179,10 @@ export const scene = z.object({
     sheet: z.string().min(1),
     as: z.enum(['foe', 'npc', 'pc']),
     hidden: z.literal(true).optional(),
+    at: z.enum(['left', 'right']).optional(),
+    aside: z.literal(true).optional(),
   }).strict()).max(500),
+  mode: z.literal('novel').optional(),
 }).strict();
 
 export const healthDigest = z.object({
