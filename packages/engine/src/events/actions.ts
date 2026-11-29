@@ -56,7 +56,7 @@ const byButton = (sub: Subscriber): boolean => (sub.handler as { manual?: boolea
 export function availableActions(
   sheet: Sheet, { system, compendium }: { system: System; compendium: Compendium },
 ): Action[] {
-  const own = heldBy(sheet, compendium).flatMap(({ record, entry }) => actionsOfRecord(record, system, isItem(system, record), entry.id)
+  const own = heldBy(system, sheet, compendium).flatMap(({ record, entry }) => actionsOfRecord(record, system, isItem(system, record), entry.id)
     .filter(action => bindingHolds(system, record, action.binding)));
   if (isDesk(sheet)) return own;
   const granted = grantedTo(system, sheet, compendium)

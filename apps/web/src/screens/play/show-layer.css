@@ -29,3 +29,9 @@
 @media (prefers-reduced-motion: reduce) {
   .show-shake { animation: none; }
 }
+
+.show--module { border-radius: 0; }
+.show__art { display: block; width: 100%; height: 100%; }
+.show__art svg { width: 100%; height: 100%; }
+.show--projectile { animation: show-bolt 600ms ease-in forwards; }
+.show--area { transform: scale(2.5); }

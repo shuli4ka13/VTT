@@ -1,6 +1,10 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { splitRef } from '@vtt/engine';
 import { useRoom } from '../../store/room.ts';
+import { useActive, useSound, findRef, pathUrl } from '../../store/modules.ts';
+import type { Active } from '../../store/modules.ts';
+import { Lottie } from '../../ui/lottie.tsx';
 import type { Play } from '../../store/room.ts';
 import './show-layer.css';
 
@@ -29,7 +33,19 @@ const spotOf = (id: string): Spot | null => {
   return { id, x: box.left, y: box.top, w: box.width, h: box.height, node };
 };
 
-function Shown({ play, calm, done }: { play: Play; calm: boolean; done: (id: string) => void }) {
+export function moduleFx(actives: Active[], play: Play) {
+  const ref = play.own ?? (splitRef(play.fx) ? play.fx : undefined);
+  const found = findRef(actives, 'fx', ref);
+  const src = found ? pathUrl(found, found.element.file) : null;
+  if (!found || !src) return null;
+  const ms = typeof found.element.ms === 'number' ? found.element.ms : LONG_MS;
+  return { src, ms, sound: pathUrl(found, found.element.sound), kind: String(found.element.kind) };
+}
+
+function Shown({ play, calm, done, actives }: { play: Play; calm: boolean; done: (id: string) => void; actives: Active[] }) {
+  const own = calm ? null : moduleFx(actives, play);
+  const [broken, setBroken] = useState(false);
+  const sound = useSound(s => s.on);
   const [spots, setSpots] = useState<{ from: Spot | null; to: Spot[] } | null>(null);
   useLayoutEffect(() => {
     const from = play.from ? spotOf(play.from) : null;
@@ -41,27 +57,31 @@ function Shown({ play, calm, done }: { play: Play; calm: boolean; done: (id: str
     if (!spots) return;
     const shaken = !calm && SHAKE_FX.includes(play.fx) ? spots.to.map(one => one.node) : [];
     for (const node of shaken) node.classList.add('show-shake');
-    const timer = setTimeout(() => done(play.id), calm ? CALM_MS : LONG_MS);
+    const timer = setTimeout(() => done(play.id), calm ? CALM_MS : own && !broken ? own.ms : LONG_MS);
     return () => {
       clearTimeout(timer);
       for (const node of shaken) node.classList.remove('show-shake');
     };
   }, [spots]);
   if (!spots) return null;
-  const fx = play.fx === 'bolt' && !spots.from ? 'burst' : play.fx;
+  const named = splitRef(play.fx) ? 'burst' : play.fx;
+  const fx = named === 'bolt' && !spots.from ? 'burst' : named;
   return (
     <>
+      {own && !broken && sound && own.sound ? <audio src={own.sound} autoPlay /> : null}
       {spots.to.map(spot => (
         <span
           key={spot.id}
-          className={`show show--${fx}${calm ? ' show--calm' : ''}`}
+          className={own && !broken ? `show show--module show--${own.kind}` : `show show--${fx}${calm ? ' show--calm' : ''}`}
           data-show={play.fx}
           data-on={spot.id}
           style={{
             left: spot.x, top: spot.y, width: spot.w, height: spot.h,
-            ...(fx === 'bolt' && spots.from ? { '--show-dx': `${spots.from.x + spots.from.w / 2 - (spot.x + spot.w / 2)}px`, '--show-dy': `${spots.from.y + spots.from.h / 2 - (spot.y + spot.h / 2)}px` } : {}),
+            ...((fx === 'bolt' || (own && !broken && own.kind === 'projectile')) && spots.from ? { '--show-dx': `${spots.from.x + spots.from.w / 2 - (spot.x + spot.w / 2)}px`, '--show-dy': `${spots.from.y + spots.from.h / 2 - (spot.y + spot.h / 2)}px` } : {}),
           } as React.CSSProperties}
-        />
+        >
+          {own && !broken ? <Lottie src={own.src} className="show__art" onFail={() => setBroken(true)} /> : null}
+        </span>
       ))}
     </>
   );
@@ -70,11 +90,12 @@ function Shown({ play, calm, done }: { play: Play; calm: boolean; done: (id: str
 export function ShowLayer() {
   const plays = useRoom(s => s.plays);
   const endPlay = useRoom(s => s.endPlay);
+  const actives = useActive();
   if (!plays.length) return null;
   const calm = calmMotion();
   return createPortal(
     <div className="show-layer" aria-hidden="true">
-      {plays.map(play => <Shown key={play.id} play={play} calm={calm} done={endPlay} />)}
+      {plays.map(play => <Shown key={play.id} play={play} calm={calm} done={endPlay} actives={actives} />)}
     </div>,
     document.body,
   );

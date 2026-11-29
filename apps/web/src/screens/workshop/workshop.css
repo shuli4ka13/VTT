@@ -1,0 +1,9 @@
+.workshop { display: flex; flex-direction: column; gap: var(--s-4, 16px); }
+.workshop__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.workshop__pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+.workshop__stack { display: flex; flex-direction: column; gap: 8px; }
+.workshop__element { display: flex; flex-direction: column; gap: 10px; }
+.workshop__check { gap: 6px; align-items: center; }
+.workshop__actions { gap: 8px; }
+.workshop__file { display: grid; grid-template-columns: minmax(0, 2fr) 1fr 1fr auto; gap: 12px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.workshop__file-name { font-family: var(--font-mono); overflow-wrap: anywhere; }

@@ -16,6 +16,7 @@
     "@vtt/schema": "*",
     "canvaskit-wasm": "0.42.0",
     "i18next": "^27.2.6",
+    "lottie-web": "5.12.2",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-i18next": "^18.0.3",

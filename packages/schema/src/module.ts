@@ -317,6 +317,9 @@ export function lottieProblems(json: unknown): string[] {
       stack.push({ node: value, depth: depth + 1 });
     }
   }
+  for (const font of (json as { fonts?: { list?: { fPath?: unknown }[] } }).fonts?.list ?? []) {
+    if (typeof font.fPath === 'string' && font.fPath && !font.fPath.startsWith('data:')) out.add('link');
+  }
   for (const asset of (json as { assets?: { u?: unknown; p?: unknown }[] }).assets ?? []) {
     const path = typeof asset.p === 'string' ? asset.p : '';
     const base = typeof asset.u === 'string' ? asset.u : '';

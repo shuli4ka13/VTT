@@ -425,9 +425,9 @@ export class TableGateway {
       return this.fail(socket, say`правка принадлежностей не проходит схему`);
     }
 
-    const { roomId, sheetId, list, id, on, off, inst, add, in: host, lasts } = parsed.data;
+    const { roomId, sheetId, list, id, on, off, inst, add, in: host, lasts, pick } = parsed.data;
     try {
-      await this.roomsService.setBelonging(guest.userId, roomId, sheetId, list, id, on, off, { inst, add, in: host, lasts });
+      await this.roomsService.setBelonging(guest.userId, roomId, sheetId, list, id, on, off, { inst, add, in: host, lasts, pick });
     } catch (err) {
       this.fail(socket, (err as Error).message);
     }

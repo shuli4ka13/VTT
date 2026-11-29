@@ -54,10 +54,10 @@ describe('нижняя панель и разделы на узком экран
   });
   afterEach(() => { cleanup(); narrow(false); useSession.setState(state => ({ ...state, userId: '' })); });
 
-  it('у игрока три раздела, у ведущего четыре', () => {
+  it('у игрока и у ведущего по четыре раздела', () => {
     useSession.setState(state => ({ ...state, userId: 'p' }));
     mount('/play/table');
-    expect(bar().getAllByRole('button').map(b => b.textContent)).toEqual(['Сцена', 'Чаты', 'Персонаж']);
+    expect(bar().getAllByRole('button').map(b => b.textContent)).toEqual(['Сцена', 'Чаты', 'Персонаж', 'Стол']);
     cleanup();
     useSession.setState(state => ({ ...state, userId: 'g' }));
     mount('/play/table');
@@ -77,7 +77,7 @@ describe('нижняя панель и разделы на узком экран
 
     fireEvent.click(bar().getByText('Стол'));
     expect(at()).toBe('/play/table?view=desk');
-    expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['Сцена', 'Фон', 'Правила']);
+    expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['Сцена', 'Фон', 'Модули', 'Правила']);
 
     fireEvent.click(bar().getByText('Листы'));
     expect(at()).toBe('/play/sheet');
@@ -243,11 +243,11 @@ describe('верхняя полоса приложения на столе', () 
     expect(header.querySelector('.topbar__link')).toBeNull();
   });
 
-  it('на широком — вкладки «Персонаж» и «Стол» как были', async () => {
+  it('на широком — вкладки «Персонаж» и «Стол» как были, рядом «Каталог модулей»', async () => {
     narrow(false);
     await open();
     const links = [...document.querySelectorAll('header.topbar .topbar__link')].map(link => link.textContent);
-    expect(links).toEqual(['Персонаж', 'Стол']);
+    expect(links).toEqual(['Персонаж', 'Стол', 'Каталог модулей']);
   });
 });
 

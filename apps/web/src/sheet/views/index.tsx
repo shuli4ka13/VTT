@@ -3,6 +3,7 @@ import type { ControlKind, FieldOption } from '@vtt/schema';
 import { VIEW_KINDS, VIEW_LABELS, SHOWS_ONLY } from '@vtt/engine';
 import { Signed, Big, Stepper, Slider, Pips, Charges, Bar } from './number.tsx';
 import { Toggle, Ring, Choice, Chips, Die } from './pick.tsx';
+import { Animated } from './animated.tsx';
 import type { ViewProps } from './kit.ts';
 import { t } from '../../i18n/index.ts';
 
@@ -48,6 +49,7 @@ const SPECS: Record<ControlKind, Pick<ViewSpec, 'fits' | 'draw'>> = {
   choice: { fits: () => true, draw: Choice },
   chips: { fits: () => true, draw: Chips },
   die: { fits: blankOr(value => typeof value === 'string'), draw: Die },
+  animated: { fits: blankOr(isNumber), draw: Animated },
 };
 
 const samples = (): Record<ControlKind, ViewSpec['sample']> => ({
@@ -63,6 +65,7 @@ const samples = (): Record<ControlKind, ViewSpec['sample']> => ({
   choice: { value: 1, options: sampleSteps() },
   chips: { value: ['a', 'c'], options: samplePicks() },
   die: { value: t('sheet:view.sample.die') },
+  animated: { value: 3, max: 5 },
 });
 
 const PLAYS: readonly ControlKind[] = ['stepper', 'slider', 'pips', 'charges', 'bar', 'toggle', 'ring'];

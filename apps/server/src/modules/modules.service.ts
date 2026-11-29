@@ -74,8 +74,9 @@ export class ModulesService {
     if (row && row.owner_id !== ownerId) throw new ConflictException(say`имя «${id}» уже занято другим автором`);
     const kept = row ? JSON.parse(row.draft) as { assets?: ModuleAsset[] } : null;
     const assets = (Array.isArray(manifest.assets) ? manifest.assets as ModuleAsset[] : []).map(asset => {
-      const known = kept?.assets?.find(one => one.path === asset.path && one.type === asset.type);
-      return known?.hash ? { ...asset, hash: known.hash, size: known.size } : asset;
+      const { hash: _hash, size: _size, ...declared } = asset;
+      const known = kept?.assets?.find(one => one.path === declared.path && one.type === declared.type);
+      return known?.hash ? { ...declared, hash: known.hash, size: known.size } : declared;
     });
     const draft = JSON.stringify({ ...manifest, ...(assets.length ? { assets } : {}) });
     const updatedAt = this.now();
@@ -110,8 +111,8 @@ export class ModulesService {
     let total = 0;
     for (const asset of manifest.assets ?? []) {
       if (!asset.hash) throw new BadRequestException(say`файл «${asset.path}» не загружен`);
-      const stored = this.raw.prepare('SELECT size FROM module_assets WHERE hash = ?').get(asset.hash) as { size: number } | undefined;
-      if (!stored) throw new BadRequestException(say`файл «${asset.path}» не загружен`);
+      const stored = this.raw.prepare('SELECT size, type FROM module_assets WHERE hash = ?').get(asset.hash) as { size: number; type: string } | undefined;
+      if (!stored || stored.type !== asset.type) throw new BadRequestException(say`файл «${asset.path}» не загружен`);
       total += stored.size;
     }
     if (total > M.LIMITS.module) throw new BadRequestException(say`модуль больше предела`);

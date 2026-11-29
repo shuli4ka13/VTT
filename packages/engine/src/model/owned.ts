@@ -2,6 +2,7 @@ import { compile } from '../formula/index.ts';
 import { DESK_ID, isDesk } from '../engine/owners.ts';
 import { paramsOf, basedOn, typeColumns, flattenSystem } from './inherit.ts';
 import { isBlank } from './blank.ts';
+import { growthOf } from './grow.ts';
 import type { Binding, Compendium, CompendiumRecord, Owned, Sheet, SheetKind, System, Table } from './types.ts';
 
 export type RecordKind = Table;
@@ -71,12 +72,20 @@ export function working(sheet: Sheet, entry: Owned): boolean {
   return false;
 }
 
-export function heldBy(sheet: Sheet, compendium: Compendium | null | undefined, { all = false } = {}): Held[] {
+export function heldBy(system: System, sheet: Sheet, compendium: Compendium | null | undefined, { all = false } = {}): Held[] {
   const out: Held[] = [];
+  const growth = growthOf(system, sheet);
+  const open = new Set(growth.slots.map(slot => slot.slot));
   for (const entry of sheet.has ?? []) {
     if (!all && !working(sheet, entry)) continue;
+    if (!all && entry.pick && !open.has(entry.pick)) continue;
     const record = findRecord(compendium, entry.of);
     if (record) out.push({ record, entry, key: keyOf(entry) });
+  }
+  for (const id of growth.records) {
+    if ((sheet.has ?? []).some(entry => entry.of === id)) continue;
+    const record = findRecord(compendium, id);
+    if (record) out.push({ record, entry: { of: id }, key: id });
   }
   return out;
 }

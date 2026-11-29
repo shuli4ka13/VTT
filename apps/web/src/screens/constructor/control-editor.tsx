@@ -74,11 +74,12 @@ export function ControlEditor({ tableId, column, system, control, onControl, tit
               ...(next === 'toggle' && keep.yes ? { yes: keep.yes } : {}),
               ...(next === 'toggle' && keep.no ? { no: keep.no } : {}),
               ...(PICKS_ICONS.includes(next) && keep.icons ? { icons: keep.icons } : {}),
+              ...(next === 'animated' && keep.anim ? { anim: keep.anim } : {}),
             });
           }}
         />
       </Field>
-      {kind && settings && (lacking.length || takesBounds(kind, column) || TAKES_STEP.includes(kind) || PICKS_ICONS.includes(kind) || ['bar', 'toggle', 'ring', 'choice', 'chips'].includes(kind)) ? (
+      {kind && settings && (lacking.length || takesBounds(kind, column) || TAKES_STEP.includes(kind) || PICKS_ICONS.includes(kind) || kind === 'animated' || ['bar', 'toggle', 'ring', 'choice', 'chips'].includes(kind)) ? (
         <div className="view-settings">
           {lacking.length ? <Verdict tone="warn">{t('table.lacking', { view: VIEWS[kind].label, what: lacking.join(', ') })}</Verdict> : null}
           {takesBounds(kind, column) ? (
@@ -130,6 +131,15 @@ export function ControlEditor({ tableId, column, system, control, onControl, tit
                   </Field>
                 </Fold>
               </div>
+            </Field>
+          ) : null}
+          {kind === 'animated' ? (
+            <Field label={t('table.anim')} hint={t('table.animHint')}>
+              <Fold title={t('common:more')} open={Boolean(control?.anim)}>
+                <Input value={control?.anim ?? ''} placeholder={t('table.animPlaceholder')}
+                  onChange={text => setControl({ anim: text.trim() || undefined })} />
+              </Fold>
+              {control?.anim ? null : <span className="faint">{t('table.animNeeded')}</span>}
             </Field>
           ) : null}
           {kind === 'bar' ? (

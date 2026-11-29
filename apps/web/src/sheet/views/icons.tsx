@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { BUILT_ICONS } from '@vtt/engine';
+import { moduleArtNow } from './module-art.ts';
 
 export type BuiltIcon = (typeof BUILT_ICONS)[number];
 
@@ -24,5 +25,9 @@ export function IconMark({ name, on }: { name: BuiltIcon; on: boolean }) {
 }
 
 export function iconOf(icons: string | undefined): ((on: boolean) => ReactNode) | null {
-  return isBuiltIcon(icons) ? (on: boolean) => <IconMark name={icons} on={on} /> : null;
+  if (isBuiltIcon(icons)) return (on: boolean) => <IconMark name={icons} on={on} />;
+  const art = icons ? moduleArtNow()?.icons(icons) ?? null : null;
+  if (!art) return null;
+  const { full, empty } = art;
+  return (on: boolean) => <img className={`v-icon v-icon--img${on ? ' v-icon--on' : ''}`} src={on ? full : empty} alt="" draggable={false} />;
 }

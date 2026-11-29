@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { Backdrop, RoomState } from '@vtt/schema';
+import { prefixOf } from '@vtt/engine';
 import { tableSocket } from '../../api/socket.ts';
+import { useActive, elementsOf, pathUrl } from '../../store/modules.ts';
 import { useRoom } from '../../store/room.ts';
+import { useLocale } from '../../store/locale.ts';
 import { Picture, usePicture } from '../../ui/face.tsx';
 import { Button, Card, CardHead, Verdict } from '../../ui/primitives.tsx';
 import { useT } from '../../i18n/play.ts';
@@ -65,8 +68,29 @@ export function Stage({ art, children }: { art: string | undefined; children: Re
 const same = (a: Backdrop, b: Backdrop): boolean => a.now === b.now && a.list.length === b.list.length
   && a.list.every((one, at) => one.id === b.list[at]!.id && one.label === b.list[at]!.label && one.art === b.list[at]!.art && one.cell === b.list[at]!.cell);
 
+export interface Pack { id: string; label: string; art: string; cell?: number; from: string }
+
+export function packsOf(actives: ReturnType<typeof useActive>, lang: string): Pack[] {
+  const out: Pack[] = [];
+  for (const found of elementsOf(actives, 'backdrops')) {
+    const art = pathUrl(found, found.element.art);
+    const said = found.element.label as { ru: string; en: string } | undefined;
+    if (!art || !said) continue;
+    const id = `${prefixOf(found.active.id)}${String(found.element.key)}`.slice(0, 64);
+    const cell = typeof found.element.cell === 'number' ? found.element.cell : undefined;
+    out.push({
+      id, art: typeof location === 'undefined' ? art : new URL(art, location.origin).href,
+      label: (lang === 'en' ? said.en : said.ru).slice(0, 64), ...(cell ? { cell } : {}),
+      from: lang === 'en' ? found.active.manifest.name.en : found.active.manifest.name.ru,
+    });
+  }
+  return out;
+}
+
 export function BackdropPanel({ room, onAsking }: { room: RoomState; onAsking?: (on: boolean) => void }) {
   const t = useT('play');
+  const lang = useLocale(s => s.lang);
+  const actives = useActive();
   const error = useRoom(s => s.error);
   const setError = useRoom(s => s.setError);
   const seen: Backdrop = { list: room.backdrop?.list ?? [], ...(room.backdrop?.now ? { now: room.backdrop.now } : {}) };
@@ -123,6 +147,8 @@ export function BackdropPanel({ room, onAsking }: { room: RoomState; onAsking?: 
   const pick = (id: string | undefined) => send({ list, ...(id ? { now: id } : {}) });
   const drop = (id: string) => send({ list: list.filter(one => one.id !== id), ...(now && now !== id ? { now } : {}) });
   const full = list.length >= MAX;
+  const packs = packsOf(actives, lang).filter(one => !list.some(have => have.id === one.id));
+  const take = (pack: Pack) => send({ list: [...list, { id: pack.id, label: pack.label, art: pack.art, ...(pack.cell ? { cell: pack.cell } : {}) }], now: pack.id });
   const ready = valid && !full && adding === null;
   const add = () => {
     const name = (label.trim() || t('backdrop.untitled')).slice(0, LABEL_MAX);
@@ -149,6 +175,19 @@ export function BackdropPanel({ room, onAsking }: { room: RoomState; onAsking?: 
           </div>
         ))}
       </div>
+      {packs.length ? (
+        <div className="backdrop__tiles">
+          {packs.map(pack => (
+            <div key={pack.id} className="backdrop__tile">
+              <button type="button" className="backdrop__take" disabled={full} aria-label={`${pack.label} · ${t('modules.backdropFrom', { name: pack.from })}`} onClick={() => take(pack)}>
+                <span className="backdrop__pic" aria-hidden="true"><Picture src={pack.art} className="backdrop__img" /></span>
+                <span className="backdrop__name">{pack.label}</span>
+              </button>
+              <span className="faint">{t('modules.backdropFrom', { name: pack.from })}</span>
+            </div>
+          ))}
+        </div>
+      ) : null}
       {list.length ? <span className="faint">{t('backdrop.cellHint')}</span> : <span className="faint">{t('backdrop.empty')}</span>}
       <div className="backdrop__form">
         <input className="input" value={label} maxLength={LABEL_MAX} placeholder={t('backdrop.labelPh')} aria-label={t('backdrop.label')} onChange={e => setLabel(e.target.value)} />

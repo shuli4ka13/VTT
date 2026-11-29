@@ -2,8 +2,9 @@ import './state-icon.css';
 
 export type StateIconSize = 'token' | 'grid' | 'row';
 
-export function StateIcon({ icon, label, size, left, decorative }: {
+export function StateIcon({ icon, label, size, left, decorative, art }: {
   icon?: string | undefined;
+  art?: string | undefined;
   label: string;
   size: StateIconSize;
   left?: string | null | undefined;
@@ -13,10 +14,10 @@ export function StateIcon({ icon, label, size, left, decorative }: {
   const words = left ? `${label} — ${left}` : label;
   return (
     <span
-      className={`state-icon state-icon--${size}${icon?.trim() ? '' : ' state-icon--letter'}`}
+      className={`state-icon state-icon--${size}${icon?.trim() || art ? '' : ' state-icon--letter'}`}
       {...(decorative ? { 'aria-hidden': true } : { role: 'img', title: words, 'aria-label': words })}
     >
-      {glyph}
+      {art ? <img className="state-icon__art" src={art} alt="" draggable={false} /> : glyph}
     </span>
   );
 }

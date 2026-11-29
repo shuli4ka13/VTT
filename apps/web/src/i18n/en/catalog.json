@@ -1,0 +1,58 @@
+{
+  "loading": "loading…",
+  "title": "Module catalog",
+  "search": "Search by title",
+  "searchHint": "Module title",
+  "point": "What it gives",
+  "anyPoint": "Anything",
+  "system": "For system",
+  "anySystem": "Any system",
+  "none": "Nothing found",
+  "noneHint": "Try another query or clear the filters.",
+  "by": "by {{author}}",
+  "back": "Back to the catalog",
+  "about": "About the module",
+  "points": "What it gives",
+  "levels": "Where it switches on",
+  "forSystem": "Only for the system",
+  "versions": "Versions",
+  "enable": {
+    "title": "Switch on in a room",
+    "sub": "Pick your table — the modules tab opens.",
+    "none": "You have no table where you are the game master.",
+    "go": "Switch on"
+  },
+  "status": {
+    "published": "released",
+    "withdrawn": "withdrawn"
+  },
+  "pointName": {
+    "fx": "effect animations",
+    "dice-skins": "dice look",
+    "token-style": "token styling",
+    "counter-icons": "counter icons",
+    "value-animation": "value animation",
+    "table-widgets": "table widgets",
+    "content": "content",
+    "backdrops": "backdrops"
+  },
+  "levelName": {
+    "system": "system",
+    "room": "room",
+    "personal": "personal"
+  },
+  "sandbox": {
+    "noModule": "No module given or it was not found",
+    "title": "Module sandbox",
+    "desk": "Computer",
+    "phone": "Phone",
+    "fx": "Animation",
+    "counter": "Dots sample",
+    "fxTitle": "Animations",
+    "play": "Play",
+    "noPreview": "No sample",
+    "noPreviewHint": "These parts have no separate sample here — they show only in a room.",
+    "settings": "Settings",
+    "setting": "Setting"
+  }
+}

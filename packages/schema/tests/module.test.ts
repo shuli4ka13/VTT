@@ -160,6 +160,7 @@ describe('файлы модуля', () => {
     expect(lottieProblems({ layers: [], assets: [{ id: 'i', u: 'https://evil.test/', p: 'a.png' }] })).toEqual(['link']);
     expect(lottieProblems({ layers: [], assets: [{ id: 'i', u: '', p: 'data:image/png;base64,AAAA' }] })).toEqual([]);
     expect(lottieProblems({ nope: 1 })).toEqual(['shape']);
+    expect(lottieProblems({ layers: [], fonts: { list: [{ fFamily: 'X', fPath: 'https://evil.test/x.woff' }] } })).toEqual(['link']);
     let deep: unknown = 1;
     for (let i = 0; i < 20_000; i += 1) deep = [deep];
     expect(lottieProblems({ layers: [deep] })).toEqual(['depth']);

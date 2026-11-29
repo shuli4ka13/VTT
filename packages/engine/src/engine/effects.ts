@@ -10,6 +10,7 @@ import type {
   System, Sheet, Compendium, Effect, Modifier, Step,
   Activation, DurationKind, Reapply, WornEffect,
 } from '../model/types.ts';
+import { growthOf } from '../model/grow.ts';
 import { tr } from '../words/tongue.ts';
 
 const ACTIVATIONS = ['manual', 'passive'] as Activation[];
@@ -92,7 +93,7 @@ export const itemInst = (effectId: string, itemKey: string): string => `${effect
 
 export function itemGrantsOf(system: System, sheet: Sheet, compendium: Compendium | null | undefined): { effect: string; args: GrantArgs; item: ItemRef }[] {
   if (!compendium) return [];
-  return heldBy(sheet, compendium).flatMap(({ record, key }) =>
+  return heldBy(system, sheet, compendium).flatMap(({ record, key }) =>
     argGrants(mergeGrants(kindOfRecord(system, record)?.grants, record.grants)).map(grant => ({
       effect: grant.effect, args: grant.args ?? {}, item: { sheet: sheet.id, key, record: record.id },
     })));
@@ -108,11 +109,12 @@ export const allSteps = (system: System): Step[] =>
 
 export function grantedTo(system: System, sheet: Sheet, compendium: Compendium | null | undefined): string[] {
   const granted = new Set<string>([
-    ...(compendium ? heldBy(sheet, compendium).flatMap(({ record }) => [
+    ...(compendium ? heldBy(system, sheet, compendium).flatMap(({ record }) => [
       ...plainGrants(kindOfRecord(system, record)?.grants), ...plainGrants(record.grants),
     ]) : []),
     ...sheetKindOf(system, sheet)?.grants ?? [],
     ...(isDesk(sheet) ? [] : system.grants ?? []),
+    ...growthOf(system, sheet).effects,
   ]);
   const queue = [...(sheet.effects ?? []).map(entry => entry.effectId), ...granted];
   for (let at = 0; at < queue.length; at += 1) {

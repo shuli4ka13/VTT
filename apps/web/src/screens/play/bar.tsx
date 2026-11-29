@@ -16,13 +16,13 @@ export const PATHS: Record<Section, string> = {
   sheets: '/play/sheet',
 };
 
-export const sectionsOf = (gm: boolean): Section[] => (gm ? ['scene', 'chat', 'sheets', 'desk'] : ['scene', 'chat', 'sheet']);
+export const sectionsOf = (gm: boolean): Section[] => (gm ? ['scene', 'chat', 'sheets', 'desk'] : ['scene', 'chat', 'sheet', 'desk']);
 
 export function sectionAt(pathname: string, search: string, gm: boolean): Section {
   if (pathname.endsWith('/play/sheet')) return gm ? 'sheets' : 'sheet';
   const view = new URLSearchParams(search).get('view');
   if (view === 'chat') return 'chat';
-  if (view === 'desk' && gm) return 'desk';
+  if (view === 'desk') return 'desk';
   return 'scene';
 }
 

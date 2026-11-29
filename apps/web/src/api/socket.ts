@@ -98,6 +98,10 @@ export class TableSocket {
     this.send('room:backdrop', { roomId, backdrop });
   }
 
+  setModule(roomId: string, id: string, version: string | null, level: 'room' | 'personal', values?: Record<string, string | number | boolean>): void {
+    this.send('room:module', { roomId, id, version, level, ...(values && Object.keys(values).length ? { values } : {}) });
+  }
+
   setRules(roomId: string, rules: TableRules): void {
     this.send('room:rules', { roomId, rules });
   }

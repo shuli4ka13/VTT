@@ -5,7 +5,7 @@ import type { ZodType } from 'zod';
 import { t } from '../i18n/index.ts';
 import { useLocale } from '../store/locale.ts';
 
-const BASE = '/api';
+export const BASE = '/api';
 
 let token: string | null = localStorage.getItem('vtt.token');
 
@@ -163,3 +163,5 @@ export const act = (intent: ActIntent): Promise<RoomDelta> =>
   post(`/rooms/${intent.roomId}/act`, api.roomDelta, intent);
 
 const publishedId = z.object({ id: z.string() });
+
+export const getJson = <S extends ZodType>(path: string, schema: S): Promise<z.infer<S>> => call(path, schema);

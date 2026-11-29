@@ -225,4 +225,5 @@ export const TABLES_A: Record<string, string> = {
   "промах": "miss",
   "крит": "crit",
   "лечение": "healing",
+  "снаряд": "missile",
 };

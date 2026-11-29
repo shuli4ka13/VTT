@@ -67,7 +67,14 @@ export function widgetProblems(system: System): Problem[] {
 
 export const BUILT_ICONS = ['heart', 'skull', 'star', 'shield', 'drop', 'flame'] as const;
 
-export function iconsProblem(system: System, control: { kind?: string; icons?: string } | undefined, name: string): { level: 'error' | 'warn'; text: string } | null {
+export function iconsProblem(system: System, control: { kind?: string; icons?: string; anim?: string } | undefined, name: string): { level: 'error' | 'warn'; text: string } | null {
+  if (control?.kind === 'animated' && !control.anim) return { level: 'error', text: tr`поле «${name}»: «Анимации по значению» нужна анимация модуля «автор/имя:ключ»` };
+  if (control?.anim) {
+    if (control.kind !== 'animated') return { level: 'error', text: tr`поле «${name}»: анимация модуля бывает только у вида «Анимация по значению»` };
+    const ref = splitRef(control.anim);
+    if (!ref) return { level: 'error', text: tr`поле «${name}»: анимация «${control.anim}» пишется как «автор/имя:ключ»` };
+    if (!(system.modules ?? []).some(use => use.id === ref.id)) return { level: 'warn', text: tr`поле «${name}»: анимация модуля «${ref.id}», а модуль в системе не включён — без него будут точки` };
+  }
   const icons = control?.icons;
   if (!icons) return null;
   if (control.kind !== 'pips' && control.kind !== 'charges') return { level: 'error', text: tr`поле «${name}»: иконки бывают только у «Точек» и «Круга зарядов»` };
