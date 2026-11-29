@@ -112,11 +112,17 @@ describe('развитие и связи', () => {
     expect(renamed.tables!.klass!.rows![0]!.grow![0]!.gives).toEqual([{ record: 'sneak' }, { field: 'sneak' }]);
   });
 
-  it('перенос таблицы классов тянет выданные эффекты и записи', async () => {
-    const { closure } = await import('../src/model/bring.ts');
+  it('кусок с таблицей классов в корне несёт развитие и всё выданное; попутно перенесённая таблица — без развития', async () => {
+    const { bringIn } = await import('../src/model/bring.ts');
     const donor = { ...system, library: compendium.records } as System;
-    const parts = closure(donor, [{ kind: 'table', key: 'klass' }]).map(part => `${part.kind}:${part.key}`);
-    expect(parts).toEqual(expect.arrayContaining(['effect:cunning', 'effect:second_wind', 'record:sneak', 'record:thief', 'field:sneak_dice']));
+    const empty = { id: 'new', name: 'Новая', effects: {}, tables: {} } as unknown as System;
+    const whole = bringIn(empty, donor, [{ kind: 'table', key: 'klass' }]).system;
+    expect(Object.keys(whole.effects).sort()).toEqual(['cunning', 'second_wind', 'use']);
+    expect((whole.library ?? []).map(one => one.id).sort()).toEqual(['killer', 'sneak', 'thief']);
+    expect(whole.tables!.klass!.rows![0]!.grow).toBeDefined();
+    const side = bringIn(empty, donor, [{ kind: 'field', key: 'class_name' }]).system;
+    expect(side.tables!.klass!.rows!.every(row => row.grow === undefined)).toBe(true);
+    expect(Object.keys(side.effects)).toEqual([]);
   });
 });
 

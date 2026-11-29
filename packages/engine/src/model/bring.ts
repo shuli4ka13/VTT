@@ -133,19 +133,6 @@ export function dependencies(donor: System): (part: Part) => Part[] {
     if (part.kind === 'table') {
       out.push(...rollsOf(part.key));
       out.push(...tableDeps(donor, part.key));
-      for (const row of donor.tables?.[part.key]?.rows ?? []) {
-        for (const step of row.grow ?? []) {
-          for (const give of step.gives ?? []) {
-            if ('effect' in give) out.push({ kind: 'effect', key: give.effect });
-            if ('record' in give) out.push({ kind: 'record', key: give.record });
-            if ('field' in give) out.push({ kind: 'field', key: give.field });
-          }
-          for (const pick of step.picks ?? []) {
-            if (pick.from) out.push({ kind: 'recordKind', key: pick.from });
-            for (const id of pick.only ?? []) out.push({ kind: 'record', key: id });
-          }
-        }
-      }
       for (const field of fieldsOf(donor)) {
         if (field.cell?.table === part.key) out.push(...byOwner.get(partKey({ kind: 'field', key: field.tag })) ?? []);
       }
@@ -354,11 +341,45 @@ function arrivedColumns(donor: System, parts: Part[]): Set<string> {
   return out;
 }
 
+export function growParts(donor: System, table: string): Part[] {
+  const out: Part[] = [];
+  for (const row of donor.tables?.[table]?.rows ?? []) {
+    for (const step of row.grow ?? []) {
+      for (const give of step.gives ?? []) {
+        if ('effect' in give) out.push({ kind: 'effect', key: give.effect });
+        if ('record' in give) out.push({ kind: 'record', key: give.record });
+        if ('field' in give) out.push({ kind: 'field', key: give.field });
+      }
+      for (const pick of step.picks ?? []) {
+        if (pick.from) out.push({ kind: 'recordKind', key: pick.from });
+        for (const id of pick.only ?? []) out.push({ kind: 'record', key: id });
+      }
+    }
+  }
+  return out;
+}
+
+function withoutGrowth(system: System, part: Part, rooted: ReadonlySet<string>): void {
+  if (rooted.has(partKey(part))) return;
+  if (part.kind === 'table' || part.kind === 'recordKind') {
+    const table = system.tables?.[part.key];
+    for (const row of table?.rows ?? []) delete row.grow;
+    for (const column of table?.columns ?? []) { delete column.grows; delete column.grown; }
+  }
+  if (part.kind === 'field') {
+    const field = fieldOf(system, part.key);
+    const column = field ? (system.tables?.[field.home]?.columns ?? []).find(one => one.key === part.key) : undefined;
+    if (column) { delete column.grows; delete column.grown; }
+  }
+}
+
 export function bringIn(target: System, donor: System, roots: Part[], grants: string[] = []): Brought {
   const system = clone(target);
   const added: Part[] = [];
   const kept: Part[] = [];
-  const parts = closure(donor, [...roots, ...grants.map(key => ({ kind: 'effect' as const, key }))]);
+  const rooted = new Set(roots.map(partKey));
+  const grown = roots.filter(root => root.kind === 'table').flatMap(root => growParts(donor, root.key));
+  const parts = closure(donor, [...roots, ...grown, ...grants.map(key => ({ kind: 'effect' as const, key }))]);
   const order = new Map(fieldsOf(donor).map((field, at) => [field.tag, at]));
   const had = new Set(parts.filter(part => exists(system, part)).map(partKey));
   const fields = parts.filter(p => p.kind === 'field').sort((a, b) => (order.get(a.key) ?? 0) - (order.get(b.key) ?? 0));
@@ -372,6 +393,7 @@ export function bringIn(target: System, donor: System, roots: Part[], grants: st
   for (const part of [...parts.filter(p => p.kind !== 'field' && p.kind !== 'block' && p.kind !== 'roll' && !later(p)), ...fields]) {
     if (had.has(partKey(part))) { kept.push(part); continue; }
     copyPart(system, donor, part);
+    withoutGrowth(system, part, rooted);
     added.push(part);
     copied.push(part);
   }
