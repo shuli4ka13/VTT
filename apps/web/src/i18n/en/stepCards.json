@@ -231,5 +231,28 @@
   },
   "quick": {
     "tags": "call tags"
+  },
+  "show": {
+    "fx": {
+      "label": "Animation"
+    },
+    "from": {
+      "label": "From",
+      "hint": "Who plays it. Empty: the animation plays at the target only.",
+      "where": "show · from",
+      "empty": "from nowhere"
+    },
+    "to": {
+      "label": "To",
+      "hint": "Who it plays at. A list of targets works too.",
+      "where": "show · to",
+      "empty": "nobody"
+    },
+    "own": {
+      "label": "Module animation",
+      "hint": "If the module is on, it plays; otherwise the built-in one.",
+      "placeholder": "author/name:key",
+      "summary": "own animation"
+    }
   }
 }

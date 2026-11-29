@@ -66,6 +66,7 @@ export function Piece({ sheet, room, pick, pinned, fixed, hidden, dense }: {
   return (
     <button
       type="button"
+      data-id={sheet.id}
       {...tap.handlers}
       draggable={!fixed}
       onDragStart={fixed ? undefined : e => { e.dataTransfer.setData('text/plain', sheet.id); e.dataTransfer.effectAllowed = 'move'; }}

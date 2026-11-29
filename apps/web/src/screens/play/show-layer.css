@@ -1,0 +1,31 @@
+.show-layer { position: fixed; inset: 0; pointer-events: none; z-index: 60; overflow: hidden; }
+.show { position: fixed; display: block; border-radius: var(--r-full); --show-color: var(--accent); }
+.show::before, .show::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+
+.show--hit { --show-color: var(--danger); animation: show-flash 600ms ease-out forwards; background: radial-gradient(circle, var(--show-color), transparent 70%); }
+.show--crit { --show-color: var(--warn); animation: show-flash-big 800ms ease-out forwards; background: radial-gradient(circle, var(--show-color), transparent 72%); box-shadow: 0 0 0 2px var(--show-color); }
+.show--miss { --show-color: var(--text-muted); animation: show-arc 700ms ease-out forwards; border: 2px solid var(--show-color); border-color: var(--show-color) transparent transparent transparent; }
+.show--heal { --show-color: var(--ok); animation: show-rise 1000ms ease-out forwards; background: radial-gradient(circle at 30% 80%, var(--show-color) 0 3px, transparent 4px), radial-gradient(circle at 60% 90%, var(--show-color) 0 3px, transparent 4px), radial-gradient(circle at 80% 70%, var(--show-color) 0 2px, transparent 3px); }
+.show--bolt { --show-color: var(--accent); animation: show-bolt 700ms ease-in forwards; background: radial-gradient(circle, var(--show-color) 0 30%, transparent 70%); }
+.show--burst { --show-color: var(--warn); animation: show-burst 800ms ease-out forwards; border: 3px solid var(--show-color); }
+.show--aura { --show-color: var(--accent); animation: show-aura 1100ms ease-in-out forwards; box-shadow: 0 0 18px 6px var(--show-color); }
+.show--spell { --show-color: var(--pink); animation: show-spark 900ms ease-out forwards; background: radial-gradient(circle at 20% 30%, var(--show-color) 0 2px, transparent 3px), radial-gradient(circle at 75% 25%, var(--show-color) 0 3px, transparent 4px), radial-gradient(circle at 50% 75%, var(--show-color) 0 2px, transparent 3px), radial-gradient(circle at 85% 70%, var(--show-color) 0 2px, transparent 3px); }
+
+.show--calm { animation: show-calm 450ms ease-out forwards; transform: none; border: 0; background: var(--show-color); box-shadow: none; }
+
+.show-shake { animation: show-shake 500ms ease-in-out; }
+
+@keyframes show-flash { from { opacity: 0.9; transform: scale(0.6); } to { opacity: 0; transform: scale(1.3); } }
+@keyframes show-flash-big { 0% { opacity: 1; transform: scale(0.5); } 60% { opacity: 0.8; transform: scale(1.5); } 100% { opacity: 0; transform: scale(1.9); } }
+@keyframes show-arc { from { opacity: 1; transform: translate(-30%, 10%) rotate(-40deg) scale(1.1); } to { opacity: 0; transform: translate(60%, -40%) rotate(60deg) scale(1.3); } }
+@keyframes show-rise { from { opacity: 1; transform: translateY(20%); } to { opacity: 0; transform: translateY(-60%); } }
+@keyframes show-bolt { from { opacity: 1; transform: translate(var(--show-dx, 0), var(--show-dy, 0)) scale(0.3); } to { opacity: 0.2; transform: translate(0, 0) scale(0.9); } }
+@keyframes show-burst { from { opacity: 1; transform: scale(0.3); } to { opacity: 0; transform: scale(2.2); } }
+@keyframes show-aura { 0%, 100% { opacity: 0; } 50% { opacity: 0.9; } }
+@keyframes show-spark { from { opacity: 1; transform: scale(0.7) rotate(0deg); } to { opacity: 0; transform: scale(1.5) rotate(90deg); } }
+@keyframes show-calm { from { opacity: 0.35; } to { opacity: 0; } }
+@keyframes show-shake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-4px); } 40% { transform: translateX(4px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .show-shake { animation: none; }
+}

@@ -225,5 +225,11 @@
   },
   "unbound": {
     "hint": "Nobody presses or calls it. Connect it: a button on an item type, a grant to a sheet, or a call from another effect"
+  },
+  "show": {
+    "line": "show “{{fx}}”{{route}}",
+    "route": " {{from}} → {{to}}",
+    "onlyTo": " at {{to}}",
+    "onlyFrom": " from {{from}}"
   }
 }

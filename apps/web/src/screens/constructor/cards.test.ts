@@ -84,7 +84,7 @@ describe('BRICKS', () => {
     for (const brick of BRICKS) {
       const made = brick.make(system, []);
       for (const step of made) {
-        expect(['roll', 'check', 'apply', 'status', 'emit', 'table', 'ask', 'each', 'branch', 'end', 'stop']).toContain(step.type);
+        expect(['roll', 'check', 'apply', 'status', 'emit', 'table', 'ask', 'show', 'each', 'branch', 'end', 'stop']).toContain(step.type);
       }
       expect(JSON.stringify(made)).not.toMatch(/"tag"/);
     }
@@ -94,7 +94,7 @@ describe('BRICKS', () => {
     for (const brick of BRICKS) {
       const made = brick.make(system, []);
       if (made[0]!.type === 'each') continue;
-      if (['apply', 'emit', 'branch', 'stop'].includes(made[0]!.type)) { for (const step of made) expect(step.id, brick.key).toBeUndefined(); continue; }
+      if (['apply', 'emit', 'branch', 'stop', 'show'].includes(made[0]!.type)) { for (const step of made) expect(step.id, brick.key).toBeUndefined(); continue; }
       for (const step of made) expect(step.id, brick.key).toBeTruthy();
       const used = made.map(step => String(step.id));
       const again = brick.make(system, used);

@@ -5,8 +5,12 @@ import type { RoomState, Sheet, LogEntry, TableRules } from '@vtt/schema';
 import { t } from '../i18n/index.ts';
 import { ownRules } from '../engine/rules.ts';
 
+export interface Play { id: string; fx: string; own?: string; from: string | null; to: string[]; at: number }
+
 export interface RoomStore {
   room: RoomState | null;
+  plays: Play[];
+  endPlay: (id: string) => void;
   log: LogEntry[];
   logMore: boolean;
   olderBusy: boolean;
@@ -101,8 +105,15 @@ export function earliestSeq(log: LogEntry[]): number | null {
   return least;
 }
 
+const PLAYED_MOST = 200;
+const played: string[] = [];
+
+export function forgetPlayed(): void { played.length = 0; }
+
 export const useRoom = create<RoomStore>((set, get) => ({
   room: null,
+  plays: [],
+  endPlay: id => set(current => (current.plays.some(one => one.id === id) ? { plays: current.plays.filter(one => one.id !== id) } : current)),
   log: [],
   logMore: false,
   olderBusy: false,
@@ -150,7 +161,8 @@ export const useRoom = create<RoomStore>((set, get) => ({
     localStorage.removeItem(LAST_ROOM);
     tableSocket.close();
     stopTimer();
-    set({ room: null, log: [], logMore: false, olderBusy: false, olderError: null, mySheetId: null, sentAt: null, closedAsk: null, secret: null, aheadRules: null, expected: null, filling: null, editingId: null });
+    forgetPlayed();
+    set({ room: null, plays: [], log: [], logMore: false, olderBusy: false, olderError: null, mySheetId: null, sentAt: null, closedAsk: null, secret: null, aheadRules: null, expected: null, filling: null, editingId: null });
   },
 
   pickSheet: sheetId => set({ mySheetId: sheetId }),
@@ -246,6 +258,19 @@ export function listenToRoom(): void {
           log: mergeLog(current.log, message.delta.log),
         };
       });
+    }
+
+    if (message.type === 'room:delta' && message.delta.shows?.length) {
+      const at = Date.now();
+      const fresh: Play[] = [];
+      for (const one of message.delta.shows) {
+        const id = one.id;
+        if (played.includes(id)) continue;
+        played.push(id);
+        if (played.length > PLAYED_MOST) played.shift();
+        fresh.push({ id, fx: one.fx, ...(one.own ? { own: one.own } : {}), from: one.from, to: one.to, at });
+      }
+      if (fresh.length) useRoom.setState(current => (current.room ? { plays: [...current.plays, ...fresh] } : current));
     }
 
     if (message.type === 'room:delta') {
