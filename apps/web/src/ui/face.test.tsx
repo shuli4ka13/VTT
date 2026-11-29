@@ -30,4 +30,12 @@ describe('лицо листа', () => {
     expect(container.querySelector('img')).toBeNull();
     expect(container.textContent).toBe('АС');
   });
+
+  it('после ошибки новая ссылка облика снова показывает картинку', () => {
+    const view = render(<Face sheet={looked} />);
+    fireEvent.error(view.container.querySelector('img')!);
+    const next = { ...base, looks: [{ id: 'bez', label: 'В плаще', token: 'https://img.test/b.png' }] } as Sheet;
+    view.rerender(<Face sheet={next} />);
+    expect(view.container.querySelector('img')!.getAttribute('src')).toBe('https://img.test/b.png');
+  });
 });

@@ -8,6 +8,7 @@ import type { ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import { useRoom } from '../../store/room.ts';
 import { tableSocket } from '../../api/socket.ts';
+import { Stage, BackdropPanel } from './backdrop.tsx';
 import { Dock } from './dock.tsx';
 import { NewSheet } from './new-sheet.tsx';
 import { SheetDrawer, DrawerQueue } from '../../ui/sheet-drawer.tsx';
@@ -63,6 +64,7 @@ interface Parts {
   cast: ReactNode;
   rules: ReactNode;
   health: ReactNode;
+  backdrop: ReactNode;
   hasHealth: boolean;
   upgrade: ReactNode;
   itemRights: ReactNode;
@@ -114,6 +116,7 @@ function useParts(room: RoomState, aim: Aim, narrow: boolean): Parts {
 
   const { to, pinned, moving, setMoving } = aim;
   const [acted, setActed] = useState(false);
+  const [backdropAsking, setBackdropAsking] = useState(false);
   const elsewhere = (message: string | null) => { setActed(false); setError(message); };
   const viewerId = useSession(s => s.userId);
   const gm = room.members.some(member => member.userId === viewerId && member.role === 'gm');
@@ -188,7 +191,7 @@ function useParts(room: RoomState, aim: Aim, narrow: boolean): Parts {
 
   const scene = (
     <>
-      {error && !(acted && sender) ? <Verdict tone="bad">{error}</Verdict> : null}
+      {error && !(acted && sender) && !backdropAsking ? <Verdict tone="bad">{error}</Verdict> : null}
 
       <CombatBar room={room} onError={elsewhere} />
       <SceneTurn room={room} />
@@ -220,6 +223,7 @@ function useParts(room: RoomState, aim: Aim, narrow: boolean): Parts {
           }
         />
         {people.length ? null : <Empty title={t('table.nobody')} hint={t('table.nobodyHint')} />}
+        <Stage art={room.backdrop?.art}>
         {grid ? (
           <Field
             room={room}
@@ -248,6 +252,7 @@ function useParts(room: RoomState, aim: Aim, narrow: boolean): Parts {
             </div>
           ) : null))}
         </div>
+        </Stage>
         <NewSheet room={room} label={t('sheet.add')} />
       </Card>
 
@@ -301,6 +306,7 @@ function useParts(room: RoomState, aim: Aim, narrow: boolean): Parts {
     cast: gm ? <SceneSection room={room} /> : null,
     rules: gm ? <TableRules room={room} /> : null,
     health: gm ? <HealthRules room={room} /> : null,
+    backdrop: gm ? <BackdropPanel room={room} onAsking={setBackdropAsking} /> : null,
     hasHealth: Boolean(healthSpec(room.system as System)),
     leave,
   };
@@ -320,6 +326,7 @@ function WideTable({ room, parts }: { room: RoomState; parts: Parts }) {
               {parts.itemRights}
               {parts.upgrade}
               {parts.cast}
+              {parts.backdrop}
               {parts.rules}
               {parts.health}
             </div>
@@ -332,7 +339,7 @@ function WideTable({ room, parts }: { room: RoomState; parts: Parts }) {
   );
 }
 
-type DeskAt = 'scene' | 'visible' | 'rules';
+type DeskAt = 'scene' | 'backdrop' | 'visible' | 'rules';
 
 function NarrowTable({ room, parts }: { room: RoomState; parts: Parts }) {
   const t = useT('play');
@@ -345,6 +352,7 @@ function NarrowTable({ room, parts }: { room: RoomState; parts: Parts }) {
   } else if (view === 'desk' && parts.gm) {
     const items: { key: DeskAt; label: string }[] = [
       { key: 'scene', label: t('shell.desk.scene') },
+      { key: 'backdrop', label: t('shell.desk.backdrop') },
       ...(parts.hasHealth ? [{ key: 'visible' as const, label: t('shell.desk.health') }] : []),
       { key: 'rules', label: t('shell.desk.rules') },
     ];
@@ -353,6 +361,7 @@ function NarrowTable({ room, parts }: { room: RoomState; parts: Parts }) {
       <Badges items={items} value={at} onChange={setDeskAt} label={t('shell.bar.desk')}>
         <div className="stack stack--tight">
           {at === 'scene' ? parts.cast : null}
+          {at === 'backdrop' ? parts.backdrop : null}
           {at === 'visible' ? parts.health : null}
           {at === 'rules' ? <>{parts.members}{parts.itemRights}{parts.upgrade}{parts.rules}</> : null}
         </div>

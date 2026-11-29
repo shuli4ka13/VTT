@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { keyFrom, looksProblem, lookOf, LOOKS_MAX, LOOK_LABEL_MAX, LOOK_LINK_MAX } from '@vtt/engine';
+import { looksProblem, lookOf, LOOKS_MAX, LOOK_LABEL_MAX, LOOK_LINK_MAX } from '@vtt/engine';
 import type { Sheet, SheetLook } from '@vtt/schema';
 import { Card, CardHead, Button, Select } from '../../ui/primitives.tsx';
 import { tableSocket } from '../../api/socket.ts';
 import { useT } from '../../i18n/index.ts';
+import { freshKey } from './fresh-key.ts';
 
 interface Row { uid: number; id?: string; label: string; token: string; art: string }
 
@@ -18,9 +19,7 @@ const looksOf = (rows: Row[]): SheetLook[] => {
   return rows.map(row => {
     let id = row.id;
     if (!id) {
-      const base = keyFrom(row.label) || 'look';
-      id = base;
-      for (let n = 2; taken.has(id); n++) id = `${base}_${n}`;
+      id = freshKey(row.label, taken, 'look');
       taken.add(id);
     }
     const token = row.token.trim();

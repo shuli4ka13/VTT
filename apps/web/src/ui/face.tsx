@@ -5,6 +5,18 @@ import type { Sheet } from '@vtt/schema';
 import { useT } from '../i18n/index.ts';
 import { Button } from './primitives.tsx';
 
+export function usePicture(src: string | null | undefined): { shown: string | null; fail: () => void } {
+  const [broken, setBroken] = useState<string | null>(null);
+  const shown = src && broken !== src ? src : null;
+  return { shown, fail: () => { if (shown) setBroken(shown); } };
+}
+
+export function Picture({ src, className, alt = '' }: { src: string; className: string; alt?: string }) {
+  const { shown, fail } = usePicture(src);
+  if (!shown) return null;
+  return <img className={className} src={shown} alt={alt} loading="lazy" draggable={false} referrerPolicy="no-referrer" onError={fail} />;
+}
+
 export function Face({ sheet, name, className = '', children }: {
   sheet: Pick<Sheet, 'looks' | 'look' | 'name'>;
   name?: string;
@@ -12,8 +24,7 @@ export function Face({ sheet, name, className = '', children }: {
   children?: ReactNode;
 }) {
   const face = faceOf(sheet);
-  const [broken, setBroken] = useState<string | null>(null);
-  const shown = face.token && broken !== face.token ? face.token : null;
+  const { shown, fail } = usePicture(face.token);
   return (
     <span className={`face ${className}`.trim()} aria-hidden={shown ? undefined : true}>
       {shown ? (
@@ -24,7 +35,7 @@ export function Face({ sheet, name, className = '', children }: {
           loading="lazy"
           draggable={false}
           referrerPolicy="no-referrer"
-          onError={() => setBroken(shown)}
+          onError={fail}
         />
       ) : initialsOf(name ?? sheet.name ?? '')}
       {children}

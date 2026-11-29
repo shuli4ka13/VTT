@@ -433,10 +433,24 @@
       "go": "Update the sheet rules"
     }
   },
+  "backdrop": {
+    "title": "Table backdrop",
+    "none": "no backdrop",
+    "remove": "remove",
+    "empty": "No backdrops yet — add the first one below.",
+    "labelPh": "name",
+    "label": "Backdrop name",
+    "linkPh": "https://… picture link",
+    "link": "Picture link",
+    "add": "add backdrop",
+    "full": "The library already has 24 backdrops — remove one",
+    "badLink": "The link must start with http:// or https://",
+    "untitled": "Backdrop"
+  },
   "shell": {
     "bar": { "label": "Table sections", "scene": "Scene", "chat": "Chats", "sheet": "Character", "sheets": "Sheets", "desk": "Table" },
     "chat": { "system": "System" },
-    "desk": { "scene": "Scene", "health": "Health", "rules": "Rules" },
+    "desk": { "scene": "Scene", "backdrop": "Backdrop", "health": "Health", "rules": "Rules" },
     "sheets": { "noKind": "no type", "back": "to the list", "shared": "shared table", "none": "No sheets yet" },
     "mine": { "pick": "You have no sheet yet — choose who to play", "none": "No free sheets — the game master has not opened any yet" }
   }
