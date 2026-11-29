@@ -240,8 +240,12 @@ export function MapScene({ room, rows, pick, pinned, gm, sender, targets, moving
     const node = canvas.current;
     if (!node || typeof CanvasRenderingContext2D === 'undefined') return undefined;
     let alive = true;
-    void makeBrush(node).then(made => { if (alive && made) setBrush(made); });
-    return () => { alive = false; };
+    let made: Brush | null = null;
+    void makeBrush(node).then(one => {
+      if (!one) return;
+      if (alive) { made = one; setBrush(one); } else one.dispose();
+    });
+    return () => { alive = false; made?.dispose(); };
   }, []);
   const near = (() => {
     if (!action) return false;
