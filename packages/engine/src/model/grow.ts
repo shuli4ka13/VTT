@@ -160,8 +160,8 @@ export function growRecordProblems(system: System, compendium: Compendium | null
       const name = row.label ?? String(row.value);
       for (const step of row.grow ?? []) {
         const at = { tab: 'rules' as const, section: 'tables', key: field.value.from };
-        for (const give of step.gives ?? []) if ('record' in give && !findRecord(compendium, give.record)) out.push({ where: at, level: 'error', text: tr`«${name}», ступень ${step.at}: записи «${give.record}» нет в книге` });
-        for (const pick of step.picks ?? []) for (const id of pick.only ?? []) if (!findRecord(compendium, id)) out.push({ where: at, level: 'error', text: tr`«${name}», выбор «${pick.label}»: записи «${id}» нет в книге` });
+        for (const give of step.gives ?? []) if ('record' in give && !findRecord(compendium, give.record)) out.push({ where: at, level: 'warn', text: tr`«${name}», ступень ${step.at}: записи «${give.record}» нет в книге` });
+        for (const pick of step.picks ?? []) for (const id of pick.only ?? []) if (!findRecord(compendium, id)) out.push({ where: at, level: 'warn', text: tr`«${name}», выбор «${pick.label}»: записи «${id}» нет в книге` });
       }
     }
   }

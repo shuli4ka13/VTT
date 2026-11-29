@@ -119,3 +119,25 @@ describe('развитие и связи', () => {
     expect(parts).toEqual(expect.arrayContaining(['effect:cunning', 'effect:second_wind', 'record:sneak', 'record:thief', 'field:sneak_dice']));
   });
 });
+
+describe('образец D&D: плут и воин растут по SRD 5.2.1', async () => {
+  const { PLAYABLE_WORLDS } = await import('../src/model/systems.ts');
+  const dnd = PLAYABLE_WORLDS.find(world => world.system.id === 'dnd5e')!;
+  const book = dnd.compendium as Compendium;
+  const at = (klass: string, level: number): Sheet => ({ id: 'x', systemId: 'dnd5e', name: 'X', values: { class_name: klass, level }, has: [], effects: [] } as unknown as Sheet);
+
+  it('плут 1 → 3: «Скрытая атака», «Хитрое действие» и выбор подкласса — без ручных записей', () => {
+    const system = dnd.system as System;
+    expect(growthOf(system, at('plut', 1)).records).toEqual(['feature_sneak']);
+    expect(growthOf(system, at('plut', 2)).records).toEqual(['feature_sneak', 'feature_cunning']);
+    expect(growthOf(system, at('plut', 3)).slots.map(slot => slot.label)).toEqual(['Подкласс плута']);
+    expect(grantedTo(system, at('plut', 1), book)).toContain('sneak_attack');
+  });
+
+  it('у воина нет «костей скрытой атаки», и скрытую атаку ему ничто не выдаёт', () => {
+    const system = dnd.system as System;
+    expect(fieldShown(system, at('voin', 5), fieldOf(system, 'sneak_dice')!)).toBe(false);
+    expect(grantedTo(system, at('voin', 5), book)).not.toContain('sneak_attack');
+    expect(heldBy(system, at('voin', 2), book).map(one => one.key)).toEqual(['feature_second_wind', 'feature_action_surge']);
+  });
+});

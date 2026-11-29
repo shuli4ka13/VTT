@@ -123,7 +123,10 @@
             "key": "class_name",
             "label": "Класс",
             "kind": "choice",
-            "from": "classes"
+            "from": "classes",
+            "grows": {
+              "level": "level"
+            }
           },
           {
             "key": "subclass",
@@ -389,7 +392,8 @@
             "label": "Костей скрытой атаки",
             "expr": {
               "expr": "if(@class_name == \"plut\", ceil(@level / 2), 0)"
-            }
+            },
+            "grown": true
           },
           {
             "key": "spell_mod",
@@ -2218,7 +2222,47 @@
                 "sila",
                 "teloslozhenie"
               ]
-            }
+            },
+            "grow": [
+              {
+                "at": 1,
+                "gives": [
+                  {
+                    "record": "feature_second_wind"
+                  }
+                ],
+                "picks": [
+                  {
+                    "key": "style",
+                    "label": "Боевой стиль",
+                    "only": [
+                      "trait_style_defense",
+                      "trait_style_great_weapon"
+                    ]
+                  }
+                ]
+              },
+              {
+                "at": 2,
+                "gives": [
+                  {
+                    "record": "feature_action_surge"
+                  }
+                ]
+              },
+              {
+                "at": 3,
+                "picks": [
+                  {
+                    "key": "sub",
+                    "label": "Подкласс воина",
+                    "only": [
+                      "subclass_champion"
+                    ]
+                  }
+                ]
+              }
+            ]
           },
           {
             "value": "monah",
@@ -2264,7 +2308,40 @@
                 "lovkost",
                 "intellekt"
               ]
-            }
+            },
+            "grow": [
+              {
+                "at": 1,
+                "gives": [
+                  {
+                    "record": "feature_sneak"
+                  },
+                  {
+                    "field": "sneak_dice"
+                  }
+                ]
+              },
+              {
+                "at": 2,
+                "gives": [
+                  {
+                    "record": "feature_cunning"
+                  }
+                ]
+              },
+              {
+                "at": 3,
+                "picks": [
+                  {
+                    "key": "sub",
+                    "label": "Подкласс плута",
+                    "only": [
+                      "subclass_thief"
+                    ]
+                  }
+                ]
+              }
+            ]
           },
           {
             "value": "charodey",
