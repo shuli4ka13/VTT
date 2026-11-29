@@ -44,4 +44,18 @@ describe('виджеты стола', () => {
     (system.blocks![0]!.parts[0]!.views as Record<string, { kind: string; icons?: string }>).hp!.icons = 'ashwood/skull-fear:skull';
     expect(said()).toContain('warn: поле «Хиты»: иконки модуля «ashwood/skull-fear», а модуль в системе не включён — без него будут кружки');
   });
+
+  it('«Анимация по значению»: без анимации модуля — ошибка; модуль не включён — предупреждение, без него рисуются точки', () => {
+    const system = {
+      effects: {},
+      tables: { list: { shape: 'single', columns: [{ key: 'hp', label: 'Хиты', kind: 'number', max: 10 }] } },
+      blocks: [{ key: 'b', label: 'Б', parts: [{ table: 'list', views: { hp: { kind: 'animated' } } }] }],
+    } as unknown as System;
+    const said = () => lintSystem(system).filter(p => p.text.includes('Хиты')).map(p => `${p.level}: ${p.text}`);
+    expect(said()).toContain('error: поле «Хиты»: «Анимации по значению» нужна анимация модуля «автор/имя:ключ»');
+    (system.blocks![0]!.parts[0]!.views as Record<string, { kind: string; anim?: string }>).hp!.anim = 'ashwood/hearts:beat';
+    expect(said()).toEqual(['warn: поле «Хиты»: анимация модуля «ashwood/hearts», а модуль в системе не включён — без него будут точки']);
+    system.modules = [{ id: 'ashwood/hearts', version: '1.0.0' }];
+    expect(said()).toEqual([]);
+  });
 });

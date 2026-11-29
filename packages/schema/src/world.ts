@@ -26,7 +26,7 @@ export const fieldOption = z.object({
   label: z.string().min(1),
 });
 
-export const controlKind = z.enum(['signed', 'big', 'stepper', 'slider', 'pips', 'charges', 'bar', 'toggle', 'ring', 'choice', 'chips', 'die']);
+export const controlKind = z.enum(['signed', 'big', 'stepper', 'slider', 'pips', 'charges', 'bar', 'toggle', 'ring', 'choice', 'chips', 'die', 'animated']);
 
 export const control = z.object({
   i18n,
@@ -38,6 +38,7 @@ export const control = z.object({
   minus: z.string().min(1).optional(),
   plus: z.string().min(1).optional(),
   icons: z.string().min(1).optional(),
+  anim: z.string().min(1).optional(),
 }).strict();
 
 export const rollDegree = z.object({ label: z.string().min(1), if: formula }).strict();

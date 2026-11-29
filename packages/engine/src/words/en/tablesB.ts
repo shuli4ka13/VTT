@@ -1,5 +1,4 @@
 export const TABLES_B: Record<string, string> = {
-  "снаряд": "missile",
   "взрыв": "blast",
   "сияние": "glow",
   "чары": "magic",
@@ -141,6 +140,7 @@ export const TABLES_B: Record<string, string> = {
   "Кружок ступеней": "Tier circle",
   "Кнопки выбора": "Choice buttons",
   "Метки": "Tags",
+  "Анимация по значению": "Animation by value",
   "никто": "nobody",
   "действуют на всех": "apply to everyone",
   "инициатива": "initiative",
