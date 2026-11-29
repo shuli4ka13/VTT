@@ -340,7 +340,7 @@ export function restorePart(system: System, id: string, part: Part): System {
   if (!donor) return system;
   const next = clone(system);
   adopt(next);
-  resetPart(next, donor, part, new Set(rootsOf(donor, piece!).map(one => `${one.kind}:${one.key}`)));
+  resetPart(next, donor, part, rootsOf(donor, piece!));
   sweep(next);
   return next;
 }
