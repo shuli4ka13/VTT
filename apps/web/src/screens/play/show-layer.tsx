@@ -5,6 +5,7 @@ import { useRoom } from '../../store/room.ts';
 import { useActive, useSound, findRef, pathUrl } from '../../store/modules.ts';
 import type { Active } from '../../store/modules.ts';
 import { Lottie } from '../../ui/lottie.tsx';
+import { calmMotion } from '../../ui/motion.ts';
 import type { Play } from '../../store/room.ts';
 import './show-layer.css';
 
@@ -13,9 +14,6 @@ const CALM_MS = 450;
 const SHAKE_FX: readonly string[] = ['hit', 'crit'];
 
 interface Spot { id: string; x: number; y: number; w: number; h: number; node: HTMLElement }
-
-const calmMotion = (): boolean =>
-  typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 export function pieceNode(id: string): HTMLElement | null {
   for (const node of document.querySelectorAll<HTMLElement>('[data-id]')) {

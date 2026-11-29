@@ -86,6 +86,11 @@ const slotFor = (row: string, at: number, pick: PickSpec, sheet: Sheet): Slot =>
   };
 };
 
+export function givenRecords(system: System, sheet: Sheet): string[] {
+  const have = new Set((sheet.has ?? []).map(entry => entry.of));
+  return growthOf(system, sheet).records.filter(id => !have.has(id));
+}
+
 export const openSlots = (system: System, sheet: Sheet): Set<string> => new Set(growthOf(system, sheet).slots.map(slot => slot.slot));
 
 export function choices(system: System, compendium: Compendium | null | undefined, slot: Slot): string[] {

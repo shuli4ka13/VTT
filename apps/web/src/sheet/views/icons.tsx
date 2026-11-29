@@ -31,3 +31,6 @@ export function iconOf(icons: string | undefined): ((on: boolean) => ReactNode) 
   const { full, empty } = art;
   return (on: boolean) => <img className={`v-icon v-icon--img${on ? ' v-icon--on' : ''}`} src={on ? full : empty} alt="" draggable={false} />;
 }
+
+export const spendOf = (icons: string | undefined): string | null =>
+  icons && !isBuiltIcon(icons) ? moduleArtNow()?.icons(icons)?.spend ?? null : null;

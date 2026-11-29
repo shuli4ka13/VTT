@@ -42,7 +42,7 @@ export const POINT_FIELDS: Record<string, FieldDef[]> = {
   'counter-icons': [
     f('full', 'file', { needed: true, assets: 'image' }),
     f('empty', 'file', { needed: true, assets: 'image' }),
-    f('spend', 'file', { assets: 'image', more: true }),
+    f('spend', 'file', { assets: 'lottie', more: true }),
   ],
   'value-animation': [
     f('file', 'file', { needed: true, assets: 'lottie' }),

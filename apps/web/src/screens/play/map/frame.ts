@@ -11,6 +11,7 @@ export type Side = 'ally' | 'foe' | 'none';
 
 export interface FrameState {
   key: string;
+  effect?: string;
   label: string;
   icon: string | undefined;
   left: string | null;

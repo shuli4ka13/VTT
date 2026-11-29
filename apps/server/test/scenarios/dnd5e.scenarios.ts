@@ -397,6 +397,7 @@ export const scenarios: Scenario[] = [
     dice: [3, 5, 18, 6],
     steps: [{ act: 'longsword:0', from: 'arven', to: 'orc', answers: [['inspire']] }],
     expect: {
+      shows: ['hit@arven>orc'],
       values: { orc: { hp_current: 30 }, arven: { inspiration: 0 } },
       log: ['переброшено 3 → 18'],
     },
@@ -436,7 +437,7 @@ export const scenarios: Scenario[] = [
     sheets: { sil: { values: {}, has: [{ of: 'rapier' }, { of: 'feature_sneak' }], effects: ['helped'] }, orc: fat(40) },
     dice: [15, 3, 5, 1, 1, 1],
     steps: [{ act: 'rapier:0', from: 'sil', to: 'orc', answers: [['sneak_attack']] }],
-    expect: { values: { orc: { hp_current: 28 } }, asked: ['Силь: Скрытая атака?'] },
+    expect: { values: { orc: { hp_current: 28 } }, asked: ['Силь: Скрытая атака?'], shows: ['hit@sil>orc'] },
   },
   {
     name: 'Развитие класса: плут 1 уровня получает «Скрытую атаку» от класса, без записи на листе',
@@ -445,7 +446,19 @@ export const scenarios: Scenario[] = [
     sheets: { sil: { values: { level: 1 }, has: [{ of: 'rapier' }], effects: ['helped'] }, orc: fat(40) },
     dice: [15, 3, 5, 2],
     steps: [{ act: 'rapier:0', from: 'sil', to: 'orc', answers: [['sneak_attack']] }],
-    expect: { values: { orc: { hp_current: 29 } }, asked: ['Силь: Скрытая атака?'] },
+    expect: { values: { orc: { hp_current: 29 } }, asked: ['Силь: Скрытая атака?'], shows: ['hit@sil>orc'] },
+  },
+  {
+    name: 'Хитрое действие (плут 2): «Рывок» бонусным действием — действие остаётся',
+    rule: 'SRD 5.2.1, «Cunning Action»: в свой ход бонусным действием — Рывок, Отход или Засада. Силь (плут 2) в бою делает «Рывок» через «Хитрое действие»: тратится бонусное действие, действие на этом ходу остаётся; Силь «в рывке».',
+    world: 'dnd5e',
+    sheets: { sil: { values: { level: 2 }, has: [{ of: 'rapier' }] }, orc: fat(40) },
+    dice: [],
+    steps: [
+      { turn: 'start', order: ['sil', 'orc'] },
+      { act: 'feature_cunning:0', from: 'sil', to: 'sil' },
+    ],
+    expect: { values: { sil: { 'turn.bonusnoe.left': 0, 'turn.deystvie.left': 1 } }, effects: { sil: { has: ['dashing'] } } },
   },
   {
     name: 'Развитие класса: воин 5 уровня без записей на листе — «Второе дыхание» от класса, скрытой атаки нет',

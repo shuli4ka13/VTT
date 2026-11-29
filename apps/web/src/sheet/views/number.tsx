@@ -1,8 +1,10 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
 import { MOST_DOTS, clamp, numberOf, signed, shareOf, toneOf, roundTo } from './kit.ts';
 import type { ViewProps } from './kit.ts';
-import { iconOf } from './icons.tsx';
+import { iconOf, spendOf } from './icons.tsx';
+import { Lottie } from '../../ui/lottie.tsx';
+import { calmMotion } from '../../ui/motion.ts';
 import { useModuleArt } from './module-art.ts';
 import { t, useT } from '../../i18n/index.ts';
 
@@ -152,10 +154,24 @@ function Dots({ value, label, min = 0, max, onChange, render }: ViewProps & {
   return <>{render(slots, now ?? 0, pick)}</>;
 }
 
+function useSpent(now: number, spend: string | null): [number[], () => void] {
+  const was = useRef(now);
+  const [gone, setGone] = useState<number[]>([]);
+  useEffect(() => {
+    const before = was.current;
+    was.current = now;
+    if (!spend || now >= before || calmMotion()) return;
+    setGone(Array.from({ length: before - now }, (_, at) => now + at + 1));
+  }, [now, spend]);
+  return [gone, () => setGone([])];
+}
+
 export function Pips(props: ViewProps) {
   const { label, onChange, control } = props;
   useModuleArt();
   const icon = iconOf(control?.icons);
+  const spend = spendOf(control?.icons);
+  const [gone, done] = useSpent(numberOf(props.value) ?? 0, spend);
   return (
     <Dots {...props} render={(slots, now, pick) => (
       <div className={`v-pips${icon ? ' v-pips--icons' : ''}`} role="group" aria-label={label}>
@@ -168,7 +184,10 @@ export function Pips(props: ViewProps) {
             aria-label={t('sheet:view.of', { n: step, total: slots })}
             disabled={!onChange}
             onClick={() => pick(step)}
-          >{icon ? icon(step <= now) : null}</button>
+          >
+            {icon ? icon(step <= now) : null}
+            {spend && gone.includes(step) && step > now ? <Lottie src={spend} className="v-pip__spend" onEnd={done} onFail={done} /> : null}
+          </button>
         ))}
         <span className="v-count">{now}/{slots}</span>
       </div>

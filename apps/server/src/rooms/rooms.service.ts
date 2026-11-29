@@ -12,7 +12,7 @@ import { RoomStore, openTable } from './store.ts';
 import { world as W, api as A, module as M } from '@vtt/schema';
 import type {
   RoomState, RoomSummary, RoomDelta, JournalEntry, ActIntent, WorldSheets, TurnIntent, AnswerIntent, CancelIntent, ClockState, PendingState,
-  Sheet, SheetLook, System, Compendium, StoredValue, LogEntry, Place, Places, TableRules, UpgradePlan, SceneState, Lasts, Backdrop, BackdropSeen,
+  Sheet, SheetLook, System, Compendium, StoredValue, LogEntry, Place, Places, TableRules, UpgradePlan, SceneState, Lasts, Backdrop, BackdropSeen, RoomModule,
 } from '@vtt/schema';
 import { flattenSystem, isNobody, perform, authorize, unseenSheet, healthTags, closedOf, sceneProblem, shows, archiveShown, parseItemTag, migrateSheets, diffSystems, lintSystem, errorsOf, calcAll, newPass, serializeSheet, emptyJournal, deskOf, hasDesk, blankDesk, freshSheet, isDesk, DESK_ID, idleClock, EngineError, askOneWords, askDeskTitle, knows, findField, NO_SHEET, mainLang, inSystemTongue, inTongue, QUIET, rulesOf, tidyRules, healthSteps, showsIn } from '@vtt/engine';
 import type { Op, Performed, Want, Journal, Question, ActingRules } from '@vtt/engine';
@@ -198,7 +198,7 @@ export class RoomsService {
       ...(backdrop ? { backdrop } : {}),
       ...(logMore ? { logMore: true as const } : {}),
       ...(version ? { version } : {}),
-      ...(this.store.modules(roomId).length ? { modules: this.store.modules(roomId).filter(use => this.modules.live(use.id, use.version)) } : {}),
+      ...(this.store.modules(roomId).length ? { modules: this.modulesSeen(room, roomId) } : {}),
     };
   }
 
@@ -531,6 +531,17 @@ export class RoomsService {
     });
   }
 
+  private modulesSeen(room: RoomRow, roomId: string): RoomModule[] {
+    const uses = this.store.modules(roomId);
+    const system = this.worldOf(room).system.modules ?? [];
+    return uses.filter(use => {
+      const manifest = this.modules.live(use.id, use.version);
+      if (!manifest) return false;
+      if (use.level !== 'personal' || manifest.levels.includes('personal')) return true;
+      return uses.some(one => one.level === 'room' && one.id === use.id) || system.some(one => one.id === use.id);
+    });
+  }
+
   useModule(userId: string, roomId: string, want: { id: string; version: string | null; level: 'room' | 'personal'; values?: Record<string, string | number | boolean> }): Promise<void> {
     return this.inTurn(roomId, () => {
       const room = this.requireRoom(roomId);
@@ -538,7 +549,10 @@ export class RoomsService {
       else if (!this.store.members(roomId).some(member => member.userId === userId)) throw new ForbiddenException(say`вы не за этим столом`);
       const owner = want.level === 'room' ? '' : userId;
       if (want.version === null) { this.store.dropModule(roomId, owner, want.id); return; }
-      const { values } = this.modules.usable({ id: want.id, version: want.version, ...(want.values ? { values: want.values } : {}) }, want.level, this.worldOf(room).system.id);
+      const system = this.worldOf(room).system;
+      const atTable = this.store.modules(roomId).some(use => use.level === 'room' && use.id === want.id && use.version === want.version)
+        || (system.modules ?? []).some(use => use.id === want.id && use.version === want.version);
+      const { values } = this.modules.usable({ id: want.id, version: want.version, ...(want.values ? { values: want.values } : {}) }, want.level, system.id, want.level === 'personal' && atTable);
       const others = this.store.modules(roomId).filter(use => !(use.id === want.id && (use.by ?? '') === owner));
       if (others.length >= M.LIMITS.perRoom) throw new BadRequestException(say`за столом уже ${M.LIMITS.perRoom} модулей — больше не включить`);
       this.store.saveModule(roomId, owner, want.id, want.version, values);

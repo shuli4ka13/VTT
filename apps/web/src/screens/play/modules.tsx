@@ -294,7 +294,10 @@ export function ModulesPanel({ room, gm }: { room: RoomState; gm: boolean }) {
   const uses = usesOf(room);
   const system = uses.filter(one => one.level === 'system');
   const inRoom = uses.filter(one => one.level === 'room');
-  const mine = uses.filter(one => one.level === 'personal' && one.by === me);
+  const loaded = useModules(s => s.loaded);
+  const manifestOf = (use: Use): Manifest | null => loaded[`${use.id}@${use.version}`]?.manifest ?? null;
+  const mine = uses.filter(one => one.level === 'personal' && one.by === me && manifestOf(one)?.levels.includes('personal'));
+  const ownValues = (id: string) => uses.find(one => one.level === 'personal' && one.by === me && one.id === id)?.values;
   const close = () => {
     setAdding(null);
     if (wanted) {
@@ -304,12 +307,9 @@ export function ModulesPanel({ room, gm }: { room: RoomState; gm: boolean }) {
       window.history.replaceState(window.history.state, '', `${window.location.pathname}${query ? `?${query}` : ''}`);
     }
   };
-  const personal = (manifestOf: (use: Use) => Manifest | null) => uses
-    .filter(one => one.level !== 'personal' && manifestOf(one)?.levels.includes('personal') && scoped(manifestOf(one)!, 'personal').length)
+  const tweakable = uses
+    .filter(one => one.level !== 'personal' && manifestOf(one) && scoped(manifestOf(one)!, 'personal').length)
     .filter(one => !mine.some(own => own.id === one.id));
-  const loaded = useModules(s => s.loaded);
-  const manifestOf = (use: Use): Manifest | null => loaded[`${use.id}@${use.version}`]?.manifest ?? null;
-  const tweakable = personal(manifestOf);
   return (
     <Card>
       <CardHead title={t('modules.title')} />
@@ -325,7 +325,7 @@ export function ModulesPanel({ room, gm }: { room: RoomState; gm: boolean }) {
         ) : null}
         <span className="faint">{t('modules.mine')}</span>
         {mine.length ? mine.map(one => <Enabled key={`p:${one.id}@${one.version}`} use={one} room={room} scope="personal" />) : <span className="faint">{t('modules.noneMine')}</span>}
-        {tweakable.map(one => <Enabled key={`t:${one.id}`} use={{ id: one.id, version: one.version, level: 'personal' }} room={room} scope="personal" keep />)}
+        {tweakable.map(one => <Enabled key={`t:${one.id}`} use={{ id: one.id, version: one.version, level: 'personal', values: ownValues(one.id) }} room={room} scope="personal" keep />)}
         {adding === 'personal' ? <Picker room={room} scope="personal" first={wanted} onClose={close} /> : <Button size="sm" onClick={() => setAdding('personal')}>{t('modules.add')}</Button>}
         <SoundSwitch />
       </div>

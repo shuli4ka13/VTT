@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 
 export interface ModuleArt {
-  icons(ref: string): { full: string; empty: string } | null;
+  icons(ref: string): { full: string; empty: string; spend?: string } | null;
   anim(ref: string): { src: string; frames: number[] } | null;
 }
 

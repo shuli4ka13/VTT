@@ -124,6 +124,24 @@ describe('развитие и связи', () => {
     expect(side.tables!.klass!.rows!.every(row => row.grow === undefined)).toBe(true);
     expect(Object.keys(side.effects)).toEqual([]);
   });
+
+  it('«вернуть как было» у попутно перенесённой таблицы классов не возвращает развитие', async () => {
+    const { knowContent, forgetContent, takePiece, restorePart } = await import('../src/model/pieces.ts');
+    const donor = { ...system, library: compendium.records } as System;
+    const piece = { id: 'side', donor: 'grow', label: 'Класс', hint: '', take: [{ field: 'class_name' }], system: donor };
+    knowContent([piece]);
+    try {
+      const empty = { id: 'new', name: 'Новая', effects: {}, tables: {} } as unknown as System;
+      const taken = takePiece(empty, piece);
+      taken.tables!.klass!.label = 'Мои классы';
+      const back = restorePart(taken, 'side', { kind: 'table', key: 'klass' });
+      expect(back.tables!.klass!.label).toBe('Классы');
+      expect(back.tables!.klass!.rows!.every(row => row.grow === undefined)).toBe(true);
+      expect(lintSystem(back).filter(problem => problem.level === 'error')).toEqual([]);
+    } finally {
+      forgetContent(['side']);
+    }
+  });
 });
 
 describe('образец D&D: плут и воин растут по SRD 5.2.1', async () => {

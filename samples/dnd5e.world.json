@@ -5856,6 +5856,12 @@
               "key": "cel",
               "label": "Цель"
             }
+          },
+          {
+            "key": "cena",
+            "label": "Плата",
+            "kind": "effect",
+            "default": "cost_action"
           }
         ],
         "steps": [
@@ -5874,7 +5880,9 @@
         "cost": [
           {
             "type": "emit",
-            "effect": "cost_action",
+            "effect": {
+              "expr": "@cena"
+            },
             "args": {
               "list": {
                 "expr": "@deystvuyuschiy"
@@ -5895,13 +5903,21 @@
             "key": "deystvuyuschiy",
             "label": "Кто действует",
             "kind": "sheet"
+          },
+          {
+            "key": "cena",
+            "label": "Плата",
+            "kind": "effect",
+            "default": "cost_action"
           }
         ],
         "steps": [],
         "cost": [
           {
             "type": "emit",
-            "effect": "cost_action",
+            "effect": {
+              "expr": "@cena"
+            },
             "args": {
               "list": {
                 "expr": "@deystvuyuschiy"
@@ -5932,6 +5948,12 @@
               "key": "cel",
               "label": "Цель"
             }
+          },
+          {
+            "key": "cena",
+            "label": "Плата",
+            "kind": "effect",
+            "default": "cost_action"
           }
         ],
         "steps": [
@@ -5988,7 +6010,9 @@
         "cost": [
           {
             "type": "emit",
-            "effect": "cost_action",
+            "effect": {
+              "expr": "@cena"
+            },
             "args": {
               "list": {
                 "expr": "@deystvuyuschiy"
@@ -6922,6 +6946,16 @@
             "direction": "add",
             "value": {
               "expr": "@amount"
+            }
+          },
+          {
+            "type": "show",
+            "fx": "heal",
+            "from": {
+              "expr": "@istochnik"
+            },
+            "to": {
+              "expr": "@list"
             }
           }
         ]
@@ -11801,11 +11835,40 @@
       {
         "id": "feature_cunning",
         "label": "Хитрое действие",
-        "description": "В свой ход бонусным действием — Рывок, Отход или Засада.",
+        "description": "В свой ход бонусным действием — Рывок, Отход или Засада: три кнопки с платой бонусным действием.",
         "table": "feature",
         "cells": {
           "source": "Плут, 2 уровень"
-        }
+        },
+        "bindings": [
+          {
+            "label": "Рывок",
+            "effect": "dash",
+            "args": {
+              "cena": {
+                "expr": "\"cost_bonus\""
+              }
+            }
+          },
+          {
+            "label": "Отход",
+            "effect": "disengage",
+            "args": {
+              "cena": {
+                "expr": "\"cost_bonus\""
+              }
+            }
+          },
+          {
+            "label": "Засада",
+            "effect": "hide",
+            "args": {
+              "cena": {
+                "expr": "\"cost_bonus\""
+              }
+            }
+          }
+        ]
       },
       {
         "id": "feature_lay_hands",
