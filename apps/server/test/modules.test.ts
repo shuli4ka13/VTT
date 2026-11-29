@@ -77,6 +77,10 @@ describe('модули на сервере', () => {
     expect(again.status).toBe(409);
     expect((await s.http().get('/modules')).body.map((card: { id: string }) => card.id)).toEqual(['ashwood/skull-fear']);
     expect((await s.http().get('/modules?point=fx')).body).toEqual([]);
+    await s.author.ok(s.http().put('/modules').send({ manifest: { ...skulls('1.1.0'), assets: [{ path: 'full.svg', type: 'image/svg+xml', hash: 'a'.repeat(64), size: 1 }, { path: 'x.svg', type: 'image/svg+xml', hash: 'b'.repeat(64), size: 1 }] } }));
+    const page = (await s.author.ok(s.http().get('/modules/ashwood/skull-fear'))).draft as { assets: { path: string; hash?: string }[] };
+    expect(page.assets.find(one => one.path === 'x.svg')!.hash, 'хэш из манифеста клиента не принимается').toBeUndefined();
+    expect(page.assets.find(one => one.path === 'full.svg')!.hash, 'хэш загруженного файла сохраняется').not.toBe('a'.repeat(64));
     const taken = await s.gm.call(s.http().put('/modules').send({ manifest: skulls() }));
     expect(taken.status).toBe(409);
     await s.close();
