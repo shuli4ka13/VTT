@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Button, Field, Input, Select, Verdict } from '../../ui/primitives.tsx';
 import { asksOf, askKindOf, checkInputs, choicesOf, isPerTarget, normalizeInputs, YES_NO, newPass, distanceOf, distanceWords, measuredValue } from '@vtt/engine';
 import type { AskedParam, Inputs } from '@vtt/engine';
@@ -14,7 +15,7 @@ export interface ActionRequest {
 
 type Answer = string | Record<string, string>;
 
-export function ActionForm({ system, compendium, actor, targets = [], actionId, label, disabled, blocked, strict, soft, note, canWaive, manual, refuse, onAct, expect, places, aim, picked = 0 }: {
+export function ActionForm({ system, compendium, actor, targets = [], actionId, label, disabled, blocked, strict, soft, note, canWaive, manual, refuse, onAct, expect, places, aim, picked = 0, open: openProp, onOpen, wrap, quiet, heading }: {
   system: System;
   compendium: Compendium;
   actor?: Sheet;
@@ -34,6 +35,11 @@ export function ActionForm({ system, compendium, actor, targets = [], actionId, 
   places?: Places;
   aim?: (request: ActionRequest) => ReturnType<typeof aimOf>;
   picked?: number;
+  open?: boolean;
+  onOpen?: (open: boolean) => void;
+  wrap?: (body: ReactNode, close: () => void) => ReactNode;
+  quiet?: boolean;
+  heading?: string;
 }) {
   const t = useT('play');
   const asked = useMemo<AskedParam[]>(() => {
@@ -92,7 +98,9 @@ export function ActionForm({ system, compendium, actor, targets = [], actionId, 
     }
   };
   const [trouble, setTrouble] = useState<string | null>(null);
-  const [open, setOpen] = useState(false);
+  const [innerOpen, setInnerOpen] = useState(false);
+  const open = openProp ?? innerOpen;
+  const setOpen = (next: boolean) => { setInnerOpen(next); onOpen?.(next); };
   const [tip, setTip] = useState<string | null>(null);
 
   const send = (waive = false) => {
@@ -119,7 +127,7 @@ export function ActionForm({ system, compendium, actor, targets = [], actionId, 
     try { return aim({ actionId, ...(asked.length ? { inputs: normalizeInputs(asked, collect()) } : {}) }).count; } catch { return null; }
   })();
   const over = max !== null && picked > max;
-  const count = max === null ? null : (
+  const count = max === null || (quiet && !over) ? null : (
     <span className={over ? 'aim-count aim-count--over' : 'aim-count faint'}>
       {t('form.aimCount', { n: picked, max })}
     </span>
@@ -158,10 +166,10 @@ export function ActionForm({ system, compendium, actor, targets = [], actionId, 
   const unpaid = asking ?? pending;
   const hard = Boolean(blocked) || (Boolean(asking) && Boolean(strict));
 
-  return (
+  const body = (
     <div className="stack stack--tight action-form">
       <div className="inline inline--tight">
-        <span className="field__label spacer">{t('form.beforeRoll', { label })}</span>
+        <span className="field__label spacer">{t('form.beforeRoll', { label: heading ?? label })}</span>
         <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>{t('common:collapse')}</Button>
       </div>
       {asked.map(param => {
@@ -200,6 +208,7 @@ export function ActionForm({ system, compendium, actor, targets = [], actionId, 
       </div>
     </div>
   );
+  return wrap ? <>{wrap(body, () => setOpen(false))}</> : body;
 }
 
 function AskInput({ system, param, value, onChange }: {

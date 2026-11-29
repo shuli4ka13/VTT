@@ -23,17 +23,18 @@ export function swipeStep(dx: number, dy: number): -1 | 0 | 1 {
   return dx < 0 ? 1 : -1;
 }
 
-export function Badges<T extends string>({ items, value, onChange, label, lead, children }: {
+export function Badges<T extends string>({ items, value, onChange, label, lead, still, children }: {
   items: readonly BadgeItem<T>[];
   value: T;
   onChange: (key: T) => void;
   label?: string;
   lead?: ReactNode;
+  still?: boolean;
   children: ReactNode;
 }) {
   const start = useRef<{ x: number; y: number } | null>(null);
   const on = useRef<HTMLButtonElement>(null);
-  useEffect(() => { on.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); }, [value]);
+  useEffect(() => { if (!still) on.current?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); }, [value, still]);
   const at = items.findIndex(item => item.key === value);
 
   const down = (event: TouchEvent<HTMLDivElement>) => {

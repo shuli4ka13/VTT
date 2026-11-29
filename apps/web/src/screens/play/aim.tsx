@@ -1,34 +1,59 @@
 import { createContext, useCallback, useContext, useState } from 'react';
 import type { ReactNode } from 'react';
+import type { LogEntry } from '@vtt/schema';
 import { useRoom } from '../../store/room.ts';
+
+export interface Sent { from: string; seq: number; at: number }
 
 interface Held {
   roomId: string;
   from: string | null;
   to: string[];
   moving: boolean;
+  freed: boolean;
   pinned: string;
   mine: string[];
   theirs: string[];
+  action: string | null;
+  more: boolean;
+  sent: Sent | null;
+  result: LogEntry | null;
+  seen: { turn: string | null } | null;
 }
 
 export interface Aim {
   from: string | null;
+  freed: boolean;
   to: string[];
   moving: boolean;
   pinned: string;
   mine: string[];
   theirs: string[];
+  action: string | null;
+  more: boolean;
+  sent: Sent | null;
+  result: LogEntry | null;
+  seen: { turn: string | null } | null;
   setFrom: (id: string | null) => void;
   setTo: (next: string[] | ((was: string[]) => string[])) => void;
   setMoving: (on: boolean) => void;
   setPinned: (key: string) => void;
   setMine: (words: string[]) => void;
   setTheirs: (words: string[]) => void;
+  setAction: (id: string | null) => void;
+  setMore: (on: boolean) => void;
+  setSent: (sent: Sent | null) => void;
+  setResult: (entry: LogEntry | null) => void;
   clear: () => void;
+  follow: (next: string | null, changed: boolean, turn: string | null) => void;
+  release: (turn: string | null) => void;
+  markTurn: (turn: string | null) => void;
 }
 
-const fresh = (roomId: string): Held => ({ roomId, from: null, to: [], moving: false, pinned: '', mine: [], theirs: [] });
+const fresh = (roomId: string): Held => ({
+  roomId, from: null, to: [], moving: false, freed: false, pinned: '', mine: [], theirs: [],
+  action: null, more: false, sent: null, result: null, seen: null,
+});
 
 export function useAimState(roomId: string): Aim {
   const [held, setHeld] = useState<Held>(() => fresh(roomId));
@@ -39,20 +64,38 @@ export function useAimState(roomId: string): Aim {
       return { ...base, ...change(base) };
     });
   }, [roomId]);
+  const dropped = { action: null, more: false };
   return {
     from: now.from,
     to: now.to,
     moving: now.moving,
+    freed: now.freed,
     pinned: now.pinned,
     mine: now.mine,
     theirs: now.theirs,
-    setFrom: id => patch(() => ({ from: id, mine: [], theirs: [] })),
+    action: now.action,
+    more: now.more,
+    sent: now.sent,
+    result: now.result,
+    seen: now.seen,
+    setFrom: id => patch(() => ({ from: id, freed: id === null, mine: [], theirs: [], ...dropped })),
     setTo: next => patch(was => ({ to: typeof next === 'function' ? next(was.to) : next, mine: [], theirs: [] })),
     setMoving: moving => patch(() => ({ moving })),
     setPinned: pinned => patch(() => ({ pinned })),
     setMine: mine => patch(() => ({ mine })),
     setTheirs: theirs => patch(() => ({ theirs })),
-    clear: () => patch(() => ({ from: null, to: [], moving: false, mine: [], theirs: [] })),
+    setAction: action => patch(() => ({ action })),
+    setMore: more => patch(() => ({ more })),
+    setSent: sent => patch(() => ({ sent })),
+    setResult: result => patch(() => ({ result })),
+    clear: () => patch(() => ({ from: null, to: [], moving: false, freed: false, mine: [], theirs: [], ...dropped })),
+    follow: (next, changed, turn) => patch(was => ({
+      from: null, freed: false, moving: false, seen: { turn },
+      to: next ? was.to.filter(id => id !== next) : was.to,
+      ...(changed ? { mine: [], theirs: [], ...dropped } : {}),
+    })),
+    release: turn => patch(() => ({ freed: false, seen: { turn } })),
+    markTurn: turn => patch(() => ({ seen: { turn } })),
   };
 }
 

@@ -219,7 +219,7 @@ describe('сцена с фишками: два ряда', () => {
     useRoom.setState(state => ({ ...state, room: crowd(), log: [], error: null }));
     view('wide');
     expect(screen.getByText('ты').closest('button')!.textContent).toContain('Герой 1');
-    fireEvent.click(screen.getByText('Герой 2').closest('button')!);
+    expect(screen.getByText('Герой 1').closest('button')!.className).toContain('token--from');
     fireEvent.click(screen.getByText('Враг 1').closest('button')!);
     expect(screen.getByText('цель').closest('button')!.textContent).toContain('Враг 1');
   });

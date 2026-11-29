@@ -26,6 +26,9 @@ export interface RoomStore {
   sentAt: number | null;
   markSent: (at: number | null) => void;
 
+  closedAsk: string | null;
+  closeAsk: (pendingId: string | null) => void;
+
   secret: boolean;
   setSecret: (secret: boolean) => void;
 
@@ -117,6 +120,8 @@ export const useRoom = create<RoomStore>((set, get) => ({
   editSheet: sheetId => set(sheetId ? { editingId: sheetId } : { editingId: null, filling: null }),
   sentAt: null,
   markSent: at => set({ sentAt: at }),
+  closedAsk: null,
+  closeAsk: closedAsk => set({ closedAsk }),
   secret: false,
   setSecret: secret => set({ secret }),
 
@@ -129,7 +134,7 @@ export const useRoom = create<RoomStore>((set, get) => ({
   leave: () => {
     localStorage.removeItem(LAST_ROOM);
     tableSocket.close();
-    set({ room: null, log: [], logMore: false, olderBusy: false, olderError: null, mySheetId: null, sentAt: null, secret: false, expected: null, filling: null, editingId: null });
+    set({ room: null, log: [], logMore: false, olderBusy: false, olderError: null, mySheetId: null, sentAt: null, closedAsk: null, secret: false, expected: null, filling: null, editingId: null });
   },
 
   pickSheet: sheetId => set({ mySheetId: sheetId }),

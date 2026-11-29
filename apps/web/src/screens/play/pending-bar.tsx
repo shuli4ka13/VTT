@@ -28,6 +28,7 @@ export function PendingBar() {
   const solo = room.solo === true;
   const mine = answersMine(room, userId);
   const go = () => {
+    useRoom.getState().closeAsk(null);
     const show = () => document.getElementById(QUESTION_ID)?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
     if (pathname.endsWith(solo ? '/play/sheet' : '/play/table') && !search) show();
     else if (solo) { navigate('/play/sheet'); window.setTimeout(show, 50); }

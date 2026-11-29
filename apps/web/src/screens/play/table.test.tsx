@@ -501,7 +501,7 @@ describe('стол: отказ действия виден у действия',
     fireEvent.click(token('Арвен'));
     const button = screen.getByRole('button', { name: 'Меч' }) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
-    expect(button.closest('.actions-off')!.textContent).toContain('действие на этом ходу уже потрачено');
+    expect(document.querySelector('.actions-off')!.textContent).toContain('действие на этом ходу уже потрачено');
     expect(screen.getAllByText('действие на этом ходу уже потрачено')).toHaveLength(1);
     fireEvent.click(button);
     expect(sent).toEqual([]);
@@ -514,7 +514,7 @@ describe('стол: отказ действия виден у действия',
     const button = screen.getByRole('button', { name: 'Меч' }) as HTMLButtonElement;
     expect(button.disabled).toBe(false);
     expect(button.className).toContain('btn--ghost');
-    expect(button.closest('.actions-off')!.textContent).toContain('действие на этом ходу уже потрачено');
+    expect(document.querySelector('.actions-off')!.textContent).toContain('действие на этом ходу уже потрачено');
     fireEvent.click(button);
     expect(sent.at(-1)).toMatchObject({ actionId: 'меч:0' });
     expect(sent.at(-1)).not.toHaveProperty('waive');
@@ -559,7 +559,7 @@ describe('стол: отказ действия виден у действия',
     fireEvent.click(token('Арвен'));
     const button = screen.getByRole('button', { name: 'Меч' }) as HTMLButtonElement;
     expect(button.disabled).toBe(false);
-    expect(button.closest('.actions-off')).toBeNull();
+    expect(document.querySelector('.actions-off')).toBeNull();
   });
 
   it('отказ сервера после нажатия показан у действий, один раз', () => {

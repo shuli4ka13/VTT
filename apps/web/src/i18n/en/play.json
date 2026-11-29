@@ -274,6 +274,25 @@
       "payAsk": "The request goes to the GM",
       "payTrust": "You will confirm it yourself"
     },
+    "dock": {
+      "label": "Actions",
+      "open": "actions",
+      "to": "→",
+      "nobody": "no targets chosen",
+      "noActor": "Who acts?",
+      "pickTarget": "pick a target ({{n}} more)",
+      "aimed": "target chosen",
+      "tooMany": "{{n}} too many targets — remove some",
+      "apply": "Apply",
+      "more": "more",
+      "unselect": "drop the chosen action",
+      "dropTarget": "remove target: {{name}}",
+      "group": {
+        "gear": "Gear",
+        "skills": "Abilities",
+        "common": "General"
+      }
+    },
     "items": {
       "byGm": "items edited by: game master",
       "toggle": "allow or forbid editing item values",

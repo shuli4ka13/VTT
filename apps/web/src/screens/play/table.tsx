@@ -1,33 +1,32 @@
-import { aimOf, expectAction, availableActions, isDesk, isGroup, fieldsFor, sheetKinds, distanceOf, distanceWords, fieldsOf, claimWords, baseValue, shiftOf, Views, isService, isSecret, healthSpec } from '@vtt/engine';
+import { availableActions, isDesk, isGroup, fieldsFor, sheetKinds, distanceOf, distanceWords, fieldsOf, baseValue, shiftOf, Views, isService, isSecret, healthSpec } from '@vtt/engine';
 import { UpgradeNote } from './upgrade.tsx';
 import { SceneSection, HealthRules } from './scene.tsx';
 import { shownDigest, toneOf } from './health.tsx';
 import { mayAnswer, mayAllowItems, mayField, seesField } from '../../engine/rights.ts';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import { useRoom } from '../../store/room.ts';
 import { tableSocket } from '../../api/socket.ts';
-import { ActionForm } from './action-form.tsx';
-import type { ActionRequest } from './action-form.tsx';
+import { Dock } from './dock.tsx';
+import { SheetDrawer, DrawerQueue } from '../../ui/sheet-drawer.tsx';
 import { Columns } from '../../ui/layout.tsx';
 import { Badges } from '../../ui/badges.tsx';
 import { useNarrow } from '../../ui/narrow.ts';
-import { Card, CardHead, Button, Empty, Verdict, Chip, Fold, Input, Select } from '../../ui/primitives.tsx';
+import { Card, CardHead, Button, Empty, Verdict, Chip, Input, Select } from '../../ui/primitives.tsx';
 import { Lobby } from './lobby.tsx';
 import { useShownRoom, LangSwitch } from './shown.tsx';
 import { useSession } from '../../store/session.ts';
 import { Face } from '../../ui/face.tsx';
-import type { RoomState, Sheet, System } from '@vtt/schema';
+import type { RoomState, Sheet, System, LogEntry } from '@vtt/schema';
 import { useReader } from '../../engine/use-calc.ts';
 import { FieldCell } from '../../sheet/field-cell.tsx';
 import { CombatBar } from './combat.tsx';
 import { Journal } from './journal.tsx';
 import { SceneTurn } from './turn-strip.tsx';
 import { Prompt } from './prompt.tsx';
-import { claimsOf, ClaimWordsRow, listActions, unpaidWhy, isBlind } from './action-kit.tsx';
 import { Hanging } from './hanging.tsx';
-import { QUESTION_ID } from './pending-bar.tsx';
+import { QUESTION_ID, answersMine } from './pending-bar.tsx';
 import { useT } from '../../i18n/play.ts';
 import { useAim } from './aim.tsx';
 import type { Aim } from './aim.tsx';
@@ -45,7 +44,7 @@ function RoomTable({ room }: { room: RoomState }) {
   const narrow = useNarrow();
   const aim = useAim(room.id);
   const parts = useParts(room, aim, narrow);
-  return narrow ? <NarrowTable room={room} parts={parts} /> : <WideTable room={room} parts={parts} />;
+  return <DrawerQueue>{narrow ? <NarrowTable room={room} parts={parts} /> : <WideTable room={room} parts={parts} />}</DrawerQueue>;
 }
 
 interface Parts {
@@ -62,6 +61,42 @@ interface Parts {
   leave: () => void;
 }
 
+const NOTE_MS = 4000;
+const NOTE_LEN = 40;
+
+function useTargetNotes(roomId: string, log: LogEntry[], mineFrom: string | null): Record<string, string> {
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  const known = useRef(new Set(log.map(one => one.id)));
+  const top = useRef(log.reduce((most, one) => Math.max(most, one.seq ?? -1), -1));
+  const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
+  const mine = useRef(mineFrom);
+  mine.current = mineFrom;
+  useEffect(() => {
+    const fresh = log.filter(one => !known.current.has(one.id) && (one.seq === undefined || one.seq > top.current));
+    for (const one of log) known.current.add(one.id);
+    top.current = log.reduce((most, one) => Math.max(most, one.seq ?? -1), top.current);
+    for (const head of fresh) {
+      if (head.hidden || !head.to || !head.lines?.length || (head.from && mine.current === head.from)) continue;
+      const text = head.lines.at(-1)!;
+      const short = text.length > NOTE_LEN ? `…${text.slice(1 - NOTE_LEN)}` : text;
+      const to = head.to;
+      setNotes(was => ({ ...was, [to]: short }));
+      const timer = setTimeout(() => {
+        timers.current.delete(timer);
+        setNotes(was => {
+          if (was[to] !== short) return was;
+          const { [to]: _gone, ...rest } = was;
+          return rest;
+        });
+      }, NOTE_MS);
+      timers.current.add(timer);
+    }
+  }, [log]);
+  useEffect(() => () => { timers.current.forEach(clearTimeout); timers.current.clear(); }, []);
+  useEffect(() => { setNotes({}); }, [roomId]);
+  return notes;
+}
+
 function useParts(room: RoomState, aim: Aim, narrow: boolean): Parts {
   const t = useT('play');
   const log = useRoom(s => s.log);
@@ -69,13 +104,28 @@ function useParts(room: RoomState, aim: Aim, narrow: boolean): Parts {
   const setError = useRoom(s => s.setError);
   const leave = useRoom(s => s.leave);
 
-  const { from, to, pinned, moving, setMoving } = aim;
+  const { to, pinned, moving, setMoving } = aim;
   const [acted, setActed] = useState(false);
   const elsewhere = (message: string | null) => { setActed(false); setError(message); };
   const viewerId = useSession(s => s.userId);
   const gm = room.members.some(member => member.userId === viewerId && member.role === 'gm');
 
+  const me = room.members.find(member => member.userId === viewerId)?.sheetId ?? null;
+  const turn = room.clock && room.clock.round > 0 ? room.clock.active : null;
+  const derived = gm ? turn ?? me : me;
+  const from = aim.from ?? (aim.freed || !derived || !room.sheets.some(s => s.id === derived) ? null : derived);
   const sender = room.sheets.find(s => s.id === from) ?? null;
+  const lastFrom = useRef(from);
+  const { follow, release, markTurn, seen } = aim;
+  useEffect(() => {
+    if (!seen) { markTurn(turn); }
+    else if (seen.turn !== turn) {
+      const next = derived && room.sheets.some(s => s.id === derived) ? derived : null;
+      if (!gm && me && aim.from === me) release(turn);
+      else follow(next, lastFrom.current !== next, turn);
+    }
+    lastFrom.current = from;
+  });
   const targets = room.sheets.filter(s => to.includes(s.id));
   const repeating = useMemo(() => {
     if (!sender) return false;
@@ -87,8 +137,6 @@ function useParts(room: RoomState, aim: Aim, narrow: boolean): Parts {
   const people = room.sheets.filter(s => !isDesk(s));
   const desk = room.sheets.find(isDesk) ?? null;
   const deskFields = fieldsOf(room.system).filter(f => f.lives === 'desk');
-  const clock = room.clock;
-  const turn = clock && clock.round > 0 ? clock.active : null;
   const grid = narrow ? null : room.system.grid ?? null;
   const rows = useMemo(
     () => castRows({ sheets: room.sheets, scene: room.scene, members: room.members, gm }),
@@ -102,9 +150,26 @@ function useParts(room: RoomState, aim: Aim, narrow: boolean): Parts {
   const offRows: CastRows = grid
     ? { top: rows.top.filter(one => !room.places?.[one.sheet.id]), bottom: rows.bottom.filter(one => !room.places?.[one.sheet.id]) }
     : rows;
-  const me = room.members.find(member => member.userId === viewerId)?.sheetId ?? null;
+  const notes = useTargetNotes(room.id, log, aim.sent?.from ?? null);
+  const { sent, setSent, setResult } = aim;
+  const waiting = Boolean(room.pending);
+  useEffect(() => {
+    if (!sent || waiting) return;
+    let entry: LogEntry | undefined;
+    log.forEach((one, index) => {
+      if (one.lines?.length && one.from === sent.from && (one.seq === undefined ? index >= sent.at : one.seq > sent.seq)) entry = one;
+    });
+    if (!entry) return;
+    setResult(entry);
+    setSent(null);
+  }, [sent, waiting, log, setSent, setResult]);
+  const pending = room.pending ?? null;
+  const closedAsk = useRoom(s => s.closedAsk);
+  const closeAsk = useRoom(s => s.closeAsk);
+  const hiddenAsk = Boolean(pending && (pending.sheetId === '' || (pending.options.length === 0 && pending.hidden)));
+  const askMine = Boolean(pending && !hiddenAsk && answersMine(room, viewerId));
   const pick: Pick = {
-    from, to, turn, party, me,
+    from, to, turn, party, me, notes,
     onPick: id => {
       if (id === from) { aim.setFrom(null); setMoving(false); return; }
       if (!from) { aim.setFrom(id); aim.setTo(ids => ids.filter(one => one !== id)); return; }
@@ -118,7 +183,12 @@ function useParts(room: RoomState, aim: Aim, narrow: boolean): Parts {
 
       <CombatBar room={room} onError={elsewhere} />
       <SceneTurn room={room} />
-      {room.pending ? <div id={QUESTION_ID}><Prompt room={room} onError={elsewhere} /></div> : null}
+      {pending && !(narrow && askMine) ? <div id={QUESTION_ID}><Prompt room={room} onError={elsewhere} /></div> : null}
+      {pending && narrow && askMine ? (
+        <SheetDrawer slot="prompt" open={closedAsk !== pending.id} onClose={() => closeAsk(pending.id)} label={pending.question}>
+          <div id={QUESTION_ID}><Prompt room={room} onError={elsewhere} /></div>
+        </SheetDrawer>
+      ) : null}
 
       <Card>
         <CardHead
@@ -174,8 +244,9 @@ function useParts(room: RoomState, aim: Aim, narrow: boolean): Parts {
 
       {desk && deskFields.length ? <DeskPanel room={room} desk={desk} /> : null}
 
-      {people.length ? <Actions
+      {people.length ? <Dock
         room={room}
+        narrow={narrow}
         sender={sender}
         targets={targets}
         to={to}
@@ -185,11 +256,21 @@ function useParts(room: RoomState, aim: Aim, narrow: boolean): Parts {
         setMine={aim.setMine}
         setTheirs={aim.setTheirs}
         onDrop={index => aim.setTo(ids => ids.filter((_, at) => at !== index))}
-        places={room.places}
         refused={acted ? error : null}
         onError={message => { setActed(true); setError(message); }}
         onClear={aim.clear}
         onSelf={() => { if (sender) aim.setTo(ids => (ids.includes(sender.id) ? ids : [...ids, sender.id])); }}
+        onSent={id => {
+          const now = useRoom.getState().log;
+          aim.setResult(null);
+          setSent({ from: id, seq: now.reduce((most, one) => Math.max(most, one.seq ?? -1), -1), at: now.length });
+        }}
+        action={aim.action}
+        setAction={aim.setAction}
+        more={aim.more}
+        setMore={aim.setMore}
+        result={aim.result}
+        onCloseResult={() => aim.setResult(null)}
       /> : null}
     </>
   );
@@ -278,7 +359,23 @@ interface Pick {
   to: string[];
   turn: string | null;
   party: Set<string>;
+  notes: Record<string, string>;
   onPick: (id: string) => void;
+}
+
+function Note({ text }: { text: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const node = ref.current;
+    const box = node?.closest('.column__inner, .at-table');
+    if (!node || !box) return;
+    node.style.setProperty('--note-shift', '0px');
+    const mine = node.getBoundingClientRect();
+    const edge = box.getBoundingClientRect();
+    const push = mine.left < edge.left ? edge.left - mine.left : mine.right > edge.right ? edge.right - mine.right : 0;
+    node.style.setProperty('--note-shift', `${push}px`);
+  }, [text]);
+  return <span ref={ref} className="token__note" role="status">{text}</span>;
 }
 
 function Piece({ sheet, room, pick, pinned, field, fixed, hidden }: {
@@ -322,6 +419,7 @@ function Piece({ sheet, room, pick, pinned, field, fixed, hidden }: {
         </span>
       )}
       {field ? null : <span className="token__name">{name}</span>}
+      {pick.notes[sheet.id] ? <Note text={pick.notes[sheet.id]!} /> : null}
       {field || !word ? null : <span className="token__step">{word}</span>}
       {field ? null : sheet.id === turn ? <span className="token__turn">{t('table.piece.turn')}</span> : null}
       {field || !pinned || digest ? null : <span className="token__hp num">{String(shown?.value ?? '—')}</span>}
@@ -462,169 +560,6 @@ function DeskPanel({ room, desk }: { room: RoomState; desk: Sheet }) {
 }
 
 export { mayAnswer };
-
-function Actions({ room, sender, targets, to, repeating, mine, theirs, setMine, setTheirs, onDrop, places, refused, onError, onClear, onSelf }: {
-  room: RoomState;
-  to: string[];
-  mine: string[];
-  theirs: string[];
-  setMine: (words: string[]) => void;
-  setTheirs: (words: string[]) => void;
-  repeating: boolean;
-  onDrop: (index: number) => void;
-  places?: RoomState['places'];
-  sender: Sheet | null;
-  targets: Sheet[];
-  refused: string | null;
-  onClear: () => void;
-  onSelf: () => void;
-  onError: (message: string | null) => void;
-}) {
-  const t = useT('play');
-  const said = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (refused) said.current?.scrollIntoView?.({ block: 'nearest' }); }, [refused]);
-  const aimed = JSON.stringify(to);
-  const myId = useSession(s => s.userId);
-  const leading = room.members.some(m => m.userId === myId && m.role === 'gm');
-  const blind = useMemo(() => isBlind(room.system as System, leading), [leading, room.system]);
-  const unpaid = useMemo(() => {
-    const out = new Map<string, string>();
-    if (!sender || blind) return out;
-    for (const action of listActions(room, sender)) {
-      const why = unpaidWhy(room, sender.id, action.manual ? [] : JSON.parse(aimed) as string[], action.id);
-      if (why) out.set(action.id, why);
-    }
-    return out;
-  }, [room, sender, aimed, blind]);
-  const secret = useRoom(s => s.secret) && leading;
-  const setSecret = useRoom(s => s.setSecret);
-  const claimable = claimWords(room.system as System);
-  const wordOf = (key: string) => claimable.find(([one]) => one === key)?.[1] ?? key;
-  const flip = (list: string[], key: string) =>
-    (list.includes(key) ? list.filter(k => k !== key) : [...list, key]);
-
-  if (!sender) {
-    return <Empty title={t('table.actions.who')} hint={t('table.actions.whoHint')} />;
-  }
-
-  let available: { id: string; label: string; manual?: string }[] = [];
-  try {
-    available = availableActions(sender, { system: room.system, compendium: room.compendium });
-  } catch (err) {
-    onError((err as Error).message);
-  }
-
-  const strict = room.rules?.payment === 'strict';
-  const note = leading ? null : t(room.rules?.payment === 'trust' ? 'table.actions.payTrust' : 'table.actions.payAsk');
-  const ready = available.filter(action => !unpaid.has(action.id));
-  const reasons = [...new Set(available.flatMap(action => unpaid.get(action.id) ?? []))];
-  const form = (action: { id: string; label: string; manual?: string }) => (
-    <ActionForm
-      key={action.id}
-      system={room.system as System}
-      compendium={room.compendium}
-      actor={sender}
-      targets={targets}
-      places={places}
-      picked={to.length}
-      {...(action.manual ? { manual: true } : {
-      aim: (request: ActionRequest) => aimOf(
-        { system: room.system as System, compendium: room.compendium, clock: room.clock ?? null, sheets: room.sheets },
-        { actionId: request.actionId, fromId: sender.id, toIds: [], ...(request.inputs ? { inputs: request.inputs } : {}) }) })}
-      actionId={action.id}
-      label={action.label}
-      disabled={Boolean(room.pending)}
-      blocked={strict ? unpaid.get(action.id) ?? null : null}
-      soft={strict ? null : unpaid.get(action.id) ?? null}
-      strict={strict}
-      note={note}
-      canWaive={leading}
-      refuse={request => (blind ? null : unpaidWhy(room, sender.id, action.manual ? [] : to, request.actionId, request.inputs))}
-      expect={request => {
-        if (!sender || blind) return null;
-        const chosen = to;
-        const found = expectAction(
-          { system: room.system as never, compendium: room.compendium as never, clock: room.clock ?? null },
-          room.sheets as never,
-          {
-            actionId: request.actionId, fromId: sender.id, toIds: chosen,
-            ...(request.inputs ? { inputs: request.inputs } : {}),
-            ...claimsOf(sender.id, targets, mine, theirs),
-          });
-        return found.trouble ? t('table.actions.wontWork', { why: found.trouble }) : found.lines.join('\n');
-      }}
-      onAct={request => {
-        onError(null);
-        tableSocket.act({
-          roomId: room.id, actionId: request.actionId,
-          fromId: sender.id, toIds: action.manual ? [] : to,
-          ...(request.waive ? { waive: true } : {}),
-          ...(request.inputs ? { inputs: request.inputs } : {}),
-          ...claimsOf(sender.id, targets, mine, theirs),
-          ...(secret ? { hidden: true } : {}),
-        });
-        setMine([]);
-        setTheirs([]);
-      }}
-    />
-  );
-
-  return (
-    <Card>
-      <CardHead
-        title={t('table.actions.acts', { name: sender.name })}
-        badge={targets.length
-          ? <span className="inline inline--tight aim-chips">{to.map((id, index) => {
-            const name = room.sheets.find(sheet => sheet.id === id)?.name ?? id;
-            return repeating
-              ? <Chip key={`${id}|${index}`} onRemove={() => onDrop(index)}>{t('table.actions.at', { name })}</Chip>
-              : <Chip key={id}>{t('table.actions.at', { name })}</Chip>;
-          })}</span>
-          : <span className="faint">{t('table.actions.noTargets')}</span>}
-        actions={<>
-          {targets.some(sheet => sheet.id === sender.id) ? null : <Button size="sm" variant="ghost" onClick={onSelf}>{t('table.actions.self')}</Button>}
-          <Button size="sm" variant="ghost" onClick={onClear}>{t('table.actions.clear')}</Button>
-        </>}
-      />
-      {claimable.length && available.length ? (
-        <Fold
-          title={t('table.actions.edits')}
-          summary={[...mine, ...theirs].length
-            ? [...mine.map(k => `${sender.name}: ${wordOf(k)}`), ...theirs.map(k => t('table.actions.theirs', { word: wordOf(k) }))].join(', ')
-            : t('table.actions.nothingClaimed')}
-        >
-          <div className="stack stack--tight">
-            <ClaimWordsRow label={t('table.actions.rollsOf', { name: sender.name })} words={claimable} picked={mine} onToggle={key => setMine(flip(mine, key))} />
-            {targets.length ? <ClaimWordsRow label={t('table.actions.rollsTargets')} words={claimable} picked={theirs} onToggle={key => setTheirs(flip(theirs, key))} /> : null}
-          </div>
-        </Fold>
-      ) : null}
-      {leading ? (
-        <div className="inline inline--tight">
-          <Chip active={secret} onClick={() => setSecret(!secret)}>{t('table.actions.secret')}</Chip>
-          <span className="faint">{secret ? t('table.actions.secretOn') : t('table.actions.secretOff')}</span>
-        </div>
-      ) : null}
-      {refused ? <div ref={said}><Verdict tone="bad">{refused}</Verdict></div> : null}
-      {available.length === 0
-        ? <span className="faint">
-            {t('table.actions.none')}
-          </span>
-        : (
-          <>
-            {ready.length ? <div className="inline inline--tight actions">{ready.map(form)}</div> : null}
-            {reasons.map(reason => (
-              <div key={reason} className="actions-off">
-                <span className="faint">{reason}</span>
-                {!strict && note ? <span className="faint">{note}</span> : null}
-                <div className="inline inline--tight actions">{available.filter(action => unpaid.get(action.id) === reason).map(form)}</div>
-              </div>
-            ))}
-          </>
-        )}
-    </Card>
-  );
-}
 
 function ItemRights({ room }: { room: RoomState }) {
   const t = useT('play');

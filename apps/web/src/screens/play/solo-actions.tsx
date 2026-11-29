@@ -1,12 +1,13 @@
 import { aimOf, expectAction, claimWords } from '@vtt/engine';
 import { useMemo, useState } from 'react';
-import type { RoomState, Sheet, System, LogEntry } from '@vtt/schema';
+import type { RoomState, Sheet, System } from '@vtt/schema';
 import { useRoom } from '../../store/room.ts';
 import { tableSocket } from '../../api/socket.ts';
-import { Card, CardHead, Button, Chip, Verdict } from '../../ui/primitives.tsx';
+import { Button, Chip, Verdict } from '../../ui/primitives.tsx';
 import { ActionForm } from './action-form.tsx';
 import type { ActionRequest } from './action-form.tsx';
 import { Prompt } from './prompt.tsx';
+import { ResultCard } from './result-card.tsx';
 import { QUESTION_ID } from './pending-bar.tsx';
 import { NOBODY, claimsOf, ClaimWordsRow, listActions, unpaidWhy, isBlind } from './action-kit.tsx';
 import { useT } from '../../i18n/play.ts';
@@ -15,34 +16,18 @@ import './solo.css';
 
 type Aim = 'nobody' | 'self';
 
-const resultOf = (entry: LogEntry): { head: string; outcome: string | null; rest: string[] } => {
-  const lines = entry.lines?.length ? entry.lines : null;
-  if (!lines) return { head: entry.text, outcome: null, rest: [] };
-  const tail = lines.slice(1);
-  return { head: lines[0]!, outcome: tail.at(-1) ?? null, rest: tail.slice(0, -1) };
-};
-
 export function SoloTop({ room }: { room: RoomState }) {
-  const t = useT('play');
   const setError = useRoom(s => s.setError);
   const log = useRoom(s => s.log);
   const sentAt = useRoom(s => s.sentAt);
   const markSent = useRoom(s => s.markSent);
   const fresh = !room.pending && sentAt !== null && log.length > sentAt ? log.slice(sentAt) : [];
   const entry = [...fresh].reverse().find(one => one.lines?.length) ?? fresh.at(-1);
-  const shown = entry ? resultOf(entry) : null;
   return (
     <>
       <UpgradeNote room={room} solo />
       {room.pending ? <div id={QUESTION_ID}><Prompt room={room} onError={setError} /></div> : null}
-      {shown ? (
-        <Card className="result">
-          <CardHead title={t('sheet.solo.resultTitle')} actions={<Button size="sm" variant="ghost" onClick={() => markSent(null)}>{t('sheet.solo.resultClose')}</Button>} />
-          <div className="result__head">{shown.head}</div>
-          {shown.rest.map((line, i) => <div key={i} className="result__line">{line}</div>)}
-          {shown.outcome ? <div className="result__outcome">{shown.outcome}</div> : null}
-        </Card>
-      ) : null}
+      {entry ? <ResultCard entry={entry} onClose={() => markSent(null)} /> : null}
     </>
   );
 }
