@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { useRoom } from '../../store/room.ts';
 import { tableSocket } from '../../api/socket.ts';
 import { useReader } from '../../engine/use-calc.ts';
+import { secretNow } from '../../engine/rules.ts';
 import { maySheet, mayKind, mayField, mayLook, mayArchive, seesField, mayState } from '../../engine/rights.ts';
 import { Columns, List, ListItem } from '../../ui/layout.tsx';
 import { Card, CardHead, DangerButton, Empty, Fold, Chip, Input, Button, Field, Select, Verdict } from '../../ui/primitives.tsx';
@@ -336,13 +337,13 @@ function SheetBody({ room, sheet }: { room: RoomState; sheet: Sheet }) {
           const rolled = fieldsOf(system).find(field => field.tag === tag);
           const pair = rolled?.roll?.pair === true && second !== '' ? second : undefined;
           const named = rolled !== undefined && openRoll(rolled) && versus.trim() !== '' && Number.isFinite(Number(versus)) ? Number(versus) : undefined;
-          tableSocket.rollField(room.id, sheet.id, tag, useRoom.getState().secret && room.members.some(m => m.userId === useSession.getState().userId && m.role === 'gm'), claims, pair, named);
+          tableSocket.rollField(room.id, sheet.id, tag, secretNow(room, useRoom.getState().secret) && room.members.some(m => m.userId === useSession.getState().userId && m.role === 'gm'), claims, pair, named);
           setClaims([]);
           setSecond('');
           setVersus('');
         }}
       />
-      {!isDesk && !asGroup && editing && mayLook(room, me, sheet.id) ? <LooksEditor key={sheet.id} roomId={room.id} sheet={sheet} /> : null}
+      {!isDesk && !asGroup && editing && mayLook(room, me, sheet.id) ? <LooksEditor key={sheet.id} roomId={room.id} sheet={sheet} byHealth={sheet.looks?.find(look => look.id === room.faces?.[sheet.id])?.label ?? null} /> : null}
       {!isDesk && !asGroup && editing ? <ArchiveSection roomId={room.id} sheet={sheet} may={mayArchive(room, me, sheet.id)} /> : null}
       {room.solo ? (
         <Card>

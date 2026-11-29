@@ -2096,7 +2096,7 @@ export const errorsOf = (problems: Problem[]): Problem[] => problems.filter(p =>
 
 const SECTION_WORDS: Record<string, string> = live({
   grants: 'действуют на всех', initiative: 'инициатива', roll_edits: 'правки броска',
-  tables: 'таблицы', constants: 'кости', groups: 'блоки', vitals: 'здоровье', langs: 'языки',
+  tables: 'таблицы', constants: 'кости', groups: 'блоки', vitals: 'здоровье', langs: 'языки', desk: 'стол',
 });
 
 const quoted = (label: string | undefined, key: string): string => `«${label || key}»`;

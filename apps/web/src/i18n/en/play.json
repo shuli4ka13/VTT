@@ -334,18 +334,7 @@
     },
     "rules": {
       "title": "Table rules",
-      "reactionRolls": "Show the roll in reaction questions",
-      "reactionUseful": "Offer a reaction only when it changes the outcome",
-      "payment": "Cost strictness",
-      "payAsk": "ask the GM",
-      "payTrust": "on trust — the player confirms",
-      "payStrict": "strict — refuse with the reason",
-      "paymentHint": "What to do when an action cannot be paid for.",
-      "states": "Who sets conditions",
-      "statesSelf": "players on themselves",
-      "statesGm": "the GM",
-      "statesAny": "players on anyone",
-      "statesHint": "Who may apply and remove conditions at this table."
+      "system": "System rules"
     },
     "aim": {
       "drop": "remove choice: {{name}}"

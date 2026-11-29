@@ -49,6 +49,19 @@ describe('правила: здоровье', () => {
     expect(lintSystem(now()).filter(problem => problem.where.section === 'vitals')).toEqual([]);
   });
 
+  it('снятие таблицы ступеней чистит облики по ступеням; пустые правила стола исчезают', () => {
+    const own = base();
+    own.health = { value: 'раны', max: 'предел', steps: { table: 'health_steps', from: 'from' } } as never;
+    own.tables!.health_steps = { label: 'Ступени', key: 'word', columns: [{ key: 'from', label: 'От', kind: 'number' }], rows: [{ value: 'hurt', label: 'ранен', cells: { from: 50 } }] } as never;
+    own.tableRules = { payment: 'trust', looks: { hurt: 'Раненый' } } as never;
+    useWorld.setState(state => ({ ...state, system: own }));
+    render(<Live />);
+    pickCombo(screen.getByLabelText('таблица ступеней'), '');
+    expect(now().health).not.toHaveProperty('steps');
+    expect(now().tableRules).toEqual({ payment: 'trust' });
+    expect(lintSystem(now()).filter(problem => problem.where.section === 'desk')).toEqual([]);
+  });
+
   it('«убрать здоровье» снимает объявление', () => {
     render(<Live />);
     fireEvent.click(screen.getByText('+ здоровье'));

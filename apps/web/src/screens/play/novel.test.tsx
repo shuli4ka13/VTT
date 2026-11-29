@@ -466,6 +466,15 @@ describe('новелла: группы, здоровье, пропорции, с
     expect((art('Огр').querySelector('.novel__pic') as HTMLElement).style.getPropertyValue('--novel-ratio')).toBe('0.5');
   });
 
+  it('арт берётся из сводки обликов, а без неё — выбранный облик', () => {
+    const wounded = 'https://img.test/wounded-art.png';
+    const looks = [{ id: 'l', label: 'Обычный', art: ART }, { id: 'w', label: 'Раненый', art: wounded }];
+    mount(world(cast({ sheet: 'о', as: 'foe' }), [sheet('а', 'Арвен'), sheet('о', 'Огр', { looks })], { faces: { о: 'w' } }), 'p');
+    expect((art('Огр').querySelector('.novel__img') as HTMLImageElement).getAttribute('src')).toBe(wounded);
+    act(() => { useRoom.setState(state => ({ ...state, room: { ...state.room!, faces: {} } })); });
+    expect((art('Огр').querySelector('.novel__img') as HTMLImageElement).getAttribute('src')).toBe(ART);
+  });
+
   it('два листа слева и пустая правая: контейнер правой стороны есть; один лист — без пустой стороны', () => {
     const only = { members: [{ userId: 'g', name: 'Ведущий', role: 'gm' }] };
     mount(world(cast({ sheet: 'о', as: 'foe', at: 'left' }, { sheet: 'г', as: 'npc', at: 'left' }), basic, only), 'g');

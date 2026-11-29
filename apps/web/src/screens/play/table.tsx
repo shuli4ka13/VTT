@@ -1,11 +1,13 @@
 import { availableActions, isDesk, isGroup, fieldsFor, distanceOf, distanceWords, fieldsOf, isService, isSecret, healthSpec } from '@vtt/engine';
 import { UpgradeNote } from './upgrade.tsx';
+import { TableRulesEditor } from '../../ui/table-rules.tsx';
+import type { Field as FieldModel } from '@vtt/engine';
 import { SceneSection, HealthRules } from './scene.tsx';
 import { mayAnswer, mayAllowItems, mayField, seesField } from '../../engine/rights.ts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
-import { useRoom } from '../../store/room.ts';
+import { useRoom, useAheadRules, sendRules } from '../../store/room.ts';
 import { tableSocket } from '../../api/socket.ts';
 import { Stage, BackdropPanel } from './backdrop.tsx';
 import { Dock } from './dock.tsx';
@@ -14,7 +16,7 @@ import { SheetDrawer, DrawerQueue } from '../../ui/sheet-drawer.tsx';
 import { Columns } from '../../ui/layout.tsx';
 import { Badges } from '../../ui/badges.tsx';
 import { useNarrow } from '../../ui/narrow.ts';
-import { Card, CardHead, Button, Empty, Verdict, Chip, Select } from '../../ui/primitives.tsx';
+import { Card, CardHead, Button, Empty, Verdict, Chip } from '../../ui/primitives.tsx';
 import { Lobby } from './lobby.tsx';
 import { useShownRoom, LangSwitch } from './shown.tsx';
 import { useSession } from '../../store/session.ts';
@@ -499,43 +501,45 @@ function ItemRights({ room }: { room: RoomState }) {
 
 function TableRules({ room }: { room: RoomState }) {
   const t = useT('play');
-  const rules = room.rules ?? {};
-  const flip = (key: 'reactionRolls' | 'reactionUseful') => tableSocket.setRules(room.id, { ...rules, [key]: !rules[key] });
+  const userId = useSession(s => s.userId);
+  const system = room.system as System;
+  const rules = useAheadRules(room);
+  const desk = room.sheets.find(isDesk) ?? null;
+  const settings = useMemo(() => settingFields(system), [system]);
+  const reader = useReader(system, desk, room.compendium, null, 'desk');
   return (
     <div className="stack stack--tight table-rules">
       <span className="faint">{t('table.rules.title')}</span>
-      {(['reactionRolls', 'reactionUseful'] as const).map(key => (
-        <label key={key} className="table-rules__row">
-          <input type="checkbox" checked={Boolean(rules[key])} onChange={() => flip(key)} />
-          <span>{t(`table.rules.${key}`)}</span>
-        </label>
-      ))}
-      <div className="table-rules__pick">
-        <span>{t('table.rules.payment')}</span>
-        <Select<string>
-          value={rules.payment ?? ''}
-          label={t('table.rules.payment')}
-          options={[['', t('table.rules.payAsk')], ['trust', t('table.rules.payTrust')], ['strict', t('table.rules.payStrict')]]}
-          onChange={next => {
-            const { payment: _, ...rest } = rules;
-            tableSocket.setRules(room.id, next ? { ...rest, payment: next as 'trust' | 'strict' } : rest);
-          }}
-        />
-      </div>
-      <span className="faint">{t('table.rules.paymentHint')}</span>
-      <div className="table-rules__pick">
-        <span>{t('table.rules.states')}</span>
-        <Select<string>
-          value={rules.states && rules.states !== 'self' ? rules.states : ''}
-          label={t('table.rules.states')}
-          options={[['', t('table.rules.statesSelf')], ['gm', t('table.rules.statesGm')], ['any', t('table.rules.statesAny')]]}
-          onChange={next => {
-            const { states: _, ...rest } = rules;
-            tableSocket.setRules(room.id, next ? { ...rest, states: next as 'gm' | 'any' } : rest);
-          }}
-        />
-      </div>
-      <span className="faint">{t('table.rules.statesHint')}</span>
+      <TableRulesEditor
+        system={system}
+        rules={rules}
+        sheets={room.sheets}
+        onChange={next => sendRules(room.id, next)}
+      />
+      {desk && settings.length ? (
+        <>
+          <span className="faint">{t('table.rules.system')}</span>
+          <div className="row">
+            {settings.map(field => {
+              const open = mayField(room, userId, desk.id, field.tag);
+              return (
+                <FieldCell
+                  key={field.tag} field={field} system={system} sheet={desk} reader={reader}
+                  onChange={open ? (tag, value) => tableSocket.setValue(room.id, desk.id, tag, value) : undefined}
+                  onShift={open ? (tag, by) => tableSocket.shiftValue(room.id, desk.id, tag, by) : undefined}
+                />
+              );
+            })}
+          </div>
+        </>
+      ) : null}
     </div>
   );
+}
+
+export function settingFields(system: System): FieldModel[] {
+  return fieldsFor(system, 'desk').filter(field => {
+    const table = system.tables?.[field.home];
+    return table?.owner === 'desk' && table.columns?.some(column => column.key === field.tag && column.setting === true);
+  });
 }

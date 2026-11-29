@@ -1,17 +1,20 @@
 import { closedOf, healthSteps, sideOf } from '@vtt/engine';
 import type { HealthDigest, RoomState, Sheet, System } from '@vtt/schema';
+import { actingRules } from '../../engine/rules.ts';
 import { useSession } from '../../store/session.ts';
 import { useT } from '../../i18n/play.ts';
 
 export type Tone = 'good' | 'warn' | 'bad' | 'muted';
 
 export function sceneRoom(room: RoomState) {
+  const rules = actingRules(room);
   return {
     system: room.system as System,
     sheets: room.sheets,
     members: room.members.map(member => ({ sheetId: member.sheetId ?? null })),
     scene: room.scene ?? null,
-    health: room.rules?.health ?? null,
+    health: rules.health,
+    looks: rules.looks,
   };
 }
 
