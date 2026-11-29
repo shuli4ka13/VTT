@@ -150,6 +150,27 @@ describe('вход, заполняемый дистанцией по полю', 
     expect(sent).toEqual([{ actionId: 'ствол:0', inputs: { дистанция: 8, полоса: 'далеко' } }]);
   });
 
+  it('да/нет «вплотную» по полю: соседняя клетка — «да», уходит словом; при нескольких целях «да» — только если вплотную все', () => {
+    const near = {
+      ...field,
+      effects: { ...(field as unknown as { effects: object }).effects, удар: { label: 'Удар', activation: 'manual', params: [{ key: 'вплотную', label: 'Вплотную', kind: 'boolean', optional: true, measure: true, ask: { by: 'actor' } }], steps: [] } },
+    } as unknown as System;
+    const spots = { а: { x: 0, y: 0 }, б: { x: 1, y: 0 }, в: { x: 3, y: 0 } };
+    const sent: unknown[] = [];
+    render(<ActionForm system={near} compendium={compendium} actor={actor} places={spots} actionId="меч:0" label="Удар"
+      targets={[{ id: 'б', name: 'Борис' }]} onAct={r => sent.push(r)} />);
+    fireEvent.click(screen.getByText('Удар…'));
+    fireEvent.click(screen.getByText('Удар'));
+    expect(sent).toEqual([{ actionId: 'меч:0', inputs: { вплотную: 'yes' } }]);
+    cleanup();
+
+    render(<ActionForm system={near} compendium={compendium} actor={actor} places={spots} actionId="меч:0" label="Удар"
+      targets={[{ id: 'б', name: 'Борис' }, { id: 'в', name: 'Вера' }]} onAct={r => sent.push(r)} />);
+    fireEvent.click(screen.getByText('Удар…'));
+    fireEvent.click(screen.getByText('Удар'));
+    expect(sent[1]).toEqual({ actionId: 'меч:0', inputs: { вплотную: 'no' } });
+  });
+
   it('если кто-то не на поле — ничего не подставляется', () => {
     render(<ActionForm system={field} compendium={compendium} actor={actor} places={{ а: { x: 0, y: 0 } }} actionId="ствол:0" label="Выстрел"
       targets={[{ id: 'б', name: 'Борис' }]} onAct={() => {}} />);

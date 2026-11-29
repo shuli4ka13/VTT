@@ -67,6 +67,11 @@ export function ActionForm({ system, compendium, actor, targets = [], actionId, 
       }
       const first = targets[0] ? each[targets[0].id] : undefined;
       if (isPerTarget(param)) { if (Object.keys(each).length) out[param.key] = { value: each, words }; }
+      else if (param.kind === 'boolean') {
+        if (!targets.length || targets.some(target => each[target.id] === undefined)) continue;
+        const near = targets.every(target => each[target.id] === YES_NO[0]);
+        out[param.key] = { value: near ? YES_NO[0] : YES_NO[1], words: targets.length === 1 ? { '': words[targets[0]!.id]! } : {} };
+      }
       else if (first !== undefined && targets[0]) out[param.key] = { value: first, words: { '': words[targets[0].id]! } };
     }
     return out;

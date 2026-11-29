@@ -87,7 +87,10 @@
   "measure": {
     "label": "Fill in with distance to the target",
     "hint": "the asked person is shown the distance to each target; the row whose bounds contain it is picked",
-    "aria": "“{{name}}” — fill in with distance to the target"
+    "aria": "“{{name}}” — fill in with distance to the target",
+    "nearLabel": "Fill from the map — next to the target",
+    "nearHint": "on the map \"yes\" if the target is in an adjacent cell; the person asked can change it",
+    "nearAria": "“{{name}}” — fill from the map"
   },
   "sheetType": {
     "label": "Only sheets of type",
