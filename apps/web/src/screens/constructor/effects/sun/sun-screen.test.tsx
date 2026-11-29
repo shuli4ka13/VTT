@@ -54,10 +54,10 @@ describe('вид «Пузыри»', () => {
     useWorld.setState(state => ({ ...state, origin: { ...state.origin, lesson: undefined } }));
   });
 
-  it('у «Атаки» на холсте есть счётчик «правят 13 · вмешаются 4» и привязка «Щит»', () => {
+  it('у «Атаки» на холсте есть счётчик «правят 14 · вмешаются 4» и привязка «Щит»', () => {
     useEffectView.setState({ view: 'sun' });
     render(<EffectsTab />);
-    expect(within(canvas()).getByText('правят 13 · вмешаются 4')).toBeTruthy();
+    expect(within(canvas()).getByText('правят 14 · вмешаются 4')).toBeTruthy();
     expect(within(canvas()).getAllByRole('button', { name: /Щит/ }).length).toBeGreaterThan(0);
   });
 
@@ -80,8 +80,8 @@ describe('вид «Пузыри»', () => {
   it('щелчок по счётчику показывает, кто правит бросок и кто вмешается с вопросом', () => {
     useEffectView.setState({ view: 'sun' });
     render(<EffectsTab />);
-    fireEvent.click(within(canvas()).getByText('правят 13 · вмешаются 4'));
-    expect(screen.getByText('Правят бросок сами · 13')).toBeTruthy();
+    fireEvent.click(within(canvas()).getByText('правят 14 · вмешаются 4'));
+    expect(screen.getByText('Правят бросок сами · 14')).toBeTruthy();
     expect(screen.getByText('Вмешаются с вопросом · 4')).toBeTruthy();
     expect(screen.queryByText('Кто цепляется сейчас')).toBeNull();
   });
@@ -129,7 +129,7 @@ describe('вид «Пузыри»', () => {
     useLocale.getState().setLang('en');
     useEffectView.setState({ view: 'sun' });
     render(<EffectsTab />);
-    fireEvent.click(within(canvas()).getByText(/edited by 13/));
+    fireEvent.click(within(canvas()).getByText(/edited by 14/));
     const pieces = shownText(document.querySelector('.sun')!);
     expect(russianIn(pieces)).toEqual([]);
     useLocale.getState().setLang('ru');

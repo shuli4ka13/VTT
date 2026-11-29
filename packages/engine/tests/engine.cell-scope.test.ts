@@ -14,6 +14,7 @@ const withProbe = (cells: Record<string, string>, chosen = 'цель'): System =
   } as never;
   system.effects.strike!.params = [...(system.effects.strike!.params ?? []), { key: 'выбор', label: 'Выбор', kind: 'choice', from: 'probe', default: chosen } as never];
   system.effects.strike!.steps!.splice(1, 0, { id: 'проба', type: 'roll', fixed: { expr: '@выбор.v' } } as never);
+  for (const param of system.effects.strike!.params ?? []) delete (param as { count?: unknown }).count;
   return system;
 };
 

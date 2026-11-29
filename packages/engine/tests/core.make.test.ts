@@ -4,6 +4,7 @@ import { authorize } from '../src/core/authorize.ts';
 import { makeable, makerOf } from '../src/model/owned.ts';
 import type { Room } from '../src/core/authorize.ts';
 import type { System, Sheet, Compendium } from '../src/model/types.ts';
+import { SAMPLE_SYSTEMS } from '../src/model/systems.ts';
 
 const system = {
   id: 'с', name: 'с', tables: {}, effects: {},
@@ -31,6 +32,11 @@ const make = (of?: string) => ({ kind: 'world' as const, op: { op: 'sheet' as co
 const retype = (of: string | null) => ({ kind: 'world' as const, op: { op: 'kind' as const, sheetId: 'арвен', of } });
 
 describe('кто заводит лист типа', () => {
+  it('Shadowrun: игрок сам заводит раннера и своих помощников — духа, спрайта, транспорт; остальное — ведущий', () => {
+    const shadowrun = SAMPLE_SYSTEMS.find(one => Boolean(one.sheets?.runner))!;
+    expect(makeable(shadowrun, false).map(([key]) => key).sort()).toEqual(['runner', 'spirit', 'sprite', 'vehicle']);
+  });
+
   it('признак типа наследуется, наследник может его снять', () => {
     expect(['герой', 'чужой', 'слуга', 'спутник'].map(key => makerOf(system, key))).toEqual(['all', 'gm', 'gm', 'all']);
     expect(makeable(system, false).map(([key]) => key)).toEqual(['герой', 'спутник']);

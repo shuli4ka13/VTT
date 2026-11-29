@@ -9,6 +9,7 @@ export interface Brush {
   circle(x: number, y: number, radius: number, filled?: boolean): void;
   rect(x: number, y: number, width: number, height: number, filled?: boolean): void;
   end(): void;
+  dispose(): void;
 }
 
 export type Stroke =
@@ -31,6 +32,7 @@ export function recordingBrush(): Brush & { strokes: Stroke[] } {
     circle: (x, y, radius, filled = false) => { strokes.push({ op: 'circle', color, thickness, x, y, radius, filled }); },
     rect: (x, y, width, height, filled = false) => { strokes.push({ op: 'rect', color, thickness, x, y, width, height, filled }); },
     end: () => { strokes.push({ op: 'end' }); },
+    dispose: () => undefined,
   };
 }
 
@@ -57,6 +59,7 @@ export function flatBrush(canvas: HTMLCanvasElement): Brush | null {
     },
     rect: (x, y, width, height, filled) => { if (filled) context.fillRect(x, y, width, height); else context.strokeRect(x, y, width, height); },
     end: () => undefined,
+    dispose: () => undefined,
   };
 }
 
@@ -100,6 +103,7 @@ function skiaBrush(kit: CanvasKit, canvas: HTMLCanvasElement): Brush | null {
       draw(on => on.drawRect(kit.XYWHRect(x, y, width, height), paint));
     },
     end: () => { draw(on => on.restore()); surface?.flush(); },
+    dispose: () => { sk = null; surface?.delete(); surface = null; paint.delete(); },
   };
 }
 
