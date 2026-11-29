@@ -185,9 +185,9 @@ export class ModulesService {
     return found;
   }
 
-  usable(use: Pick<ModuleUse, 'id' | 'version' | 'values'>, level: 'room' | 'personal', systemId: string | undefined): { manifest: ModuleManifest; values: Record<string, string | number | boolean> } {
+  usable(use: Pick<ModuleUse, 'id' | 'version' | 'values'>, level: 'room' | 'personal', systemId: string | undefined, settingsOnly = false): { manifest: ModuleManifest; values: Record<string, string | number | boolean> } {
     const manifest = this.manifest(use.id, use.version);
-    if (!manifest.levels.includes(level)) throw new BadRequestException(say`модуль «${use.id}» на этом уровне не включают`);
+    if (!manifest.levels.includes(level) && !settingsOnly) throw new BadRequestException(say`модуль «${use.id}» на этом уровне не включают`);
     if (!M.satisfies(ENGINE_VERSION, manifest.core)) throw new BadRequestException(say`модуль «${use.id}» не подходит к этой версии программы`);
     if (manifest.system && systemId && manifest.system.id !== systemId) throw new BadRequestException(say`модуль «${use.id}» сделан для другой системы`);
     const values: Record<string, string | number | boolean> = {};

@@ -114,16 +114,22 @@ describe('модули на сервере', () => {
     await s.close();
   });
 
-  it('ведущий включает модуль в комнате с настройками, игрок — нет; личная настройка — только разрешённая автором', async () => {
+  it('ведущий включает модуль в комнате с настройками, игрок — нет; у модуля стола игрок меняет у себя только то, что автор разрешил («звук»)', async () => {
     const s = await stand();
     await s.publish();
     await expect(s.rooms.useModule(s.player.id, s.roomId, { id: 'ashwood/skull-fear', version: '1.0.0', level: 'room' })).rejects.toThrow();
+    await expect(s.rooms.useModule(s.player.id, s.roomId, { id: 'ashwood/skull-fear', version: '1.0.0', level: 'personal' })).rejects.toThrow('на этом уровне не включают');
     await s.rooms.useModule(s.gm.id, s.roomId, { id: 'ashwood/skull-fear', version: '1.0.0', level: 'room', values: { place: 'side' } });
     expect((await s.state(s.player)).modules).toEqual([{ id: 'ashwood/skull-fear', version: '1.0.0', level: 'room', values: { place: 'side' } }]);
     await expect(s.rooms.useModule(s.gm.id, s.roomId, { id: 'ashwood/skull-fear', version: '1.0.0', level: 'room', values: { place: 'middle' } })).rejects.toThrow('не годится');
-    await expect(s.rooms.useModule(s.player.id, s.roomId, { id: 'ashwood/skull-fear', version: '1.0.0', level: 'personal' })).rejects.toThrow('на этом уровне не включают');
+    await s.rooms.useModule(s.player.id, s.roomId, { id: 'ashwood/skull-fear', version: '1.0.0', level: 'personal', values: { sound: false } });
+    await expect(s.rooms.useModule(s.player.id, s.roomId, { id: 'ashwood/skull-fear', version: '1.0.0', level: 'personal', values: { place: 'top' } })).rejects.toThrow('не годится');
+    expect((await s.state(s.gm)).modules).toEqual([
+      { id: 'ashwood/skull-fear', version: '1.0.0', level: 'room', values: { place: 'side' } },
+      { id: 'ashwood/skull-fear', version: '1.0.0', level: 'personal', by: s.player.id, values: { sound: false } },
+    ]);
     await s.rooms.useModule(s.gm.id, s.roomId, { id: 'ashwood/skull-fear', version: null, level: 'room' });
-    expect((await s.state(s.gm)).modules).toBeUndefined();
+    expect((await s.state(s.gm)).modules, 'модуль убран со стола — личные настройки к нему тоже не действуют').toEqual([]);
     await s.close();
   });
 
