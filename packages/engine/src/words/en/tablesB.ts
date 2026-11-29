@@ -143,6 +143,7 @@ export const TABLES_B: Record<string, string> = {
   "блоки": "blocks",
   "здоровье": "health",
   "языки": "languages",
+  "модули": "modules",
   "Переброс кости и выбор нового броска": "Rerolling a die and taking the new roll",
   "«Удача» полурослика — переброс 1 на к20, новый результат обязателен": "Halfling “Luck” — reroll a 1 on a d20, the new result is mandatory",
   "очко Судьбы — переброс проваленной проверки": "Fate point — reroll a failed check",

@@ -480,6 +480,12 @@ export const tableRules = z.object({
   looks: z.record(z.string().min(1), z.string().min(1).max(64).nullable()).optional(),
 }).strict();
 
+export const moduleUse = z.object({
+  id: z.string().regex(/^[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9-]*$/u),
+  version: z.string().regex(/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/u),
+  values: z.record(z.string(), z.union([z.number(), z.boolean(), z.string()])).optional(),
+}).strict();
+
 export const system = z.object({
   langs: z.array(z.string().min(2)).min(1).optional(),
   id: z.string().optional(),
@@ -528,6 +534,7 @@ export const system = z.object({
 
   library: z.array(z.lazy(() => compendiumRecord)).optional(),
   pieces: z.array(systemPiece).optional(),
+  modules: z.array(moduleUse).optional(),
 }).strict();
 
 export const storedValue = z.union([z.number(), z.string(), z.boolean(), z.null(), z.array(z.union([z.number(), z.string(), z.boolean()]))]);
@@ -646,6 +653,7 @@ export type Param = z.infer<typeof param>;
 export type Step = z.infer<typeof step>;
 export type Ask = z.infer<typeof ask>;
 export type Control = z.infer<typeof control>;
+export type ModuleUse = z.infer<typeof moduleUse>;
 export type SheetBlock = z.infer<typeof sheetBlock>;
 export type SheetLook = z.infer<typeof sheetLook>;
 export type Archived = z.infer<typeof archived>;
