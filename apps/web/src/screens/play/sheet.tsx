@@ -4,12 +4,14 @@ import type { ReactNode } from 'react';
 import { useRoom } from '../../store/room.ts';
 import { tableSocket } from '../../api/socket.ts';
 import { useReader } from '../../engine/use-calc.ts';
-import { maySheet, mayField, mayLook, mayArchive, seesField, mayState } from '../../engine/rights.ts';
+import { maySheet, mayKind, mayField, mayLook, mayArchive, seesField, mayState } from '../../engine/rights.ts';
 import { Columns, List, ListItem } from '../../ui/layout.tsx';
 import { Card, CardHead, DangerButton, Empty, Fold, Chip, Input, Button, Field, Select, Verdict } from '../../ui/primitives.tsx';
 import { SheetView } from '../../sheet/sheet-view.tsx';
 import { recordDetails } from '../../sheet/record-view.tsx';
 import { useSession } from '../../store/session.ts';
+import { SceneLine } from './scene-line.tsx';
+import { NewSheet } from './new-sheet.tsx';
 import { Lobby } from './lobby.tsx';
 import { useShownRoom, LangSwitch } from './shown.tsx';
 import { Hanging } from './hanging.tsx';
@@ -49,8 +51,7 @@ function SheetScreenBody() {
   const mySheetId = useRoom(s => s.mySheetId);
   const pickSheet = useRoom(s => s.pickSheet);
   const narrow = useNarrow();
-  const [newName, setNewName] = useState('');
-  const [newOf, setNewOf] = useState('');
+  const me = useSession(s => s.userId);
 
   if (!room) return <Lobby />;
   if (room.solo) return <SoloSheet room={room} />;
@@ -58,14 +59,8 @@ function SheetScreenBody() {
 
   const sheet = room.sheets.find(s => s.id === mySheetId) ?? null;
 
-  const create = () => {
-    const name = newName.trim();
-    if (!name) return;
-    useRoom.getState().expectSheet(name, newOf || undefined);
-    tableSocket.createSheet(room.id, name, newOf || undefined);
-    setNewName('');
-  };
-  const kinds = sheetKinds(room.system as System);
+  const mineNow = room.members.find(member => member.userId === me);
+  const newLabel = mineNow?.role !== 'gm' && !mineNow?.sheetId ? t('table.newSheet.player') : t('sheet.add');
   const rest = sheet && !atDesk(sheet) ? sideLists(room.system as System, !isGroup(sheet, room.sheets)) : [];
 
   return (
@@ -93,18 +88,7 @@ function SheetScreenBody() {
                   ))}
                 </List>
               )}
-            <div className="stack stack--tight">
-              <Input value={newName} onChange={setNewName} placeholder={t('sheet.newName')}
-                onKeyDown={e => { if (e.key === 'Enter' && newName.trim()) create(); }} />
-              {kinds.length ? (
-                <Select
-                  value={newOf}
-                  options={[['', t('sheet.noKind')], ...kinds.map(([key, k]) => [key, k.label ?? key] as const)] as never}
-                  onChange={setNewOf}
-                />
-              ) : null}
-              <Button size="sm" wide onClick={create} disabled={!newName.trim()}>{t('sheet.add')}</Button>
-            </div>
+            <NewSheet room={room} label={newLabel} />
           </>
         ),
       }}
@@ -164,6 +148,7 @@ function NarrowSheets({ room }: { room: RoomState }) {
             {free.length === 0
               ? <Empty title={t('shell.mine.none')} />
               : <List>{free.map(sheet => row(sheet, t('sheet.claim.free'), () => tableSocket.claimSheet(room.id, sheet.id)))}</List>}
+            <NewSheet room={room} label={t('table.newSheet.player')} />
             <BarSpace />
           </>
         ),
@@ -183,6 +168,8 @@ function NarrowSheets({ room }: { room: RoomState }) {
   const list = (kinds.length ? people.filter(sheet => kindOf(sheet) === at) : people)
     .map(sheet => row(sheet, isGroup(sheet, room.sheets) ? t('sheet.group') : undefined, () => pickSheet(sheet.id)));
   const listing = <List>{list}</List>;
+  const plus = <NewSheet room={room} kind={at} inline label={t('table.newSheet.plus')} ariaLabel={t('table.newSheet.title')} />;
+  const add = <NewSheet room={room} label={t('sheet.add')} />;
   return (
     <Columns main={{
       body: (
@@ -190,8 +177,8 @@ function NarrowSheets({ room }: { room: RoomState }) {
           {desk ? <List>{row(desk, t('sheet.shared'), () => pickSheet(desk.id))}</List> : null}
           {room.sheets.length === 0 ? <Empty title={t('shell.sheets.none')} hint={t('sheet.noneHint')} /> : null}
           {items.length ? (
-            <Badges items={items} value={at} onChange={setKindAt} label={t('shell.bar.sheets')}>{listing}</Badges>
-          ) : listing}
+            <Badges items={items} value={at} onChange={setKindAt} label={t('shell.bar.sheets')} trail={plus}>{listing}</Badges>
+          ) : <>{listing}{add}</>}
           <BarSpace />
         </>
       ),
@@ -323,7 +310,7 @@ function SheetBody({ room, sheet }: { room: RoomState; sheet: Sheet }) {
         <Field label={t('sheet.kind')}>
           <Select
             value={sheet.of ?? ''}
-            options={[['', t('sheet.noKind')], ...kinds.map(([key, k]) => [key, k.label ?? key] as const)] as never}
+            options={[['', t('sheet.noKind')], ...kinds.filter(([key]) => key === sheet.of || mayKind(room, me, sheet.id, key)).map(([key, k]) => [key, k.label ?? key] as const)] as never}
             onChange={next => tableSocket.setSheetKind(room.id, sheet.id, next || null)}
           />
         </Field>
@@ -373,9 +360,16 @@ function ClaimRow({ room, sheet }: { room: RoomState; sheet: Sheet }) {
   const me = room.members.find(m => m.userId === userId);
   const holder = room.members.find(m => m.sheetId === sheet.id);
   if (me?.role === 'gm') {
-    return holder
-      ? <span className="faint">{t('sheet.claim.playing', { name: holder.name })}</span>
-      : <span className="faint">{t('sheet.claim.unclaimed')}</span>;
+    if (holder) {
+      return (
+        <div className="inline inline--tight">
+          <span className="faint">{t('sheet.claim.playing', { name: holder.name })}</span>
+          {room.scene && !isGroup(sheet, room.sheets) ? <span className="faint">{t('sheet.onScene.label')}: {t('scene.side.pc')}</span> : null}
+        </div>
+      );
+    }
+    if (room.scene && !isGroup(sheet, room.sheets)) return <SceneLine room={room} sheet={sheet} />;
+    return <span className="faint">{t('sheet.claim.unclaimed')}</span>;
   }
   if (holder && holder.userId === userId) {
     return (

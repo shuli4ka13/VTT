@@ -9,7 +9,7 @@ import {
   Card, CardHead, Field, Input, Select, Button, Empty, Verdict, Chip, DangerButton, LabelInput, Fold,
 } from '../../ui/primitives.tsx';
 import type { System, SheetKind, Table } from '@vtt/schema';
-import { argsWithProps, propKeysOf, recordKinds, sheetKinds, recordsOf, DESK_ID, kindWord, blockOf, labelBlock, GEAR_BLOCK, gearBlockLabel, blockLabel, flattenSystem } from '@vtt/engine';
+import { argsWithProps, propKeysOf, recordKinds, sheetKinds, recordsOf, DESK_ID, kindWord, blockOf, labelBlock, GEAR_BLOCK, gearBlockLabel, blockLabel, flattenSystem, makerOf } from '@vtt/engine';
 import type { RecordKind, AnyKind } from '@vtt/engine';
 import { TableColumnCard } from './rules/tables-section.tsx';
 import { useState } from 'react';
@@ -87,9 +87,24 @@ export function SheetKindEditor({ id, kind, system }: { id: string; kind: SheetK
           <Select
             value={kind.extends ?? ''}
             options={[['', t('sheetKind.standalone')], ...peers.map(([key, other]) => [key, other.label ?? key] as const)] as never}
-            onChange={next => edit(draft => { if (next) draft.extends = next; else delete draft.extends; })}
+            onChange={next => edit(draft => {
+              if (next) draft.extends = next; else delete draft.extends;
+              if (draft.makes === (next ? makerOf(system, next) : 'all')) delete draft.makes;
+            })}
           />
         </Field>
+        {id === DESK_ID ? null : (
+          <Field label={t('sheetKind.makes')} hint={t('sheetKind.makesHint')}>
+            <Select<'all' | 'gm'>
+              value={makerOf(system, id)}
+              options={[['all', t('sheetKind.makesAll')], ['gm', t('sheetKind.makesGm')]]}
+              onChange={next => edit(draft => {
+                const inherited = kind.extends ? makerOf(system, kind.extends) : 'all';
+                if (next === inherited) delete draft.makes; else draft.makes = next;
+              })}
+            />
+          </Field>
+        )}
         <Field label={t('sheetKind.icon')}>
           <IconPick value={kind.icon ?? ''} placeholder="🛡" onChange={next => edit(draft => { if (next.trim()) draft.icon = next.trim(); else delete draft.icon; })} />
         </Field>

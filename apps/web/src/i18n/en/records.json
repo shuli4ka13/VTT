@@ -23,6 +23,10 @@
     "extends": "Based on",
     "extendsHint": "The base's grants and modifiers pass to this type.",
     "standalone": "— standalone —",
+    "makes": "Who can add",
+    "makesHint": "At the table, a sheet of this type is added by any player or only by the game master.",
+    "makesAll": "everyone",
+    "makesGm": "game master only",
     "icon": "Icon",
     "hint": "Hint for the filler"
   },

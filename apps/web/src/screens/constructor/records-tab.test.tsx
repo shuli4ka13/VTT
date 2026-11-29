@@ -413,6 +413,48 @@ describe('RecordsTab: тип листа', () => {
     expect(screen.queryByText(/Ещё действует общее/)).toBeNull();
   });
 
+  it('«Кто заводит»: у типа без основы пишет и снимает ключ, у наследника сравнивает с основой', () => {
+    const sheets = { база: { label: 'База', makes: 'gm' }, враг: { label: 'Противник' }, раннер: { label: 'Раннер', extends: 'база', makes: 'all' } };
+    const set = () => useWorld.setState(state => ({ ...state, system: { ...state.system, sheets: JSON.parse(JSON.stringify(sheets)) } as never }));
+    const show = (id: string) => {
+      const system = useWorld.getState().system;
+      return render(<SheetKindEditor id={id} kind={system.sheets![id]!} system={system} />);
+    };
+    set();
+    let view = show('враг');
+    const combo = () => screen.getByLabelText(/Кто заводит/);
+    expect((combo() as HTMLInputElement).value).toBe('все');
+    pickCombo(combo(), 'gm');
+    expect(useWorld.getState().system.sheets!.враг!.makes).toBe('gm');
+    view.unmount();
+    view = show('враг');
+    pickCombo(combo(), 'all');
+    expect(useWorld.getState().system.sheets!.враг!.makes).toBeUndefined();
+    view.unmount();
+
+    set();
+    view = show('раннер');
+    expect((combo() as HTMLInputElement).value).toBe('все');
+    pickCombo(combo(), 'gm');
+    expect(useWorld.getState().system.sheets!.раннер!.makes).toBeUndefined();
+    view.unmount();
+    view = show('раннер');
+    expect((combo() as HTMLInputElement).value).toBe('только ведущий');
+    pickCombo(combo(), 'all');
+    expect(useWorld.getState().system.sheets!.раннер!.makes).toBe('all');
+  });
+
+  it('смена «На основе» снимает записанное «все», если оно стало умолчанием', () => {
+    const sheets = { база: { label: 'База', makes: 'gm' }, раннер: { label: 'Раннер', extends: 'база', makes: 'all' } };
+    useWorld.setState(state => ({ ...state, system: { ...state.system, sheets: JSON.parse(JSON.stringify(sheets)) } as never }));
+    const system = useWorld.getState().system;
+    render(<SheetKindEditor id="раннер" kind={system.sheets!.раннер!} system={system} />);
+    pickCombo(screen.getByLabelText(/На основе/), '');
+    const now = useWorld.getState().system.sheets!.раннер!;
+    expect(now.extends).toBeUndefined();
+    expect(now.makes).toBeUndefined();
+  });
+
   it('с эффектами подсказки о пустой выдаче нет', () => {
     render(<SheetKindEditor id="враг" kind={kind} system={withEffect} />);
     expect(screen.queryByText(/Выдавать пока нечего/)).toBeNull();

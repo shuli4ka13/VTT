@@ -185,6 +185,11 @@
     "groupLabel": "Group",
     "noGroup": "— not in a group —",
     "kind": "Sheet type",
+    "onScene": {
+      "label": "on the scene",
+      "hidden": "hidden",
+      "reserve": "in reserve"
+    },
     "claim": {
       "playing": "played by: {{name}}",
       "unclaimed": "the sheet is not taken by anyone — the game master edits any",
@@ -261,7 +266,14 @@
       "name": "name",
       "kind": "sheet type",
       "create": "Add",
-      "done": "done"
+      "done": "done",
+      "title": "New sheet",
+      "word": "Sheet",
+      "only": "type: {{kind}}",
+      "as": "put on the scene as",
+      "reserve": "in reserve",
+      "player": "new character",
+      "plus": "+"
     },
     "desk": {
       "title": "Table",

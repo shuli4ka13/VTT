@@ -335,7 +335,7 @@ describe('+ лист со стола', () => {
     fireEvent.change(screen.getByPlaceholderText('имя'), { target: { value: 'Охранник' } });
     fireEvent.change(screen.getByLabelText('тип листа'), { target: { value: 'npc' } });
     fireEvent.click(screen.getByText('Завести'));
-    expect(made.at(-1)).toEqual(['к', 'Охранник', 'npc']);
+    expect(made.at(-1)).toEqual(['к', 'Охранник', 'npc', undefined]);
   });
 });
 

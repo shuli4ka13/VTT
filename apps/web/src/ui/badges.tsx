@@ -23,12 +23,13 @@ export function swipeStep(dx: number, dy: number): -1 | 0 | 1 {
   return dx < 0 ? 1 : -1;
 }
 
-export function Badges<T extends string>({ items, value, onChange, label, lead, still, children }: {
+export function Badges<T extends string>({ items, value, onChange, label, lead, trail, still, children }: {
   items: readonly BadgeItem<T>[];
   value: T;
   onChange: (key: T) => void;
   label?: string;
   lead?: ReactNode;
+  trail?: ReactNode;
   still?: boolean;
   children: ReactNode;
 }) {
@@ -69,6 +70,7 @@ export function Badges<T extends string>({ items, value, onChange, label, lead, 
             {item.count ? <span className="badge__n">{item.count}</span> : null}
           </button>
         ))}
+        {trail}
       </div>
       {lead}
       <div className="badges__body" role="tabpanel" onTouchStart={down} onTouchEnd={up} onTouchCancel={() => { start.current = null; }}>

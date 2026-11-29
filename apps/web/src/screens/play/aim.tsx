@@ -4,6 +4,8 @@ import type { LogEntry } from '@vtt/schema';
 import { useRoom } from '../../store/room.ts';
 import type { LastsPick } from './states-kit.ts';
 
+export type NewSide = 'foe' | 'npc' | 'pc' | 'reserve';
+
 export interface Sent { from: string; seq: number; at: number }
 
 interface Held {
@@ -21,6 +23,7 @@ interface Held {
   result: LogEntry | null;
   seen: { turn: string | null } | null;
   states: StatesAt | null;
+  newSide: NewSide;
 }
 
 export interface StatesAt { sheet: string; expanded: boolean; lasts: LastsPick; rounds: string }
@@ -39,6 +42,8 @@ export interface Aim {
   result: LogEntry | null;
   seen: { turn: string | null } | null;
   states: StatesAt | null;
+  newSide: NewSide;
+  setNewSide: (side: NewSide) => void;
   setStates: (sheet: string | null, expanded?: boolean) => void;
   setLasts: (lasts: LastsPick, rounds: string) => void;
   setFrom: (id: string | null) => void;
@@ -59,7 +64,7 @@ export interface Aim {
 
 const fresh = (roomId: string): Held => ({
   roomId, from: null, to: [], moving: false, freed: false, pinned: '', mine: [], theirs: [],
-  action: null, more: false, sent: null, result: null, seen: null, states: null,
+  action: null, more: false, sent: null, result: null, seen: null, states: null, newSide: 'reserve',
 });
 
 export function useAimState(roomId: string): Aim {
@@ -86,6 +91,8 @@ export function useAimState(roomId: string): Aim {
     result: now.result,
     seen: now.seen,
     states: now.states,
+    newSide: now.newSide,
+    setNewSide: newSide => patch(() => ({ newSide })),
     setStates: (sheet, expanded = false) => patch(() => ({ states: sheet ? { sheet, expanded, lasts: 'rules', rounds: '1' } : null })),
     setLasts: (lasts, rounds) => patch(was => ({ states: was.states ? { ...was.states, lasts, rounds } : null })),
     setFrom: id => patch(() => ({ from: id, freed: id === null, mine: [], theirs: [], ...dropped })),

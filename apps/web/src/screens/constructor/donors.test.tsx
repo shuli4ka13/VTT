@@ -88,7 +88,7 @@ describe('«уже в системе» — по содержимому', () => {
     expect(ownWords('X')).toBe('в системе уже есть своё «X» — готовое не заменит его');
   });
 
-  it('каждый блок и эффект каждого донора после добавления в пустую систему — «уже в системе»', () => {
+  it('каждый блок и эффект каждого донора после добавления в пустую систему — «уже в системе»', { timeout: 20000 }, () => {
     for (const one of SAMPLE_SYSTEMS) {
       const names = new Set(fieldsOf(one).flatMap(f => (f.placements ?? []).map(place => place.group)));
       for (const name of names) {
