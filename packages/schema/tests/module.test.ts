@@ -71,6 +71,18 @@ describe('пространства имён', () => {
     expect(prefixOf('9lives/x')).toMatch(/^[a-z]/u);
   });
 
+  it('имя модуля без дефиса в начале, в конце и двойного — иначе приставки сливаются («a/b» и «a/b-», «a--b/c» и «a/b--c»)', () => {
+    const named = (id: string) => checkManifest({ ...skulls(), id }, '0.1.0').problems.map(p => p.path);
+    for (const bad of ['a/b-', 'a-/b', 'a--b/c', 'a/b--c', '-a/b']) expect(named(bad), bad).toContain('id');
+    expect(named('a-b/c-d')).toEqual([]);
+  });
+
+  it('путь файла модуля — без «..», пустых частей и ведущей точки', () => {
+    const pathed = (path: string) => checkManifest({ ...skulls(), assets: [...skulls().assets, { path, type: 'image/png' }] }, '0.1.0').problems.map(p => p.path);
+    for (const bad of ['a/../x.png', 'a//b.png', '../x.png', '.hidden.png', 'a/.x.png']) expect(pathed(bad), bad).toContain('assets.4.path');
+    expect(pathed('icons/skull-2.v1.png')).toEqual([]);
+  });
+
   it('содержимое модуля без своей приставки — ошибка; со своей — нет', () => {
     const m = { ...skulls(), levels: ['system'], provides: { content: [{ key: 'pack', label: { ru: 'Пак', en: 'Pack' }, effects: { m_ashwood__skull_fear__burn: {}, burn: {} } }] } };
     const problems = checkManifest(m, '0.1.0').problems;
@@ -95,6 +107,12 @@ describe('версии', () => {
     expect(satisfies('1.2.9', '~1.2.0')).toBe(true);
     expect(satisfies('1.3.0', '~1.2.0')).toBe(false);
     expect(satisfies('7.7.7', '*')).toBe(true);
+    expect(satisfies('1.9.0', '~1')).toBe(true);
+    expect(satisfies('2.0.0', '~1')).toBe(false);
+    expect(satisfies('0.0.3', '^0.0.3')).toBe(true);
+    expect(satisfies('0.0.4', '^0.0.3')).toBe(false);
+    expect(satisfies('0.0.9', '^0.0')).toBe(true);
+    expect(satisfies('0.1.0', '^0.0')).toBe(false);
     expect(validRange('>= 1.0')).toBe(false);
   });
 });
@@ -127,6 +145,13 @@ describe('файлы модуля', () => {
     expect(svgProblems('<svg><image href="https://evil.test/a.png"/></svg>')).toEqual(['href']);
     expect(svgProblems('<svg><foreignObject></foreignObject></svg>')).toEqual(['foreignObject']);
     expect(svgProblems('<svg><use href="#skull"/><path fill="url(#g)"/></svg>')).toEqual([]);
+    expect(svgProblems('<svg xmlns:s="http://www.w3.org/2000/svg"><s:script>x</s:script></svg>')).toContain('script');
+    expect(svgProblems('<svg><s:foreignObject/></svg>')).toContain('foreignObject');
+    expect(svgProblems('<svg><a><set attributeName="href" to="javascript:alert(1)"/></a></svg>')).toEqual(expect.arrayContaining(['animate href', 'javascript']));
+    expect(svgProblems('<svg><rect style="fill:u&#114;l(http://x)"/></svg>')).toContain('escape');
+    expect(svgProblems('<svg><style>@import "http://x/a.css";</style></svg>')).toContain('@import');
+    expect(svgProblems('<svg><style>rect{fill:\\75rl(http://x)}</style></svg>')).toContain('escape');
+    expect(svgProblems('<svg><text>Fish &amp; chips &lt;3</text></svg>')).toEqual([]);
     expect(checkAsset({ path: 'a.svg', type: 'image/svg+xml' }, bytes('<svg><script>1</script></svg>')).map(p => p.code)).toEqual(['svg']);
   });
 
@@ -135,6 +160,9 @@ describe('файлы модуля', () => {
     expect(lottieProblems({ layers: [], assets: [{ id: 'i', u: 'https://evil.test/', p: 'a.png' }] })).toEqual(['link']);
     expect(lottieProblems({ layers: [], assets: [{ id: 'i', u: '', p: 'data:image/png;base64,AAAA' }] })).toEqual([]);
     expect(lottieProblems({ nope: 1 })).toEqual(['shape']);
+    let deep: unknown = 1;
+    for (let i = 0; i < 20_000; i += 1) deep = [deep];
+    expect(lottieProblems({ layers: [deep] })).toEqual(['depth']);
   });
 
   it('предел размера ассета', () => {

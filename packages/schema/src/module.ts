@@ -3,7 +3,8 @@ import { controlKind, moduleUse } from './world.ts';
 
 declare class TextDecoder { constructor(label?: string, options?: { fatal?: boolean }); decode(input?: Uint8Array): string }
 
-export const MODULE_ID = /^[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9-]*$/u;
+const ID_PART = '[a-z0-9]+(?:-[a-z0-9]+)*';
+export const MODULE_ID = new RegExp(`^${ID_PART}\\/${ID_PART}$`, 'u');
 export const SEMVER = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/u;
 const ELEMENT_KEY = /^[a-z][a-z0-9_]*$/u;
 
@@ -18,7 +19,7 @@ export const LIMITS = { asset: 2 * 1024 * 1024, lottie: 500 * 1024, module: 20 *
 const said = z.object({ ru: z.string().min(1).max(200), en: z.string().min(1).max(200) }).strict();
 const saidLong = z.object({ ru: z.string().min(1).max(2000), en: z.string().min(1).max(2000) }).strict();
 const elementKey = z.string().regex(ELEMENT_KEY).max(64);
-const assetPath = z.string().min(1).max(200).regex(/^[a-z0-9][a-z0-9._/-]*$/u);
+const assetPath = z.string().min(1).max(200).regex(/^[a-z0-9][a-z0-9_-]*(?:\.[a-z0-9_-]+)*(?:\/[a-z0-9][a-z0-9_-]*(?:\.[a-z0-9_-]+)*)*$/u);
 const settingRef = z.object({ setting: elementKey }).strict();
 
 export const moduleAsset = z.object({
@@ -138,9 +139,18 @@ const compare = (a: number[], b: number[]): number => {
   return 0;
 };
 
-const looseParts = (text: string): number[] | null => {
+const looseParts = (text: string): { at: number[]; given: number } | null => {
   const found = /^(\d+)(?:\.(\d+))?(?:\.(\d+))?$/u.exec(text);
-  return found ? [Number(found[1]), Number(found[2] ?? 0), Number(found[3] ?? 0)] : null;
+  if (!found) return null;
+  return { at: [Number(found[1]), Number(found[2] ?? 0), Number(found[3] ?? 0)], given: found[3] !== undefined ? 3 : found[2] !== undefined ? 2 : 1 };
+};
+
+const ceiling = (op: '^' | '~', want: { at: number[]; given: number }): number[] => {
+  const [major, minor, patch] = want.at as [number, number, number];
+  if (op === '~') return want.given === 1 ? [major + 1, 0, 0] : [major, minor + 1, 0];
+  if (major > 0 || want.given === 1) return [major + 1, 0, 0];
+  if (minor > 0 || want.given === 2) return [0, minor + 1, 0];
+  return [0, 0, patch + 1];
 };
 
 export function validRange(range: string): boolean {
@@ -155,13 +165,12 @@ export function satisfies(version: string, range: string): boolean {
     const found = /^(>=|<=|>|<|=|\^|~)?(.+)$/u.exec(term)!;
     const op = found[1] ?? '=';
     const want = looseParts(found[2]!)!;
-    const order = compare(have, want);
+    const order = compare(have, want.at);
     if (op === '>=') return order >= 0;
     if (op === '>') return order > 0;
     if (op === '<=') return order <= 0;
     if (op === '<') return order < 0;
-    if (op === '^') return order >= 0 && (want[0]! > 0 ? have[0] === want[0] : have[0] === 0 && have[1] === want[1]);
-    if (op === '~') return order >= 0 && have[0] === want[0] && have[1] === want[1];
+    if (op === '^' || op === '~') return order >= 0 && compare(have, ceiling(op, want)) < 0;
     return order === 0;
   });
 }
@@ -274,31 +283,40 @@ export function sniff(bytes: Uint8Array): AssetType | null {
   return null;
 }
 
+const NAMED = /&(?!(?:amp|lt|gt|quot|apos);)/iu;
+
 export function svgProblems(text: string): string[] {
   const out: string[] = [];
-  if (/<script[\s>]/iu.test(text)) out.push('script');
-  if (/<foreignObject[\s>]/iu.test(text)) out.push('foreignObject');
-  if (/\son[a-z]+\s*=/iu.test(text)) out.push('on*');
-  for (const found of text.matchAll(/(?:xlink:)?href\s*=\s*["']\s*([^"']*)["']/giu)) {
+  const tag = (name: string) => new RegExp(`<\\s*(?:[\\w.-]+:)?${name}[\\s/>]`, 'iu');
+  if (tag('script').test(text)) out.push('script');
+  if (tag('foreignObject').test(text)) out.push('foreignObject');
+  if (tag('(?:set|animate|animateTransform|animateMotion)').test(text) && /attributeName\s*=\s*["']\s*(?:[\w.-]+:)?href/iu.test(text)) out.push('animate href');
+  if (/\s(?:[\w.-]+:)?on[a-z]+\s*=/iu.test(text)) out.push('on*');
+  for (const found of text.matchAll(/(?:[\w.-]+:)?href\s*=\s*["']\s*([^"']*)["']/giu)) {
     if (!found[1]!.startsWith('#')) out.push('href');
   }
   if (/url\(\s*["']?\s*(?!#)[^)]+\)/iu.test(text)) out.push('url');
-  if (/<!ENTITY/iu.test(text)) out.push('entity');
+  if (/@import/iu.test(text)) out.push('@import');
+  if (/javascript:/iu.test(text)) out.push('javascript');
+  if (/<!(?:ENTITY|DOCTYPE)/iu.test(text)) out.push('entity');
+  if (NAMED.test(text) || /\\[0-9a-f]/iu.test(text)) out.push('escape');
   return [...new Set(out)];
 }
 
 export function lottieProblems(json: unknown): string[] {
   const out = new Set<string>();
   if (!json || typeof json !== 'object' || !('layers' in json) || !Array.isArray((json as { layers: unknown }).layers)) return ['shape'];
-  const walk = (node: unknown): void => {
-    if (Array.isArray(node)) { for (const one of node) walk(one); return; }
-    if (!node || typeof node !== 'object') return;
+  const stack: { node: unknown; depth: number }[] = [{ node: json, depth: 0 }];
+  while (stack.length) {
+    const { node, depth } = stack.pop()!;
+    if (depth > 64) { out.add('depth'); break; }
+    if (Array.isArray(node)) { for (const one of node) stack.push({ node: one, depth: depth + 1 }); continue; }
+    if (!node || typeof node !== 'object') continue;
     for (const [key, value] of Object.entries(node)) {
       if (key === 'x' && typeof value === 'string') out.add('expression');
-      walk(value);
+      stack.push({ node: value, depth: depth + 1 });
     }
-  };
-  walk(json);
+  }
   for (const asset of (json as { assets?: { u?: unknown; p?: unknown }[] }).assets ?? []) {
     const path = typeof asset.p === 'string' ? asset.p : '';
     const base = typeof asset.u === 'string' ? asset.u : '';

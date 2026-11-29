@@ -169,6 +169,8 @@ export const STEPS: Record<string, string> = {
   "шаг пуст: впишите формулу или выберите бросок": "the step is empty: enter a formula or choose a roll",
   "[{0}] → успехов {1}": "[{0}] → successes {1}",
   "расчёт": "calculation",
+  "показ: некому показать": "show: nobody to show it to",
+  "показ: «{0}»": "show: “{0}”",
   "состояние: не задано — шаг пропущен": "state: not set — step skipped",
   "состояние: снято «{0}»": "state: removed “{0}”",
   "состояние: наложено «{0}»": "state: applied “{0}”",

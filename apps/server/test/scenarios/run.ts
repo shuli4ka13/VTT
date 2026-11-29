@@ -39,6 +39,7 @@ export interface Scenario {
     notLog?: string[];
     asked?: string[];
     notAsked?: string[];
+    shows?: string[];
   };
 }
 
@@ -73,6 +74,7 @@ export interface Played {
   sheets: Sheet[];
   log: string[];
   asked: string[];
+  shown: string[];
   system: System;
   compendium: unknown;
   diceLeft: number;
@@ -112,6 +114,8 @@ export async function playScenario(scenario: Scenario): Promise<Played> {
     const rooms = app.get(RoomsService);
     const log: string[] = [];
     const asked: string[] = [];
+    const shown: string[] = [];
+    const keep = (delta: RoomDelta) => { for (const one of delta.shows ?? []) shown.push(`${one.fx}@${one.from ?? ''}>${one.to.join(',')}`); };
 
     const settle = async (first: Promise<RoomDelta>, answers: Answer[] = [], refused?: string) => {
       let delta: RoomDelta;
@@ -124,6 +128,7 @@ export async function playScenario(scenario: Scenario): Promise<Played> {
       }
       if (refused !== undefined) throw new Error(`сценарий: ждали отказа «${refused}», а ход прошёл`);
       log.push(...delta.log.map(entry => entry.text));
+      keep(delta);
       const left = [...answers];
       while (delta.pending) {
         asked.push([delta.pending.question, ...delta.pending.preview].join(' | '));
@@ -131,6 +136,7 @@ export async function playScenario(scenario: Scenario): Promise<Played> {
         const chosen = left.length ? left.shift()! : [];
         delta = await rooms.answer(userId, { roomId, pendingId: delta.pending.id, chosen });
         log.push(...delta.log.map(entry => entry.text));
+        keep(delta);
       }
       if (left.length) throw new Error(`сценарий: остались неиспользованные ответы ${JSON.stringify(left)}`);
     };
@@ -155,7 +161,7 @@ export async function playScenario(scenario: Scenario): Promise<Played> {
     }
 
     const final = (await ok(http().get(`/rooms/${roomId}`))).sheets as Sheet[];
-    return { sheets: final, log, asked, system, compendium, diceLeft: dice.length };
+    return { sheets: final, log, asked, shown, system, compendium, diceLeft: dice.length };
   } finally {
     await app.close();
     db.close();
@@ -189,6 +195,7 @@ export function check(scenario: Scenario, played: Played): string[] {
   const questions = played.asked.join('\n');
   for (const part of scenario.expect.asked ?? []) if (!questions.includes(part)) problems.push(`среди вопросов стола нет «${part}» (были: ${played.asked.join(' ; ') || 'никаких'})`);
   for (const part of scenario.expect.notAsked ?? []) if (questions.includes(part)) problems.push(`в вопросе стола лишнее «${part}»`);
+  if (scenario.expect.shows && JSON.stringify(played.shown) !== JSON.stringify(scenario.expect.shows)) problems.push(`показы: ждали ${JSON.stringify(scenario.expect.shows)}, получили ${JSON.stringify(played.shown)}`);
   if (played.diceLeft) problems.push(`не все кости использованы: осталось ${played.diceLeft}`);
   return problems;
 }

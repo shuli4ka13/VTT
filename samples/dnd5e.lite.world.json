@@ -4445,6 +4445,72 @@
           }
         ]
       },
+      "attack_show": {
+        "label": "Показ атаки",
+        "activation": "passive",
+        "duration": {
+          "kind": "permanent"
+        },
+        "description": "Каждая атака проигрывает у всех за столом анимацию: попадание, крит или промах — у цели.",
+        "on": [
+          {
+            "on": "after:ataka",
+            "if": {
+              "expr": "@cel == @holder and not empty(@popal)"
+            },
+            "steps": [
+              {
+                "type": "branch",
+                "if": {
+                  "expr": "@popal and @krit"
+                }
+              },
+              {
+                "type": "show",
+                "fx": "crit",
+                "from": {
+                  "expr": "@deystvuyuschiy"
+                },
+                "to": {
+                  "expr": "@holder"
+                }
+              },
+              {
+                "type": "orElse",
+                "if": {
+                  "expr": "@popal"
+                }
+              },
+              {
+                "type": "show",
+                "fx": "hit",
+                "from": {
+                  "expr": "@deystvuyuschiy"
+                },
+                "to": {
+                  "expr": "@holder"
+                }
+              },
+              {
+                "type": "orElse"
+              },
+              {
+                "type": "show",
+                "fx": "miss",
+                "from": {
+                  "expr": "@deystvuyuschiy"
+                },
+                "to": {
+                  "expr": "@holder"
+                }
+              },
+              {
+                "type": "end"
+              }
+            ]
+          }
+        ]
+      },
       "ranged_close_rule": {
         "label": "Дальняя атака вплотную",
         "activation": "passive",
@@ -4510,6 +4576,7 @@
       "battle_start",
       "turn_refresh",
       "taken_rule",
+      "attack_show",
       "ranged_close_rule",
       "crit_double_rule"
     ],

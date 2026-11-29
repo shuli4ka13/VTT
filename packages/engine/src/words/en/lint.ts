@@ -243,6 +243,7 @@ export const LINT: Record<string, string> = {
   "таблица «{0}», строка «{1}»: граница дистанции «{2}» — только число, не формула": "table “{0}”, row “{1}”: the distance bound “{2}” must be a number, not a formula",
   "таблица «{0}»: граница «{1}» отмечена у двух колонок": "table “{0}”: the bound “{1}” is marked on two columns",
   "от": "from",
+  "«Показать» в плате не проигрывается — поставьте шаг после платы": "“Show” in a payment does not play — put the step after the payment",
   "«{0}» в цепочке может быть только один": "only one “{0}” can be in a chain",
   "«{0}» не ставится внутрь «Если» — цикл только верхним уровнем": "“{0}” cannot be placed inside “If” — a loop only at the top level",
   "у «{0}» нет итога «{1}»": "“{0}” has no result “{1}”",

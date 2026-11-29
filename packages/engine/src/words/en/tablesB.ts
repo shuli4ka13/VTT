@@ -1,4 +1,11 @@
 export const TABLES_B: Record<string, string> = {
+  "снаряд": "missile",
+  "взрыв": "blast",
+  "сияние": "glow",
+  "чары": "magic",
+  "Откуда": "From",
+  "Куда": "To",
+  "Анимация модуля": "Module animation",
   "Стоп": "Stop",
   "Дальше не идём. В цене и до «Для каждого из» — действие не состоялось, ничего не изменилось; в теле по цели — стоп для этой цели.": "We go no further. In the cost and before “For each in” — the action did not happen, nothing changed; in the per-target body — a stop for that target.",
   "Что сказать в журнал": "What to say in the log",

@@ -73,11 +73,11 @@ describe('цепочка записи', () => {
 });
 
 describe('связи метки и карта', () => {
-  it('метка «Атака»: носят обе атаки, на бросок ставит «Бросок атаки», слышит Щит, правят четырнадцать эффектов', () => {
+  it('метка «Атака»: носят обе атаки, на бросок ставит «Бросок атаки», слышат Щит и «Показ атаки», правят четырнадцать эффектов', () => {
     const links = tagLinks(dnd, 'ataka', world.compendium);
     expect(links.carries.sort()).toEqual(['spell_strike', 'strike']);
     expect(links.marks).toEqual(['attack_roll']);
-    expect(links.hears).toEqual([{ effect: 'shield', handler: 0, phase: 'before' }]);
+    expect(links.hears).toEqual([{ effect: 'shield', handler: 0, phase: 'before' }, { effect: 'attack_show', handler: 0, phase: 'after' }]);
     expect(new Set(links.edits.map(edit => edit.effect)).size).toBe(14);
     expect(links.contract!.outputs!.map(output => output.key)).toContain('popal');
   });
@@ -106,7 +106,7 @@ describe('связи метки и карта', () => {
     expect(layer('attack_roll')).toBe('called');
     expect(layer('strike')).toBe('action');
     expect(layer('shield')).toBe('hanging');
-    expect(map.tags.find(tag => tag.id === 'ataka')).toMatchObject({ contract: true, carries: 1, hears: 1 });
+    expect(map.tags.find(tag => tag.id === 'ataka')).toMatchObject({ contract: true, carries: 1, hears: 2 });
     expect(map.effects.find(one => one.id === 'shield')!.groupLabel).toBe('Реакции');
     expect(map.effects.find(one => one.id === 'strike')!.groupLabel).toBe('Атака');
   });

@@ -61,7 +61,7 @@ import { hasBands } from '../engine/place.ts';
 import { ROLLED_NAME, ROLL_NAME, NUMBER_NAME, SUCCESS_NAME, MARGIN_NAME, THRESHOLD_NAME } from '../engine/check.ts';
 import type { Node } from '../formula/index.ts';
 import { tr, live } from '../words/tongue.ts';
-import { moduleUseProblems } from './modules.ts';
+import { moduleUseProblems, showProblems } from './modules.ts';
 import { inAskedTongue } from './localize.ts';
 
 export type Level = 'error' | 'warn';
@@ -1917,6 +1917,8 @@ function lintSystemIn(system: System, compendium?: Compendium): Problem[] {
       out.push(...rollStepProblems(system, effect, chain.steps, chain.where));
       chain.steps.forEach((step, index) => {
         if (exprsIn(step).some(throwsDice)) out.push({ where: chain.where(index), level: 'error', text: step.type === 'roll-plus' ? diceInAddend() : diceByStep() });
+        if (step.type === 'show') out.push(...showProblems(system, step as unknown as { own?: unknown }, chain.where(index)));
+        if (step.type === 'show' && chain.part === 'cost') out.push({ where: chain.where(index), level: 'error', text: tr`«Показать» в плате не проигрывается — поставьте шаг после платы` });
       });
       const loops = chain.steps.flatMap((step, index) => (registry.get(step.type)?.loops ? [index] : []));
       for (const index of loops.slice(1)) {

@@ -49,7 +49,7 @@ import { Pause, QUIET } from './external.ts';
 import { askOneWords, askRolled, outcomeYes, outcomeNo, sayYes, sayNo, softWords, nobodyWords, ASK_YES, ASK_NO } from '../words/steps.ts';
 import type { External, Question, Offer, TableRules } from './external.ts';
 import type { Path, Window } from './path.ts';
-import type { Report, Entry, Stop, Change, Would, World as Told } from './log.ts';
+import type { Report, Entry, Stop, Change, Would, World as Told, Show } from './log.ts';
 import type { Roll, RollResult, Spec } from './dice.ts';
 import type { Thrown } from './roll.ts';
 import type { Sub } from './subs.ts';
@@ -78,10 +78,11 @@ export interface Sink {
   reactions: Report[];
   after: Entry[];
   would: Would[];
+  shows: Show[];
   worlds?: Told[];
 }
 
-export const newSink = (): Sink => ({ trace: [], changes: [], effects: [], removed: [], spent: [], emitted: [], reactions: [], after: [], would: [] });
+export const newSink = (): Sink => ({ trace: [], changes: [], effects: [], removed: [], spent: [], emitted: [], reactions: [], after: [], would: [], shows: [] });
 
 export function reportOf(kind: Report['kind'], effect: string, from: string, label: string, sink: Sink, stopped: Stop | null, reply: boolean): Report {
   return {
@@ -90,6 +91,7 @@ export function reportOf(kind: Report['kind'], effect: string, from: string, lab
     ...(sink.reactions.length ? { reactions: sink.reactions } : {}),
     ...(sink.would.length ? { would: sink.would } : {}),
     ...(sink.worlds?.length ? { worlds: sink.worlds } : {}),
+    ...(sink.shows.length ? { shows: sink.shows } : {}),
   };
 }
 
@@ -213,6 +215,7 @@ const pour = (into: Sink, from: Sink): void => {
   into.reactions.push(...from.reactions);
   into.after.push(...from.after);
   into.would.push(...from.would);
+  into.shows.push(...from.shows);
 };
 
 const labelOf = (sub: Sub): string => sub.effect.label || sub.effectId;
@@ -525,6 +528,7 @@ export class Run {
       truth: guard => truthNow(guard, ref),
       absent: refValue => isAbsent(resolveRef(refValue, ref)),
       land: would => this.land(sink, would),
+      show: one => { if (!this.lands[0]) sink.shows.push(one); },
       said: stepId => verdictWords(this.system.effects?.[frame.effectId], stepId),
       fork: outcomes => {
         const known = this.assumed[path.key];

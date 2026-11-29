@@ -265,6 +265,7 @@ export const roomDelta = z.object({
   pending: pendingState.nullable().optional(),
   health: z.record(z.string(), healthDigest).optional(),
   faces: z.record(z.string(), z.string().min(1)).optional(),
+  shows: z.array(z.object({ id: z.string().min(1), fx: z.string().min(1), own: z.string().min(1).optional(), from: z.string().nullable(), to: z.array(z.string()), hidden: z.boolean().optional() }).strict()).optional(),
 });
 
 const fieldNote = z.object({ tag: z.string(), label: z.string(), was: z.string().optional(), now: z.string().optional() });

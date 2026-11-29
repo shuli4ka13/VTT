@@ -70,6 +70,16 @@ export function seenBy<T extends Viewable | RoomDelta>(payload: T, sight: Sight)
   const places = viewed.places ? placesSeen(viewed.places, sight) : viewed.places;
   const scene = viewed.scene && !sight.gm ? { ...viewed.scene, cast: viewed.scene.cast.filter(entry => !entry.hidden) } : viewed.scene;
   const backdrop = viewed.backdrop && !sight.gm ? (viewed.backdrop.art ? { art: viewed.backdrop.art, ...(viewed.backdrop.cell ? { cell: viewed.backdrop.cell } : {}) } : undefined) : viewed.backdrop;
+  const played = (payload as RoomDelta).shows;
+  const shows = played
+    ? played.flatMap(one => {
+      if (sight.gm) return [one];
+      if (one.hidden) return [];
+      const from = one.from && !off(one.from) ? one.from : null;
+      const to = one.to.filter(id => !off(id));
+      return from || to.length ? [{ id: one.id, fx: one.fx, ...(one.own ? { own: one.own } : {}), from, to }] : [];
+    })
+    : undefined;
   const { backdrop: _backdrop, ...rest } = payload as T & { backdrop?: BackdropSeen };
   return {
     ...(rest as T), log,
@@ -81,5 +91,6 @@ export function seenBy<T extends Viewable | RoomDelta>(payload: T, sight: Sight)
     ...(places !== undefined ? { places } : {}),
     ...(scene !== undefined ? { scene } : {}),
     ...(backdrop ? { backdrop } : {}),
+    ...(shows ? { shows } : {}),
   };
 }

@@ -124,7 +124,7 @@ export const scenarios: Scenario[] = [
       { act: 'goblin_scimitar:0', from: 'goblin', to: 'mirra' },
       { turn: 'next' },
     ],
-    expect: { values: { mirra: { hp_current: 33, 'slots.1.left': 3 } }, effects: { mirra: { not: ['shield_up'] } }, notLog: ['попадание'], asked: ['Мирра: По тебе попали. Щит?'], notAsked: ['Бросок (', 'против', '14'] },
+    expect: { values: { mirra: { hp_current: 33, 'slots.1.left': 3 } }, effects: { mirra: { not: ['shield_up'] } }, notLog: ['попадание'], asked: ['Мирра: По тебе попали. Щит?'], notAsked: ['Бросок (', 'против', '14'], shows: ['miss@orc>mirra', 'miss@goblin>mirra'] },
   },
   {
     name: 'Настройка стола «показывать бросок в вопросах реакций»: вопрос Щита несёт бросок атаки',
@@ -465,7 +465,7 @@ export const scenarios: Scenario[] = [
       { act: 'longsword:0', from: 'arven', to: 'orc' },
       { act: 'shortbow:0', from: 'sil', to: 'orc' },
     ],
-    expect: { values: { orc: { hp_current: 33 } }, log: ['(Преимущество)', '(Помеха)'] },
+    expect: { values: { orc: { hp_current: 33 } }, log: ['(Преимущество)', '(Помеха)'], shows: ['hit@arven>orc', 'miss@sil>orc'] },
   },
   {
     name: 'Лежит: явное «Вплотную: нет» сильнее способа атаки — мечом не из соседней клетки бьют с помехой',

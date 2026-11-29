@@ -28,10 +28,20 @@ export interface Report {
   reactions?: Report[];
   would?: Would[];
   worlds?: World[];
+  shows?: Show[];
 }
+
+export interface Show { fx: string; own?: string; from: string | null; to: string[] }
 
 export type Entry =
   | { fromId: string; toId: string; report: Report; hidden?: boolean }
   | { text: string; hidden?: boolean };
 
 export const isText = (entry: Entry): entry is { text: string; hidden?: boolean } => 'text' in entry;
+
+export function showsIn(entries: readonly Entry[]): Show[] {
+  const out: Show[] = [];
+  const walk = (report: Report): void => { out.push(...(report.shows ?? [])); for (const one of report.reactions ?? []) walk(one); };
+  for (const entry of entries) if (!isText(entry)) walk(entry.report);
+  return out;
+}

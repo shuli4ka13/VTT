@@ -481,7 +481,7 @@ export const tableRules = z.object({
 }).strict();
 
 export const moduleUse = z.object({
-  id: z.string().regex(/^[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9-]*$/u),
+  id: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*\/[a-z0-9]+(?:-[a-z0-9]+)*$/u),
   version: z.string().regex(/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/u),
   values: z.record(z.string(), z.union([z.number(), z.boolean(), z.string()])).optional(),
 }).strict();

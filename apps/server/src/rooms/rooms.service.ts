@@ -13,7 +13,7 @@ import type {
   RoomState, RoomSummary, RoomDelta, JournalEntry, ActIntent, WorldSheets, TurnIntent, AnswerIntent, CancelIntent, ClockState, PendingState,
   Sheet, SheetLook, System, Compendium, StoredValue, LogEntry, Place, Places, TableRules, UpgradePlan, SceneState, Lasts, Backdrop, BackdropSeen,
 } from '@vtt/schema';
-import { flattenSystem, isNobody, perform, authorize, unseenSheet, healthTags, closedOf, sceneProblem, shows, archiveShown, parseItemTag, migrateSheets, diffSystems, lintSystem, errorsOf, calcAll, newPass, serializeSheet, emptyJournal, deskOf, hasDesk, blankDesk, freshSheet, isDesk, DESK_ID, idleClock, EngineError, askOneWords, askDeskTitle, knows, findField, NO_SHEET, mainLang, inSystemTongue, inTongue, QUIET, rulesOf, tidyRules, healthSteps } from '@vtt/engine';
+import { flattenSystem, isNobody, perform, authorize, unseenSheet, healthTags, closedOf, sceneProblem, shows, archiveShown, parseItemTag, migrateSheets, diffSystems, lintSystem, errorsOf, calcAll, newPass, serializeSheet, emptyJournal, deskOf, hasDesk, blankDesk, freshSheet, isDesk, DESK_ID, idleClock, EngineError, askOneWords, askDeskTitle, knows, findField, NO_SHEET, mainLang, inSystemTongue, inTongue, QUIET, rulesOf, tidyRules, healthSteps, showsIn } from '@vtt/engine';
 import type { Op, Performed, Want, Journal, Question, ActingRules } from '@vtt/engine';
 import { say, sayIn, langNow } from '../common/words.ts';
 
@@ -637,11 +637,12 @@ export class RoomsService {
     const sheets = this.changed(was, out.sheets);
     const gone = was.filter(sheet => !out.sheets.some(next => next.id === sheet.id)).map(sheet => sheet.id);
     const log = this.lines(out.log.slice(record.logged), record.hidden, out.lines.slice(record.logged), out.entries.slice(record.logged) as { fromId?: string; toId?: string; report?: { kind?: string } }[]);
+    const played = showsIn(out.entries.slice(record.logged)).map(one => ({ id: this.newId(), ...one, ...(record.hidden ? { hidden: true } : {}) }));
     const clock = (out.clock ?? idleClock()) as ClockState;
     const turned = JSON.stringify(clock) !== JSON.stringify(record.clock);
     if (out.kind === 'done') {
       const delta: RoomDelta = {
-        roomId: room.id, sheets, log, ...(gone.length ? { gone } : {}),
+        roomId: room.id, sheets, log, ...(gone.length ? { gone } : {}), ...(played.length ? { shows: played } : {}),
         ...(record.op.op === 'act' || record.op.op === 'turn' || turned ? { clock } : {}),
         ...(resumed ? { pending: null } : {}),
       };
@@ -663,7 +664,7 @@ export class RoomsService {
       : room.solo
         ? told`${asked?.name ?? out.question.sheetId}: нужно ваше решение — ${view.options.map(o => o.label).join(', ')}`
         : told`${asked?.name ?? out.question.sheetId}: стол ждёт решения — ${view.options.map(o => o.label).join(', ')}`], record.hidden);
-    const delta: RoomDelta = { roomId: room.id, sheets, log: [...log, ...waiting], clock: record.clock, pending: view };
+    const delta: RoomDelta = { roomId: room.id, sheets, log: [...log, ...waiting], clock: record.clock, pending: view, ...(played.length ? { shows: played } : {}) };
     this.store.commit({
       roomId: room.id, sheets, pending: { id, data: JSON.stringify(pending) }, log: this.rows([...log, ...waiting]),
       journal: this.journalRow(userId, name, input, dice, delta),
