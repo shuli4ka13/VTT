@@ -221,7 +221,9 @@ function AskInput({ system, param, value, onChange }: {
 }) {
   const t = useT('play');
   const kind = askKindOf(param);
-  const said = new Map((system.tables?.[String(param.from ?? '')]?.rows ?? []).map(row => [String(row.value), row.label || String(row.value)] as const));
+  const said = kind === 'boolean'
+    ? new Map<string, string>([[YES_NO[0], t('common:yes')], [YES_NO[1], t('common:no')]])
+    : new Map((system.tables?.[String(param.from ?? '')]?.rows ?? []).map(row => [String(row.value), row.label || String(row.value)] as const));
   return kind === 'choice' || kind === 'boolean'
     ? (
       <Select

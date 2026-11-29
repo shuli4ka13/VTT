@@ -240,14 +240,14 @@
     "leave": "leave",
     "atTable": "At the table",
     "tokens": "Tokens",
+    "map": "Map",
     "show": "show:",
     "nothing": "— nothing —",
     "nobody": "Nobody at the table yet",
     "nobodyHint": "Add the first sheet below.",
-    "offField": "not on the field — drag to a cell; drag here to take off the field",
+    "offField": "not on the field — place with the Move button",
     "journal": "Journal",
     "piece": {
-      "turnOf": "{{name}} — has the turn",
       "actor": "actor",
       "target": "target — click to remove",
       "click": "click: target; if nobody acts — becomes the actor",
@@ -359,7 +359,7 @@
     "add": "to the scene",
     "addOf": "To the scene: {{name}}",
     "disband": "Disband the scene",
-    "mode": { "label": "Scene view", "tokens": "tokens", "novel": "novel", "first": "build the scene first" },
+    "mode": { "label": "Scene view", "tokens": "tokens", "novel": "novel", "map": "map", "first": "build the scene first", "noGrid": "the rules have no field grid" },
     "frame": { "label": "frame", "of": "Frame: {{name}}", "auto": "auto", "left": "left", "right": "right", "out": "out of frame" },
     "chosen": { "title": "Who stays in the frame", "of": "In frame: {{name}}", "show": "Show the chosen", "none": "Clear all", "cancel": "Cancel" },
     "framePresets": "Frame layout",
@@ -445,7 +445,10 @@
     "add": "add backdrop",
     "full": "The library already has 24 backdrops — remove one",
     "badLink": "The link must start with http:// or https://",
-    "untitled": "Backdrop"
+    "untitled": "Backdrop",
+    "cell": "cell, picture dots",
+    "cellOf": "Cell, picture dots: {{name}}",
+    "cellHint": "the grid will lie over the picture"
   },
   "shell": {
     "bar": { "label": "Table sections", "scene": "Scene", "chat": "Chats", "sheet": "Character", "sheets": "Sheets", "desk": "Table" },

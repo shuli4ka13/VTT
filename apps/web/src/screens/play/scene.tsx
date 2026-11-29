@@ -7,20 +7,35 @@ import { Face } from '../../ui/face.tsx';
 import { useT } from '../../i18n/play.ts';
 import { useRoom, useAheadRules, sendRules } from '../../store/room.ts';
 import { sceneRoom } from './health.tsx';
-import { SIDES, addCast, frameChoice, mixedSides, moveCast, onlyIn, partyLeft, removeCast, reserveOf, sameScene, setFrame, setHidden, setMode, setSide } from './scene-cast.ts';
-import type { CastAs, Frame } from './scene-cast.ts';
+import { SIDES, addCast, frameChoice, mixedSides, moveCast, onlyIn, partyLeft, removeCast, reserveOf, sameScene, setFrame, setHidden, setMode, setSide, viewOf } from './scene-cast.ts';
+import type { CastAs, Frame, View } from './scene-cast.ts';
 import { useAim } from './aim.tsx';
 
-function ModeSwitch({ scene, send }: { scene: SceneState | null; send: (next: SceneState) => void }) {
+const VIEWS: readonly View[] = ['tokens', 'novel', 'map'];
+
+function ModeSwitch({ scene, send, grid }: { scene: SceneState | null; send: (next: SceneState) => void; grid: boolean }) {
   const t = useT('play');
-  const novel = scene?.mode === 'novel';
+  const now = viewOf(scene);
   return (
     <div className="scene__mode">
       <div className="inline inline--tight" role="group" aria-label={t('scene.mode.label')}>
-        <Button size="sm" variant={novel ? 'ghost' : 'primary'} disabled={!scene} title={scene ? undefined : t('scene.mode.first')} onClick={() => { if (scene && novel) send(setMode(scene, false)); }}>{t('scene.mode.tokens')}</Button>
-        <Button size="sm" variant={novel ? 'primary' : 'ghost'} disabled={!scene} title={scene ? undefined : t('scene.mode.first')} onClick={() => { if (scene && !novel) send(setMode(scene, true)); }}>{t('scene.mode.novel')}</Button>
+        {VIEWS.map(view => {
+          const closed = view === 'map' && !grid;
+          return (
+            <Button
+              key={view}
+              size="sm"
+              variant={now === view ? 'primary' : 'ghost'}
+              disabled={!scene || closed}
+              title={!scene ? t('scene.mode.first') : closed ? t('scene.mode.noGrid') : undefined}
+              onClick={() => { if (scene && now !== view) send(setMode(scene, view)); }}
+            >
+              {t(`scene.mode.${view}`)}
+            </Button>
+          );
+        })}
       </div>
-      {scene ? null : <span className="faint">{t('scene.mode.first')}</span>}
+      {scene ? (grid ? null : <span className="faint">{t('scene.mode.noGrid')}</span>) : <span className="faint">{t('scene.mode.first')}</span>}
     </div>
   );
 }
@@ -67,7 +82,7 @@ export function SceneSection({ room }: { room: RoomState }) {
       <div className="stack stack--tight scene">
         <span className="faint">{t('scene.title')}</span>
         <span className="faint">{t('scene.none')}</span>
-        <ModeSwitch scene={null} send={send} />
+        <ModeSwitch scene={null} send={send} grid={Boolean(room.system.grid)} />
         <div><Button size="sm" onClick={() => send(expandScene(sceneRoom(room)))}>{t('scene.build')}</Button></div>
       </div>
     );
@@ -95,7 +110,7 @@ export function SceneSection({ room }: { room: RoomState }) {
   return (
     <div className="stack stack--tight scene">
       <span className="faint">{t('scene.title')}</span>
-      <ModeSwitch scene={scene} send={send} />
+      <ModeSwitch scene={scene} send={send} grid={Boolean(room.system.grid)} />
       {novel ? (
         <div className="stack stack--tight">
           <span className="faint">{t('scene.framePresets')}</span>

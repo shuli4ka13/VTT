@@ -339,41 +339,90 @@ describe('+ лист со стола', () => {
   });
 });
 
-describe('поле боя', () => {
+describe('вид «карта»', () => {
   const placed: unknown[][] = [];
   const original = tableSocket.placePiece.bind(tableSocket);
   beforeEach(() => { placed.length = 0; tableSocket.placePiece = (...args) => { placed.push(args); }; });
-  afterEach(() => { cleanup(); tableSocket.placePiece = original; });
+  afterEach(() => { cleanup(); tableSocket.placePiece = original; useSession.setState(state => ({ ...state, userId: '' })); });
 
-  const withGrid = (): RoomState => {
+  const mapRoom = (grid = true): RoomState => {
     const base = room(null);
-    base.system.grid = { step: 2, unit: 'м' } as never;
-    return { ...base, places: { а: { x: 3, y: 1 } } } as RoomState;
+    if (grid) base.system.grid = { step: 2, unit: 'м' } as never;
+    return {
+      ...base,
+      scene: { cast: [{ sheet: 'а', as: 'foe' }, { sheet: 'б', as: 'foe' }], mode: 'map' },
+      places: { а: { x: 3, y: 1 } },
+    } as unknown as RoomState;
+  };
+  const open = (state: RoomState, user = 'u') => {
+    useSession.setState(now => ({ ...now, userId: user }));
+    useRoom.setState(now => ({ ...now, room: state, log: [], error: null }));
+    return renderOpen(<TableScreen />);
+  };
+  const view = () => document.querySelector('.map__view')!;
+  const touch = (steps: [number, number][], pointer = 1) => {
+    const [first, ...rest] = steps;
+    fireEvent.pointerDown(view(), { pointerId: pointer, pointerType: 'touch', clientX: first![0], clientY: first![1], button: 0 });
+    for (const [x, y] of rest.slice(0, -1)) fireEvent.pointerMove(view(), { pointerId: pointer, pointerType: 'touch', clientX: x, clientY: y });
+    const [x, y] = rest.at(-1) ?? first!;
+    fireEvent.pointerUp(view(), { pointerId: pointer, pointerType: 'touch', clientX: x, clientY: y });
   };
 
-  it('без сетки поля нет; с сеткой фишка стоит в своей клетке, а лист без места — «не на поле»', () => {
-    useRoom.setState(state => ({ ...state, room: room(null), log: [], error: null }));
-    const first = renderOpen(<TableScreen />);
+  it('фишка стоит в своей клетке, лист без места — в ряду «не на поле», старой сетки нет', () => {
+    open(mapRoom());
+    const at = document.querySelector('.mapp[data-x="3"][data-y="1"]')!;
+    expect(at.querySelector('.mapp__face')?.textContent).toContain('А');
+    expect(document.querySelectorAll('.map__view .mapp')).toHaveLength(1);
+    expect(document.querySelector('.map__off')?.textContent).toContain('Мирра');
     expect(document.querySelector('.field-board')).toBeNull();
-    first.unmount();
+  });
 
-    useRoom.setState(state => ({ ...state, room: withGrid() }));
-    renderOpen(<TableScreen />);
-    const cell = document.querySelector('.field-cell[data-x="3"][data-y="1"]')!;
-    expect(cell.querySelector('.token__face')?.textContent).toBe('А');
-    expect(document.querySelectorAll('.field-board .token')).toHaveLength(1);
+  it('без вида «карта» поля нет, фишки стоят рядами', () => {
+    const base = mapRoom();
+    open({ ...base, scene: { cast: base.scene!.cast } } as RoomState);
+    expect(document.querySelector('.map__view')).toBeNull();
     expect(document.querySelector('.tokens')?.textContent).toContain('Мирра');
   });
 
-  it('отпускание фишки на клетку шлёт одно сообщение, а в плитку — снятие с поля', () => {
-    useRoom.setState(state => ({ ...state, room: withGrid(), log: [], error: null }));
-    renderOpen(<TableScreen />);
-    const cell = document.querySelector('.field-cell[data-x="5"][data-y="2"]')!;
-    fireEvent.drop(cell, { dataTransfer: { getData: () => 'б' } });
-    expect(placed).toEqual([['к', 'б', { x: 5, y: 2 }]]);
+  it('перенос фишки пальцем шлёт одно сообщение с клеткой, куда она встала', () => {
+    open(mapRoom());
+    touch([[140, 60], [180, 80], [220, 100], [220, 100]]);
+    expect(placed).toEqual([['к', 'а', { x: 5, y: 2 }]]);
+  });
 
-    fireEvent.drop(document.querySelector('.tokens')!, { dataTransfer: { getData: () => 'а' } });
+  it('касание фишки выбирает действующего, следующее касание — цель', () => {
+    const base = mapRoom();
+    open({ ...base, places: { а: { x: 3, y: 1 }, б: { x: 4, y: 1 } } } as RoomState);
+    touch([[140, 60]]);
+    expect(document.querySelector('.mapp[data-id="а"]')?.getAttribute('title')).toBe('действует');
+    touch([[180, 60]]);
+    expect(document.querySelector('.mapp[data-id="б"]')?.getAttribute('title')).toBe('цель — клик снимает');
+    expect(placed).toEqual([]);
+  });
+
+  it('«Переставить» и касание клетки ставят фишку; «Убрать с поля» снимает', () => {
+    open(mapRoom());
+    touch([[140, 60]]);
+    fireEvent.click(screen.getByText('Переставить Арвен'));
+    touch([[300, 140]]);
+    expect(placed.at(-1)).toEqual(['к', 'а', { x: 7, y: 3 }]);
+    fireEvent.click(screen.getByText('Убрать с поля'));
     expect(placed.at(-1)).toEqual(['к', 'а', null]);
+  });
+
+  it('игрок тянет только свою фишку, чужая двигает поле', () => {
+    const base = mapRoom();
+    const state = {
+      ...base,
+      members: [{ userId: 'u', name: 'Ведущий', role: 'gm' }, { userId: 'p', name: 'Игрок', role: 'player', sheetId: 'б' }],
+      places: { а: { x: 3, y: 1 }, б: { x: 4, y: 4 } },
+    } as unknown as RoomState;
+    open(state, 'p');
+    touch([[140, 60], [180, 80], [220, 100], [220, 100]]);
+    expect(placed).toEqual([]);
+    expect(document.querySelector<HTMLElement>('.map__world')?.style.transform).toBe('translate(80px, 40px)');
+    touch([[260, 220], [280, 240], [300, 260], [300, 260]]);
+    expect(placed).toEqual([['к', 'б', { x: 5, y: 5 }]]);
   });
 });
 

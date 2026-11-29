@@ -160,6 +160,7 @@ describe('вход, заполняемый дистанцией по полю', 
     render(<ActionForm system={near} compendium={compendium} actor={actor} places={spots} actionId="меч:0" label="Удар"
       targets={[{ id: 'б', name: 'Борис' }]} onAct={r => sent.push(r)} />);
     fireEvent.click(screen.getByText('Удар…'));
+    expect(document.querySelector<HTMLInputElement>('[role="combobox"]')!.value).toBe('да');
     fireEvent.click(screen.getByText('Удар'));
     expect(sent).toEqual([{ actionId: 'меч:0', inputs: { вплотную: 'yes' } }]);
     cleanup();

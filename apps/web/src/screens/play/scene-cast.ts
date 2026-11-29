@@ -45,9 +45,13 @@ export function addCast(scene: SceneState, id: string): SceneState {
   return { ...scene, cast: [...scene.cast, { sheet: id, as: 'foe' }] };
 }
 
-export function setMode(scene: SceneState, novel: boolean): SceneState {
+export type View = 'tokens' | 'novel' | 'map';
+
+export const viewOf = (scene: SceneState | null): View => scene?.mode ?? 'tokens';
+
+export function setMode(scene: SceneState, view: View): SceneState {
   const { mode: _, ...rest } = scene;
-  return novel ? { ...rest, mode: 'novel' } : rest;
+  return view === 'tokens' ? rest : { ...rest, mode: view };
 }
 
 export function setAt(scene: SceneState, id: string, at: CastAt): SceneState {
