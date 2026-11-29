@@ -1,5 +1,5 @@
 import { EngineError } from '../engine/errors.ts';
-import { entryOf, findRecord, kindOfRecord, keyOf, propsOf } from './owned.ts';
+import { entryOf, findRecord, grownEntry, kindOfRecord, keyOf, propsOf } from './owned.ts';
 import { isFormulaCell, itemExpr, storedValueOf, withRecord, ITEM_NAME } from './sheet-columns.ts';
 import { flattenSystem, typeColumn, typeColumns } from './inherit.ts';
 import { isBlank, fixedDefault } from './blank.ts';
@@ -39,14 +39,14 @@ export function parseItemTag(tag: string): { key: string; column: string } | nul
   return dot > 0 ? { key: rest.slice(0, dot), column: rest.slice(dot + 1) } : null;
 }
 
-export function itemEntry(sheet: Sheet, key: string): Owned {
-  const entry = (sheet.has ?? []).find(one => keyOf(one) === key);
+export function itemEntry(system: System, sheet: Sheet, key: string): Owned {
+  const entry = (sheet.has ?? []).find(one => keyOf(one) === key) ?? grownEntry(system, sheet, key);
   if (!entry) throw new EngineError(tr`у листа «${sheet.name}» нет вещи «${key}»`);
   return entry;
 }
 
 export function itemColumn(system: System, compendium: Compendium | null | undefined, sheet: Sheet, key: string, column: string): string {
-  const entry = itemEntry(sheet, key);
+  const entry = itemEntry(system, sheet, key);
   const record = findRecord(compendium, entry.of);
   const kind = kindOfRecord(system, record);
   if (!record || !kind) throw new EngineError(tr`вещи «${key}» нет в книге`);
@@ -59,7 +59,7 @@ export function itemColumn(system: System, compendium: Compendium | null | undef
 export function itemStored(
   system: System, compendium: Compendium | null | undefined, sheet: Sheet, key: string, column: string, count: (expr: string) => unknown,
 ): unknown {
-  const entry = itemEntry(sheet, key);
+  const entry = itemEntry(system, sheet, key);
   const record = findRecord(compendium, entry.of);
   if (!record?.table) return entry.values?.[column];
   const cells = propsOf(record, system, entry) ?? {};
@@ -93,7 +93,7 @@ const TABLE_KINDS: ReadonlySet<string> = new Set(['number', 'text', 'boolean', '
 export interface ItemCell { tag: string; field: Field; value: unknown; plain: unknown }
 
 function cellOf(system: System, compendium: Compendium | null | undefined, sheet: Sheet, key: string, column: string): ItemCell | string {
-  const entry = (sheet.has ?? []).find(one => keyOf(one) === key);
+  const entry = (sheet.has ?? []).find(one => keyOf(one) === key) ?? grownEntry(system, sheet, key);
   if (!entry) return tr`у листа «${sheet.name}» нет вещи «${key}»`;
   const record = findRecord(compendium, entry.of);
   if (!record?.table || !kindOfRecord(system, record)) return tr`вещи «${key}» нет в книге`;
@@ -133,7 +133,7 @@ export function itemCell(system: System, compendium: Compendium | null | undefin
 }
 
 export function itemCells(system: System, compendium: Compendium | null | undefined, sheet: Sheet, key: string): ItemCell[] {
-  const entry = (sheet.has ?? []).find(one => keyOf(one) === key);
+  const entry = (sheet.has ?? []).find(one => keyOf(one) === key) ?? grownEntry(system, sheet, key);
   const record = entry ? findRecord(compendium, entry.of) : undefined;
   if (!record?.table) return [];
   return typeColumns(system, record.table)
@@ -141,5 +141,5 @@ export function itemCells(system: System, compendium: Compendium | null | undefi
     .filter((cell): cell is ItemCell => typeof cell !== 'string');
 }
 
-export const entryByKey = (sheet: Sheet, record: string, key: string | undefined): Owned | undefined =>
-  key ? (sheet.has ?? []).find(one => keyOf(one) === key) : entryOf(sheet, record);
+export const entryByKey = (system: System, sheet: Sheet, record: string, key: string | undefined): Owned | undefined =>
+  (key ? (sheet.has ?? []).find(one => keyOf(one) === key) : entryOf(sheet, record)) ?? grownEntry(system, sheet, key ?? record);

@@ -75,7 +75,17 @@ const CONTENT = new Map<string, Piece>();
 const pieceBy = (id: string): Piece | undefined => PIECES.find(piece => piece.id === id) ?? CONTENT.get(id);
 
 export function knowContent(pieces: readonly Piece[]): void {
-  for (const piece of pieces) CONTENT.set(piece.id, piece);
+  for (const piece of pieces) {
+    CONTENT.set(piece.id, piece);
+    for (const key of [...CLOSURES.keys()]) if (key.startsWith(`${piece.id}@`)) CLOSURES.delete(key);
+  }
+}
+
+export function forgetContent(ids?: readonly string[]): void {
+  for (const id of ids ?? [...CONTENT.keys()]) {
+    CONTENT.delete(id);
+    for (const key of [...CLOSURES.keys()]) if (key.startsWith(`${id}@`)) CLOSURES.delete(key);
+  }
 }
 
 export const knownContent = (): Piece[] => [...CONTENT.values()];
@@ -95,11 +105,13 @@ export function partsOf(piece: Piece): Part[] {
 const withBook = (system: System, book?: Compendium | null): System =>
   (book?.records?.length ? { ...system, library: [...system.library ?? [], ...book.records] } : system);
 
+const GROWTH = new Set(['grow', 'grows', 'grown']);
+
 const ordered = (value: unknown): unknown => {
   if (Array.isArray(value)) return value.map(ordered);
   if (!value || typeof value !== 'object') return value;
   const source = value as Record<string, unknown>;
-  return Object.fromEntries(Object.keys(source).sort().filter(key => source[key] !== undefined).map(key => [key, ordered(source[key])]));
+  return Object.fromEntries(Object.keys(source).sort().filter(key => source[key] !== undefined && !GROWTH.has(key)).map(key => [key, ordered(source[key])]));
 };
 
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(ordered(a)) === JSON.stringify(ordered(b));

@@ -1,4 +1,4 @@
-import { sideOf, claimWords, blockLabel, blockNames, blockOf, NO_BLOCK, availableActions, recordsOf, isItem, sheetKinds, sheetKindOf, shownOn, recordKindOf, fieldsFor, livesOn, isGroup, sharedOf, isDesk as atDesk, fieldsOf, itemCells, blockOfList, pagesOf, SHEET_LIST_KEYS } from '@vtt/engine';
+import { sideOf, claimWords, blockLabel, blockNames, blockOf, NO_BLOCK, availableActions, recordsOf, isItem, sheetKinds, sheetKindOf, shownOn, recordKindOf, fieldsFor, livesOn, isGroup, sharedOf, isDesk as atDesk, fieldsOf, itemCells, blockOfList, pagesOf, SHEET_LIST_KEYS, fieldShown } from '@vtt/engine';
 import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useRoom } from '../../store/room.ts';
@@ -32,6 +32,8 @@ import type { Sheet, System, RoomState, Owned, CompendiumRecord, SheetList } fro
 import { ThingsList, ThingLine } from '../../sheet/things-list.tsx';
 import { FieldCell } from '../../sheet/field-cell.tsx';
 import { missingOf } from '../../sheet/missing.ts';
+import { courseOf, givenRecords } from '../../sheet/growth.ts';
+import type { GrowthControls } from '../../sheet/growth-bar.tsx';
 import { useT } from '../../i18n/play.ts';
 import { Frozen } from '../../ui/frozen.ts';
 import { SheetTurnStrip } from './turn-strip.tsx';
@@ -235,7 +237,7 @@ function SheetBody({ room, sheet }: { room: RoomState; sheet: Sheet }) {
   const scope = isDesk ? 'desk' : asGroup ? 'group' : 'sheet';
   const every = useMemo(() => fieldsFor(system, scope), [system, scope]);
   const closed = useMemo(() => closedTags(room, me, sheet.id), [room, me, sheet.id]);
-  const fields = useMemo(() => every.filter(field => seesField(room, me, sheet.id, field) && !closed.has(field.tag)), [every, room, me, sheet.id, closed]);
+  const fields = useMemo(() => every.filter(field => seesField(room, me, sheet.id, field) && !closed.has(field.tag) && fieldShown(system, sheet, field)), [every, room, me, sheet, closed, system]);
   const reader = useReader(system, sheet, room.compendium, isDesk || asGroup ? null : shared, isDesk ? 'desk' : undefined);
   const kinds = sheetKinds(room.system as System);
   const kind = sheetKindOf(room.system as System, sheet);
@@ -260,6 +262,14 @@ function SheetBody({ room, sheet }: { room: RoomState; sheet: Sheet }) {
     .filter(field => mayField(room, me, sheet.id, field.tag) && missingOf(system, sheet, field)).length, [fields, only, room, me, sheet, system]);
 
   const log = useRoom(s => s.log);
+  const roomError = useRoom(s => s.error);
+  const course = own ? courseOf(system, sheet) : null;
+  const grow: GrowthControls | undefined = course?.level && editable && mayField(room, me, sheet.id, course.level.tag) ? {
+    compendium: room.compendium,
+    error: roomError,
+    onLevel: (tag, value) => tableSocket.setValue(room.id, sheet.id, tag, value),
+    onPick: (slot, record, on) => tableSocket.setBelonging(room.id, sheet.id, 'has', record, on, undefined, on ? { pick: slot } : {}),
+  } : undefined;
 
   return (
     <>
@@ -325,6 +335,7 @@ function SheetBody({ room, sheet }: { room: RoomState; sheet: Sheet }) {
         sheet={sheet}
         reader={reader}
         only={only}
+        {...(grow ? { grow } : {})}
         {...(paged ? { pages: { at, onAt: setAt } } : {})}
         {...(own ? { lists: pieces.bare } : {})}
         badge={isDesk ? t('sheet.badge.desk') : kind?.label ?? t('sheet.badge.sheet')}
@@ -427,6 +438,7 @@ function SidePanel({ room, sheet, lists }: { room: RoomState; sheet: Sheet; list
 function useSheetPieces(room: RoomState, sheet: Sheet): { hangingNow: ReactNode; hanging: ReactNode; things: ReactNode; actions: ReactNode; bare: Record<SheetList, ReactNode> } {
   const editing = useEditing(sheet.id);
   const t = useT('play');
+  const ts = useT('sheet');
   const aim = useAim(room.id);
   const me = useSession(s => s.userId);
   const [query, setQuery] = useState('');
@@ -459,8 +471,9 @@ function useSheetPieces(room: RoomState, sheet: Sheet): { hangingNow: ReactNode;
 
   const items = records.filter(record => isItem(system, record));
   const actions = records.filter(record => !isItem(system, record));
-  const carried = items.filter(item => owned(item.id)).length;
-  const known = actions.filter(action => owned(action.id)).length;
+  const granted = useMemo(() => givenRecords(system, sheet), [system, sheet]);
+  const carried = items.filter(item => owned(item.id) || granted.has(item.id)).length;
+  const known = actions.filter(action => owned(action.id) || granted.has(action.id)).length;
   const shared = useMemo(() => sharedOf(system, room.sheets), [system, room.sheets]);
   const reader = useReader(system, sheet, room.compendium, isGroup(sheet, room.sheets) ? null : shared);
   const itemDetails = (item: (typeof items)[number], entry: Owned): string =>
@@ -499,7 +512,8 @@ function useSheetPieces(room: RoomState, sheet: Sheet): { hangingNow: ReactNode;
           ? <span className="faint">{t('sheet.noItems')}</span>
           : (
             <div className="stack stack--tight">
-              <ThingsList system={system} kinds={thingsKinds} records={items.filter(item => copies(item.id).length)} row={item => copies(item.id).map((entry, at) => {
+              <ThingsList system={system} kinds={thingsKinds} records={items.filter(item => copies(item.id).length || granted.has(item.id))} row={item => (!copies(item.id).length ? [{ of: item.id }] : copies(item.id)).map((entry, at) => {
+                if (!copies(item.id).length) return <ThingLine key={item.id} label={`${item.label ?? item.id} · ${ts('grow.fromClass')}`} active details={itemDetails(item, entry)} />;
                 const hosts = (sheet.has ?? []).filter(one => !inside(keyOf(entry)).has(keyOf(one)));
                 const cells = itemCells(system, room.compendium, sheet, keyOf(entry));
                 const may = cells.length > 0 && mayField(room, me, sheet.id, cells[0]!.tag);
@@ -572,7 +586,9 @@ function useSheetPieces(room: RoomState, sheet: Sheet): { hangingNow: ReactNode;
           ? <span className="faint">{t('sheet.noActions')}</span>
           : (
             <div className="inline inline--tight">
-              {actions.map(action => (
+              {actions.map(action => (granted.has(action.id) ? (
+                <Chip key={action.id} active>{action.label ?? action.id} · {ts('grow.fromClass')}</Chip>
+              ) : (
                 <Chip
                   key={action.id}
                   active={Boolean(owned(action.id))}
@@ -580,7 +596,7 @@ function useSheetPieces(room: RoomState, sheet: Sheet): { hangingNow: ReactNode;
                 >
                   {action.label ?? action.id}
                 </Chip>
-              ))}
+              )))}
             </div>
           )}
       </Fold>

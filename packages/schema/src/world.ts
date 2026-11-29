@@ -219,6 +219,7 @@ export const tableRow = z.object({
       z.object({ field: z.string().min(1) }).strict(),
     ])).optional(),
     picks: z.array(z.object({
+      i18n,
       key: z.string().regex(/^[a-z][a-z0-9_]*$/u),
       label: z.string().min(1),
       count: z.number().int().min(1).optional(),

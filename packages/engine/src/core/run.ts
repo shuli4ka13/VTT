@@ -56,7 +56,7 @@ import type { Sub } from './subs.ts';
 import type { Ctx, StepData, FieldRef } from './steps.ts';
 import { tagWords } from '../engine/roll-tags.ts';
 import { ITEM_NAME, asItem, entryByKey, itemColumn, itemStored, itemTag, parseItemTag, withItemValue } from '../model/item-ref.ts';
-import { findRecord, propsOf } from '../model/owned.ts';
+import { findRecord, grownEntry, propsOf } from '../model/owned.ts';
 import type { ItemRef } from '../model/item-ref.ts';
 import { tr } from '../words/tongue.ts';
 
@@ -947,7 +947,7 @@ export class Run {
 
   private itemRead(item: ItemRef, column: string): unknown {
     const sheet = this.sheet(item.sheet);
-    if (!sheet || !(sheet.has ?? []).some(entry => (entry.id ?? entry.of) === item.key)) return null;
+    if (!sheet || !((sheet.has ?? []).some(entry => (entry.id ?? entry.of) === item.key) || grownEntry(this.system, sheet, item.key))) return null;
     return this.read(item.sheet, itemTag(item.key, column));
   }
 
@@ -1356,7 +1356,7 @@ export class Run {
     const item = sub.item;
     if (!item) return { args: {}, props: null };
     const sheet = this.sheet(item.sheet);
-    const entry = sheet ? entryByKey(sheet, item.record, item.key) : undefined;
+    const entry = sheet ? entryByKey(this.system, sheet, item.record, item.key) : undefined;
     const record = findRecord(this.world.compendium, item.record);
     if (!entry || !record) return { args: {}, props: null };
     return { args: (sub.given ?? {}) as Record<string, unknown>, props: propsOf(record, this.system, entry), item };
@@ -1622,7 +1622,7 @@ export class Run {
         const inst = this.instIn(change.turn === 'attach' ? this.state.sheets : previous, change.sheetId, change.entry);
         const at = path.nth(wave).phase(change.turn).at(change.sheetId).phase(change.entry.effectId).phase(inst);
         const item = change.worn?.item;
-        const gone = Boolean(item && !entryByKey(live, item.record, item.key));
+        const gone = Boolean(item && !entryByKey(this.system, live, item.record, item.key));
         if (own?.length && !gone) {
           const hook: Sub = {
             sheetId: change.sheetId, effectId: change.entry.effectId, effect, entry: change.entry, inst,

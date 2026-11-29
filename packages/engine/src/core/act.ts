@@ -194,7 +194,7 @@ export function runAct(run: Run, intent: ActIntent, root: Path, upTo?: 'cost' | 
     if (stray) throw new EngineError(tr`«${action.label}»: лишнее значение «${stray}» — действие о нём не спрашивает`);
   }
   const args = (action.binding.args || {}) as Record<string, unknown>;
-  const entry = entryByKey(actorSheet, action.record.id, action.inst);
+  const entry = entryByKey(system, actorSheet, action.record.id, action.inst);
   const props = propsOf(action.record, system, entry);
   const item = entry ? { sheet: actor, key: keyOf(entry), record: action.record.id } : undefined;
   const paramDefs = effect.params ?? [];

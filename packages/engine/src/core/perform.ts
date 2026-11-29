@@ -280,7 +280,7 @@ const OPS: { [K in Op['op']]: Handler<K> } = {
       if (host && !keys.has(host)) throw new EngineError(tr`у листа нет вещи «${host}» — ставить некуда`);
       if (inst && !keys.has(inst)) throw new EngineError(tr`у листа нет вещи «${inst}»`);
       const mine = (entry: Owned): boolean => (inst ? keyOf(entry) === inst : entry.of === id);
-      if (!inst && owned.filter(entry => entry.of === id).length > 1 && !(on && add)) {
+      if (!inst && owned.filter(entry => entry.of === id).length > 1 && !(on && (add || pick !== undefined))) {
         throw new EngineError(tr`у листа несколько «${findRecord(compendium, id)!.label}» — укажите, какой экземпляр`);
       }
       if (!on) {
@@ -296,6 +296,7 @@ const OPS: { [K in Op['op']]: Handler<K> } = {
           if (why === 'closed') throw new EngineError(tr`выбора «${pick}» у листа сейчас нет — уровень или класс не те`);
           if (why === 'foreign') throw new EngineError(tr`«${findRecord(compendium, id)!.label}» в этот выбор не входит`);
           if (why === 'full') throw new EngineError(tr`этот выбор уже сделан`);
+          if (why === 'same') throw new EngineError(tr`«${findRecord(compendium, id)!.label}» здесь уже выбрано`);
         }
         const was = add || pick !== undefined ? undefined : owned.find(mine);
         const fresh: Owned = was ? { ...was } : { of: id, ...(pick !== undefined ? { pick } : {}) };

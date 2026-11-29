@@ -123,7 +123,10 @@
             "key": "class_name",
             "label": "Класс",
             "kind": "choice",
-            "from": "classes"
+            "from": "classes",
+            "grows": {
+              "level": "level"
+            }
           },
           {
             "key": "subclass",
@@ -389,7 +392,8 @@
             "label": "Костей скрытой атаки",
             "expr": {
               "expr": "if(@class_name == \"plut\", ceil(@level / 2), 0)"
-            }
+            },
+            "grown": true
           },
           {
             "key": "spell_mod",
@@ -2218,7 +2222,47 @@
                 "sila",
                 "teloslozhenie"
               ]
-            }
+            },
+            "grow": [
+              {
+                "at": 1,
+                "gives": [
+                  {
+                    "record": "feature_second_wind"
+                  }
+                ],
+                "picks": [
+                  {
+                    "key": "style",
+                    "label": "Боевой стиль",
+                    "only": [
+                      "trait_style_defense",
+                      "trait_style_great_weapon"
+                    ]
+                  }
+                ]
+              },
+              {
+                "at": 2,
+                "gives": [
+                  {
+                    "record": "feature_action_surge"
+                  }
+                ]
+              },
+              {
+                "at": 3,
+                "picks": [
+                  {
+                    "key": "sub",
+                    "label": "Подкласс воина",
+                    "only": [
+                      "subclass_champion"
+                    ]
+                  }
+                ]
+              }
+            ]
           },
           {
             "value": "monah",
@@ -2264,7 +2308,40 @@
                 "lovkost",
                 "intellekt"
               ]
-            }
+            },
+            "grow": [
+              {
+                "at": 1,
+                "gives": [
+                  {
+                    "record": "feature_sneak"
+                  },
+                  {
+                    "field": "sneak_dice"
+                  }
+                ]
+              },
+              {
+                "at": 2,
+                "gives": [
+                  {
+                    "record": "feature_cunning"
+                  }
+                ]
+              },
+              {
+                "at": 3,
+                "picks": [
+                  {
+                    "key": "sub",
+                    "label": "Подкласс плута",
+                    "only": [
+                      "subclass_thief"
+                    ]
+                  }
+                ]
+              }
+            ]
           },
           {
             "value": "charodey",
@@ -11722,6 +11799,15 @@
         ]
       },
       {
+        "id": "feature_cunning",
+        "label": "Хитрое действие",
+        "description": "В свой ход бонусным действием — Рывок, Отход или Засада.",
+        "table": "feature",
+        "cells": {
+          "source": "Плут, 2 уровень"
+        }
+      },
+      {
         "id": "feature_lay_hands",
         "label": "Наложение рук",
         "description": "Бонусным действием лечишь из запаса, сколько назовёшь. Запас — пять на уровень.",
@@ -11804,6 +11890,29 @@
         "table": "trait",
         "cells": {
           "source": "Чемпион, 3 уровень",
+          "kind": "osobennost_klassa"
+        }
+      },
+      {
+        "id": "subclass_champion",
+        "label": "Чемпион",
+        "description": "Подкласс воина: крит на 19 и 20 (улучшенный критический удар) и «Выдающийся атлет».",
+        "grants": [
+          "improved_critical"
+        ],
+        "table": "trait",
+        "cells": {
+          "source": "Воин, 3 уровень",
+          "kind": "osobennost_klassa"
+        }
+      },
+      {
+        "id": "subclass_thief",
+        "label": "Вор",
+        "description": "Подкласс плута: «Быстрые руки» и «Работа на высоте».",
+        "table": "trait",
+        "cells": {
+          "source": "Плут, 3 уровень",
           "kind": "osobennost_klassa"
         }
       },
@@ -12000,16 +12109,12 @@
           "of": "trait_extra_attack"
         },
         {
-          "of": "trait_improved_crit"
+          "of": "subclass_champion",
+          "pick": "voin:sub"
         },
         {
-          "of": "trait_style_defense"
-        },
-        {
-          "of": "feature_second_wind"
-        },
-        {
-          "of": "feature_action_surge"
+          "of": "trait_style_defense",
+          "pick": "voin:style"
         },
         {
           "of": "feature_hit_die"
@@ -12199,10 +12304,11 @@
           "of": "dagger"
         },
         {
-          "of": "feature_sneak"
+          "of": "feat_lucky"
         },
         {
-          "of": "feat_lucky"
+          "of": "subclass_thief",
+          "pick": "plut:sub"
         }
       ],
       "effects": []

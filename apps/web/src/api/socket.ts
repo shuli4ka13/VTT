@@ -161,12 +161,13 @@ export class TableSocket {
   setBelonging(
     roomId: string, sheetId: string,
     list: 'has' | 'effects', id: string, on: boolean, off?: boolean,
-    item: { inst?: string; add?: boolean; in?: string | null; lasts?: Lasts } = {},
+    item: { inst?: string; add?: boolean; in?: string | null; lasts?: Lasts; pick?: string } = {},
   ): void {
     this.send('sheet:belong', {
       roomId, sheetId, list, id, on, ...(off ? { off } : {}),
       ...(item.inst ? { inst: item.inst } : {}), ...(item.add ? { add: true } : {}), ...(item.in !== undefined ? { in: item.in } : {}),
       ...(item.lasts !== undefined ? { lasts: item.lasts } : {}),
+      ...(item.pick ? { pick: item.pick } : {}),
     });
   }
 

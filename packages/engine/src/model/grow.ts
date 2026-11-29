@@ -94,10 +94,11 @@ export function choices(system: System, compendium: Compendium | null | undefine
   return recordsOf(compendium).filter(record => isUnder(system, kindOfRecord(system, record) ? record.table : undefined, slot.from!)).map(record => record.id);
 }
 
-export function pickProblem(system: System, compendium: Compendium | null | undefined, sheet: Sheet, slot: string, record: string): 'closed' | 'foreign' | 'full' | null {
+export function pickProblem(system: System, compendium: Compendium | null | undefined, sheet: Sheet, slot: string, record: string): 'closed' | 'foreign' | 'full' | 'same' | null {
   const found = growthOf(system, sheet).slots.find(one => one.slot === slot);
   if (!found) return 'closed';
   if (!choices(system, compendium, found).includes(record)) return 'foreign';
+  if ((sheet.has ?? []).some(entry => entry.pick === slot && entry.of === record)) return 'same';
   if (found.chosen.length >= found.count) return 'full';
   return null;
 }
@@ -160,8 +161,8 @@ export function growRecordProblems(system: System, compendium: Compendium | null
       const name = row.label ?? String(row.value);
       for (const step of row.grow ?? []) {
         const at = { tab: 'rules' as const, section: 'tables', key: field.value.from };
-        for (const give of step.gives ?? []) if ('record' in give && !findRecord(compendium, give.record)) out.push({ where: at, level: 'error', text: tr`«${name}», ступень ${step.at}: записи «${give.record}» нет в книге` });
-        for (const pick of step.picks ?? []) for (const id of pick.only ?? []) if (!findRecord(compendium, id)) out.push({ where: at, level: 'error', text: tr`«${name}», выбор «${pick.label}»: записи «${id}» нет в книге` });
+        for (const give of step.gives ?? []) if ('record' in give && !findRecord(compendium, give.record)) out.push({ where: at, level: 'warn', text: tr`«${name}», ступень ${step.at}: записи «${give.record}» нет в книге` });
+        for (const pick of step.picks ?? []) for (const id of pick.only ?? []) if (!findRecord(compendium, id)) out.push({ where: at, level: 'warn', text: tr`«${name}», выбор «${pick.label}»: записи «${id}» нет в книге` });
       }
     }
   }

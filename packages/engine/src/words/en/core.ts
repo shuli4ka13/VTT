@@ -129,6 +129,7 @@ export const CORE: Record<string, string> = {
   "выбора «{0}» у листа сейчас нет — уровень или класс не те": "the sheet has no choice “{0}” right now — wrong level or class",
   "«{0}» в этот выбор не входит": "“{0}” is not part of this choice",
   "этот выбор уже сделан": "this choice is already made",
+  "«{0}» здесь уже выбрано": "“{0}” is already chosen here",
   "вещь не ставится сама в себя — ни прямо, ни через другую вещь": "an item is not put into itself — neither directly nor through another item",
   "система не объявляет эффекта «{0}»": "the system does not declare effect “{0}”",
   "активируемый эффект не вешают — его применяют действием": "an activatable effect is not hung — it is applied by an action",

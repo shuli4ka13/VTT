@@ -7,7 +7,7 @@ import { wornEffects, activationOf } from './effects.ts';
 import { EngineError } from './errors.ts';
 import { stackStages, targetStages, VALUE_OPS } from './stages.ts';
 import { anyRowSays } from './tables.ts';
-import { findRecord, kindOfRecord, sheetKindOf, propsOf, working, keyOf } from '../model/owned.ts';
+import { findRecord, kindOfRecord, sheetKindOf, propsOf, working, keyOf, heldBy } from '../model/owned.ts';
 import { tagsFit } from './roll-tags.ts';
 import type { System, Sheet, Compendium, Modifier, RollEdit, RollEditOp, Param, CellMark, TableRow, WornEffect } from '../model/types.ts';
 import { leftOf, LEFT_NAME } from '../events/durations.ts';
@@ -97,9 +97,9 @@ function sourcesOf(system: System, sheet: Sheet, compendium: Compendium): Modifi
   }
 
   for (const entry of sheet.has || []) {
-    if (!working(sheet, entry)) continue;
-    const item = findRecord(compendium, entry.of);
-    if (!item) throw new EngineError(tr`у листа «${sheet.id}» есть «${entry.of}», которого нет в компендиуме`);
+    if (working(sheet, entry) && !findRecord(compendium, entry.of)) throw new EngineError(tr`у листа «${sheet.id}» есть «${entry.of}», которого нет в компендиуме`);
+  }
+  for (const { record: item, entry } of heldBy(system, sheet, compendium)) {
 
     const kind = kindOfRecord(system, item);
     const cells = propsOf(item, system, entry) ?? {};
