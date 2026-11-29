@@ -8,8 +8,8 @@ import { useRoom } from './store/room.ts';
 import { useT } from './i18n/index.ts';
 import { useNarrow } from './ui/narrow.ts';
 import { Button } from './ui/primitives.tsx';
-import { LangSwitch } from './screens/play/shown.tsx';
 
+const LangSwitch = lazy(() => import('./screens/play/shown.tsx').then(module => ({ default: module.LangSwitch })));
 const AuthorApp = lazy(() => import('./apps/author.tsx'));
 const BookApp = lazy(() => import('./apps/book.tsx'));
 const PlayApp = lazy(() => import('./apps/play.tsx'));
@@ -63,7 +63,7 @@ function TopBar({ where, bare }: { where: Where; bare?: boolean }) {
     return (
       <header className="topbar topbar--table">
         <span className="topbar__title">{room.title}</span>
-        <LangSwitch />
+        <Suspense fallback={null}><LangSwitch /></Suspense>
         <Button size="sm" variant="ghost" onClick={leave}>{tp('table.leave')}</Button>
       </header>
     );
