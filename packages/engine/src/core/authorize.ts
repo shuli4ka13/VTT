@@ -5,6 +5,7 @@ import { fieldOf } from '../model/sheet-columns.ts';
 import { archiveShown, knows, shows } from '../model/roles.ts';
 import { noArchived } from '../model/versions.ts';
 import { sideOf } from '../model/scene.ts';
+import { healthSteps } from '../model/health.ts';
 import { turnMarks } from '../model/per-turn.ts';
 import type { Scene } from '../model/scene.ts';
 import type { Op } from './perform.ts';
@@ -38,6 +39,7 @@ export interface Room {
   solo?: boolean;
   scene?: Scene | null;
   payment?: 'trust' | 'strict';
+  states?: 'gm' | 'self' | 'any';
 }
 
 const isGroup = (sheet: Sheet, sheets: readonly Sheet[]): boolean => sheets.some(other => other.group === sheet.id);
@@ -59,6 +61,19 @@ export function maySheet(room: Room, me: Member, sheetId: string): string | null
     return tr`это чужой лист — правит его владелец или ведущий`;
   }
   return null;
+}
+
+export const statesByGm = (): string => tr`состояния за этим столом ставит и снимает ведущий`;
+
+function mayState(room: Room, me: Member, op: Extract<Op, { op: 'belonging' }>): string | null {
+  const sheet = room.sheets.find(one => one.id === op.sheetId);
+  if (!sheet) return noSheetHere(op.sheetId);
+  if (isDesk(sheet) || isGroup(sheet, room.sheets)) return tr`состояния стола и группы ставит ведущий`;
+  if (room.scene && sideOf(room, { gm: false, sheetId: me.sheetId }, op.sheetId) === 'off') return noSheetHere(op.sheetId);
+  if (healthSteps(room.system).some(one => one.state === op.id)) return tr`состояние ступени здоровья на чужом листе ставит и снимает ведущий`;
+  if (Object.values(room.system.effects ?? {}).some(effect => effect.bond?.effect === op.id)) return tr`привязку к якорю на чужом листе ведёт тот, кто держит, или ведущий`;
+  const held = (sheet.effects ?? []).some(entry => entry.effectId === op.id && (op.on || op.inst === undefined || entry.inst === op.inst) && entry.bond);
+  return held ? tr`это держится привязкой — снимает тот, кто держит, или ведущий` : null;
 }
 
 function mayHolder(room: Room, me: Member, sheetId: string, holder: string): string | null {
@@ -206,6 +221,11 @@ export function authorize(room: Room, userId: string, want: Want): string | null
   if (want.op.op === 'drop') {
     if (me.role === 'gm') return null;
     return me.sheetId === want.op.sheetId ? null : tr`убрать лист может ведущий или тот, кто им играет`;
+  }
+  if (want.op.op === 'belonging' && want.op.list === 'effects' && me.role !== 'gm' && !room.solo) {
+    const rule = room.states ?? 'self';
+    if (rule === 'gm') return statesByGm();
+    if (rule === 'any' && me.sheetId !== want.op.sheetId) return mayState(room, me, want.op);
   }
   const subject = subjectOf(want.op);
   return subject ? maySheet(room, me, subject) : null;

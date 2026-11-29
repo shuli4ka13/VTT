@@ -520,6 +520,7 @@ export const wornEffect = z.object({
   inst: z.string().min(1).optional(),
   usesLeft: z.number().int().optional(),
   turnsLeft: z.number().int().optional(),
+  ends: z.enum(['turn-end', 'turn-start']).optional(),
   until: z.number().int().optional(),
   atSec: z.number().optional(),
   combat: z.boolean().optional(),

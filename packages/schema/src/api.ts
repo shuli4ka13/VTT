@@ -145,10 +145,13 @@ export const healthWay = z.enum(['number', 'bar', 'words', 'dot']);
 
 const healthWays = z.array(healthWay).max(4).refine(list => new Set(list).size === list.length);
 
+export const lasts = z.union([z.enum(['forever', 'turn']), z.object({ rounds: z.number().int().min(1).max(99) }).strict()]);
+
 export const tableRules = z.object({
   reactionRolls: z.boolean().optional(),
   reactionUseful: z.boolean().optional(),
   payment: z.enum(['trust', 'strict']).optional(),
+  states: z.enum(['gm', 'self', 'any']).optional(),
   health: z.object({ foe: healthWays.optional(), npc: healthWays.optional(), ally: healthWays.optional() }).strict().optional(),
 }).strict();
 
@@ -327,6 +330,7 @@ export const clientMessage = z.discriminatedUnion('type', [
     inst: z.string().min(1).optional(),
     add: z.boolean().optional(),
     in: z.string().min(1).nullable().optional(),
+    lasts: lasts.optional(),
   }),
 ]);
 
@@ -358,6 +362,7 @@ export type LogEntry = z.infer<typeof logEntry>;
 export type Place = z.infer<typeof place>;
 export type Places = z.infer<typeof places>;
 export type TableRules = z.infer<typeof tableRules>;
+export type Lasts = z.infer<typeof lasts>;
 export type JournalEntry = z.infer<typeof journalEntry>;
 export type ServerMessage = z.infer<typeof serverMessage>;
 export type UpgradePlan = z.infer<typeof upgradePlan>;

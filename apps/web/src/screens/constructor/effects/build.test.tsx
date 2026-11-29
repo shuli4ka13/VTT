@@ -389,6 +389,7 @@ describe('эффекты пресетов собираются в констру
     if (!ui.has('имя в формулах…') && ui.has('свойства')) ui.click('свойства');
     ui.click('имя в формулах…');
     ui.type(document.querySelector<HTMLElement>('.step-name input')!, 'concentration');
+    ui.type('Значок', goal!.icon!);
     ui.select('Папка', 'zaklinaniya');
     ui.type('Описание', goal!.description!);
     ui.select('Что именно', 'uron');

@@ -274,3 +274,33 @@ describe('журнал стола хвостом', () => {
     await s.close();
   });
 });
+
+describe('состояния рукой: кто ставит и на какой срок', () => {
+  it('по умолчанию игрок ставит на свой лист; «на любого» — и на врага со сроком в раундах; «ведущий» — никому из игроков', async () => {
+    const s = await stand();
+    await s.rooms.setScene(s.gm.id, s.roomId, s.scene);
+    await s.rooms.turn(s.gm.id, { roomId: s.roomId, op: 'start', order: ['arven', 'ogre'] });
+    await s.rooms.setBelonging(s.player.id, s.roomId, 'arven', 'effects', 'prone', true);
+    await expect(s.rooms.setBelonging(s.player.id, s.roomId, 'ogre', 'effects', 'prone', true)).rejects.toThrow('играет ведущий');
+
+    await s.rooms.setRules(s.gm.id, s.roomId, { states: 'any' });
+    await s.rooms.setBelonging(s.player.id, s.roomId, 'ogre', 'effects', 'prone', true, undefined, { lasts: { rounds: 2 } });
+    const ogre = (await s.state(s.gm)).sheets.find(sheet => sheet.id === 'ogre')!;
+    expect(ogre.effects).toEqual([{ effectId: 'prone', until: 3 }]);
+    await expect(s.rooms.setBelonging(s.player.id, s.roomId, 'orc', 'effects', 'prone', true)).rejects.toThrow('нет листа');
+    const written = await s.journal(s.gm);
+    expect(written.at(-1)).toMatchObject({ op: 'belonging', input: { sheetId: 'ogre', id: 'prone', lasts: { rounds: 2 } } });
+
+    await s.rooms.setRules(s.gm.id, s.roomId, { states: 'gm' });
+    await expect(s.rooms.setBelonging(s.player.id, s.roomId, 'arven', 'effects', 'prone', false)).rejects.toThrow('ставит и снимает ведущий');
+    await s.rooms.setBelonging(s.gm.id, s.roomId, 'ogre', 'effects', 'prone', false);
+    await s.close();
+  });
+
+  it('вне боя срок «до конца хода» не принимается', async () => {
+    const s = await stand();
+    await expect(s.rooms.setBelonging(s.gm.id, s.roomId, 'ogre', 'effects', 'prone', true, undefined, { lasts: 'turn' })).rejects.toThrow('вне боя срок не считается');
+    await s.rooms.setBelonging(s.gm.id, s.roomId, 'ogre', 'effects', 'prone', true, undefined, { lasts: 'forever' });
+    await s.close();
+  });
+});

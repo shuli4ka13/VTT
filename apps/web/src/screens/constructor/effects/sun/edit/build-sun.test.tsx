@@ -54,6 +54,7 @@ const head = (ui: ReturnType<typeof within>, id: string, goal: Effect, buttons: 
   inPanel().type(panel().querySelector<HTMLElement>('.step-name input')!, id);
   if (goal.group) inPanel().select('Папка', goal.group);
   inPanel().type('Описание', goal.description!);
+  if (goal.icon) inPanel().type('Значок', goal.icon);
 };
 
 const textOf = (el: Element): string => (el.textContent ?? '').replace(/\s+/g, ' ').trim();

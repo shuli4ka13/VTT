@@ -5,9 +5,10 @@ import { availableActions, actionOf } from '../events/actions.ts';
 import { asksOf, checkInputs, normalizeInputs } from '../model/asks.ts';
 import { findRecord, sheetKindOf, keyOf } from '../model/owned.ts';
 import { findEffect, usesMax, reapplyOf } from '../engine/effects.ts';
-import { expiryOf, inCombat, startCombat, nextTurn, stopCombat, passTime, spanText, joinCombat, leaveCombat } from '../engine/clock.ts';
+import { expiryOf, lastingOf, inCombat, startCombat, nextTurn, stopCombat, passTime, spanText, joinCombat, leaveCombat } from '../engine/clock.ts';
 import { momentsOfTurn } from '../events/moments.ts';
 import type { MomentEvent } from '../events/moments.ts';
+import type { Lasts } from '../engine/clock.ts';
 import { fieldCheck } from '../engine/check.ts';
 import { newBreaches } from '../engine/limits.ts';
 import { fieldOf, misfit, same } from '../model/sheet-columns.ts';
@@ -19,6 +20,7 @@ import { looksProblem, withLooks } from '../model/looks.ts';
 import { noArchived, withoutArchived } from '../model/versions.ts';
 import { noSheetHere } from './authorize.ts';
 import { DESK_ID, isDesk, isNobody } from '../engine/owners.ts';
+import { isGroup } from '../events/desk.ts';
 import { External, Pause, emptyJournal } from './external.ts';
 import { Path } from './path.ts';
 import { addendsText, verdictText } from './dice.ts';
@@ -41,7 +43,7 @@ export type Op =
   | { op: 'roll'; sheetId: string; tag: string; claims?: string[]; second?: string; versus?: number }
   | { op: 'set'; sheetId: string; tag: string; value: StoredValue }
   | { op: 'shift'; sheetId: string; tag: string; by: number }
-  | { op: 'belonging'; sheetId: string; list: 'has' | 'effects'; id: string; on: boolean; off?: boolean; inst?: string; add?: boolean; in?: string | null }
+  | { op: 'belonging'; sheetId: string; list: 'has' | 'effects'; id: string; on: boolean; off?: boolean; inst?: string; add?: boolean; in?: string | null; lasts?: Lasts }
   | { op: 'kind'; sheetId: string; of: string | null }
   | { op: 'group'; sheetId: string; group: string | null }
   | { op: 'look'; sheetId: string; looks: SheetLook[]; look?: string }
@@ -266,7 +268,7 @@ const OPS: { [K in Op['op']]: Handler<K> } = {
     return value === was ? false : putValue(run, holder, tag, value);
   },
 
-  belonging(run, { sheetId, list, id, on, off, inst, add, in: host }, root) {
+  belonging(run, { sheetId, list, id, on, off, inst, add, in: host, lasts }, root) {
     const sheet = sheetOf(run, sheetId);
     const { system, compendium } = run.world;
     let next: Sheet;
@@ -312,17 +314,24 @@ const OPS: { [K in Op['op']]: Handler<K> } = {
       if (on && (effect.activation ?? 'manual') === 'manual') throw new EngineError(tr`активируемый эффект не вешают — его применяют действием`);
       const worn: WornEffect[] = [...(sheet.effects ?? [])];
       if (!on) {
-        next = { ...sheet, effects: worn.filter(entry => entry.effectId !== id) };
+        if (inst && !worn.some(entry => entry.effectId === id && entry.inst === inst)) throw new EngineError(tr`на листе нет такого «${effect.label ?? id}»`);
+        next = { ...sheet, effects: worn.filter(entry => entry.effectId !== id || (inst !== undefined && entry.inst !== inst)) };
       } else {
         const counted = run.durationOf(effect, sheet.id, {}, root.phase('belonging'), `«${effect.label ?? id}»`);
         const max = usesMax(effect, counted);
+        if (lasts && lasts !== 'forever' && isGroup(sheet, run.state.sheets)) throw new EngineError(tr`у листа группы срок не считается — состояние висит, пока его не снимут`);
+        const span = lasts ? lastingOf(lasts, run.clock, sheet.id) : null;
         const fresh: WornEffect = {
-          effectId: id, ...expiryOf(effect, run.clock, counted), ...(max === null ? {} : { usesLeft: max }),
+          effectId: id, ...(span ?? expiryOf(effect, run.clock, counted)), ...(max === null ? {} : { usesLeft: max }),
           ...(reapplyOf(effect) === 'stack' ? { inst: run.ext.id(root.phase('inst')) } : {}),
         };
         const at = worn.findIndex(entry => entry.effectId === id);
         if (at < 0 || reapplyOf(effect) === 'stack') worn.push(fresh);
         else if (reapplyOf(effect) === 'refresh') worn[at] = fresh;
+        else if (span) {
+          const { turnsLeft: _turns, ends: _ends, until: _until, atSec: _at, combat: _combat, scene: _scene, ...kept } = worn[at]!;
+          worn[at] = { ...kept, ...span };
+        }
         next = { ...sheet, effects: worn };
       }
     }

@@ -39,8 +39,8 @@ type Verdict = WornEffect | null | undefined;
 function tickTurn(system: System, owner: string, entry: WornEffect, event: Lapse): Verdict {
   if (typeof entry.turnsLeft !== 'number') return undefined;
   const effect = findEffect(system, entry.effectId);
-  if (edgeOf(effect) !== event.moment) return undefined;
-  const by = ticksBy(effect);
+  if ((entry.ends ?? edgeOf(effect)) !== event.moment) return undefined;
+  const by = entry.ends ? null : ticksBy(effect);
   const counts = by ? entry.args?.[by] === event.sheetId : owner === event.sheetId;
   if (!counts) return undefined;
   const turnsLeft = entry.turnsLeft - 1;

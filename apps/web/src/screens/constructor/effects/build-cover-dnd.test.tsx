@@ -73,6 +73,8 @@ const fresh = (button: string | string[], label: string, key: string, block: str
   ui.type(document.querySelector<HTMLElement>('.step-name input')!, key);
   if (block) ui.select('Папка', block);
   ui.type('Описание', description);
+  const icon = worldOf('dnd5e').system.effects[key]?.icon;
+  if (icon) ui.type('Значок', icon);
   if (note) ui.type('Заметка автора', note);
   return ui;
 };

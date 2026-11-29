@@ -11,7 +11,7 @@ import { RoomStore, openTable } from './store.ts';
 import { world as W } from '@vtt/schema';
 import type {
   RoomState, RoomSummary, RoomDelta, JournalEntry, ActIntent, WorldSheets, TurnIntent, AnswerIntent, CancelIntent, ClockState, PendingState,
-  Sheet, SheetLook, System, Compendium, StoredValue, LogEntry, Place, Places, TableRules, UpgradePlan, SceneState,
+  Sheet, SheetLook, System, Compendium, StoredValue, LogEntry, Place, Places, TableRules, UpgradePlan, SceneState, Lasts,
 } from '@vtt/schema';
 import { flattenSystem, isNobody, perform, authorize, unseenSheet, healthTags, closedOf, sceneProblem, shows, archiveShown, parseItemTag, migrateSheets, diffSystems, lintSystem, errorsOf, calcAll, newPass, serializeSheet, emptyJournal, deskOf, hasDesk, blankDesk, freshSheet, isDesk, DESK_ID, idleClock, EngineError, askOneWords, askDeskTitle, knows, findField, NO_SHEET, mainLang, inSystemTongue, inTongue, QUIET } from '@vtt/engine';
 import type { Op, Performed, Want, Journal, Question } from '@vtt/engine';
@@ -376,12 +376,13 @@ export class RoomsService {
 
   setBelonging(
     userId: string, roomId: string, sheetId: string, list: 'has' | 'effects', id: string, on: boolean, off?: boolean,
-    item: { inst?: string; add?: boolean; in?: string | null } = {},
+    item: { inst?: string; add?: boolean; in?: string | null; lasts?: Lasts } = {},
   ): Promise<RoomDelta> {
     const extra = {
       ...(item.inst !== undefined ? { inst: item.inst } : {}),
       ...(item.add ? { add: true } : {}),
       ...(item.in !== undefined ? { in: item.in } : {}),
+      ...(item.lasts !== undefined && list === 'effects' && on ? { lasts: item.lasts } : {}),
     };
     return this.world(roomId, userId, 'belonging', { sheetId, list, id, on, off, ...extra },
       { op: 'belonging', sheetId, list, id, on, ...(off !== undefined ? { off } : {}), ...extra }, false);
@@ -549,10 +550,10 @@ export class RoomsService {
 
   private allow(room: RoomRow, userId: string, want: Want, refusalIsBad = false): void {
     const scene = this.store.scene(room.id);
-    const payment = this.store.rules(room.id).payment;
+    const { payment, states } = this.store.rules(room.id);
     const seen = {
       system: this.worldOf(room).system, sheets: this.store.sheets(room.id), members: this.store.members(room.id), clock: this.store.clock(room.id),
-      ...(room.solo ? { solo: true } : {}), ...(scene ? { scene } : {}), ...(payment ? { payment } : {}),
+      ...(room.solo ? { solo: true } : {}), ...(scene ? { scene } : {}), ...(payment ? { payment } : {}), ...(states ? { states } : {}),
     };
     const lost = inTongue(langNow(), () => unseenSheet(seen, userId, want));
     if (lost) throw new NotFoundException(lost);
@@ -582,7 +583,7 @@ export class RoomsService {
     const was = this.store.sheets(room.id);
     const sheets = this.changed(was, out.sheets);
     const gone = was.filter(sheet => !out.sheets.some(next => next.id === sheet.id)).map(sheet => sheet.id);
-    const log = this.lines(out.log.slice(record.logged), record.hidden, out.lines.slice(record.logged), out.entries.slice(record.logged) as { fromId?: string; toId?: string }[]);
+    const log = this.lines(out.log.slice(record.logged), record.hidden, out.lines.slice(record.logged), out.entries.slice(record.logged) as { fromId?: string; toId?: string; report?: { kind?: string } }[]);
     const clock = (out.clock ?? idleClock()) as ClockState;
     const turned = JSON.stringify(clock) !== JSON.stringify(record.clock);
     if (out.kind === 'done') {
@@ -622,10 +623,10 @@ export class RoomsService {
     return next.filter(sheet => was.get(sheet.id) !== JSON.stringify(sheet));
   }
 
-  private lines(texts: string[], hidden: boolean, parts: (string[] | null)[] = [], who: readonly { fromId?: string; toId?: string }[] = []): LogEntry[] {
+  private lines(texts: string[], hidden: boolean, parts: (string[] | null)[] = [], who: readonly { fromId?: string; toId?: string; report?: { kind?: string } }[] = []): LogEntry[] {
     return texts.map((text, at) => {
       const from = who[at]?.fromId;
-      const to = who[at]?.toId;
+      const to = who[at]?.report?.kind === 'cost' ? undefined : who[at]?.toId;
       return {
         id: this.newId(), at: this.now(), text, ...(parts[at] ? { lines: parts[at]! } : {}), ...(hidden ? { hidden: true } : {}),
         ...(from && !isNobody(from) ? { from } : {}), ...(to && !isNobody(to) ? { to } : {}),
