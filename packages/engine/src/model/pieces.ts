@@ -75,7 +75,17 @@ const CONTENT = new Map<string, Piece>();
 const pieceBy = (id: string): Piece | undefined => PIECES.find(piece => piece.id === id) ?? CONTENT.get(id);
 
 export function knowContent(pieces: readonly Piece[]): void {
-  for (const piece of pieces) CONTENT.set(piece.id, piece);
+  for (const piece of pieces) {
+    CONTENT.set(piece.id, piece);
+    for (const key of [...CLOSURES.keys()]) if (key.startsWith(`${piece.id}@`)) CLOSURES.delete(key);
+  }
+}
+
+export function forgetContent(ids?: readonly string[]): void {
+  for (const id of ids ?? [...CONTENT.keys()]) {
+    CONTENT.delete(id);
+    for (const key of [...CLOSURES.keys()]) if (key.startsWith(`${id}@`)) CLOSURES.delete(key);
+  }
 }
 
 export const knownContent = (): Piece[] => [...CONTENT.values()];

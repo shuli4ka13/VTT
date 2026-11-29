@@ -72,18 +72,24 @@ export function working(sheet: Sheet, entry: Owned): boolean {
   return false;
 }
 
+export function activeHas(system: System, sheet: Sheet): Owned[] {
+  const open = new Set(growthOf(system, sheet).slots.map(slot => slot.slot));
+  return (sheet.has ?? []).filter(entry => working(sheet, entry) && (!entry.pick || open.has(entry.pick)));
+}
+
+export function grownEntry(system: System, sheet: Sheet, key: string): Owned | undefined {
+  if (!growthOf(system, sheet).records.includes(key)) return undefined;
+  return activeHas(system, sheet).some(entry => entry.of === key) ? undefined : { of: key };
+}
+
 export function heldBy(system: System, sheet: Sheet, compendium: Compendium | null | undefined, { all = false } = {}): Held[] {
   const out: Held[] = [];
-  const growth = growthOf(system, sheet);
-  const open = new Set(growth.slots.map(slot => slot.slot));
-  for (const entry of sheet.has ?? []) {
-    if (!all && !working(sheet, entry)) continue;
-    if (!all && entry.pick && !open.has(entry.pick)) continue;
+  for (const entry of all ? sheet.has ?? [] : activeHas(system, sheet)) {
     const record = findRecord(compendium, entry.of);
     if (record) out.push({ record, entry, key: keyOf(entry) });
   }
-  for (const id of growth.records) {
-    if ((sheet.has ?? []).some(entry => entry.of === id)) continue;
+  for (const id of growthOf(system, sheet).records) {
+    if (out.some(held => held.entry.of === id)) continue;
     const record = findRecord(compendium, id);
     if (record) out.push({ record, entry: { of: id }, key: id });
   }

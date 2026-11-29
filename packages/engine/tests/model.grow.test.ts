@@ -141,3 +141,45 @@ describe('образец D&D: плут и воин растут по SRD 5.2.1',
     expect(heldBy(system, at('voin', 2), book).map(one => one.key)).toEqual(['feature_second_wind', 'feature_action_surge']);
   });
 });
+
+describe('развитие: правки записей, выключенные записи, повтор выбора, кэш содержимого', async () => {
+  const { calcAll, newPass } = await import('../src/engine/calc.ts');
+  const tough = structuredClone(system) as System;
+  (tough.tables!.list!.columns as unknown[]).push({ key: 'hp', label: 'Хиты', kind: 'number', default: 10 });
+  const book = { records: [
+    ...compendium.records!,
+    { id: 'guard', table: 'feature', label: 'Стойкость', cells: {}, modifiers: [{ kind: 'value', target: 'hp', op: 'add', value: { expr: '2' } }] },
+  ] } as unknown as Compendium;
+  (tough.tables!.klass!.rows![1]!.grow![0]!.gives as unknown[]).push({ record: 'guard' });
+  (tough.tables!.klass!.rows![0]!.grow![2]!.picks![0]!.only as string[]).push('guard');
+  const hpOf = (one: Sheet) => calcAll(tough, one, newPass(tough, one, { compendium: book })).hp;
+
+  it('правка выданной записи действует; правка выбора при закрытом слоте — нет', () => {
+    expect(hpOf(sheet('voin', 1))).toBe(12);
+    expect(hpOf(sheet('plut', 3, [{ of: 'guard', pick: 'plut:sub' }]))).toBe(12);
+    expect(hpOf(sheet('plut', 2, [{ of: 'guard', pick: 'plut:sub' }]))).toBe(10);
+  });
+
+  it('выключенная запись с тем же id не глушит выданную', () => {
+    expect(heldBy(tough, sheet('voin', 1, [{ of: 'guard', off: true }]), book).map(one => one.key)).toEqual(['guard']);
+  });
+
+  it('та же запись в тот же выбор дважды — отказ', () => {
+    const wide = structuredClone(system) as System;
+    wide.tables!.klass!.rows![0]!.grow![2]!.picks![0]!.count = 2;
+    const twice = { system: wide, compendium, clock: null, sheets: [sheet('plut', 3, [{ of: 'thief', pick: 'plut:sub' }])], die: () => 1, newId: () => 'н' };
+    expect(() => perform(twice, { op: 'belonging', sheetId: 'sil', list: 'has', id: 'thief', on: true, pick: 'plut:sub' } as never)).toThrow('здесь уже выбрано');
+  });
+
+  it('содержимое модуля, загруженное заново, пересчитывает свои части', async () => {
+    const { contentPiece, knowContent, forgetContent, partsOf } = await import('../src/model/pieces.ts');
+    const meta = { id: 'a/pack', version: '1.0.0', description: { ru: 'П', en: 'P' } };
+    knowContent([contentPiece(meta, { key: 'p', label: { ru: 'П', en: 'P' }, effects: { m_a__pack__one: { label: 'Один' } } })]);
+    const first = partsOf(contentPiece(meta, { key: 'p', label: { ru: 'П', en: 'P' }, effects: { m_a__pack__one: { label: 'Один' } } }));
+    const second = contentPiece(meta, { key: 'p', label: { ru: 'П', en: 'P' }, effects: { m_a__pack__one: { label: 'Один' }, m_a__pack__two: { label: 'Два' } } });
+    knowContent([second]);
+    expect(first.map(part => part.key)).toEqual(['m_a__pack__one']);
+    expect(partsOf(second).map(part => part.key).sort()).toEqual(['m_a__pack__one', 'm_a__pack__two']);
+    forgetContent(['a/pack:p']);
+  });
+});
