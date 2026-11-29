@@ -26,6 +26,14 @@ describe('шаг «Показать»', () => {
     expect(showsOf(strike(1).reports)).toEqual([{ fx: 'miss', from: 'arven', to: ['orc'] }]);
   });
 
+  it('лечение показывает «лечение» от лечащего к листу — шаг стоит в самом «Лечении»', () => {
+    const cure = exchange({
+      system: dnd.system as System, compendium: dnd.compendium as Compendium, die: () => 4, sheets: dnd.sheets as Sheet[],
+      actionId: 'cure_wounds:0', fromId: 'doran', toIds: ['arven'], inputs: { slot: 1 },
+    });
+    expect(showsOf(cure.reports)).toEqual([{ fx: 'heal', from: 'doran', to: ['arven'] }]);
+  });
+
   it('«Проблемы»: неизвестная анимация — ошибка; анимация модуля не в виде «автор/имя:ключ» — ошибка; модуль не включён — предупреждение', () => {
     const system = structuredClone(dnd.system) as System;
     system.effects.probe = { label: 'Проба', steps: [
