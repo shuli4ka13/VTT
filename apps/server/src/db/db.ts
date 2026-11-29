@@ -52,6 +52,16 @@ CREATE TABLE IF NOT EXISTS log_entries (
   id TEXT PRIMARY KEY, room_id TEXT NOT NULL, at TEXT NOT NULL,
   text TEXT NOT NULL, lines TEXT, seq INTEGER NOT NULL, hidden INTEGER NOT NULL DEFAULT 0);
 CREATE INDEX IF NOT EXISTS log_by_room ON log_entries (room_id, seq);
+CREATE TABLE IF NOT EXISTS modules (
+  id TEXT PRIMARY KEY, owner_id TEXT NOT NULL, draft TEXT NOT NULL, updated_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS module_versions (
+  module_id TEXT NOT NULL, version TEXT NOT NULL, manifest TEXT NOT NULL, status TEXT NOT NULL, at TEXT NOT NULL,
+  PRIMARY KEY (module_id, version));
+CREATE TABLE IF NOT EXISTS module_assets (
+  hash TEXT PRIMARY KEY, type TEXT NOT NULL, size INTEGER NOT NULL, bytes BLOB NOT NULL);
+CREATE TABLE IF NOT EXISTS module_uses (
+  room_id TEXT NOT NULL, user_id TEXT NOT NULL, module_id TEXT NOT NULL, version TEXT NOT NULL, vals TEXT,
+  PRIMARY KEY (room_id, user_id, module_id));
 CREATE TABLE IF NOT EXISTS room_journal (
   room_id TEXT NOT NULL, seq INTEGER NOT NULL, at TEXT NOT NULL, user_id TEXT NOT NULL,
   op TEXT NOT NULL, input TEXT NOT NULL, dice TEXT NOT NULL, result TEXT NOT NULL,

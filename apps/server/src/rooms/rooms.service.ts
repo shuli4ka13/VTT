@@ -7,8 +7,9 @@ import type { Db } from '../db/db.ts';
 import type { DatabaseSync } from 'node:sqlite';
 import { rooms, roomSheets, roomJournal, members, users } from '../db/schema.ts';
 import { WorldsService } from '../worlds/worlds.service.ts';
+import { ModulesService } from '../modules/modules.service.ts';
 import { RoomStore, openTable } from './store.ts';
-import { world as W, api as A } from '@vtt/schema';
+import { world as W, api as A, module as M } from '@vtt/schema';
 import type {
   RoomState, RoomSummary, RoomDelta, JournalEntry, ActIntent, WorldSheets, TurnIntent, AnswerIntent, CancelIntent, ClockState, PendingState,
   Sheet, SheetLook, System, Compendium, StoredValue, LogEntry, Place, Places, TableRules, UpgradePlan, SceneState, Lasts, Backdrop, BackdropSeen,
@@ -66,6 +67,7 @@ export class RoomsService {
     @Inject(IDS) private readonly newId: () => string,
     @Inject(DIE) private readonly die: (sides: number) => number,
     @Inject(WorldsService) private readonly worldsService: WorldsService,
+    @Inject(ModulesService) private readonly modules: ModulesService,
   ) {
     this.store = new RoomStore(raw);
   }
@@ -196,6 +198,7 @@ export class RoomsService {
       ...(backdrop ? { backdrop } : {}),
       ...(logMore ? { logMore: true as const } : {}),
       ...(version ? { version } : {}),
+      ...(this.store.modules(roomId).length ? { modules: this.store.modules(roomId).filter(use => this.modules.live(use.id, use.version)) } : {}),
     };
   }
 
@@ -524,6 +527,20 @@ export class RoomsService {
       const checked = A.backdrop.safeParse(backdrop);
       if (!checked.success) throw new BadRequestException(say`фон стола не проходит схему`);
       this.store.saveBackdrop(roomId, checked.data);
+    });
+  }
+
+  useModule(userId: string, roomId: string, want: { id: string; version: string | null; level: 'room' | 'personal'; values?: Record<string, string | number | boolean> }): Promise<void> {
+    return this.inTurn(roomId, () => {
+      const room = this.requireRoom(roomId);
+      if (want.level === 'room') this.allow(room, userId, { kind: 'rules' });
+      else if (!this.store.members(roomId).some(member => member.userId === userId)) throw new ForbiddenException(say`вы не за этим столом`);
+      const owner = want.level === 'room' ? '' : userId;
+      if (want.version === null) { this.store.dropModule(roomId, owner, want.id); return; }
+      const { values } = this.modules.usable({ id: want.id, version: want.version, ...(want.values ? { values: want.values } : {}) }, want.level, this.worldOf(room).system.id);
+      const others = this.store.modules(roomId).filter(use => !(use.id === want.id && (use.by ?? '') === owner));
+      if (others.length >= M.LIMITS.perRoom) throw new BadRequestException(say`за столом уже ${M.LIMITS.perRoom} модулей — больше не включить`);
+      this.store.saveModule(roomId, owner, want.id, want.version, values);
     });
   }
 

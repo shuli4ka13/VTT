@@ -13,6 +13,8 @@ import { TableGateway } from './gateway/table.gateway.ts';
 import { CatalogController } from './catalog/catalog.controller.ts';
 import { CatalogService } from './catalog/catalog.service.ts';
 import { inLang } from './common/words.ts';
+import { ModulesController } from './modules/modules.controller.ts';
+import { ModulesService } from './modules/modules.service.ts';
 
 const askedLang = (req: { headers: Record<string, string | string[] | undefined> }, _res: unknown, next: () => void): void => {
   const header = req.headers['accept-language'];
@@ -37,7 +39,7 @@ export class AppModule implements NestModule {
 
     return {
       module: AppModule,
-      controllers: [AuthController, CatalogController, RoomsController],
+      controllers: [AuthController, CatalogController, RoomsController, ModulesController],
       providers: [
         { provide: DB, useValue: database.drizzle },
         { provide: RAW, useValue: database.raw },
@@ -47,6 +49,7 @@ export class AppModule implements NestModule {
         { provide: DIE, useValue: options.die ?? ((sides: number) => 1 + Math.floor(Math.random() * sides)) },
         AuthService,
         CatalogService,
+        ModulesService,
         WorldsService,
         RoomsService,
         TableGateway,

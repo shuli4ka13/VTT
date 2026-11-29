@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { system, compendium, sheet, sheetLook, archived, storedValue, pictureLink, tableRules, healthWay } from './world.ts';
+import { system, compendium, sheet, sheetLook, archived, storedValue, pictureLink, tableRules, healthWay, moduleUse } from './world.ts';
 
 export { tableRules, healthWay };
 
@@ -197,6 +197,19 @@ export const logEntry = z.object({
 
 export const logPage = z.object({ log: z.array(logEntry), more: z.boolean() });
 
+export const roomModule = moduleUse.extend({
+  level: z.enum(['room', 'personal']),
+  by: z.string().min(1).optional(),
+});
+
+export const moduleDraftRequest = z.object({ manifest: z.record(z.string(), z.unknown()) }).strict();
+
+export const moduleAssetRequest = z.object({
+  path: z.string().min(1).max(200),
+  type: z.enum(['lottie', 'image/png', 'image/webp', 'image/svg+xml', 'audio/ogg', 'audio/mpeg']),
+  data: z.string().min(1).max(3_000_000),
+}).strict();
+
 export const roomState = z.object({
   id: z.string(),
   title: z.string(),
@@ -217,6 +230,7 @@ export const roomState = z.object({
   faces: z.record(z.string(), z.string().min(1)).optional(),
   logMore: z.literal(true).optional(),
   version: z.object({ n: z.number().int().positive().optional(), latest: z.number().int().positive().optional() }).strict().optional(),
+  modules: z.array(roomModule).optional(),
 });
 
 const sheetList = z.array(z.string().min(1)).min(1).refine(list => new Set(list).size === list.length, 'лист указан дважды');
@@ -300,6 +314,10 @@ export const clientMessage = z.discriminatedUnion('type', [
   z.object({ type: z.literal('room:rules'), roomId: z.string(), rules: tableRules }),
   z.object({ type: z.literal('room:scene'), roomId: z.string(), scene: scene.nullable() }),
   z.object({ type: z.literal('room:backdrop'), roomId: z.string(), backdrop }),
+  z.object({
+    type: z.literal('room:module'), roomId: z.string(), id: moduleUse.shape.id, version: moduleUse.shape.version.nullable(),
+    level: z.enum(['room', 'personal']), values: moduleUse.shape.values,
+  }),
   z.object({ type: z.literal('sheet:set'), roomId: z.string(), sheetId: z.string(), tag: z.string(), value: storedValue }),
   z.object({ type: z.literal('sheet:shift'), roomId: z.string(), sheetId: z.string(), tag: z.string().min(1), by: z.number().finite() }),
 
@@ -377,6 +395,9 @@ export type AnswerIntent = z.infer<typeof answerIntent>;
 export type CancelIntent = z.infer<typeof cancelIntent>;
 export type TurnIntent = z.infer<typeof turnIntent>;
 export type RoomDelta = z.infer<typeof roomDelta>;
+export type RoomModule = z.infer<typeof roomModule>;
+export type ModuleDraftRequest = z.infer<typeof moduleDraftRequest>;
+export type ModuleAssetRequest = z.infer<typeof moduleAssetRequest>;
 export type LogEntry = z.infer<typeof logEntry>;
 export type Place = z.infer<typeof place>;
 export type Places = z.infer<typeof places>;

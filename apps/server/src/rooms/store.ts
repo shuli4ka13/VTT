@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { Sheet, ClockState, LogEntry, Places, TableRules, SceneState, Backdrop } from '@vtt/schema';
+import type { Sheet, ClockState, LogEntry, Places, TableRules, SceneState, Backdrop, RoomModule } from '@vtt/schema';
 import type { Member } from '@vtt/engine';
 
 export interface RoomRow { id: string; title: string; worldId: string; system: string; compendium: string; solo: boolean; systemN: number | null; systemId: string | null }
@@ -73,6 +73,24 @@ export class RoomStore {
     return row ? JSON.parse(row.data) as Backdrop : null;
   }
 
+  modules(roomId: string): RoomModule[] {
+    return (this.raw.prepare('SELECT user_id AS userId, module_id AS id, version, vals FROM module_uses WHERE room_id = ? ORDER BY user_id, module_id').all(roomId) as { userId: string; id: string; version: string; vals: string | null }[])
+      .map(row => ({
+        id: row.id, version: row.version, level: row.userId ? 'personal' as const : 'room' as const,
+        ...(row.userId ? { by: row.userId } : {}),
+        ...(row.vals ? { values: JSON.parse(row.vals) as Record<string, string | number | boolean> } : {}),
+      }));
+  }
+
+  saveModule(roomId: string, userId: string, moduleId: string, version: string, values: Record<string, string | number | boolean>): void {
+    this.raw.prepare('INSERT OR REPLACE INTO module_uses (room_id, user_id, module_id, version, vals) VALUES (?, ?, ?, ?, ?)')
+      .run(roomId, userId, moduleId, version, Object.keys(values).length ? JSON.stringify(values) : null);
+  }
+
+  dropModule(roomId: string, userId: string, moduleId: string): void {
+    this.raw.prepare('DELETE FROM module_uses WHERE room_id = ? AND user_id = ? AND module_id = ?').run(roomId, userId, moduleId);
+  }
+
   saveBackdrop(roomId: string, backdrop: Backdrop): void {
     this.raw.prepare('DELETE FROM room_backdrop WHERE room_id = ?').run(roomId);
     if (backdrop.list.length) this.raw.prepare('INSERT INTO room_backdrop (room_id, data) VALUES (?, ?)').run(roomId, JSON.stringify(backdrop));
@@ -113,7 +131,7 @@ export class RoomStore {
   close(roomId: string): void {
     this.raw.exec('BEGIN');
     try {
-      for (const table of ['room_sheets', 'room_clocks', 'room_places', 'room_rules', 'room_scene', 'room_backdrop', 'room_pending', 'room_journal', 'room_eras', 'members', 'log_entries']) {
+      for (const table of ['room_sheets', 'room_clocks', 'room_places', 'room_rules', 'room_scene', 'room_backdrop', 'room_pending', 'room_journal', 'room_eras', 'members', 'log_entries', 'module_uses']) {
         this.raw.prepare(`DELETE FROM ${table} WHERE room_id = ?`).run(roomId);
       }
       this.raw.prepare('DELETE FROM rooms WHERE id = ?').run(roomId);
