@@ -122,6 +122,8 @@ export function dependencies(donor: System): (part: Part) => Part[] {
       for (const place of field?.placements ?? []) out.push({ kind: 'block', key: place.group });
       if (field?.cell) out.push({ kind: 'table', key: field.cell.table });
       if (field && !field.cell) out.push(...rollsOf(field.home, part.key));
+      const level = field && !field.cell ? (donor.tables?.[field.home]?.columns ?? []).find(column => column.key === part.key)?.grows?.level : undefined;
+      if (level) out.push({ kind: 'field', key: level });
     }
     if (part.kind === 'roll') {
       const roll = donor.rolls?.[part.key];
@@ -290,7 +292,12 @@ export function dropPart(system: System, part: Part): void {
   }
 }
 
-export function resetPart(system: System, donor: System, part: Part): void {
+export function resetPart(system: System, donor: System, part: Part, rooted: ReadonlySet<string>): void {
+  putBack(system, donor, part);
+  withoutGrowth(system, part, rooted);
+}
+
+function putBack(system: System, donor: System, part: Part): void {
   const original = partValue(donor, part);
   if (original === undefined) return;
   if (part.kind === 'field') {
