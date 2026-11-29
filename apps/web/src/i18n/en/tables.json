@@ -118,6 +118,13 @@
     "boundTo": "to",
     "whose": "Whose value",
     "setting": "Table setting — the game master changes it in the table rules",
+    "widget": "Above the scene — a widget everyone at the table sees",
+    "widgetAt": "Where",
+    "widgetTop": "on top",
+    "widgetSide": "on the side",
+    "widgetView": "View above the scene",
+    "widgetPlain": "Like the field",
+    "widgetPlainHint": "the same view the field has elsewhere",
     "watching": "watched by:"
   },
   "whose": {

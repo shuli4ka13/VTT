@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
 import { MOST_DOTS, clamp, numberOf, signed, shareOf, toneOf, roundTo } from './kit.ts';
 import type { ViewProps } from './kit.ts';
+import { iconOf } from './icons.tsx';
 import { t, useT } from '../../i18n/index.ts';
 
 export function Missing({ label, needs }: { label: string; needs: string }) {
@@ -151,20 +152,21 @@ function Dots({ value, label, min = 0, max, onChange, render }: ViewProps & {
 }
 
 export function Pips(props: ViewProps) {
-  const { label, onChange } = props;
+  const { label, onChange, control } = props;
+  const icon = iconOf(control?.icons);
   return (
     <Dots {...props} render={(slots, now, pick) => (
-      <div className="v-pips" role="group" aria-label={label}>
+      <div className={`v-pips${icon ? ' v-pips--icons' : ''}`} role="group" aria-label={label}>
         {Array.from({ length: slots }, (_, at) => at + 1).map(step => (
           <button
             key={step}
             type="button"
-            className={`v-pip${step <= now ? ' v-pip--on' : ''}`}
+            className={icon ? `v-pip v-pip--icon${step <= now ? ' v-pip--on' : ''}` : `v-pip${step <= now ? ' v-pip--on' : ''}`}
             aria-pressed={step <= now}
             aria-label={t('sheet:view.of', { n: step, total: slots })}
             disabled={!onChange}
             onClick={() => pick(step)}
-          />
+          >{icon ? icon(step <= now) : null}</button>
         ))}
         <span className="v-count">{now}/{slots}</span>
       </div>
@@ -173,7 +175,9 @@ export function Pips(props: ViewProps) {
 }
 
 export function Charges(props: ViewProps) {
-  const { label, onChange } = props;
+  const { label, onChange, control } = props;
+  const icon = iconOf(control?.icons);
+  if (icon) return <Pips {...props} />;
   return (
     <Dots {...props} render={(slots, now, pick) => {
       const r = 15;

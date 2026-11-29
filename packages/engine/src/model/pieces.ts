@@ -20,11 +20,14 @@ export interface Piece {
   take: Root[];
   grants?: string[];
   version?: number;
+  system?: System;
+  said?: { ru: string; en: string };
 }
 
 export const PIECES: Piece[] = piecesData as Piece[];
 
 export function donorOf(piece: Piece): System | undefined {
+  if (piece.system) return piece.system;
   const world = SAMPLE_WORLDS.find(w => w.system.id === piece.donor);
   if (!world) return undefined;
   return { ...world.system, library: [...world.system.library ?? [], ...world.compendium.records ?? []] };
@@ -67,16 +70,25 @@ const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 
 const versionOf = (piece: Piece): number => piece.version ?? 1;
 
-const pieceBy = (id: string): Piece | undefined => PIECES.find(piece => piece.id === id);
+const CONTENT = new Map<string, Piece>();
+
+const pieceBy = (id: string): Piece | undefined => PIECES.find(piece => piece.id === id) ?? CONTENT.get(id);
+
+export function knowContent(pieces: readonly Piece[]): void {
+  for (const piece of pieces) CONTENT.set(piece.id, piece);
+}
+
+export const knownContent = (): Piece[] => [...CONTENT.values()];
 
 const CLOSURES = new Map<string, Part[]>();
 
 export function partsOf(piece: Piece): Part[] {
-  const known = CLOSURES.get(piece.id);
+  const cached = `${piece.id}@${versionOf(piece)}`;
+  const known = CLOSURES.get(cached);
   if (known) return known;
   const donor = donorOf(piece);
   const parts = donor ? closure(donor, [...rootsOf(donor, piece), ...(piece.grants ?? []).map(key => ({ kind: 'effect' as const, key }))]) : [];
-  CLOSURES.set(piece.id, parts);
+  CLOSURES.set(cached, parts);
   return parts;
 }
 
@@ -224,7 +236,7 @@ export function pieceStates(system: System, book?: Compendium | null): PieceStat
   const entries = new Map((system.pieces ?? []).map(entry => [entry.id, entry] as const));
   const owners = ownersOf(system);
   const seen = withBook(system, book);
-  return PIECES.map(piece => {
+  return [...PIECES, ...CONTENT.values()].map(piece => {
     const donor = donorOf(piece);
     const entry = entries.get(piece.id);
     const derived = !entry && Boolean(donor) && stands(system, piece);
@@ -333,4 +345,38 @@ export function originOf(system: System): Map<string, string> {
     if (hasPart(system, part) && !changedIn(system, donor, part)) out.set(key, id);
   }
   return out;
+}
+
+interface ContentPack {
+  key: string;
+  label: { ru: string; en: string };
+  tables?: Record<string, unknown>;
+  effects?: Record<string, unknown>;
+  records?: { id: string }[];
+  blocks?: { key: string }[];
+}
+
+const versionNumber = (version: string): number => {
+  const [major = 0, minor = 0, patch = 0] = version.split('.').map(Number);
+  return 1 + major * 1_000_000 + minor * 1_000 + patch;
+};
+
+export function contentPiece(module: { id: string; version: string; description: { ru: string; en: string } }, pack: ContentPack): Piece {
+  const take: Root[] = [
+    ...Object.keys(pack.tables ?? {}).map(table => ({ table })),
+    ...Object.keys(pack.effects ?? {}).map(effect => ({ effect })),
+    ...(pack.records ?? []).map(record => ({ record: record.id })),
+    ...(pack.blocks ?? []).map(block => ({ block: block.key })),
+  ];
+  const system = {
+    id: module.id, name: pack.label.ru,
+    effects: (pack.effects ?? {}) as System['effects'],
+    ...(pack.tables ? { tables: pack.tables as System['tables'] } : {}),
+    ...(pack.blocks ? { blocks: pack.blocks as System['blocks'] } : {}),
+    ...(pack.records ? { library: pack.records as System['library'] } : {}),
+  } as System;
+  return {
+    id: `${module.id}:${pack.key}`, donor: module.id, label: pack.label.ru, hint: module.description.ru,
+    take, version: versionNumber(module.version), system, said: pack.label,
+  };
 }

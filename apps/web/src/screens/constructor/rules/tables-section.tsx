@@ -1,4 +1,5 @@
 import { ColumnSheetFields } from '../table-field.tsx';
+import { WidgetFields } from './widget-fields.tsx';
 import { IconPick } from '../../../ui/icon-pick.tsx';
 import type { CellValue } from '@vtt/schema';
 import { rowNames } from '../row-names.ts';
@@ -361,6 +362,7 @@ export function moveColumn(draft: System, tableId: string, key: string, holder: 
   if (!from || !column) return;
   from.columns = from.columns!.filter(c => c.key !== key);
   if (holder !== 'desk') delete column.setting;
+  if (holder === 'sheet') delete column.widget;
   forgetFields(draft);
   draft.tables = withColumn(draft, column, holder).tables;
 }
@@ -490,6 +492,9 @@ export function TableColumnCard({ id, table, column, system, edit, onClose, onRe
             <input type="checkbox" checked={column.setting === true} onChange={event => set(c => { if (event.currentTarget.checked) c.setting = true; else delete c.setting; })} />
             {t('column.setting')}
           </label>
+        ) : null}
+        {single && (holderOf(table) === 'desk' || holderOf(table) === 'group') && column.kind !== 'note' ? (
+          <WidgetFields tableId={id} column={column} system={system} set={set} />
         ) : null}
         {single && users.length ? (
           <div className="inline inline--tight">
