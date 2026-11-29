@@ -6947,6 +6947,16 @@
             "value": {
               "expr": "@amount"
             }
+          },
+          {
+            "type": "show",
+            "fx": "heal",
+            "from": {
+              "expr": "@istochnik"
+            },
+            "to": {
+              "expr": "@list"
+            }
           }
         ]
       },
