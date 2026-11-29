@@ -122,8 +122,6 @@ export function dependencies(donor: System): (part: Part) => Part[] {
       for (const place of field?.placements ?? []) out.push({ kind: 'block', key: place.group });
       if (field?.cell) out.push({ kind: 'table', key: field.cell.table });
       if (field && !field.cell) out.push(...rollsOf(field.home, part.key));
-      const level = field && !field.cell ? (donor.tables?.[field.home]?.columns ?? []).find(column => column.key === part.key)?.grows?.level : undefined;
-      if (level) out.push({ kind: 'field', key: level });
     }
     if (part.kind === 'roll') {
       const roll = donor.rolls?.[part.key];
@@ -292,9 +290,10 @@ export function dropPart(system: System, part: Part): void {
   }
 }
 
-export function resetPart(system: System, donor: System, part: Part, rooted: ReadonlySet<string>): void {
+export function resetPart(system: System, donor: System, part: Part, roots: Part[]): void {
+  if (partValue(donor, part) === undefined) return;
   putBack(system, donor, part);
-  withoutGrowth(system, part, rooted);
+  withoutGrowth(system, part, growthKept(donor, roots));
 }
 
 function putBack(system: System, donor: System, part: Part): void {
@@ -366,6 +365,22 @@ export function growParts(donor: System, table: string): Part[] {
   return out;
 }
 
+function levelOf(donor: System, tag: string): string | undefined {
+  const field = fieldOf(donor, tag);
+  return field && !field.cell ? (donor.tables?.[field.home]?.columns ?? []).find(column => column.key === tag)?.grows?.level : undefined;
+}
+
+function growthRoots(donor: System, roots: Part[]): Part[] {
+  return roots.flatMap((root): Part[] => {
+    if (root.kind === 'table') return growParts(donor, root.key);
+    const level = root.kind === 'field' ? levelOf(donor, root.key) : undefined;
+    return level ? [{ kind: 'field', key: level }] : [];
+  });
+}
+
+const growthKept = (donor: System, roots: Part[]): Set<string> =>
+  new Set([...roots, ...growthRoots(donor, roots)].map(partKey));
+
 function withoutGrowth(system: System, part: Part, rooted: ReadonlySet<string>): void {
   if (rooted.has(partKey(part))) return;
   if (part.kind === 'table' || part.kind === 'recordKind') {
@@ -384,8 +399,8 @@ export function bringIn(target: System, donor: System, roots: Part[], grants: st
   const system = clone(target);
   const added: Part[] = [];
   const kept: Part[] = [];
-  const rooted = new Set(roots.map(partKey));
-  const grown = roots.filter(root => root.kind === 'table').flatMap(root => growParts(donor, root.key));
+  const rooted = growthKept(donor, roots);
+  const grown = growthRoots(donor, roots);
   const parts = closure(donor, [...roots, ...grown, ...grants.map(key => ({ kind: 'effect' as const, key }))]);
   const order = new Map(fieldsOf(donor).map((field, at) => [field.tag, at]));
   const had = new Set(parts.filter(part => exists(system, part)).map(partKey));

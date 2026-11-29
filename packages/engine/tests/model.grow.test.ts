@@ -120,9 +120,12 @@ describe('развитие и связи', () => {
     expect(Object.keys(whole.effects).sort()).toEqual(['cunning', 'second_wind', 'use']);
     expect((whole.library ?? []).map(one => one.id).sort()).toEqual(['killer', 'sneak', 'thief']);
     expect(whole.tables!.klass!.rows![0]!.grow).toBeDefined();
+    expect(whole.tables!.list!.columns!.find(column => column.key === 'sneak_dice')!.grown).toBe(true);
     const side = bringIn(empty, donor, [{ kind: 'field', key: 'class_name' }]).system;
     expect(side.tables!.klass!.rows!.every(row => row.grow === undefined)).toBe(true);
     expect(Object.keys(side.effects)).toEqual([]);
+    expect(side.tables!.list!.columns!.map(column => column.key)).toEqual(['class_name', 'uroven']);
+    expect(side.tables!.list!.columns![0]!.grows).toEqual({ level: 'uroven' });
   });
 
   it('«вернуть как было» у попутно перенесённой таблицы классов не возвращает развитие', async () => {
@@ -138,8 +141,17 @@ describe('развитие и связи', () => {
       expect(back.tables!.klass!.label).toBe('Классы');
       expect(back.tables!.klass!.rows!.every(row => row.grow === undefined)).toBe(true);
       expect(lintSystem(back).filter(problem => problem.level === 'error')).toEqual([]);
+      const rooted = { id: 'whole', donor: 'grow', label: 'Классы', hint: '', take: [{ table: 'klass' }], system: donor };
+      knowContent([rooted]);
+      const whole = takePiece(empty, rooted);
+      const column = () => whole.tables!.list!.columns!.find(one => one.key === 'sneak_dice')!;
+      column().label = 'Кубики';
+      const reset = restorePart(whole, 'whole', { kind: 'field', key: 'sneak_dice' });
+      const again = reset.tables!.list!.columns!.find(one => one.key === 'sneak_dice')!;
+      expect(again.label).toBe('Кости скрытой атаки');
+      expect(again.grown).toBe(true);
     } finally {
-      forgetContent(['side']);
+      forgetContent(['side', 'whole']);
     }
   });
 });
