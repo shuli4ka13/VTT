@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { SAMPLE_SYSTEMS } from '../src/model/systems.ts';
 import { fieldsFor } from '../src/engine/calc.ts';
 import { widgetProblems } from '../src/model/modules.ts';
+import { lintSystem } from '../src/model/lint.ts';
 import type { System } from '../src/model/types.ts';
 
 describe('виджеты стола', () => {
@@ -28,5 +29,19 @@ describe('виджеты стола', () => {
       'поле «Удача»: вид над сценой не подходит полю',
       'поле «Рок»: виду над сценой нужен верх',
     ]);
+  });
+
+  it('иконки у «Точек»: встроенные — можно; у другого вида — ошибка; неизвестные — ошибка; модуль не включён — предупреждение', () => {
+    const system = {
+      effects: {},
+      tables: { list: { shape: 'single', columns: [{ key: 'hp', label: 'Хиты', kind: 'number', max: 10 }, { key: 'xp', label: 'Опыт', kind: 'number', max: 10 }] } },
+      blocks: [{ key: 'b', label: 'Б', parts: [{ table: 'list', views: { hp: { kind: 'pips', icons: 'heart' }, xp: { kind: 'bar', icons: 'heart' } } }] }],
+    } as unknown as System;
+    const said = () => lintSystem(system).filter(p => p.text.includes('икон')).map(p => `${p.level}: ${p.text}`);
+    expect(said()).toEqual(['error: поле «Опыт»: иконки бывают только у «Точек» и «Круга зарядов»']);
+    (system.blocks![0]!.parts[0]!.views as Record<string, { kind: string; icons?: string }>).hp!.icons = 'kitten';
+    expect(said()).toContain('error: поле «Хиты»: иконок «kitten» нет — встроенные или «автор/имя:ключ» модуля');
+    (system.blocks![0]!.parts[0]!.views as Record<string, { kind: string; icons?: string }>).hp!.icons = 'ashwood/skull-fear:skull';
+    expect(said()).toContain('warn: поле «Хиты»: иконки модуля «ashwood/skull-fear», а модуль в системе не включён — без него будут кружки');
   });
 });

@@ -37,6 +37,7 @@ export const control = z.object({
   no: z.string().min(1).optional(),
   minus: z.string().min(1).optional(),
   plus: z.string().min(1).optional(),
+  icons: z.string().min(1).optional(),
 }).strict();
 
 export const rollDegree = z.object({ label: z.string().min(1), if: formula }).strict();

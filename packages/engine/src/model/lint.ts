@@ -61,7 +61,7 @@ import { hasBands } from '../engine/place.ts';
 import { ROLLED_NAME, ROLL_NAME, NUMBER_NAME, SUCCESS_NAME, MARGIN_NAME, THRESHOLD_NAME } from '../engine/check.ts';
 import type { Node } from '../formula/index.ts';
 import { tr, live } from '../words/tongue.ts';
-import { moduleUseProblems, showProblems, widgetProblems } from './modules.ts';
+import { moduleUseProblems, showProblems, widgetProblems, iconsProblem } from './modules.ts';
 import { inAskedTongue } from './localize.ts';
 
 export type Level = 'error' | 'warn';
@@ -777,6 +777,8 @@ function viewProblems(system: System): Problem[] {
         }
         const needs = viewNeeds(view.kind, column);
         if (needs.length) out.push({ where, level: 'warn', text: tr`${who}: виду «${VIEW_LABELS[view.kind]}» не хватает — ${needs.join(', ')}; на листе вместо него будет «—»` });
+        const icon = iconsProblem(system, view, column.label || column.key);
+        if (icon) out.push({ where, ...icon });
       }
     }
   }

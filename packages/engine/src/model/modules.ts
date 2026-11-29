@@ -58,7 +58,22 @@ export function widgetProblems(system: System): Problem[] {
       const view = column.widget.view?.kind;
       if (view && !viewsFor(columnFamily(column), column.expr !== undefined).includes(view)) out.push({ where, level: 'error', text: tr`поле «${name}»: вид над сценой не подходит полю` });
       if (view && TAKES_BOUNDS.includes(view) && view !== 'stepper' && column.max === undefined) out.push({ where, level: 'error', text: tr`поле «${name}»: виду над сценой нужен верх` });
+      const icon = iconsProblem(system, column.widget.view, name);
+      if (icon) out.push({ where, ...icon });
     }
   }
   return out;
+}
+
+export const BUILT_ICONS = ['heart', 'skull', 'star', 'shield', 'drop', 'flame'] as const;
+
+export function iconsProblem(system: System, control: { kind?: string; icons?: string } | undefined, name: string): { level: 'error' | 'warn'; text: string } | null {
+  const icons = control?.icons;
+  if (!icons) return null;
+  if (control.kind !== 'pips' && control.kind !== 'charges') return { level: 'error', text: tr`поле «${name}»: иконки бывают только у «Точек» и «Круга зарядов»` };
+  if ((BUILT_ICONS as readonly string[]).includes(icons)) return null;
+  const ref = splitRef(icons);
+  if (!ref) return { level: 'error', text: tr`поле «${name}»: иконок «${icons}» нет — встроенные или «автор/имя:ключ» модуля` };
+  if (!(system.modules ?? []).some(use => use.id === ref.id)) return { level: 'warn', text: tr`поле «${name}»: иконки модуля «${ref.id}», а модуль в системе не включён — без него будут кружки` };
+  return null;
 }
