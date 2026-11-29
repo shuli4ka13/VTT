@@ -65,6 +65,13 @@ describe('рисование кадра', () => {
     expect(rects(draw(frame([piece('а', 1, 0)]))).filter(one => one.filled)).toEqual([]);
   });
 
+  it('полоса здоровья берёт цвет и толщину из оформления фишек модуля', () => {
+    const brush = recordingBrush();
+    paintFrame(brush, frame([piece('а', 1, 0, { health: { share: 50 } })]), { w: 400, h: 300 }, { x: 10, y: 20, zoom: 50 }, { near: false, carry: null, bars: { а: { color: 'rgb(1, 2, 3)', height: 9 } } });
+    const fill = rects(brush.strokes).filter(one => one.filled).at(-1)!;
+    expect(fill).toMatchObject({ color: 'rgb(1, 2, 3)', height: 9 });
+  });
+
   it('тень переносимой фишки и клетка, куда она встанет', () => {
     const strokes = draw(frame([piece('а', 1, 1)]), false, { id: 'а', x: 150, y: 100, cell: { x: 2, y: 1 } });
     expect(circles(strokes).filter(one => one.filled)).toMatchObject([{ x: 150, y: 100, color: INK.shadow }]);

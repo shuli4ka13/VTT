@@ -26,6 +26,7 @@ export interface Carry { id: string; x: number; y: number; cell: { x: number; y:
 export interface Extras {
   near: boolean;
   carry: Carry | null;
+  bars?: Record<string, { color: string | null; height: number | null }>;
 }
 
 export const barTone = (share: number): string => (share > 50 ? INK.good : share > 25 ? INK.warn : INK.bad);
@@ -82,13 +83,14 @@ export function paintFrame(brush: Brush, frame: Frame, view: View, camera: Camer
   for (const piece of frame.pieces) {
     if (!piece.health) continue;
     const spot = toScreen(camera, piece.x, piece.y + 1);
+    const own = extras.bars?.[piece.id];
     const width = zoom * 0.8;
-    const high = Math.max(3, zoom / 12);
+    const high = own?.height ?? Math.max(3, zoom / 12);
     const x = spot.x + zoom * 0.1;
     const y = spot.y - high - 1;
     brush.color(INK.barBack);
     brush.rect(x, y, width, high, true);
-    brush.color(barTone(piece.health.share));
+    brush.color(own?.color ?? barTone(piece.health.share));
     brush.rect(x, y, (width * piece.health.share) / 100, high, true);
   }
   const { carry } = extras;

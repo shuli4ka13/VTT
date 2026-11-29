@@ -11,6 +11,8 @@ import { Button } from '../../../ui/primitives.tsx';
 import { hangingOf } from '../hanging.tsx';
 import { shownDigest, toneOf } from '../health.tsx';
 import { Note, Piece, usePinned } from '../piece.tsx';
+import { useTokenStyle, tokenStyleOf } from '../token-style.ts';
+import { useActive } from '../../../store/modules.ts';
 import type { Pick } from '../piece.tsx';
 import { isDense } from '../cast-rows.ts';
 import type { CastRows } from '../cast-rows.ts';
@@ -61,6 +63,7 @@ function MapPiece({ piece, room, pinned, zoom, carried }: { piece: FramePiece; r
   const tone = digest?.step ? toneOf(room.system as System, digest.step) : null;
   const number = usePinned(room, piece.id, pinned, Boolean(digest));
   const sheet = room.sheets.find(one => one.id === piece.id)!;
+  const style = useTokenStyle(room, piece.id);
   const title = `${piece.picked ? t('table.piece.actor') : piece.target ? t('table.piece.target') : piece.name}${piece.hidden ? ` · ${t('scene.hidden')}` : ''}`;
   const classes = [
     'mapp',
@@ -79,13 +82,14 @@ function MapPiece({ piece, room, pinned, zoom, carried }: { piece: FramePiece; r
     >
       <Face sheet={sheet} name={piece.name} className="mapp__face">
         {tone ? <span className={`token__dot health-dot health-dot--${tone}`} aria-hidden="true" /> : null}
+        {style.frame ? <img className="token__frame" src={style.frame} alt="" draggable={false} /> : null}
       </Face>
       {zoom >= NAME_FROM ? <span className="mapp__name">{piece.name}</span> : null}
       {pinned && !digest ? <span className="token__hp num mapp__hp">{String(number?.value ?? '—')}</span> : null}
       {digest?.value !== undefined ? <span className="token__hp num mapp__hp">{String(digest.value)}</span> : null}
       {piece.icons.length ? (
         <span className="hang hang--compact mapp__icons">
-          {piece.icons.map(one => <StateIcon key={one.key} icon={one.icon} label={one.label} left={one.left} size="token" />)}
+          {piece.icons.map(one => <StateIcon key={one.key} icon={one.icon} art={one.effect ? style.icons[one.effect] : undefined} label={one.label} left={one.left} size="token" />)}
           {piece.more ? <span className="state-icon state-icon--token state-icon--more">+{piece.more}</span> : null}
         </span>
       ) : null}
@@ -127,7 +131,7 @@ export function MapScene({ room, rows, pick, pinned, gm, sender, targets, moving
     party: pick.party,
     notes: pick.notes,
     healthOf: id => shownDigest(room, userId, id),
-    statesOf: sheet => hangingOf(room, sheet).map(one => ({ key: one.key, label: one.label, icon: one.icon, left: one.left })),
+    statesOf: sheet => hangingOf(room, sheet).map(one => ({ key: one.key, effect: one.entry.effectId, label: one.label, icon: one.icon, left: one.left })),
     faceOf: sheet => faceOf(sheet, room.faces?.[sheet.id]).art,
   });
   const field = { cols: frame.cols, rows: frame.rows };
@@ -247,12 +251,17 @@ export function MapScene({ room, rows, pick, pinned, gm, sender, targets, moving
     });
     return () => { alive = false; made?.dispose(); };
   }, []);
+  const actives = useActive();
+  const bars = Object.fromEntries(frame.pieces.map(one => {
+    const style = tokenStyleOf(actives, room, one.id);
+    return [one.id, { color: style.barColor, height: style.barHeight }] as const;
+  }));
   const near = (() => {
     if (!action) return false;
     try { return asksOf(action, { system, compendium: room.compendium }).some(param => param.measure && param.kind === 'boolean'); } catch { return false; }
   })();
   useEffect(() => {
-    if (brush) paintFrame(brush, frame, view, camera, { near, carry });
+    if (brush) paintFrame(brush, frame, view, camera, { near, carry, bars });
   });
 
   const stands = sender && !isGroup(sender, room.sheets) ? sender : null;
