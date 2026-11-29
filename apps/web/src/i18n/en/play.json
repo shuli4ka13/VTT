@@ -369,7 +369,18 @@
     "reserveNone": "Nobody in reserve",
     "add": "to the scene",
     "addOf": "To the scene: {{name}}",
-    "disband": "Disband the scene"
+    "disband": "Disband the scene",
+    "mode": { "label": "Scene view", "tokens": "tokens", "novel": "novel", "first": "build the scene first" },
+    "frame": { "label": "frame", "of": "Frame: {{name}}", "auto": "auto", "left": "left", "right": "right", "out": "out of frame" },
+    "chosen": { "title": "Who stays in the frame", "of": "In frame: {{name}}", "show": "Show the chosen", "none": "Clear all", "cancel": "Cancel" },
+    "framePresets": "Frame layout",
+    "preset": { "party": "Party left, the rest right", "mixed": "Mixed", "chosen": "Only the chosen…" }
+  },
+  "novel": {
+    "title": "Scene",
+    "more": "{{n}} more",
+    "empty": "Nobody in the frame",
+    "openChat": "Open chats"
   },
   "health": {
     "title": "What players see of health",

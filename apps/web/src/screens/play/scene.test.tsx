@@ -52,8 +52,8 @@ const scene: SceneState = { cast: [{ sheet: 'о', as: 'foe' }, { sheet: 'г', as
 
 describe('сцена: чистые правки состава', () => {
   it('порядок, сторона, скрытие, убрать, добавить', () => {
-    expect(moveCast(scene, 'г', -1).cast.map(e => e.sheet)).toEqual(['г', 'о']);
-    expect(moveCast(scene, 'о', -1)).toBe(scene);
+    expect(moveCast(scene, 'г', 'о').cast.map(e => e.sheet)).toEqual(['г', 'о']);
+    expect(moveCast(scene, 'о', 'о')).toBe(scene);
     expect(setSide(scene, 'о', 'pc').cast[0]).toEqual({ sheet: 'о', as: 'pc' });
     const hidden = setHidden(scene, 'о', true);
     expect(hidden.cast[0]).toEqual({ sheet: 'о', as: 'foe', hidden: true });
@@ -109,13 +109,13 @@ describe('сцена: раздел ведущего и правила здоро
     pickCombo(screen.getByLabelText('Кто это: Огр'), 'pc');
     expect(sentScene.at(-1)).toEqual({ roomId: 'к', scene: { cast: [{ sheet: 'о', as: 'pc' }, { sheet: 'г', as: 'npc' }] } });
     fireEvent.click(screen.getByLabelText('Скрыт от игроков: Гоблин'));
-    expect(sentScene.at(-1)).toEqual({ roomId: 'к', scene: { cast: [{ sheet: 'о', as: 'foe' }, { sheet: 'г', as: 'npc', hidden: true }] } });
+    expect(sentScene.at(-1)).toEqual({ roomId: 'к', scene: { cast: [{ sheet: 'о', as: 'pc' }, { sheet: 'г', as: 'npc', hidden: true }] } });
     fireEvent.click(screen.getByLabelText('Выше: Гоблин'));
-    expect(sentScene.at(-1)).toEqual({ roomId: 'к', scene: { cast: [{ sheet: 'г', as: 'npc' }, { sheet: 'о', as: 'foe' }] } });
+    expect(sentScene.at(-1)).toEqual({ roomId: 'к', scene: { cast: [{ sheet: 'г', as: 'npc', hidden: true }, { sheet: 'о', as: 'pc' }] } });
     fireEvent.click(screen.getByLabelText('Убрать со сцены: Огр'));
-    expect(sentScene.at(-1)).toEqual({ roomId: 'к', scene: { cast: [{ sheet: 'г', as: 'npc' }] } });
+    expect(sentScene.at(-1)).toEqual({ roomId: 'к', scene: { cast: [{ sheet: 'г', as: 'npc', hidden: true }] } });
     fireEvent.click(screen.getByLabelText('На сцену: Резерв'));
-    expect(sentScene.at(-1)).toEqual({ roomId: 'к', scene: { cast: [...scene.cast, { sheet: 'р', as: 'foe' }] } });
+    expect(sentScene.at(-1)).toEqual({ roomId: 'к', scene: { cast: [{ sheet: 'г', as: 'npc', hidden: true }, { sheet: 'р', as: 'foe' }] } });
     fireEvent.click(screen.getByText('Разобрать сцену'));
     expect(sentScene).toHaveLength(5);
     fireEvent.click(screen.getByText('точно убрать'));
