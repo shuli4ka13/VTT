@@ -4,7 +4,7 @@ import { Readback } from './cards/group-card.tsx';
 import { groupSteps } from '../cards.ts';
 import { stepNames, fieldedOf } from '../slots.tsx';
 import { CARD_TITLES, titleOf } from './words.ts';
-import { checkReadback, changeReadback, numberReadback, rollReadback, sendReadback } from '../readback.ts';
+import { checkReadback, changeReadback, numberReadback, rollReadback, sendReadback, showReadback } from '../readback.ts';
 import type { Segment } from '../readback.ts';
 import { formulaAsLabels } from '../../../ui/formula.tsx';
 import { tagsSaid } from '../tag-said.ts';
@@ -21,6 +21,7 @@ export function linesOf(
   if (kind === 'roll') return rollReadback(step, system, effect, names);
   if (kind === 'change') return changeReadback(step, amount, system, effect, names);
   if (kind === 'number') return numberReadback(step, system, effect, names);
+  if (kind === 'show') return showReadback(step, effect);
   if (kind === 'send') return sendReadback(step, system, effect, names);
   return [{ text: CARD_TITLES[kind as keyof typeof CARD_TITLES] ?? tt('effects:whatNext.step') }];
 }

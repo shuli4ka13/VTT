@@ -340,7 +340,12 @@
             "label": "Страх ведущего",
             "kind": "number",
             "min": 0,
-            "max": 12
+            "max": 12,
+            "widget": {
+              "view": {
+                "kind": "pips"
+              }
+            }
           }
         ]
       },

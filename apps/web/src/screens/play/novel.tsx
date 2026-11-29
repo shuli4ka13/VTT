@@ -78,6 +78,7 @@ function Art({ sheet, room, pick, pinned, dim, speaks }: { sheet: Sheet; room: R
   return (
     <button
       type="button"
+      data-id={sheet.id}
       {...tap.handlers}
       className={classes}
       title={sheet.id === from ? t('table.piece.actor') : aimed ? t('table.piece.target') : t('table.piece.click')}

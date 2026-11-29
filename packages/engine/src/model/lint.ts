@@ -61,6 +61,7 @@ import { hasBands } from '../engine/place.ts';
 import { ROLLED_NAME, ROLL_NAME, NUMBER_NAME, SUCCESS_NAME, MARGIN_NAME, THRESHOLD_NAME } from '../engine/check.ts';
 import type { Node } from '../formula/index.ts';
 import { tr, live } from '../words/tongue.ts';
+import { moduleUseProblems, showProblems, widgetProblems, iconsProblem } from './modules.ts';
 import { inAskedTongue } from './localize.ts';
 
 export type Level = 'error' | 'warn';
@@ -776,6 +777,8 @@ function viewProblems(system: System): Problem[] {
         }
         const needs = viewNeeds(view.kind, column);
         if (needs.length) out.push({ where, level: 'warn', text: tr`${who}: виду «${VIEW_LABELS[view.kind]}» не хватает — ${needs.join(', ')}; на листе вместо него будет «—»` });
+        const icon = iconsProblem(system, view, column.label || column.key);
+        if (icon) out.push({ where, ...icon });
       }
     }
   }
@@ -1908,7 +1911,7 @@ export function lintSystem(system: System, compendium?: Compendium, lang?: strin
 
 function lintSystemIn(system: System, compendium?: Compendium): Problem[] {
   const declared = declaredOf(system);
-  const out: Problem[] = [...perTargetProblems(system), ...aimProblems(system), ...measureProblems(system), ...langProblems(system), ...grantArgProblems(system, compendium)];
+  const out: Problem[] = [...perTargetProblems(system), ...aimProblems(system), ...measureProblems(system), ...langProblems(system), ...grantArgProblems(system, compendium), ...moduleUseProblems(system), ...widgetProblems(system)];
 
   for (const [id, effect] of Object.entries(system.effects)) {
     for (const chain of chainsOf(id, effect)) {
@@ -1916,6 +1919,8 @@ function lintSystemIn(system: System, compendium?: Compendium): Problem[] {
       out.push(...rollStepProblems(system, effect, chain.steps, chain.where));
       chain.steps.forEach((step, index) => {
         if (exprsIn(step).some(throwsDice)) out.push({ where: chain.where(index), level: 'error', text: step.type === 'roll-plus' ? diceInAddend() : diceByStep() });
+        if (step.type === 'show') out.push(...showProblems(system, step as unknown as { own?: unknown }, chain.where(index)));
+        if (step.type === 'show' && chain.part === 'cost') out.push({ where: chain.where(index), level: 'error', text: tr`«Показать» в плате не проигрывается — поставьте шаг после платы` });
       });
       const loops = chain.steps.flatMap((step, index) => (registry.get(step.type)?.loops ? [index] : []));
       for (const index of loops.slice(1)) {
@@ -2096,7 +2101,7 @@ export const errorsOf = (problems: Problem[]): Problem[] => problems.filter(p =>
 
 const SECTION_WORDS: Record<string, string> = live({
   grants: 'действуют на всех', initiative: 'инициатива', roll_edits: 'правки броска',
-  tables: 'таблицы', constants: 'кости', groups: 'блоки', vitals: 'здоровье', langs: 'языки', desk: 'стол',
+  tables: 'таблицы', constants: 'кости', groups: 'блоки', vitals: 'здоровье', langs: 'языки', desk: 'стол', modules: 'модули',
 });
 
 const quoted = (label: string | undefined, key: string): string => `«${label || key}»`;

@@ -1,4 +1,4 @@
-import { STEP_WORDS, COST_BLOCK, GEAR_BLOCK, ROLL_CALL, familyColumnKeys, fieldsOf, holderConditionOf, rowTables, stepSaid, targets } from '@vtt/engine';
+import { STEP_WORDS, COST_BLOCK, GEAR_BLOCK, HOLDER, ROLL_CALL, familyColumnKeys, fieldsOf, holderConditionOf, rowTables, stepSaid, targets } from '@vtt/engine';
 import type { LaunchKind, RecordKind } from '@vtt/engine';
 import { freeId } from '../../store/world.ts';
 import { dice } from '../../words.ts';
@@ -259,6 +259,21 @@ export const BRICKS: StepTemplate[] = [
     get label() { return `+ ${STEP_WORDS.ask.label.toLowerCase()}`; },
     get hint() { return STEP_WORDS.ask.hint; },
     make: (system, taken) => [{ ...namedStep(system, taken, 'ask'), type: 'ask' } as unknown as Step],
+  },
+  {
+    key: 'show',
+    get label() { return `+ ${STEP_WORDS.show.label.toLowerCase()}`; },
+    get hint() { return STEP_WORDS.show.hint; },
+    make: (_system, _taken, effect, sheets) => {
+      const names = sheets ? [...sheets.keys()] : (effect?.params ?? []).filter(p => p.kind === 'sheet' && !p.many).map(p => p.key);
+      const from = names.includes(KEYS.actor) ? KEYS.actor : rollerOf(effect, sheets);
+      const to = names.includes(KEYS.target) ? KEYS.target : names.includes(HOLDER) ? HOLDER : names.find(name => name !== from);
+      return [{
+        type: 'show', fx: 'hit',
+        ...(from ? { from: { expr: `@${from}` } } : {}),
+        ...(to ? { to: { expr: `@${to}` } } : {}),
+      } as unknown as Step];
+    },
   },
   {
     key: 'stop',

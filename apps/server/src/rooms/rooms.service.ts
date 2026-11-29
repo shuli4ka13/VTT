@@ -7,13 +7,14 @@ import type { Db } from '../db/db.ts';
 import type { DatabaseSync } from 'node:sqlite';
 import { rooms, roomSheets, roomJournal, members, users } from '../db/schema.ts';
 import { WorldsService } from '../worlds/worlds.service.ts';
+import { ModulesService } from '../modules/modules.service.ts';
 import { RoomStore, openTable } from './store.ts';
-import { world as W, api as A } from '@vtt/schema';
+import { world as W, api as A, module as M } from '@vtt/schema';
 import type {
   RoomState, RoomSummary, RoomDelta, JournalEntry, ActIntent, WorldSheets, TurnIntent, AnswerIntent, CancelIntent, ClockState, PendingState,
   Sheet, SheetLook, System, Compendium, StoredValue, LogEntry, Place, Places, TableRules, UpgradePlan, SceneState, Lasts, Backdrop, BackdropSeen,
 } from '@vtt/schema';
-import { flattenSystem, isNobody, perform, authorize, unseenSheet, healthTags, closedOf, sceneProblem, shows, archiveShown, parseItemTag, migrateSheets, diffSystems, lintSystem, errorsOf, calcAll, newPass, serializeSheet, emptyJournal, deskOf, hasDesk, blankDesk, freshSheet, isDesk, DESK_ID, idleClock, EngineError, askOneWords, askDeskTitle, knows, findField, NO_SHEET, mainLang, inSystemTongue, inTongue, QUIET, rulesOf, tidyRules, healthSteps } from '@vtt/engine';
+import { flattenSystem, isNobody, perform, authorize, unseenSheet, healthTags, closedOf, sceneProblem, shows, archiveShown, parseItemTag, migrateSheets, diffSystems, lintSystem, errorsOf, calcAll, newPass, serializeSheet, emptyJournal, deskOf, hasDesk, blankDesk, freshSheet, isDesk, DESK_ID, idleClock, EngineError, askOneWords, askDeskTitle, knows, findField, NO_SHEET, mainLang, inSystemTongue, inTongue, QUIET, rulesOf, tidyRules, healthSteps, showsIn } from '@vtt/engine';
 import type { Op, Performed, Want, Journal, Question, ActingRules } from '@vtt/engine';
 import { say, sayIn, langNow } from '../common/words.ts';
 
@@ -66,6 +67,7 @@ export class RoomsService {
     @Inject(IDS) private readonly newId: () => string,
     @Inject(DIE) private readonly die: (sides: number) => number,
     @Inject(WorldsService) private readonly worldsService: WorldsService,
+    @Inject(ModulesService) private readonly modules: ModulesService,
   ) {
     this.store = new RoomStore(raw);
   }
@@ -196,6 +198,7 @@ export class RoomsService {
       ...(backdrop ? { backdrop } : {}),
       ...(logMore ? { logMore: true as const } : {}),
       ...(version ? { version } : {}),
+      ...(this.store.modules(roomId).length ? { modules: this.store.modules(roomId).filter(use => this.modules.live(use.id, use.version)) } : {}),
     };
   }
 
@@ -527,6 +530,20 @@ export class RoomsService {
     });
   }
 
+  useModule(userId: string, roomId: string, want: { id: string; version: string | null; level: 'room' | 'personal'; values?: Record<string, string | number | boolean> }): Promise<void> {
+    return this.inTurn(roomId, () => {
+      const room = this.requireRoom(roomId);
+      if (want.level === 'room') this.allow(room, userId, { kind: 'rules' });
+      else if (!this.store.members(roomId).some(member => member.userId === userId)) throw new ForbiddenException(say`вы не за этим столом`);
+      const owner = want.level === 'room' ? '' : userId;
+      if (want.version === null) { this.store.dropModule(roomId, owner, want.id); return; }
+      const { values } = this.modules.usable({ id: want.id, version: want.version, ...(want.values ? { values: want.values } : {}) }, want.level, this.worldOf(room).system.id);
+      const others = this.store.modules(roomId).filter(use => !(use.id === want.id && (use.by ?? '') === owner));
+      if (others.length >= M.LIMITS.perRoom) throw new BadRequestException(say`за столом уже ${M.LIMITS.perRoom} модулей — больше не включить`);
+      this.store.saveModule(roomId, owner, want.id, want.version, values);
+    });
+  }
+
   setScene(userId: string, roomId: string, scene: SceneState | null): Promise<SceneState | null> {
     return this.inTurn(roomId, () => {
       const room = this.requireRoom(roomId);
@@ -637,11 +654,12 @@ export class RoomsService {
     const sheets = this.changed(was, out.sheets);
     const gone = was.filter(sheet => !out.sheets.some(next => next.id === sheet.id)).map(sheet => sheet.id);
     const log = this.lines(out.log.slice(record.logged), record.hidden, out.lines.slice(record.logged), out.entries.slice(record.logged) as { fromId?: string; toId?: string; report?: { kind?: string } }[]);
+    const played = showsIn(out.entries.slice(record.logged)).map(one => ({ id: this.newId(), ...one, ...(record.hidden ? { hidden: true } : {}) }));
     const clock = (out.clock ?? idleClock()) as ClockState;
     const turned = JSON.stringify(clock) !== JSON.stringify(record.clock);
     if (out.kind === 'done') {
       const delta: RoomDelta = {
-        roomId: room.id, sheets, log, ...(gone.length ? { gone } : {}),
+        roomId: room.id, sheets, log, ...(gone.length ? { gone } : {}), ...(played.length ? { shows: played } : {}),
         ...(record.op.op === 'act' || record.op.op === 'turn' || turned ? { clock } : {}),
         ...(resumed ? { pending: null } : {}),
       };
@@ -663,7 +681,7 @@ export class RoomsService {
       : room.solo
         ? told`${asked?.name ?? out.question.sheetId}: нужно ваше решение — ${view.options.map(o => o.label).join(', ')}`
         : told`${asked?.name ?? out.question.sheetId}: стол ждёт решения — ${view.options.map(o => o.label).join(', ')}`], record.hidden);
-    const delta: RoomDelta = { roomId: room.id, sheets, log: [...log, ...waiting], clock: record.clock, pending: view };
+    const delta: RoomDelta = { roomId: room.id, sheets, log: [...log, ...waiting], clock: record.clock, pending: view, ...(played.length ? { shows: played } : {}) };
     this.store.commit({
       roomId: room.id, sheets, pending: { id, data: JSON.stringify(pending) }, log: this.rows([...log, ...waiting]),
       journal: this.journalRow(userId, name, input, dice, delta),

@@ -43,4 +43,5 @@ export interface Field {
   sees?: 'owner' | 'gm' | 'none';
   edits?: 'gm' | 'none';
   dice?: true;
+  widget?: { at?: 'top' | 'side'; view?: Control };
 }

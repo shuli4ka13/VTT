@@ -289,6 +289,24 @@ export class TableGateway {
     }
   }
 
+  @SubscribeMessage('room:module')
+  async useModule(@MessageBody() raw: unknown, @ConnectedSocket() socket: WebSocket) {
+    const guest = this.guestOf(socket);
+    if (!guest) return this.fail(socket, say`сначала войдите в комнату`);
+
+    const parsed = api.clientMessage.safeParse({ type: 'room:module', ...(raw as object) });
+    if (!parsed.success || parsed.data.type !== 'room:module') {
+      return this.fail(socket, say`модуль не проходит схему`);
+    }
+    const { roomId, type: _type, ...want } = parsed.data;
+    try {
+      await this.roomsService.useModule(guest.userId, roomId, want);
+      await this.refresh(roomId);
+    } catch (err) {
+      this.fail(socket, (err as Error).message);
+    }
+  }
+
   @SubscribeMessage('piece:place')
   async placePiece(@MessageBody() raw: unknown, @ConnectedSocket() socket: WebSocket) {
     const guest = this.guestOf(socket);

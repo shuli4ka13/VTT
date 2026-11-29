@@ -147,6 +147,23 @@ export const STEP_WORDS = live({
     reasons: {},
     breakLines: {},
   },
+  show: {
+    label: 'Показать',
+    hint: 'Проиграть анимацию у всех за столом: попадание, промах, лечение, снаряд. Листы не меняет. Анимация модуля, если модуль включён, — иначе встроенная.',
+    slots: [
+      {
+        key: 'fx', label: 'Анимация', kind: 'choice', main: true, required: true,
+        options: ['hit', 'miss', 'crit', 'heal', 'bolt', 'burst', 'aura', 'spell'],
+        choice: [['hit', 'попадание'], ['miss', 'промах'], ['crit', 'крит'], ['heal', 'лечение'], ['bolt', 'снаряд'], ['burst', 'взрыв'], ['aura', 'сияние'], ['spell', 'чары']],
+      },
+      { key: 'from', label: 'Откуда', kind: 'sheet', allow: ['expr', 'empty'] },
+      { key: 'to', label: 'Куда', kind: 'sheet', allow: ['expr', 'empty'] },
+      { key: 'own', label: 'Анимация модуля', kind: 'text', allow: ['empty'] },
+    ],
+    outputs: [],
+    reasons: {},
+    breakLines: {},
+  },
   stop: {
     label: 'Стоп',
     hint: 'Дальше не идём. В цене и до «Для каждого из» — действие не состоялось, ничего не изменилось; в теле по цели — стоп для этой цели.',

@@ -38,6 +38,7 @@ import { useAim } from './aim.tsx';
 import type { Aim } from './aim.tsx';
 import { castRows, isDense } from './cast-rows.ts';
 import { BarSpace } from './bar.tsx';
+import { ShowLayer } from './show-layer.tsx';
 import './table.css';
 
 export function TableScreen() {
@@ -53,6 +54,7 @@ function RoomTable({ room }: { room: RoomState }) {
     <DrawerQueue>
       {narrow ? <NarrowTable room={room} parts={parts} /> : <WideTable room={room} parts={parts} />}
       <StatesHost room={room} />
+      <ShowLayer />
     </DrawerQueue>
   );
 }

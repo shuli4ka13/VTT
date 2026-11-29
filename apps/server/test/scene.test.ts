@@ -160,6 +160,17 @@ describe('сцена стола и видимость здоровья', () => {
     expect(veiled.question).not.toMatch(/Орк/);
     expect(seenBy({ roomId: s.roomId, sheets: [], log: [], pending: { ...asked, sheetId: 'ogre' } }, sight).pending!.question).toBe('Орк-воин: парировать?');
     expect(seenBy({ roomId: s.roomId, sheets: [], log: [], gone: ['goblin'] }, sight).gone, 'убранный лист клиент должен убрать у себя').toEqual(['goblin']);
+    const played = [
+      { id: '1', fx: 'hit', from: 'orc', to: ['arven'] },
+      { id: '2', fx: 'miss', from: 'arven', to: ['orc', 'ogre'] },
+      { id: '3', fx: 'crit', from: 'orc', to: ['orc'] },
+      { id: '4', fx: 'heal', from: 'ogre', to: ['arven'], hidden: true },
+    ];
+    expect(seenBy({ roomId: s.roomId, sheets: [], log: [], shows: played }, sight).shows, 'скрытый лист вычеркнут, скрытый ход и показ целиком о скрытом — не уходят').toEqual([
+      { id: '1', fx: 'hit', from: null, to: ['arven'] },
+      { id: '2', fx: 'miss', from: 'arven', to: ['ogre'] },
+    ]);
+    expect(seenBy({ roomId: s.roomId, sheets: [], log: [], shows: played }, s.rooms.sight(s.roomId, s.gm.id)).shows).toEqual(played);
 
     await s.rooms.setScene(s.gm.id, s.roomId, { cast: s.scene.cast.filter(entry => entry.sheet !== 'doran') });
     await s.gm.ok(s.http().post(`/rooms/${s.roomId}/turn`).send({ roomId: s.roomId, op: 'stop' }));

@@ -1,4 +1,4 @@
-import { loopOf, splitsTargets, amountParamOf, askWhom, fieldOf, hasField, HOLDER, DESK_ID, NAME_LABELS, stepSaid } from '@vtt/engine';
+import { loopOf, splitsTargets, amountParamOf, askWhom, fieldOf, hasField, HOLDER, DESK_ID, NAME_LABELS, STEP_WORDS, stepSaid } from '@vtt/engine';
 import { pickedRow } from './choice-rows.ts';
 import type { System, Effect, Step, SystemConstant } from '@vtt/schema';
 import { labelOfTag, formulaAsLabels } from '../../ui/formula.tsx';
@@ -245,6 +245,20 @@ export function askReadback(step: Step, effect: Effect): Segment[] {
   const to = s.to ? whoOf(effect, s.to) : askWhom();
   const question = typeof s.question === 'string' && s.question.trim() ? `«${s.question.trim()}»` : t('readback:ask.noQuestion');
   return [{ text: t('readback:ask.line', { to, question, yes: word(s.yes, NAME_LABELS.yes), no: word(s.no, NAME_LABELS.no) }) }];
+}
+
+export const showFxChoices = (): [string, string][] =>
+  [...(STEP_WORDS.show.slots[0] as unknown as { choice: readonly (readonly [string, string])[] }).choice].map(([key, word]) => [key, word]);
+
+export function showReadback(step: Step, effect: Effect): Segment[] {
+  const s = step as Record<string, unknown>;
+  const fx = String(s.fx ?? '');
+  const said = showFxChoices().find(([key]) => key === fx)?.[1] ?? fx;
+  const has = (value: unknown) => Boolean(value) && typeof value === 'object';
+  const from = has(s.from) ? whoOf(effect, s.from) : '';
+  const to = has(s.to) ? whoOf(effect, s.to) : '';
+  const route = from && to ? t('readback:show.route', { from, to }) : to ? t('readback:show.onlyTo', { to }) : from ? t('readback:show.onlyFrom', { from }) : '';
+  return [{ text: `${t('readback:show.line', { fx: said, route })}.` }];
 }
 
 export function sendReadback(step: Step, system: System, effect: Effect, names?: Names): Segment[] {
