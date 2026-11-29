@@ -161,6 +161,8 @@ span.v-signed { background: var(--surface-2); border-color: transparent; }
 .v-icon { width: 100%; height: 100%; fill: var(--border-strong); opacity: 0.55; transition: fill 120ms ease, opacity 120ms ease; }
 .v-icon--on { fill: var(--accent); opacity: 1; }
 .v-pip--icon:hover:not(:disabled) .v-icon { fill: var(--accent); }
+.v-pip--icon { position: relative; }
+.v-pip__spend { position: absolute; inset: -40%; pointer-events: none; }
 
 .v-charges {
   display: inline-flex;

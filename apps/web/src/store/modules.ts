@@ -159,7 +159,8 @@ function publishArt(): void {
       const found = findRef(actives, 'counter-icons', ref);
       const full = found ? pathUrl(found, found.element.full) : null;
       const empty = found ? pathUrl(found, found.element.empty) : null;
-      return full && empty ? { full, empty } : null;
+      const spend = found ? pathUrl(found, found.element.spend) : null;
+      return full && empty ? { full, empty, ...(spend ? { spend } : {}) } : null;
     },
     anim: ref => {
       const found = findRef(actives, 'value-animation', ref);

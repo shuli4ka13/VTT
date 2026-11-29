@@ -7,6 +7,7 @@ import { useModules } from '../../store/modules.ts';
 import { loadInto, manifestOf, roomWith } from '../../store/module-fixture.ts';
 import { iconOf } from '../../sheet/views/icons.tsx';
 import { Animated } from '../../sheet/views/animated.tsx';
+import { Pips } from '../../sheet/views/number.tsx';
 import { ShowLayer } from './show-layer.tsx';
 import { BackdropPanel } from './backdrop.tsx';
 
@@ -17,6 +18,7 @@ vi.mock('../../ui/lottie.tsx', () => ({
 }));
 
 const icons = manifestOf('ab/hearts', { 'counter-icons': [{ key: 'heart', full: 'full.png', empty: 'empty.png' }], 'value-animation': [{ key: 'meter', file: 'm.json', frames: [0, 10, 20] }] }, {}, ['full.png', 'empty.png', 'm.json']);
+const spent = manifestOf('ab/coins', { 'counter-icons': [{ key: 'coin', full: 'full.png', empty: 'empty.png', spend: 'spend.json' }] }, {}, ['full.png', 'empty.png', 'spend.json']);
 const fx = manifestOf('ab/fire', { fx: [{ key: 'boom', file: 'boom.json', kind: 'on-target', ms: 700 }] }, {}, ['boom.json']);
 const art = manifestOf('ab/maps', { backdrops: [{ key: 'cave', label: { ru: 'Пещера', en: 'Cave' }, art: 'cave.png' }] }, {}, ['cave.png']);
 
@@ -41,6 +43,23 @@ describe('точки модулей за столом', () => {
     expect(srcs[0]).not.toBe(srcs[1]);
     expect(srcs[0]).toMatch(/^\/api\/m\//u);
     expect(iconOf('ab/none:heart')).toBeNull();
+  });
+
+  it('иконки с тратой: погасшие точки проигрывают анимацию траты, рост и иконки без траты — нет', () => {
+    lottie.breaks = false;
+    loadInto(spent);
+    loadInto(icons);
+    enable('ab/coins', 'ab/hearts');
+    const { container, rerender } = render(<Pips value={3} max={4} label="Монеты" control={{ icons: 'ab/coins:coin' }} />);
+    expect(container.querySelectorAll('[data-testid="lottie"]')).toHaveLength(0);
+    rerender(<Pips value={1} max={4} label="Монеты" control={{ icons: 'ab/coins:coin' }} />);
+    const pips = [...container.querySelectorAll('.v-pip')];
+    expect(pips.map(one => one.querySelector('[data-testid="lottie"]') !== null)).toEqual([false, true, true, false]);
+    rerender(<Pips value={4} max={4} label="Монеты" control={{ icons: 'ab/coins:coin' }} />);
+    expect(container.querySelectorAll('[data-testid="lottie"]')).toHaveLength(0);
+    rerender(<Pips value={4} max={4} label="Жизнь" control={{ icons: 'ab/hearts:heart' }} />);
+    rerender(<Pips value={2} max={4} label="Жизнь" control={{ icons: 'ab/hearts:heart' }} />);
+    expect(container.querySelectorAll('[data-testid="lottie"]')).toHaveLength(0);
   });
 
   it('«Анимация по значению» без модуля рисуется точками', () => {
