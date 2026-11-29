@@ -304,3 +304,49 @@ describe('состояния рукой: кто ставит и на какой 
     await s.close();
   });
 });
+
+describe('создание листа за столом: кто заводит и что с листом дальше', () => {
+  it('игрок без листа заводит персонажа и сразу им играет; при собранной сцене лист встаёт в состав и виден создателю', async () => {
+    const s = await stand();
+    await s.rooms.setScene(s.gm.id, s.roomId, s.scene);
+    const delta = await s.rooms.createSheet(s.novice.id, s.roomId, 'Нова', 'personazh');
+    const made = delta.sheets[0]!;
+    const forGm = await s.state(s.gm);
+    expect(forGm.members.find(member => member.userId === s.novice.id)!.sheetId).toBe(made.id);
+    expect(forGm.scene!.cast).toContainEqual({ sheet: made.id, as: 'pc' });
+    expect((await s.state(s.novice)).sheets.map(sheet => sheet.id)).toContain(made.id);
+    expect((await s.state(s.player)).sheets.map(sheet => sheet.id)).toContain(made.id);
+    await s.close();
+  });
+
+  it('игрок с листом заводит второго — прежний остаётся его, новый свободен; противника и лист без типа игроку не завести', async () => {
+    const s = await stand();
+    const delta = await s.rooms.createSheet(s.player.id, s.roomId, 'Запасной', 'personazh');
+    const members = (await s.state(s.gm)).members;
+    expect(members.find(member => member.userId === s.player.id)!.sheetId).toBe('arven');
+    expect(members.some(member => member.sheetId === delta.sheets[0]!.id)).toBe(false);
+    await expect(s.rooms.createSheet(s.player.id, s.roomId, 'Тролль', 'protivnik')).rejects.toThrow('заводит ведущий');
+    await expect(s.rooms.createSheet(s.player.id, s.roomId, 'Никто')).rejects.toThrow('выберите тип листа');
+    await expect(s.rooms.createSheet(s.player.id, s.roomId, 'Хитрец', 'personazh', 'foe')).rejects.toThrow('ставит ведущий');
+    await s.close();
+  });
+
+  it('ведущий заводит противника сразу на сцену: игроки видят его; без стороны лист уходит в запас; сторона пишется в журнал', async () => {
+    const s = await stand();
+    await expect(s.rooms.createSheet(s.gm.id, s.roomId, 'Рано', 'protivnik', 'foe')).rejects.toThrow('сцена не собрана');
+    await s.rooms.setScene(s.gm.id, s.roomId, s.scene);
+    const placed = (await s.rooms.createSheet(s.gm.id, s.roomId, 'Тролль', 'protivnik', 'foe')).sheets[0]!;
+    const spare = (await s.rooms.createSheet(s.gm.id, s.roomId, 'Засада', 'protivnik')).sheets[0]!;
+    const forPlayer = await s.state(s.player);
+    const seen = forPlayer.sheets.map(sheet => sheet.id);
+    expect(seen).toContain(placed.id);
+    expect(seen).not.toContain(spare.id);
+    expect(forPlayer.log.some(line => line.text.includes('Тролль'))).toBe(true);
+    expect(forPlayer.log.some(line => line.text.includes('Засада'))).toBe(false);
+    expect((await s.state(s.gm)).scene!.cast).toContainEqual({ sheet: placed.id, as: 'foe' });
+    const written = await s.journal(s.gm);
+    expect(written.find(entry => entry.op === 'sheet' && (entry.input as { name?: string }).name === 'Тролль')).toMatchObject({ input: { as: 'foe' } });
+    expect((await s.gm.call(s.http().get(`/rooms/${s.roomId}`))).status).toBe(200);
+    await s.close();
+  });
+});

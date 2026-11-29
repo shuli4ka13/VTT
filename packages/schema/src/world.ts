@@ -446,6 +446,7 @@ export const sheetKind = z.object({
   label: z.string().optional(),
   icon: z.string().optional(),
   hint: z.string().optional(),
+  makes: z.enum(['gm', 'all']).optional(),
   blocks: z.array(z.string().min(1)).optional(),
   grants: z.array(z.string().min(1)).optional(),
   modifiers: z.array(valueModifier).optional(),

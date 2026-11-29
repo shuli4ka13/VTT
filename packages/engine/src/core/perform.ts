@@ -477,6 +477,7 @@ const OPS: { [K in Op['op']]: Handler<K> } = {
   },
 
   sheet(run, { name, of }, root) {
+    if (of && isDesk({ id: of })) throw new EngineError(tr`тип «стол» только у стола комнаты`);
     if (of && !sheetKindOf(run.system, { of } as Sheet)) throw new EngineError(tr`в системе нет типа листа «${of}»`);
     const sheet = freshSheet(run.system, { id: run.ext.id(root.phase('id')), name, ...(of ? { of } : {}) });
     run.state.put(sheet);

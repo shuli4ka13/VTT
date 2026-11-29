@@ -146,7 +146,7 @@ export class RoomsService {
       const { group: _group, ...alone } = found;
       return alone;
     }
-    if (solo.of && !system.sheets?.[solo.of]) throw new NotFoundException(say`в системе нет типа листа «${solo.of}»`);
+    if (solo.of && (isDesk({ id: solo.of }) || !system.sheets?.[solo.of])) throw new NotFoundException(say`в системе нет типа листа «${solo.of}»`);
     return freshSheet(system, { id: this.newId(), name: title, ...(solo.of ? { of: solo.of } : {}) });
   }
 
@@ -370,8 +370,24 @@ export class RoomsService {
     return this.world(roomId, userId, 'roll', { sheetId, tag, ...(hidden ? { hidden } : {}), ...claimed }, { op: 'roll', sheetId, tag, ...claimed }, hidden);
   }
 
-  createSheet(userId: string, roomId: string, name: string, of?: string): Promise<RoomDelta> {
-    return this.world(roomId, userId, 'sheet', { name, of }, { op: 'sheet', name, ...(of ? { of } : {}) }, false);
+  createSheet(userId: string, roomId: string, name: string, of?: string, as?: 'foe' | 'npc' | 'pc'): Promise<RoomDelta> {
+    return this.inTurn(roomId, () => {
+      const room = this.requireRoom(roomId);
+      const op: Op = { op: 'sheet', name, ...(of ? { of } : {}) };
+      const me = this.store.members(roomId).find(member => member.userId === userId);
+      const gm = me?.role === 'gm';
+      const scene = this.store.scene(roomId);
+      const started = this.begin(room, userId, op, Boolean(gm && scene && !as));
+      if (as && !gm) throw new ForbiddenException(say`на сцену лист ставит ведущий`);
+      if (as && !scene) throw new BadRequestException(say`сцена не собрана — все листы и так на ней`);
+      return this.play(room, started, userId, 'sheet', { name, of, ...(as ? { as } : {}) }, false, delta => {
+        const made = delta.sheets.find(sheet => !started.snapshot.some(was => was.id === sheet.id));
+        if (!made || room.solo) return;
+        const side = gm ? as : 'pc';
+        if (scene && side) this.store.saveScene(roomId, { cast: [...scene.cast, { sheet: made.id, as: side }] });
+        if (!gm && me && !me.sheetId) this.store.commit({ roomId, member: { userId, sheetId: made.id } });
+      });
+    });
   }
 
   setBelonging(
@@ -534,18 +550,22 @@ export class RoomsService {
   private world(roomId: string, userId: string, name: string, input: unknown, op: Op, hidden: boolean): Promise<RoomDelta> {
     return this.inTurn(roomId, () => {
       const room = this.requireRoom(roomId);
-      this.allow(room, userId, { kind: 'world', op, hidden });
-      const snapshot = this.store.sheets(roomId);
-      const waiting = this.store.pending<PendingRecord>(roomId);
-      if (waiting) {
-        const who = snapshot.find(s => s.id === waiting.question.sheetId)?.name ?? waiting.question.sheetId;
-        throw new BadRequestException(say`стол ждёт ответа: ${who} решает, применить ли реакцию`);
-      }
-      const started: Started = {
-        roomId, op, userId, hidden, clock: this.store.clock(roomId) ?? idleClock(), snapshot, rules: this.store.rules(roomId), journal: emptyJournal(), logged: 0,
-      };
-      return this.play(room, started, userId, name, input, false);
+      return this.play(room, this.begin(room, userId, op, hidden), userId, name, input, false);
     });
+  }
+
+  private begin(room: RoomRow, userId: string, op: Op, hidden: boolean): Started {
+    const roomId = room.id;
+    this.allow(room, userId, { kind: 'world', op, hidden });
+    const snapshot = this.store.sheets(roomId);
+    const waiting = this.store.pending<PendingRecord>(roomId);
+    if (waiting) {
+      const who = snapshot.find(s => s.id === waiting.question.sheetId)?.name ?? waiting.question.sheetId;
+      throw new BadRequestException(say`стол ждёт ответа: ${who} решает, применить ли реакцию`);
+    }
+    return {
+      roomId, op, userId, hidden, clock: this.store.clock(roomId) ?? idleClock(), snapshot, rules: this.store.rules(roomId), journal: emptyJournal(), logged: 0,
+    };
   }
 
   private allow(room: RoomRow, userId: string, want: Want, refusalIsBad = false): void {
@@ -563,7 +583,7 @@ export class RoomsService {
     throw new ForbiddenException(why);
   }
 
-  private play(room: RoomRow, record: Started, userId: string, name: string, input: unknown, resumed: boolean): RoomDelta {
+  private play(room: RoomRow, record: Started, userId: string, name: string, input: unknown, resumed: boolean, settle?: (delta: RoomDelta) => void): RoomDelta {
     const { system, compendium } = this.worldOf(room);
     const dice: number[] = [];
     let out: Performed;
@@ -596,6 +616,7 @@ export class RoomsService {
         roomId: room.id, sheets, ...(gone.length ? { gone } : {}), ...(turned ? { clock } : {}), ...(resumed ? { pending: null } : {}), log: this.rows(log),
         journal: this.journalRow(userId, name, input, dice, delta),
       });
+      settle?.(delta);
       this.emit(delta);
       return delta;
     }

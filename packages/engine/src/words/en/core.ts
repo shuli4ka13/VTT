@@ -26,6 +26,8 @@ export const CORE: Record<string, string> = {
   "стол правит ведущий": "the game master edits the desk",
   "это чужой лист — правит его владелец или ведущий": "this is someone else's sheet — only its owner or the game master edits it",
   "лист группы правят её участники и ведущий": "a group's sheet is edited by its members and the game master",
+  "лист этого типа заводит ведущий": "sheets of this type are created by the GM",
+  "выберите тип листа": "choose a sheet type",
   "состояния за этим столом ставит и снимает ведущий": "at this table the GM applies and removes conditions",
   "состояния стола и группы ставит ведущий": "conditions on the table and on a group are applied by the GM",
   "состояние ступени здоровья на чужом листе ставит и снимает ведущий": "a health-step condition on someone else's sheet is applied and removed by the GM",

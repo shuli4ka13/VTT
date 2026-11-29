@@ -6,6 +6,7 @@ import { archiveShown, knows, shows } from '../model/roles.ts';
 import { noArchived } from '../model/versions.ts';
 import { sideOf } from '../model/scene.ts';
 import { healthSteps } from '../model/health.ts';
+import { makerOf, sheetKinds } from '../model/owned.ts';
 import { turnMarks } from '../model/per-turn.ts';
 import type { Scene } from '../model/scene.ts';
 import type { Op } from './perform.ts';
@@ -61,6 +62,13 @@ export function maySheet(room: Room, me: Member, sheetId: string): string | null
     return tr`это чужой лист — правит его владелец или ведущий`;
   }
   return null;
+}
+
+export const kindByGm = (): string => tr`лист этого типа заводит ведущий`;
+
+function mayMake(room: Room, of: string | null | undefined): string | null {
+  if (!of) return sheetKinds(room.system).length ? tr`выберите тип листа` : null;
+  return room.system.sheets?.[of] && makerOf(room.system, of) === 'gm' ? kindByGm() : null;
 }
 
 export const statesByGm = (): string => tr`состояния за этим столом ставит и снимает ведущий`;
@@ -218,6 +226,11 @@ export function authorize(room: Room, userId: string, want: Want): string | null
     return me.sheetId && room.clock?.active === me.sheetId ? null : tr`следующий ход передаёт ведущий или тот, чей сейчас ход`;
   }
   if (room.solo && me.role !== 'gm' && (want.op.op === 'sheet' || want.op.op === 'drop')) return tr`лист без стола один: второй не завести, а убирают его целиком`;
+  if (want.op.op === 'sheet' && me.role !== 'gm') return mayMake(room, want.op.of);
+  if (want.op.op === 'kind' && want.op.of && me.role !== 'gm' && !room.solo) {
+    const why = maySheet(room, me, want.op.sheetId) ?? mayMake(room, want.op.of);
+    if (why) return why;
+  }
   if (want.op.op === 'drop') {
     if (me.role === 'gm') return null;
     return me.sheetId === want.op.sheetId ? null : tr`убрать лист может ведущий или тот, кто им играет`;

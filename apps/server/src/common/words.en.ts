@@ -59,6 +59,8 @@ export const EN: Readonly<Record<string, string>> = {
   "Правила листа обновлены: версия {0}": "Sheet rules updated: version {0}",
   "Стол переведён на версию правил {0}": "The table moved to rules version {0}",
   "журнал стола видят его участники": "the table log is visible to its members",
+  "на сцену лист ставит ведущий": "only the GM puts a sheet on the scene",
+  "сцена не собрана — все листы и так на ней": "no scene is set — every sheet is already on it",
   "стол никого не ждёт — этот вопрос уже закрыт": "the table is not waiting for anyone — this question is already closed",
   "реакция «{0}» сейчас не предлагается; можно: {1}": "the reaction “{0}” is not offered now; available: {1}",
   "(ничего)": "(nothing)",

@@ -205,7 +205,7 @@ describe('конвейер: журнал ходов', () => {
         case 'belonging': await s.setBelonging(entry.userId, second.roomId, input.sheetId, input.list, input.id, input.on, input.off); break;
         case 'set': await s.setValue(entry.userId, second.roomId, input.sheetId, input.tag, input.value); break;
         case 'shift': await s.shiftValue(entry.userId, second.roomId, input.sheetId, input.tag, input.by); break;
-        case 'sheet': await s.createSheet(entry.userId, second.roomId, input.name, input.of); break;
+        case 'sheet': await s.createSheet(entry.userId, second.roomId, input.name, input.of, input.as); break;
         case 'drop': await s.dropSheet(entry.userId, second.roomId, input.sheetId); break;
         case 'turn': await s.turn(entry.userId, input); break;
         default: throw new Error(`неизвестный ход ${entry.op}`);

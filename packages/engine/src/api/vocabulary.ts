@@ -27,7 +27,7 @@ export type { FieldNote, Migrated, Passage, SystemDiff, Warning as MigrationWarn
 export { amountParamOf, choiceTableOf, listOf, listUsers, optionsOf, tagsOf, tagTablesOf } from '../model/lists.ts';
 export { choiceTablesAt, labelsAt, labelsOf, namesAt, resultsOf, sheetNamesAt, stepSaid } from '../model/names-at.ts';
 export type { NameAt, Place as NamePlace } from '../model/names-at.ts';
-export { argsWithProps, blockLine, blockShown, findRecord, isBook, isItem, isUnder, keyOf as entryKeyOf, kindOf, kindsOf, propKeysOf, propsNeeded, propsOf, recordKindOf, recordKinds, recordsOf, sheetKindOf, sheetKinds, shownOn, withLibrary } from '../model/owned.ts';
+export { argsWithProps, blockLine, blockShown, findRecord, isBook, isItem, isUnder, keyOf as entryKeyOf, kindOf, kindsOf, makeable, makerOf, propKeysOf, propsNeeded, propsOf, recordKindOf, recordKinds, recordsOf, sheetKindOf, sheetKinds, shownOn, withLibrary } from '../model/owned.ts';
 export type { AnyKind, RecordKind } from '../model/owned.ts';
 export { argGrants, grantIds, grantOf, mergeGrants, plainGrants } from '../model/grants.ts';
 export type { Grant, GrantArgs } from '../model/grants.ts';

@@ -172,7 +172,9 @@ export class TableGateway {
 
     try {
       await this.roomsService.createSheet(
-        guest.userId, parsed.data.roomId, parsed.data.name, parsed.data.of);
+        guest.userId, parsed.data.roomId, parsed.data.name, parsed.data.of, parsed.data.as);
+      await this.announceMembers(parsed.data.roomId);
+      await this.refresh(parsed.data.roomId);
     } catch (err) {
       this.fail(socket, (err as Error).message);
     }

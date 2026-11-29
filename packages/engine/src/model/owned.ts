@@ -1,6 +1,6 @@
 import { compile } from '../formula/index.ts';
 import { DESK_ID, isDesk } from '../engine/owners.ts';
-import { paramsOf, basedOn, typeColumns } from './inherit.ts';
+import { paramsOf, basedOn, typeColumns, flattenSystem } from './inherit.ts';
 import { isBlank } from './blank.ts';
 import type { Binding, Compendium, CompendiumRecord, Owned, Sheet, SheetKind, System, Table } from './types.ts';
 
@@ -111,6 +111,12 @@ export const sheetKindOf = (system: System, sheet: Sheet | null | undefined): Sh
 
 export const sheetKinds = (system: System): [string, SheetKind][] =>
   Object.entries(system.sheets ?? {}).filter(([key]) => key !== DESK_ID);
+
+export const makerOf = (system: System, of: string): 'gm' | 'all' =>
+  (flattenSystem(system, true).sheets?.[of]?.makes === 'gm' ? 'gm' : 'all');
+
+export const makeable = (system: System, gm: boolean): [string, SheetKind][] =>
+  sheetKinds(system).filter(([key]) => gm || makerOf(system, key) === 'all');
 
 export const kindsOf = (system: System): [string, AnyKind][] =>
   [...recordKinds(system), ...Object.entries(system.sheets ?? {})] as [string, AnyKind][];
