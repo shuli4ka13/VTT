@@ -35,6 +35,7 @@ import type { TurnOp } from '../events/moments.ts';
 import type { System, Sheet, SheetLook, Compendium, Die, StoredValue, WornEffect, Owned, Field } from '../model/types.ts';
 import { CALL_WORDS } from '../words/calls.ts';
 import { tr } from '../words/tongue.ts';
+import { pickProblem } from '../model/grow.ts';
 import { inSystemTongue } from '../model/localize.ts';
 import { veiling } from '../words/veil.ts';
 
@@ -43,7 +44,7 @@ export type Op =
   | { op: 'roll'; sheetId: string; tag: string; claims?: string[]; second?: string; versus?: number }
   | { op: 'set'; sheetId: string; tag: string; value: StoredValue }
   | { op: 'shift'; sheetId: string; tag: string; by: number }
-  | { op: 'belonging'; sheetId: string; list: 'has' | 'effects'; id: string; on: boolean; off?: boolean; inst?: string; add?: boolean; in?: string | null; lasts?: Lasts }
+  | { op: 'belonging'; sheetId: string; list: 'has' | 'effects'; id: string; on: boolean; off?: boolean; inst?: string; add?: boolean; in?: string | null; lasts?: Lasts; pick?: string }
   | { op: 'kind'; sheetId: string; of: string | null }
   | { op: 'group'; sheetId: string; group: string | null }
   | { op: 'look'; sheetId: string; looks: SheetLook[]; look?: string }
@@ -268,7 +269,7 @@ const OPS: { [K in Op['op']]: Handler<K> } = {
     return value === was ? false : putValue(run, holder, tag, value);
   },
 
-  belonging(run, { sheetId, list, id, on, off, inst, add, in: host, lasts }, root) {
+  belonging(run, { sheetId, list, id, on, off, inst, add, in: host, lasts, pick }, root) {
     const sheet = sheetOf(run, sheetId);
     const { system, compendium } = run.world;
     let next: Sheet;
@@ -290,8 +291,14 @@ const OPS: { [K in Op['op']]: Handler<K> } = {
         }
         next = { ...sheet, has: owned.filter(entry => !gone.has(keyOf(entry))) };
       } else {
-        const was = add ? undefined : owned.find(mine);
-        const fresh: Owned = was ? { ...was } : { of: id };
+        if (pick !== undefined) {
+          const why = pickProblem(system, compendium, sheet, pick, id);
+          if (why === 'closed') throw new EngineError(tr`выбора «${pick}» у листа сейчас нет — уровень или класс не те`);
+          if (why === 'foreign') throw new EngineError(tr`«${findRecord(compendium, id)!.label}» в этот выбор не входит`);
+          if (why === 'full') throw new EngineError(tr`этот выбор уже сделан`);
+        }
+        const was = add || pick !== undefined ? undefined : owned.find(mine);
+        const fresh: Owned = was ? { ...was } : { of: id, ...(pick !== undefined ? { pick } : {}) };
         if (!was && (add || owned.some(entry => entry.of === id))) fresh.id = run.ext.id(root.phase('item').phase(id));
         if (off) fresh.off = true; else delete fresh.off;
         if (host !== undefined) {

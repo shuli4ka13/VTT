@@ -153,6 +153,8 @@ export const column = columnValue.extend({
   bound: z.enum(['from', 'to']).optional(),
   setting: z.boolean().optional(),
   widget: z.object({ at: z.enum(['top', 'side']).optional(), view: control.optional() }).strict().optional(),
+  grows: z.object({ level: z.string().min(1) }).strict().optional(),
+  grown: z.literal(true).optional(),
   sees: z.enum(['owner', 'gm', 'none']).optional(),
   edits: z.enum(['gm', 'none']).optional(),
 }).strict();
@@ -209,6 +211,21 @@ export const tableRow = z.object({
 
   cells: z.record(z.string(), cellValue).optional(),
   view: z.record(z.string(), cellView).optional(),
+  grow: z.array(z.object({
+    at: z.number().int().min(1),
+    gives: z.array(z.union([
+      z.object({ effect: z.string().min(1) }).strict(),
+      z.object({ record: z.string().min(1) }).strict(),
+      z.object({ field: z.string().min(1) }).strict(),
+    ])).optional(),
+    picks: z.array(z.object({
+      key: z.string().regex(/^[a-z][a-z0-9_]*$/u),
+      label: z.string().min(1),
+      count: z.number().int().min(1).optional(),
+      from: z.string().min(1).optional(),
+      only: z.array(z.string().min(1)).min(1).optional(),
+    }).strict()).optional(),
+  }).strict()).optional(),
 }).strict();
 
 export const tableKey = z.enum(['word', 'number', 'range']);
@@ -561,6 +578,7 @@ export const owned = z.object({
   id: z.string().min(1).optional(),
   in: z.string().min(1).optional(),
   off: z.boolean().optional(),
+  pick: z.string().min(1).optional(),
   values: z.record(z.string(), storedValue).optional(),
 }).strict();
 

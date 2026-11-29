@@ -1,0 +1,121 @@
+import { describe, it, expect } from 'vitest';
+import { perform } from '../src/core/perform.ts';
+import { growthOf, fieldShown } from '../src/model/grow.ts';
+import { heldBy } from '../src/model/owned.ts';
+import { grantedTo } from '../src/engine/effects.ts';
+import { availableActions } from '../src/events/actions.ts';
+import { fieldOf } from '../src/model/sheet-columns.ts';
+import { lintSystem } from '../src/model/lint.ts';
+import type { System, Sheet, Compendium } from '../src/model/types.ts';
+
+const system = {
+  id: 'grow', name: 'Рост',
+  tables: {
+    klass: {
+      label: 'Классы', key: 'word',
+      rows: [
+        { value: 'plut', label: 'Плут', grow: [
+          { at: 1, gives: [{ record: 'sneak' }, { field: 'sneak_dice' }] },
+          { at: 2, gives: [{ effect: 'cunning' }] },
+          { at: 3, picks: [{ key: 'sub', label: 'Подкласс', only: ['thief', 'killer'] }] },
+        ] },
+        { value: 'voin', label: 'Воин', grow: [{ at: 1, gives: [{ effect: 'second_wind' }] }] },
+      ],
+    },
+    list: { shape: 'single', columns: [
+      { key: 'class_name', label: 'Класс', kind: 'choice', from: 'klass', grows: { level: 'uroven' } },
+      { key: 'uroven', label: 'Уровень', kind: 'number', default: 1 },
+      { key: 'sneak_dice', label: 'Кости скрытой атаки', kind: 'number', default: 1, grown: true },
+    ] },
+    feature: { shape: 'book', use: 'action', label: 'Умение', columns: [], bindings: [{ label: 'Применить', effect: 'use', args: {} }] },
+  },
+  effects: {
+    use: { label: 'Применить', activation: 'manual', steps: [] },
+    cunning: { label: 'Хитрое действие', activation: 'manual', steps: [] },
+    second_wind: { label: 'Второе дыхание', activation: 'manual', steps: [] },
+  },
+} as unknown as System;
+
+const compendium = { records: [
+  { id: 'sneak', table: 'feature', label: 'Скрытая атака', cells: {} },
+  { id: 'thief', table: 'feature', label: 'Вор', cells: {} },
+  { id: 'killer', table: 'feature', label: 'Убийца', cells: {} },
+  { id: 'rapier', table: 'feature', label: 'Рапира', cells: {} },
+] } as unknown as Compendium;
+
+const sheet = (klass: string, uroven: number, has: Sheet['has'] = []): Sheet =>
+  ({ id: 'sil', systemId: 'grow', name: 'Силь', values: { class_name: klass, uroven }, has, effects: [] } as unknown as Sheet);
+
+const world = (one: Sheet) => ({ system, compendium, clock: null, sheets: [one], die: () => 1, newId: () => 'н' });
+
+describe('классы с развитием', () => {
+  it('плут 1 → 3: Скрытая атака, поле костей, Хитрое действие и открытый выбор подкласса — без ручных записей', () => {
+    expect(growthOf(system, sheet('plut', 1))).toMatchObject({ effects: [], records: ['sneak'], fields: ['sneak_dice'], slots: [] });
+    const third = growthOf(system, sheet('plut', 3));
+    expect(third).toMatchObject({ effects: ['cunning'], records: ['sneak'], fields: ['sneak_dice'] });
+    expect(third.slots).toEqual([{ slot: 'plut:sub', row: 'plut', at: 3, key: 'sub', label: 'Подкласс', count: 1, only: ['thief', 'killer'], chosen: [] }]);
+    expect(heldBy(system, sheet('plut', 3), compendium).map(one => one.key)).toEqual(['sneak']);
+    expect(grantedTo(system, sheet('plut', 3), compendium)).toContain('cunning');
+    expect(availableActions(sheet('plut', 3), { system, compendium }).map(action => action.id)).toEqual(expect.arrayContaining(['sneak:0', '+cunning']));
+  });
+
+  it('у воина нет поля «кости скрытой атаки» и нет умений плута', () => {
+    const field = fieldOf(system, 'sneak_dice')!;
+    expect(fieldShown(system, sheet('voin', 3), field)).toBe(false);
+    expect(fieldShown(system, sheet('plut', 1), field)).toBe(true);
+    expect(heldBy(system, sheet('voin', 3), compendium)).toEqual([]);
+    expect(grantedTo(system, sheet('voin', 3), compendium)).toEqual(['second_wind']);
+  });
+
+  it('выдача не дублирует запись, которая уже стоит на листе руками', () => {
+    expect(heldBy(system, sheet('plut', 1, [{ of: 'sneak' }]), compendium).map(one => one.key)).toEqual(['sneak']);
+  });
+
+  it('выбор проверяет операция: закрытый слот, чужая запись, слот полон — отказ; верный — запись с пометкой', () => {
+    const add = (one: Sheet, id: string) => perform(world(one), { op: 'belonging', sheetId: 'sil', list: 'has', id, on: true, pick: 'plut:sub' } as never);
+    expect(() => add(sheet('plut', 2), 'thief')).toThrow('выбора «plut:sub» у листа сейчас нет');
+    expect(() => add(sheet('plut', 3), 'rapier')).toThrow('в этот выбор не входит');
+    const done = add(sheet('plut', 3), 'thief');
+    const chosen = done.kind === 'done' ? done.sheets[0]! : null;
+    expect(chosen?.has).toEqual([{ of: 'thief', pick: 'plut:sub' }]);
+    expect(() => add(chosen!, 'killer')).toThrow('этот выбор уже сделан');
+  });
+
+  it('выбор при закрытом слоте не действует: уровень понизили — подкласса нет, вернули — снова есть', () => {
+    const has = [{ of: 'thief', pick: 'plut:sub' }];
+    expect(heldBy(system, sheet('plut', 3, has), compendium).map(one => one.key)).toEqual(['thief', 'sneak']);
+    expect(heldBy(system, sheet('plut', 2, has), compendium).map(one => one.key)).toEqual(['sneak']);
+    expect(heldBy(system, sheet('voin', 3, has), compendium)).toEqual([]);
+  });
+
+  it('«Проблемы»: развитие у не-выбора, выдача несуществующего, выбор без источника, правка уровня «пока висит»', () => {
+    const broken = structuredClone(system) as System;
+    (broken.tables!.klass!.rows![0]!.grow![1]!.gives as unknown[]).push({ effect: 'nope' });
+    (broken.tables!.klass!.rows![0]!.grow![2]!.picks as unknown[]).push({ key: 'style', label: 'Стиль' });
+    broken.effects.haste = { label: 'Спешка', activation: 'passive', modifiers: [{ kind: 'value', target: 'uroven', op: 'add', value: { expr: '1' } }] } as never;
+    const texts = lintSystem(broken, compendium).map(p => p.text);
+    expect(texts).toEqual(expect.arrayContaining([
+      '«Плут», ступень 2: эффекта «nope» нет',
+      '«Плут», выбор «Стиль»: не сказано, из чего выбирать',
+      'правка «пока висит» меняет «Уровень» — по нему растёт класс, его вводят, а не считают',
+    ]));
+    expect(lintSystem(system, compendium).filter(p => p.level === 'error')).toEqual([]);
+  });
+});
+
+describe('развитие и связи', () => {
+  it('переименование поля уровня ведёт «развитие по полю»; поле класса в выдаче — тоже', async () => {
+    const { renameDeep } = await import('../src/model/rename.ts');
+    const renamed = renameDeep(system, new Map([['uroven', 'level'], ['sneak_dice', 'sneak']]));
+    const column = renamed.tables!.list!.columns!.find(one => one.key === 'class_name')!;
+    expect(column.grows).toEqual({ level: 'level' });
+    expect(renamed.tables!.klass!.rows![0]!.grow![0]!.gives).toEqual([{ record: 'sneak' }, { field: 'sneak' }]);
+  });
+
+  it('перенос таблицы классов тянет выданные эффекты и записи', async () => {
+    const { closure } = await import('../src/model/bring.ts');
+    const donor = { ...system, library: compendium.records } as System;
+    const parts = closure(donor, [{ kind: 'table', key: 'klass' }]).map(part => `${part.kind}:${part.key}`);
+    expect(parts).toEqual(expect.arrayContaining(['effect:cunning', 'effect:second_wind', 'record:sneak', 'record:thief', 'field:sneak_dice']));
+  });
+});

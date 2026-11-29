@@ -36,7 +36,7 @@ import { blockLabel, sheetBlockNames } from './blocks.ts';
 import { pageLabel, pageOfBlock, pinnedTags, PIN_MAX, topPage } from './pages.ts';
 import { columnFamily, viewsFor, viewNeeds, VIEW_LABELS } from './views.ts';
 import { bindingsOf } from '../events/actions.ts';
-import { kindOfRecord } from './owned.ts';
+import { kindOfRecord, withLibrary } from './owned.ts';
 import { tableOf } from './buttons.ts';
 import { MOMENTS } from '../events/moments.ts';
 import { TABS, STEP, SHEET, SHEET_LISTS, diceByStep } from '../words/glossary.ts';
@@ -62,6 +62,7 @@ import { ROLLED_NAME, ROLL_NAME, NUMBER_NAME, SUCCESS_NAME, MARGIN_NAME, THRESHO
 import type { Node } from '../formula/index.ts';
 import { tr, live } from '../words/tongue.ts';
 import { moduleUseProblems, showProblems, widgetProblems, iconsProblem } from './modules.ts';
+import { growProblems, growRecordProblems } from './grow.ts';
 import { inAskedTongue } from './localize.ts';
 
 export type Level = 'error' | 'warn';
@@ -1911,7 +1912,7 @@ export function lintSystem(system: System, compendium?: Compendium, lang?: strin
 
 function lintSystemIn(system: System, compendium?: Compendium): Problem[] {
   const declared = declaredOf(system);
-  const out: Problem[] = [...perTargetProblems(system), ...aimProblems(system), ...measureProblems(system), ...langProblems(system), ...grantArgProblems(system, compendium), ...moduleUseProblems(system), ...widgetProblems(system)];
+  const out: Problem[] = [...perTargetProblems(system), ...aimProblems(system), ...measureProblems(system), ...langProblems(system), ...grantArgProblems(system, compendium), ...moduleUseProblems(system), ...widgetProblems(system), ...growProblems(system), ...(compendium || system.library ? growRecordProblems(system, withLibrary(system, compendium)) : [])];
 
   for (const [id, effect] of Object.entries(system.effects)) {
     for (const chain of chainsOf(id, effect)) {

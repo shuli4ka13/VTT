@@ -373,9 +373,11 @@ function boundsOf(column: Pick<TableColumn, 'min' | 'max'>): { min?: number | st
   };
 }
 
-const rolesOf = (column: TableColumn): Pick<Field, 'sees' | 'edits' | 'dice' | 'widget'> => ({
+const rolesOf = (column: TableColumn): Pick<Field, 'sees' | 'edits' | 'dice' | 'widget' | 'grows' | 'grown'> => ({
   ...(column.sees ? { sees: column.sees } : {}),
   ...(column.widget ? { widget: column.widget } : {}),
+  ...(column.grows ? { grows: column.grows } : {}),
+  ...(column.grown ? { grown: true as const } : {}),
   ...(column.edits ? { edits: column.edits } : {}),
   ...(column.kind === 'dice' ? { dice: true as const } : {}),
 });

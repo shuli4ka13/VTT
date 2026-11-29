@@ -397,9 +397,10 @@ export class RoomsService {
 
   setBelonging(
     userId: string, roomId: string, sheetId: string, list: 'has' | 'effects', id: string, on: boolean, off?: boolean,
-    item: { inst?: string; add?: boolean; in?: string | null; lasts?: Lasts } = {},
+    item: { inst?: string; add?: boolean; in?: string | null; lasts?: Lasts; pick?: string } = {},
   ): Promise<RoomDelta> {
     const extra = {
+      ...(item.pick !== undefined && list === 'has' && on ? { pick: item.pick } : {}),
       ...(item.inst !== undefined ? { inst: item.inst } : {}),
       ...(item.add ? { add: true } : {}),
       ...(item.in !== undefined ? { in: item.in } : {}),

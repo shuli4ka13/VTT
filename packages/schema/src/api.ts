@@ -368,6 +368,7 @@ export const clientMessage = z.discriminatedUnion('type', [
     add: z.boolean().optional(),
     in: z.string().min(1).nullable().optional(),
     lasts: lasts.optional(),
+    pick: z.string().min(1).optional(),
   }),
 ]);
 

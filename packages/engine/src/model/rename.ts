@@ -24,6 +24,9 @@ export function renameDeep<T>(value: T, map: Map<string, string>, key?: string):
     return (value.includes('@') ? renameText(value, map) : value) as T;
   }
   if (Array.isArray(value)) return value.map(item => renameDeep(item, map)) as T;
+  if (key === 'grows' && value && typeof value === 'object' && typeof (value as Loose).level === 'string' && map.has((value as Loose).level as string)) {
+    return { ...(value as Loose), level: map.get((value as Loose).level as string) } as T;
+  }
   if (value && typeof value === 'object') {
     return Object.fromEntries(Object.entries(value as Loose).map(([k, v]) => [k, renameDeep(v, map, k)])) as T;
   }

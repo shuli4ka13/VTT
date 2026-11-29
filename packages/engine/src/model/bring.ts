@@ -133,6 +133,19 @@ export function dependencies(donor: System): (part: Part) => Part[] {
     if (part.kind === 'table') {
       out.push(...rollsOf(part.key));
       out.push(...tableDeps(donor, part.key));
+      for (const row of donor.tables?.[part.key]?.rows ?? []) {
+        for (const step of row.grow ?? []) {
+          for (const give of step.gives ?? []) {
+            if ('effect' in give) out.push({ kind: 'effect', key: give.effect });
+            if ('record' in give) out.push({ kind: 'record', key: give.record });
+            if ('field' in give) out.push({ kind: 'field', key: give.field });
+          }
+          for (const pick of step.picks ?? []) {
+            if (pick.from) out.push({ kind: 'recordKind', key: pick.from });
+            for (const id of pick.only ?? []) out.push({ kind: 'record', key: id });
+          }
+        }
+      }
       for (const field of fieldsOf(donor)) {
         if (field.cell?.table === part.key) out.push(...byOwner.get(partKey({ kind: 'field', key: field.tag })) ?? []);
       }

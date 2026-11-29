@@ -44,4 +44,6 @@ export interface Field {
   edits?: 'gm' | 'none';
   dice?: true;
   widget?: { at?: 'top' | 'side'; view?: Control };
+  grows?: { level: string };
+  grown?: true;
 }
