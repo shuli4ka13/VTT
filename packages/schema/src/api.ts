@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { system, compendium, sheet, sheetLook, archived, storedValue } from './world.ts';
+import { system, compendium, sheet, sheetLook, archived, storedValue, pictureLink } from './world.ts';
 
 export const loginRequest = z.object({
   name: z.string().min(1).max(64),
@@ -145,6 +145,25 @@ export const healthWay = z.enum(['number', 'bar', 'words', 'dot']);
 
 const healthWays = z.array(healthWay).max(4).refine(list => new Set(list).size === list.length);
 
+const backdropEntry = z.object({
+  id: z.string().min(1).max(64).regex(/^[a-z][a-z0-9_]*$/u),
+  label: z.string().min(1).max(64),
+  art: pictureLink,
+}).strict();
+
+export const backdrop = z.object({
+  list: z.array(backdropEntry).max(24),
+  now: z.string().min(1).optional(),
+}).strict()
+  .refine(one => new Set(one.list.map(entry => entry.id)).size === one.list.length)
+  .refine(one => one.now === undefined || one.list.some(entry => entry.id === one.now));
+
+export const backdropSeen = z.object({
+  art: pictureLink.optional(),
+  list: z.array(backdropEntry).max(24).optional(),
+  now: z.string().min(1).optional(),
+}).strict();
+
 export const lasts = z.union([z.enum(['forever', 'turn']), z.object({ rounds: z.number().int().min(1).max(99) }).strict()]);
 
 export const tableRules = z.object({
@@ -198,6 +217,7 @@ export const roomState = z.object({
   rules: tableRules.optional(),
   solo: z.literal(true).optional(),
   scene: scene.optional(),
+  backdrop: backdropSeen.optional(),
   health: z.record(z.string(), healthDigest).optional(),
   logMore: z.literal(true).optional(),
   version: z.object({ n: z.number().int().positive().optional(), latest: z.number().int().positive().optional() }).strict().optional(),
@@ -281,6 +301,7 @@ export const clientMessage = z.discriminatedUnion('type', [
   z.object({ type: z.literal('room:cancel'), intent: cancelIntent }),
   z.object({ type: z.literal('room:rules'), roomId: z.string(), rules: tableRules }),
   z.object({ type: z.literal('room:scene'), roomId: z.string(), scene: scene.nullable() }),
+  z.object({ type: z.literal('room:backdrop'), roomId: z.string(), backdrop }),
   z.object({ type: z.literal('sheet:set'), roomId: z.string(), sheetId: z.string(), tag: z.string(), value: storedValue }),
   z.object({ type: z.literal('sheet:shift'), roomId: z.string(), sheetId: z.string(), tag: z.string().min(1), by: z.number().finite() }),
 
@@ -363,6 +384,8 @@ export type Place = z.infer<typeof place>;
 export type Places = z.infer<typeof places>;
 export type TableRules = z.infer<typeof tableRules>;
 export type Lasts = z.infer<typeof lasts>;
+export type Backdrop = z.infer<typeof backdrop>;
+export type BackdropSeen = z.infer<typeof backdropSeen>;
 export type JournalEntry = z.infer<typeof journalEntry>;
 export type ServerMessage = z.infer<typeof serverMessage>;
 export type UpgradePlan = z.infer<typeof upgradePlan>;

@@ -8,10 +8,10 @@ import type { DatabaseSync } from 'node:sqlite';
 import { rooms, roomSheets, roomJournal, members, users } from '../db/schema.ts';
 import { WorldsService } from '../worlds/worlds.service.ts';
 import { RoomStore, openTable } from './store.ts';
-import { world as W } from '@vtt/schema';
+import { world as W, api as A } from '@vtt/schema';
 import type {
   RoomState, RoomSummary, RoomDelta, JournalEntry, ActIntent, WorldSheets, TurnIntent, AnswerIntent, CancelIntent, ClockState, PendingState,
-  Sheet, SheetLook, System, Compendium, StoredValue, LogEntry, Place, Places, TableRules, UpgradePlan, SceneState, Lasts,
+  Sheet, SheetLook, System, Compendium, StoredValue, LogEntry, Place, Places, TableRules, UpgradePlan, SceneState, Lasts, Backdrop, BackdropSeen,
 } from '@vtt/schema';
 import { flattenSystem, isNobody, perform, authorize, unseenSheet, healthTags, closedOf, sceneProblem, shows, archiveShown, parseItemTag, migrateSheets, diffSystems, lintSystem, errorsOf, calcAll, newPass, serializeSheet, emptyJournal, deskOf, hasDesk, blankDesk, freshSheet, isDesk, DESK_ID, idleClock, EngineError, askOneWords, askDeskTitle, knows, findField, NO_SHEET, mainLang, inSystemTongue, inTongue, QUIET } from '@vtt/engine';
 import type { Op, Performed, Want, Journal, Question } from '@vtt/engine';
@@ -184,6 +184,7 @@ export class RoomsService {
     const sheets = this.store.sheets(roomId);
     const version = await this.versionOf(room);
     const scene = this.store.scene(roomId);
+    const backdrop = this.backdropOf(roomId);
     const log = this.store.log(roomId, LOG_TAIL);
     const logMore = log.length > 0 && this.store.logBefore(roomId, log[0]!.seq!);
     return {
@@ -192,6 +193,7 @@ export class RoomsService {
       pending: pending ? this.pendingView(pending, sheets, this.worldOf(room).system) : null,
       ...(room.solo ? { solo: true as const } : {}),
       ...(scene ? { scene } : {}),
+      ...(backdrop ? { backdrop } : {}),
       ...(logMore ? { logMore: true as const } : {}),
       ...(version ? { version } : {}),
     };
@@ -492,6 +494,24 @@ export class RoomsService {
       this.store.saveRules(roomId, kept);
       this.store.commit({ roomId, journal: this.journalRow(userId, 'rules', kept, [], delta) });
       return kept;
+    });
+  }
+
+  private backdropOf(roomId: string): BackdropSeen | null {
+    const kept = this.store.backdrop(roomId);
+    if (!kept) return null;
+    const art = kept.list.find(entry => entry.id === kept.now)?.art;
+    return { list: kept.list, ...(kept.now ? { now: kept.now } : {}), ...(art ? { art } : {}) };
+  }
+
+  setBackdrop(userId: string, roomId: string, backdrop: Backdrop): Promise<void> {
+    return this.inTurn(roomId, () => {
+      const room = this.requireRoom(roomId);
+      this.allow(room, userId, { kind: 'rules' });
+      if (room.solo) throw new BadRequestException(say`у листа без стола фона нет`);
+      const checked = A.backdrop.safeParse(backdrop);
+      if (!checked.success) throw new BadRequestException(say`фон стола не проходит схему`);
+      this.store.saveBackdrop(roomId, checked.data);
     });
   }
 

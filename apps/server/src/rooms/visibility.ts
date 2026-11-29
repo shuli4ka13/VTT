@@ -1,4 +1,4 @@
-import type { RoomDelta, RoomState, Sheet, System, Compendium, SceneState, TableRules, ClockState, Places, HealthDigest } from '@vtt/schema';
+import type { RoomDelta, RoomState, Sheet, System, Compendium, SceneState, TableRules, ClockState, Places, HealthDigest, BackdropSeen } from '@vtt/schema';
 import { sheetsFor, sheetsOnScene, closedOf, healthFor, unveil, mainLang } from '@vtt/engine';
 import { sayIn } from '../common/words.ts';
 import type { Viewer, SceneRoom } from '@vtt/engine';
@@ -15,7 +15,7 @@ export interface Sight extends Viewer {
 }
 
 type Viewable = Pick<RoomState, 'log'> & {
-  pending?: RoomState['pending']; sheets?: Sheet[]; clock?: ClockState; places?: Places; scene?: SceneState; health?: Record<string, HealthDigest>;
+  pending?: RoomState['pending']; sheets?: Sheet[]; clock?: ClockState; places?: Places; scene?: SceneState; health?: Record<string, HealthDigest>; backdrop?: BackdropSeen;
 };
 
 const roomOf = (sight: Sight): SceneRoom => ({
@@ -68,13 +68,16 @@ export function seenBy<T extends Viewable | RoomDelta>(payload: T, sight: Sight)
     : viewed.clock;
   const places = viewed.places ? placesSeen(viewed.places, sight) : viewed.places;
   const scene = viewed.scene && !sight.gm ? { cast: viewed.scene.cast.filter(entry => !entry.hidden) } : viewed.scene;
+  const backdrop = viewed.backdrop && !sight.gm ? (viewed.backdrop.art ? { art: viewed.backdrop.art } : undefined) : viewed.backdrop;
+  const { backdrop: _backdrop, ...rest } = payload as T & { backdrop?: BackdropSeen };
   return {
-    ...payload, log,
+    ...(rest as T), log,
     ...(pending !== undefined ? { pending } : {}),
     ...(sheets ? { sheets } : {}),
     ...(digest ? { health: digest } : {}),
     ...(clock !== undefined ? { clock } : {}),
     ...(places !== undefined ? { places } : {}),
     ...(scene !== undefined ? { scene } : {}),
+    ...(backdrop ? { backdrop } : {}),
   };
 }

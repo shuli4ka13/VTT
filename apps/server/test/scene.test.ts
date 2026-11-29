@@ -209,6 +209,17 @@ describe('сцена стола и видимость здоровья', () => {
     const fresh = await mine.until(message => message.type === 'room:state');
     expect(fresh.state.health.ogre).toMatchObject({ value: 59, max: 59 });
     expect(fresh.state.sheets.find((sheet: { id: string }) => sheet.id === 'ogre').values).toHaveProperty('hp_current');
+    mine.got.length = 0;
+    lead.got.length = 0;
+    const backdrop = { list: [{ id: 'logovo', label: 'Логово предателя', art: 'https://example.org/lair.jpg' }], now: 'logovo' };
+    lead.socket.send(JSON.stringify({ event: 'room:backdrop', data: { roomId: s.roomId, backdrop } }));
+    const painted = await mine.until(message => message.type === 'room:state');
+    expect(painted.state.backdrop).toEqual({ art: 'https://example.org/lair.jpg' });
+    expect(JSON.stringify(mine.got)).not.toContain('Логово предателя');
+    expect((await lead.until(message => message.type === 'room:state')).state.backdrop).toMatchObject({ now: 'logovo', list: backdrop.list });
+    mine.got.length = 0;
+    mine.socket.send(JSON.stringify({ event: 'room:backdrop', data: { roomId: s.roomId, backdrop: { list: [] } } }));
+    expect((await mine.until(message => message.type === 'error')).message).toMatch(/меняет ведущий/);
     mine.socket.close();
     lead.socket.close();
     await s.close();
@@ -347,6 +358,38 @@ describe('создание листа за столом: кто заводит �
     const written = await s.journal(s.gm);
     expect(written.find(entry => entry.op === 'sheet' && (entry.input as { name?: string }).name === 'Тролль')).toMatchObject({ input: { as: 'foe' } });
     expect((await s.gm.call(s.http().get(`/rooms/${s.roomId}`))).status).toBe(200);
+    await s.close();
+  });
+});
+
+describe('фон стола', () => {
+  const list = [
+    { id: 'les', label: 'Лес у дороги', art: 'https://example.org/forest.jpg' },
+    { id: 'logovo', label: 'Логово предателя', art: 'https://example.org/lair.jpg' },
+  ];
+
+  it('ведущий набирает фоны и выбирает текущий: игроку приходит только картинка, без списка и названий', async () => {
+    const s = await stand();
+    expect(await s.state(s.gm)).not.toHaveProperty('backdrop');
+    await s.rooms.setBackdrop(s.gm.id, s.roomId, { list, now: 'logovo' });
+    expect((await s.state(s.gm)).backdrop).toEqual({ list, now: 'logovo', art: 'https://example.org/lair.jpg' });
+    const seen = await s.state(s.player);
+    expect(seen.backdrop).toEqual({ art: 'https://example.org/lair.jpg' });
+    expect(JSON.stringify(seen)).not.toContain('Логово предателя');
+    await s.rooms.setBackdrop(s.gm.id, s.roomId, { list });
+    expect((await s.state(s.gm)).backdrop).toEqual({ list });
+    expect(await s.state(s.player)).not.toHaveProperty('backdrop');
+    await s.rooms.setBackdrop(s.gm.id, s.roomId, { list: [] });
+    expect(await s.state(s.gm)).not.toHaveProperty('backdrop');
+    await s.close();
+  });
+
+  it('фон меняет только ведущий', async () => {
+    const s = await stand();
+    await expect(s.rooms.setBackdrop(s.player.id, s.roomId, { list, now: 'les' })).rejects.toThrow('меняет ведущий');
+    await expect(s.rooms.setBackdrop(s.gm.id, s.roomId, { list, now: 'net' })).rejects.toThrow('не проходит схему');
+    await expect(s.rooms.setBackdrop(s.gm.id, s.roomId, { list: [...list, list[0]!] })).rejects.toThrow('не проходит схему');
+    await expect(s.rooms.setBackdrop(s.gm.id, s.roomId, { list: [{ id: 'x', label: 'Икс', art: 'javascript:alert(1)' }] })).rejects.toThrow('не проходит схему');
     await s.close();
   });
 });

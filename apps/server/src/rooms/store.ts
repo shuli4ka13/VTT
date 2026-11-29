@@ -1,5 +1,5 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { Sheet, ClockState, LogEntry, Places, TableRules, SceneState } from '@vtt/schema';
+import type { Sheet, ClockState, LogEntry, Places, TableRules, SceneState, Backdrop } from '@vtt/schema';
 import type { Member } from '@vtt/engine';
 
 export interface RoomRow { id: string; title: string; worldId: string; system: string; compendium: string; solo: boolean; systemN: number | null; systemId: string | null }
@@ -68,6 +68,16 @@ export class RoomStore {
     if (scene) this.raw.prepare('INSERT INTO room_scene (room_id, data) VALUES (?, ?)').run(roomId, JSON.stringify(scene));
   }
 
+  backdrop(roomId: string): Backdrop | null {
+    const row = this.raw.prepare('SELECT data FROM room_backdrop WHERE room_id = ?').get(roomId) as { data: string } | undefined;
+    return row ? JSON.parse(row.data) as Backdrop : null;
+  }
+
+  saveBackdrop(roomId: string, backdrop: Backdrop): void {
+    this.raw.prepare('DELETE FROM room_backdrop WHERE room_id = ?').run(roomId);
+    if (backdrop.list.length) this.raw.prepare('INSERT INTO room_backdrop (room_id, data) VALUES (?, ?)').run(roomId, JSON.stringify(backdrop));
+  }
+
   saveRules(roomId: string, rules: TableRules): void {
     this.raw.prepare('DELETE FROM room_rules WHERE room_id = ?').run(roomId);
     if (Object.keys(rules).length) this.raw.prepare('INSERT INTO room_rules (room_id, data) VALUES (?, ?)').run(roomId, JSON.stringify(rules));
@@ -103,7 +113,7 @@ export class RoomStore {
   close(roomId: string): void {
     this.raw.exec('BEGIN');
     try {
-      for (const table of ['room_sheets', 'room_clocks', 'room_places', 'room_rules', 'room_scene', 'room_pending', 'room_journal', 'room_eras', 'members', 'log_entries']) {
+      for (const table of ['room_sheets', 'room_clocks', 'room_places', 'room_rules', 'room_scene', 'room_backdrop', 'room_pending', 'room_journal', 'room_eras', 'members', 'log_entries']) {
         this.raw.prepare(`DELETE FROM ${table} WHERE room_id = ?`).run(roomId);
       }
       this.raw.prepare('DELETE FROM rooms WHERE id = ?').run(roomId);
