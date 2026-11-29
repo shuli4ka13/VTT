@@ -77,7 +77,7 @@ describe('нижняя панель и разделы на узком экран
 
     fireEvent.click(bar().getByText('Стол'));
     expect(at()).toBe('/play/table?view=desk');
-    expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['Сцена', 'Правила']);
+    expect(screen.getAllByRole('tab').map(tab => tab.textContent)).toEqual(['Сцена', 'Фон', 'Правила']);
 
     fireEvent.click(bar().getByText('Листы'));
     expect(at()).toBe('/play/sheet');

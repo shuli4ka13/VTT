@@ -622,6 +622,32 @@ function perTurnProblems(system: System): Problem[] {
   return spec.rows.filter(row => !known.has(row)).flatMap(row => bad(tr`в таблице ${name} нет строки «${row}»`));
 }
 
+function tableRuleProblems(system: System): Problem[] {
+  const out: Problem[] = [];
+  for (const [id, table] of Object.entries(system.tables ?? {})) {
+    for (const column of table.columns ?? []) {
+      if (!column.setting) continue;
+      const where: Where = { tab: 'rules', section: 'tables', key: id };
+      const name = column.label || column.key;
+      if (table.owner !== 'desk' || table.shape !== 'single') out.push({ where, level: 'error', text: tr`таблица «${table.label || id}»: «${name}» отмечена настройкой стола, а таблица не у стола` });
+      else if (column.expr !== undefined) out.push({ where, level: 'error', text: tr`таблица «${table.label || id}»: «${name}» — формула, настройкой стола она быть не может` });
+    }
+  }
+  const looks = system.tableRules?.looks;
+  if (looks && Object.keys(looks).length) {
+    const where: Where = { tab: 'rules', section: 'desk' };
+    const steps = healthSteps(system);
+    if (!steps.length) out.push({ where, level: 'error', text: tr`облик по здоровью: у системы нет ступеней здоровья` });
+    else {
+      const known = new Set(steps.map(one => one.step.key));
+      for (const key of Object.keys(looks)) {
+        if (!known.has(key)) out.push({ where, level: 'error', text: tr`облик по здоровью: ступени «${key}» в таблице ступеней нет` });
+      }
+    }
+  }
+  return out;
+}
+
 function healthProblems(system: System): Problem[] {
   const health = system.health;
   if (!health) return [];
@@ -1853,7 +1879,7 @@ function measureProblems(system: System): Problem[] {
       if (!param.ask) out.push({ where, level: 'error', text: tr`вход «${name}» заполняется дистанцией до цели — ему нужен вопрос («Спросить»), дистанцию можно поправить` });
       if (!system.grid) out.push({ where, level: 'warn', text: tr`вход «${name}» заполняется дистанцией, а сетки поля в правилах нет — подставлять нечего` });
       if (param.kind === 'choice' && !hasBands(system, param.from)) out.push({ where, level: 'error', text: tr`вход «${name}» — выбор из таблицы без границ «от» и «до»: по дистанции строку не найти` });
-      if (param.kind && param.kind !== 'number' && param.kind !== 'choice') out.push({ where, level: 'error', text: tr`вход «${name}»: дистанцией заполняется только число или выбор из таблицы` });
+      if (param.kind && param.kind !== 'number' && param.kind !== 'choice' && param.kind !== 'boolean') out.push({ where, level: 'error', text: tr`вход «${name}»: по полю заполняется только число, выбор из таблицы или да/нет` });
     }
   }
   for (const [id, table] of Object.entries(system.tables ?? {})) {
@@ -2024,7 +2050,7 @@ function lintSystemIn(system: System, compendium?: Compendium): Problem[] {
   out.push(...rowNameProblems(system));
   out.push(...labelTwinProblems(system));
   out.push(...tableFieldProblems(system));
-  out.push(...startProblems(system), ...sampleProblems(system), ...noteProblems(system, named), ...roleProblems(system), ...healthProblems(system), ...perTurnProblems(system));
+  out.push(...startProblems(system), ...sampleProblems(system), ...noteProblems(system, named), ...roleProblems(system), ...healthProblems(system), ...perTurnProblems(system), ...tableRuleProblems(system));
   for (const found of [...variantProblems(system), ...cellScopeProblems(system)]) {
     if (!out.some(p => sameWhere(p.where, found.where) && p.text === found.text)) out.push({ where: found.where, level: 'error', text: found.text });
   }

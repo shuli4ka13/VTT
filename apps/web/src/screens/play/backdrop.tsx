@@ -1,0 +1,118 @@
+import { useEffect, useState } from 'react';
+import type { ReactNode } from 'react';
+import type { Backdrop, RoomState } from '@vtt/schema';
+import { tableSocket } from '../../api/socket.ts';
+import { useRoom } from '../../store/room.ts';
+import { Picture, usePicture } from '../../ui/face.tsx';
+import { Button, Card, CardHead, Verdict } from '../../ui/primitives.tsx';
+import { useT } from '../../i18n/play.ts';
+import { freshKey } from './fresh-key.ts';
+
+const MAX = 24;
+const LABEL_MAX = 64;
+const LINK_MAX = 2048;
+const LINK = /^https?:\/\/\S+$/u;
+const PREVIEW_MS = 400;
+
+export function Stage({ art, children }: { art: string | undefined; children: ReactNode }) {
+  const { shown, fail } = usePicture(art);
+  return (
+    <div className={`stage${shown ? ' stage--lit' : ''}`}>
+      {shown ? <img className="stage__img" src={shown} alt="" loading="lazy" draggable={false} referrerPolicy="no-referrer" onError={fail} /> : null}
+      {shown ? <span className="stage__veil" aria-hidden="true" /> : null}
+      {children}
+    </div>
+  );
+}
+
+const same = (a: Backdrop, b: Backdrop): boolean => a.now === b.now && a.list.length === b.list.length
+  && a.list.every((one, at) => one.id === b.list[at]!.id && one.label === b.list[at]!.label && one.art === b.list[at]!.art);
+
+export function BackdropPanel({ room, onAsking }: { room: RoomState; onAsking?: (on: boolean) => void }) {
+  const t = useT('play');
+  const error = useRoom(s => s.error);
+  const setError = useRoom(s => s.setError);
+  const seen: Backdrop = { list: room.backdrop?.list ?? [], ...(room.backdrop?.now ? { now: room.backdrop.now } : {}) };
+  const [ahead, setAhead] = useState<Backdrop | null>(null);
+  const [label, setLabel] = useState('');
+  const [link, setLink] = useState('');
+  const [adding, setAdding] = useState<string | null>(null);
+  const [sent, setSent] = useState(false);
+  const [previewed, setPreviewed] = useState('');
+  const shown = ahead ?? seen;
+  const { list, now } = shown;
+
+  useEffect(() => {
+    if (!error) return;
+    setAhead(null);
+    setAdding(null);
+  }, [error]);
+
+  useEffect(() => {
+    setAhead(was => (was && same(was, seen) ? null : was));
+    setSent(false);
+    if (adding && seen.list.some(one => one.id === adding)) {
+      setAdding(null);
+      setLabel('');
+      setLink('');
+    }
+  }, [room.backdrop]);
+
+  useEffect(() => { onAsking?.(sent); }, [sent]);
+  useEffect(() => () => onAsking?.(false), []);
+
+  const url = link.trim();
+  const valid = LINK.test(url) && url.length <= LINK_MAX;
+  useEffect(() => {
+    if (!valid) { setPreviewed(''); return undefined; }
+    const timer = setTimeout(() => setPreviewed(url), PREVIEW_MS);
+    return () => clearTimeout(timer);
+  }, [url, valid]);
+
+  const send = (next: Backdrop) => {
+    setError(null);
+    setSent(true);
+    setAhead(next);
+    tableSocket.setBackdrop(room.id, next);
+  };
+  const pick = (id: string | undefined) => send({ list, ...(id ? { now: id } : {}) });
+  const drop = (id: string) => send({ list: list.filter(one => one.id !== id), ...(now && now !== id ? { now } : {}) });
+  const full = list.length >= MAX;
+  const ready = valid && !full && adding === null;
+  const add = () => {
+    const name = (label.trim() || t('backdrop.untitled')).slice(0, LABEL_MAX);
+    const id = freshKey(name, new Set(list.map(one => one.id)), 'backdrop');
+    setAdding(id);
+    send({ list: [...list, { id, label: name, art: url }], ...(now ? { now } : {}) });
+  };
+  return (
+    <Card>
+      <CardHead title={t('backdrop.title')} />
+      <div className="backdrop__tiles">
+        <button type="button" className={`backdrop__tile${now ? '' : ' backdrop__tile--now'}`} aria-pressed={!now} onClick={() => pick(undefined)}>
+          <span className="backdrop__pic backdrop__pic--none" aria-hidden="true" />
+          <span className="backdrop__name">{t('backdrop.none')}</span>
+        </button>
+        {list.map(one => (
+          <div key={one.id} className={`backdrop__tile${now === one.id ? ' backdrop__tile--now' : ''}`}>
+            <button type="button" className="backdrop__take" aria-pressed={now === one.id} onClick={() => pick(one.id)}>
+              <span className="backdrop__pic" aria-hidden="true"><Picture src={one.art} className="backdrop__img" /></span>
+              <span className="backdrop__name">{one.label}</span>
+            </button>
+            <Button size="sm" variant="ghost" ariaLabel={`${t('backdrop.remove')}: ${one.label}`} onClick={() => drop(one.id)}>{t('backdrop.remove')}</Button>
+          </div>
+        ))}
+      </div>
+      {list.length ? null : <span className="faint">{t('backdrop.empty')}</span>}
+      <div className="backdrop__form">
+        <input className="input" value={label} maxLength={LABEL_MAX} placeholder={t('backdrop.labelPh')} aria-label={t('backdrop.label')} onChange={e => setLabel(e.target.value)} />
+        <input className="input" inputMode="url" autoCapitalize="off" autoCorrect="off" spellCheck={false} value={link} maxLength={LINK_MAX} placeholder={t('backdrop.linkPh')} aria-label={t('backdrop.link')} onChange={e => setLink(e.target.value)} />
+        {valid && previewed === url ? <span className="backdrop__pic backdrop__pic--preview" aria-hidden="true"><Picture src={url} className="backdrop__img" /></span> : null}
+        <Button variant="primary" disabled={!ready} onClick={add}>{t('backdrop.add')}</Button>
+      </div>
+      {full ? <span className="faint">{t('backdrop.full')}</span> : null}
+      {link && !valid ? <span className="looks-problem" role="alert">{t('backdrop.badLink')}</span> : null}
+      {sent && error ? <Verdict tone="bad">{error}</Verdict> : null}
+    </Card>
+  );
+}

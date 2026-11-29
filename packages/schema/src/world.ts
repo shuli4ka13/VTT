@@ -149,6 +149,7 @@ export const column = columnValue.extend({
   optional: z.boolean().optional(),
   stages: z.array(stage).optional(),
   bound: z.enum(['from', 'to']).optional(),
+  setting: z.boolean().optional(),
   sees: z.enum(['owner', 'gm', 'none']).optional(),
   edits: z.enum(['gm', 'none']).optional(),
 }).strict();
@@ -465,6 +466,20 @@ export const systemPiece = z.object({
   given: z.array(z.object({ effect: z.string().min(1), sheet: z.string().min(1).optional() }).strict()).optional(),
 }).strict();
 
+export const healthWay = z.enum(['number', 'bar', 'words', 'dot']);
+
+const healthWays = z.array(healthWay).max(4).refine(list => new Set(list).size === list.length);
+
+export const tableRules = z.object({
+  reactionRolls: z.boolean().optional(),
+  reactionUseful: z.boolean().optional(),
+  payment: z.enum(['ask', 'trust', 'strict']).optional(),
+  states: z.enum(['gm', 'self', 'any']).optional(),
+  secret: z.boolean().optional(),
+  health: z.object({ foe: healthWays.optional(), npc: healthWays.optional(), ally: healthWays.optional() }).strict().optional(),
+  looks: z.record(z.string().min(1), z.string().min(1).max(64).nullable()).optional(),
+}).strict();
+
 export const system = z.object({
   langs: z.array(z.string().min(2)).min(1).optional(),
   id: z.string().optional(),
@@ -497,6 +512,7 @@ export const system = z.object({
     max: z.string().min(1),
     steps: z.object({ table: z.string().min(1), from: z.string(), state: z.string().min(1).optional() }).strict().optional(),
   }).strict().optional(),
+  tableRules: tableRules.optional(),
   perTurn: z.object({
     table: z.string().min(1),
     left: z.string().min(1),

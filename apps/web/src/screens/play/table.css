@@ -185,6 +185,13 @@
 .health-line { display: flex; align-items: center; gap: var(--s-2); color: var(--text-muted); font-size: var(--fs-2); }
 .scene__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); padding: var(--s-2) 0; border-top: 1px solid var(--border); }
 .scene__who { display: flex; align-items: center; gap: var(--s-2); flex: 1 1 100%; }
+.scene__pair { display: flex; gap: var(--s-2); flex: 1 1 100%; min-width: 0; }
+.scene__pair--two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.scene__pair .combo--select, .scene__frame .combo--select { min-width: 0; width: 100%; }
+.scene__frame { display: flex; align-items: center; gap: var(--s-2); min-width: 0; flex: 1 1 0; }
+.scene__tail { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); flex: 1 1 100%; min-width: 0; }
+.scene__row--party .scene__who { flex: 1 1 auto; min-width: 0; }
+.scene__row--party .scene__frame { flex: 0 1 180px; min-width: 132px; }
 .scene__hide { display: flex; align-items: center; gap: var(--s-2); min-height: 44px; cursor: pointer; }
 .scene__hide input[type="checkbox"] { width: 20px; height: 20px; flex: none; }
 @media (pointer: coarse) {
@@ -279,3 +286,68 @@
 
 .cast__row--dense .hang--compact { top: 20px; }
 .cast__row--dense .state-icon--token { width: 14px; height: 14px; font-size: 9px; }
+
+.stage { position: relative; isolation: isolate; display: flex; flex-direction: column; gap: var(--s-3); }
+.stage__img, .stage__veil { border-radius: var(--r-2); }
+.stage__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; user-select: none; -webkit-touch-callout: none; }
+.stage__veil { position: absolute; inset: 0; z-index: -1; background: color-mix(in srgb, var(--surface) 62%, transparent); }
+
+.backdrop__tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: var(--s-2); }
+.backdrop__tile { display: flex; flex-direction: column; gap: var(--s-1); padding: var(--s-1); border: 1px solid var(--border); border-radius: var(--r-2); background: var(--surface-2); min-width: 0; }
+.backdrop__tile--now { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft, var(--accent)); }
+.backdrop__take { display: flex; flex-direction: column; gap: var(--s-1); padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; min-width: 0; }
+.backdrop__tile > .backdrop__take ~ .btn { align-self: flex-start; }
+.backdrop__pic { display: block; position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: var(--r-1, 4px); overflow: hidden; background: var(--bg-sunken); }
+.backdrop__pic--none { background: repeating-linear-gradient(45deg, var(--bg-sunken), var(--bg-sunken) 6px, var(--surface-2) 6px, var(--surface-2) 12px); }
+.backdrop__pic--preview { max-width: 200px; }
+.backdrop__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; user-select: none; }
+.backdrop__name { font-size: var(--fs-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.backdrop__form { display: flex; flex-direction: column; gap: var(--s-2); }
+
+@media (pointer: coarse) {
+  .backdrop__take, .backdrop__tile > .btn, .backdrop__form .btn, .backdrop__form .input { min-height: 44px; }
+}
+.stage--lit .field-board { background: color-mix(in srgb, var(--bg) 55%, transparent); }
+
+.novel { display: flex; flex-direction: column; gap: var(--s-2); min-width: 0; }
+.novel__frame {
+  display: flex; gap: var(--s-2); box-sizing: border-box; min-width: 0; overflow: hidden;
+  height: 46vh; height: 46dvh; padding: var(--s-2); border-radius: var(--r-2); background: var(--surface-2);
+}
+@media (min-width: 701px) { .novel__frame { height: min(46vh, 420px); } }
+.stage--lit .novel__frame { background: transparent; }
+.novel__empty { margin: auto; }
+.novel__side { flex: 1 1 0; min-width: 0; display: flex; gap: var(--s-1); height: 100%; }
+.novel__frame--solo { justify-content: center; }
+.novel__frame--solo .novel__side { flex: 0 1 60%; }
+.novel__one {
+  --ring: var(--border-strong, var(--border));
+  flex: 1 1 0; min-width: 0; height: 100%; position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px;
+  padding: 0; border: 0; background: none; color: var(--text); font: inherit; cursor: pointer;
+  -webkit-touch-callout: none; user-select: none; -webkit-tap-highlight-color: transparent;
+}
+.novel__one--ally { --ring: var(--kind-check); }
+.novel__one--foe { --ring: var(--danger); }
+.novel__one--dim .novel__pic, .novel__one--dim .novel__name { opacity: 0.55; }
+.novel__top { position: relative; flex: none; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px; min-height: 18px; max-width: 100%; }
+.novel__top .hang--compact { flex-direction: row; align-items: center; flex-wrap: wrap; justify-content: center; }
+.novel__pic { flex: 0 1 auto; min-height: 0; width: 100%; aspect-ratio: var(--novel-ratio, 0.5); position: relative; display: flex; align-items: flex-end; justify-content: center; }
+.novel__pic--face { flex: none; aspect-ratio: auto; }
+.novel__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; user-select: none; -webkit-touch-callout: none; }
+.novel__token { width: min(72px, 100%); height: auto; aspect-ratio: 1; }
+.novel__name {
+  flex: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; box-sizing: border-box;
+  padding: 0 var(--s-2); border-radius: var(--r-full); font-size: var(--fs-2); line-height: 1.4;
+  background: color-mix(in srgb, var(--surface) 80%, transparent);
+}
+.novel__side--n3 .novel__name { font-size: var(--fs-1); padding: 0 var(--s-1); }
+.novel__one--from .novel__pic, .novel__one--to .novel__pic, .novel__one--speaks .novel__pic { filter: drop-shadow(0 0 6px var(--accent)); }
+.novel__one--from .novel__pic { filter: drop-shadow(0 0 6px var(--warn)); }
+.novel__one--turn .novel__name { outline: 2px solid var(--accent); }
+.novel__log {
+  display: flex; align-items: center; width: 100%; min-height: 32px; box-sizing: border-box; padding: 0 var(--s-2); text-align: left;
+  border: 1px solid var(--border); border-radius: var(--r-2); background: var(--surface); color: var(--text-muted); font: inherit; font-size: var(--fs-2); cursor: pointer; touch-action: none;
+}
+.novel__log-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.novel__more, .novel__groups { gap: var(--s-1); }
+@media (pointer: coarse) { .novel__log { min-height: 44px; } }

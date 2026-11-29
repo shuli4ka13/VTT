@@ -5,14 +5,15 @@ import { fieldsOf } from './sheet-columns.ts';
 import { healthOf, healthSpec, healthSteps } from './health.ts';
 import type { HealthStep } from './health.ts';
 import type { Viewer } from './roles.ts';
+import { lookOf } from './looks.ts';
 
 export type Way = 'number' | 'bar' | 'words' | 'dot';
 
 export type CastAs = 'foe' | 'npc' | 'pc';
 
-export interface CastEntry { sheet: string; as: CastAs; hidden?: true }
+export interface CastEntry { sheet: string; as: CastAs; hidden?: true; at?: 'left' | 'right'; aside?: true }
 
-export interface Scene { cast: CastEntry[] }
+export interface Scene { cast: CastEntry[]; mode?: 'novel' | 'map' }
 
 export interface HealthRule { foe?: Way[]; npc?: Way[]; ally?: Way[] }
 
@@ -24,6 +25,7 @@ export interface SceneRoom {
   members: readonly { sheetId: string | null; role?: string }[];
   scene?: Scene | null;
   health?: HealthRule | null;
+  looks?: Record<string, string | null> | null;
 }
 
 export interface HealthDigest { value?: number; max?: number; share?: number; step?: HealthStep }
@@ -118,6 +120,23 @@ export function healthFor(room: SceneRoom, viewer: Viewer, compendium?: Compendi
   return out;
 }
 
+export function facesFor(room: SceneRoom, viewer: Viewer, compendium?: Compendium): Record<string, string> {
+  const out: Record<string, string> = {};
+  const rule = room.looks;
+  if (!rule || !healthSpec(room.system)) return out;
+  if (!Object.values(rule).some(Boolean)) return out;
+  for (const sheet of room.sheets) {
+    if (!sheet.looks?.length || isDesk(sheet) || isHolder(sheet, room.sheets)) continue;
+    if (sideOf(room, viewer, sheet.id) === 'off') continue;
+    const step = healthOf(room.system, sheet, { ...(compendium ? { compendium } : {}), shared: room.sheets })?.step;
+    const label = step ? rule[step.key] : null;
+    if (!label) continue;
+    const look = sheet.looks.find(one => one.label === label);
+    if (look && look.id !== lookOf(sheet)?.id) out[sheet.id] = look.id;
+  }
+  return out;
+}
+
 export function sheetsOnScene(room: SceneRoom, viewer: Viewer, sheets: readonly Sheet[] = room.sheets): Sheet[] {
   if (viewer.gm || !room.scene) return [...sheets];
   return sheets.flatMap(sheet => {
@@ -156,4 +175,4 @@ export function sceneProblem(scene: unknown, sheets: readonly Sheet[]): string |
 }
 
 export const tidyScene = (scene: Scene, sheets: readonly Sheet[]): Scene =>
-  ({ cast: scene.cast.filter(entry => sheets.some(sheet => sheet.id === entry.sheet)) });
+  ({ ...scene, cast: scene.cast.filter(entry => sheets.some(sheet => sheet.id === entry.sheet)) });

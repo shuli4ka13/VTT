@@ -13,8 +13,8 @@ import type {
   RoomState, RoomSummary, RoomDelta, JournalEntry, ActIntent, WorldSheets, TurnIntent, AnswerIntent, CancelIntent, ClockState, PendingState,
   Sheet, SheetLook, System, Compendium, StoredValue, LogEntry, Place, Places, TableRules, UpgradePlan, SceneState, Lasts, Backdrop, BackdropSeen,
 } from '@vtt/schema';
-import { flattenSystem, isNobody, perform, authorize, unseenSheet, healthTags, closedOf, sceneProblem, shows, archiveShown, parseItemTag, migrateSheets, diffSystems, lintSystem, errorsOf, calcAll, newPass, serializeSheet, emptyJournal, deskOf, hasDesk, blankDesk, freshSheet, isDesk, DESK_ID, idleClock, EngineError, askOneWords, askDeskTitle, knows, findField, NO_SHEET, mainLang, inSystemTongue, inTongue, QUIET } from '@vtt/engine';
-import type { Op, Performed, Want, Journal, Question } from '@vtt/engine';
+import { flattenSystem, isNobody, perform, authorize, unseenSheet, healthTags, closedOf, sceneProblem, shows, archiveShown, parseItemTag, migrateSheets, diffSystems, lintSystem, errorsOf, calcAll, newPass, serializeSheet, emptyJournal, deskOf, hasDesk, blankDesk, freshSheet, isDesk, DESK_ID, idleClock, EngineError, askOneWords, askDeskTitle, knows, findField, NO_SHEET, mainLang, inSystemTongue, inTongue, QUIET, rulesOf, tidyRules, healthSteps } from '@vtt/engine';
+import type { Op, Performed, Want, Journal, Question, ActingRules } from '@vtt/engine';
 import { say, sayIn, langNow } from '../common/words.ts';
 
 export type Role = 'gm' | 'player';
@@ -110,7 +110,7 @@ export class RoomsService {
     const members = this.store.members(roomId);
     const sheets = this.store.sheets(roomId);
     const scene = this.store.scene(roomId);
-    const rules = this.store.rules(roomId);
+    const rules = this.acting(roomId);
     return userId => {
       const me = members.find(member => member.userId === userId);
       return { gm: me?.role === 'gm', sheetId: me?.sheetId ?? null, system, sheets, compendium, members, scene, rules };
@@ -189,7 +189,7 @@ export class RoomsService {
     const logMore = log.length > 0 && this.store.logBefore(roomId, log[0]!.seq!);
     return {
       id: room.id, title: room.title, ...this.worldOf(room), sheets, members: people,
-      log, clock: this.store.clock(roomId) ?? idleClock(), places: this.store.places(roomId), rules: this.store.rules(roomId),
+      log, clock: this.store.clock(roomId) ?? idleClock(), places: this.store.places(roomId), rules: this.ownRules(roomId),
       pending: pending ? this.pendingView(pending, sheets, this.worldOf(room).system) : null,
       ...(room.solo ? { solo: true as const } : {}),
       ...(scene ? { scene } : {}),
@@ -386,7 +386,7 @@ export class RoomsService {
         const made = delta.sheets.find(sheet => !started.snapshot.some(was => was.id === sheet.id));
         if (!made || room.solo) return;
         const side = gm ? as : 'pc';
-        if (scene && side) this.store.saveScene(roomId, { cast: [...scene.cast, { sheet: made.id, as: side }] });
+        if (scene && side) this.store.saveScene(roomId, { ...scene, cast: [...scene.cast, { sheet: made.id, as: side }] });
         if (!gm && me && !me.sheetId) this.store.commit({ roomId, member: { userId, sheetId: made.id } });
       });
     });
@@ -469,7 +469,7 @@ export class RoomsService {
       const left = this.store.members(roomId).find(member => member.userId === userId && member.role !== 'gm')?.sheetId ?? null;
       this.store.commit({ roomId, member: { userId, sheetId }, journal: this.journalRow(userId, 'claim', { sheetId }, [], delta) });
       if (scene && left && left !== sheetId && !scene.cast.some(entry => entry.sheet === left)) {
-        this.store.saveScene(roomId, { cast: [...scene.cast, { sheet: left, as: 'pc' }] });
+        this.store.saveScene(roomId, { ...scene, cast: [...scene.cast, { sheet: left, as: 'pc' }] });
       }
       return delta;
     });
@@ -485,11 +485,23 @@ export class RoomsService {
     });
   }
 
+  private ownRules(roomId: string): TableRules {
+    return this.store.rules(roomId);
+  }
+
+  private acting(roomId: string): ActingRules {
+    const room = this.requireRoom(roomId);
+    return rulesOf(this.worldOf(room).system, this.ownRules(roomId), { solo: Boolean(room.solo) });
+  }
+
   setRules(userId: string, roomId: string, rules: TableRules): Promise<TableRules> {
     return this.inTurn(roomId, () => {
       const room = this.requireRoom(roomId);
       this.allow(room, userId, { kind: 'rules' });
-      const kept = Object.fromEntries(Object.entries(rules).filter(([, on]) => on === true || typeof on === 'string' || (on !== null && typeof on === 'object' && Object.keys(on).length > 0))) as TableRules;
+      const { system } = this.worldOf(room);
+      const steps = new Set(healthSteps(system).map(one => one.step.key));
+      const looks = Object.fromEntries(Object.entries(rules.looks ?? {}).filter(([step]) => steps.has(step)));
+      const kept = tidyRules(system, { ...rules, looks }, { solo: Boolean(room.solo) });
       const delta: RoomDelta = { roomId, sheets: [], log: [] };
       this.store.saveRules(roomId, kept);
       this.store.commit({ roomId, journal: this.journalRow(userId, 'rules', kept, [], delta) });
@@ -500,8 +512,8 @@ export class RoomsService {
   private backdropOf(roomId: string): BackdropSeen | null {
     const kept = this.store.backdrop(roomId);
     if (!kept) return null;
-    const art = kept.list.find(entry => entry.id === kept.now)?.art;
-    return { list: kept.list, ...(kept.now ? { now: kept.now } : {}), ...(art ? { art } : {}) };
+    const now = kept.list.find(entry => entry.id === kept.now);
+    return { list: kept.list, ...(kept.now ? { now: kept.now } : {}), ...(now ? { art: now.art } : {}), ...(now?.cell ? { cell: now.cell } : {}) };
   }
 
   setBackdrop(userId: string, roomId: string, backdrop: Backdrop): Promise<void> {
@@ -522,6 +534,7 @@ export class RoomsService {
       if (room.solo) throw new BadRequestException(say`у листа без стола сцены нет`);
       const wrong = scene ? sceneProblem(scene, this.store.sheets(roomId)) : null;
       if (wrong) throw new BadRequestException(say`в составе сцены лист, которого на сцену не поставить: «${wrong}»`);
+      if (scene?.mode === 'map' && !this.worldOf(room).system.grid) throw new BadRequestException(say`в правилах нет сетки поля — карту не включить`);
       const delta: RoomDelta = { roomId, sheets: [], log: [] };
       this.store.saveScene(roomId, scene);
       this.store.commit({ roomId, journal: this.journalRow(userId, 'scene', scene ?? {}, [], delta) });
@@ -584,13 +597,13 @@ export class RoomsService {
       throw new BadRequestException(say`стол ждёт ответа: ${who} решает, применить ли реакцию`);
     }
     return {
-      roomId, op, userId, hidden, clock: this.store.clock(roomId) ?? idleClock(), snapshot, rules: this.store.rules(roomId), journal: emptyJournal(), logged: 0,
+      roomId, op, userId, hidden, clock: this.store.clock(roomId) ?? idleClock(), snapshot, rules: this.acting(roomId), journal: emptyJournal(), logged: 0,
     };
   }
 
   private allow(room: RoomRow, userId: string, want: Want, refusalIsBad = false): void {
     const scene = this.store.scene(room.id);
-    const { payment, states } = this.store.rules(room.id);
+    const { payment, states } = this.acting(room.id);
     const seen = {
       system: this.worldOf(room).system, sheets: this.store.sheets(room.id), members: this.store.members(room.id), clock: this.store.clock(room.id),
       ...(room.solo ? { solo: true } : {}), ...(scene ? { scene } : {}), ...(payment ? { payment } : {}), ...(states ? { states } : {}),

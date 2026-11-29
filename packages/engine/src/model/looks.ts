@@ -36,8 +36,8 @@ export function lookOf(sheet: Pick<Sheet, 'looks' | 'look'>): SheetLook | undefi
 
 export interface Face { label?: string; token?: string; art?: string }
 
-export function faceOf(sheet: Pick<Sheet, 'looks' | 'look'>): Face {
-  const active = lookOf(sheet);
+export function faceOf(sheet: Pick<Sheet, 'looks' | 'look'>, shown?: string | null): Face {
+  const active = (shown ? sheet.looks?.find(look => look.id === shown) : undefined) ?? lookOf(sheet);
   if (!active) return {};
   const first = sheet.looks![0]!;
   const token = active.token ?? first.token;

@@ -205,8 +205,10 @@ describe('сцена стола и видимость здоровья', () => {
       expect((await lead.until(message => message.type === 'room:places')).places).toHaveProperty('orc');
     }
     mine.got.length = 0;
+    lead.got.length = 0;
     lead.socket.send(JSON.stringify({ event: 'room:rules', data: { roomId: s.roomId, rules: { health: { foe: ['number'] } } } }));
     const fresh = await mine.until(message => message.type === 'room:state');
+    await lead.until(message => message.type === 'room:state');
     expect(fresh.state.health.ogre).toMatchObject({ value: 59, max: 59 });
     expect(fresh.state.sheets.find((sheet: { id: string }) => sheet.id === 'ogre').values).toHaveProperty('hp_current');
     mine.got.length = 0;
@@ -362,6 +364,22 @@ describe('создание листа за столом: кто заводит �
   });
 });
 
+describe('карта — вид сцены', () => {
+  it('ведущий включает карту у системы с сеткой; размер клетки фона уходит игроку вместе с картинкой, библиотека — нет', async () => {
+    const s = await stand();
+    await s.rooms.setScene(s.gm.id, s.roomId, { ...s.scene, mode: 'map' });
+    expect((await s.state(s.player)).scene?.mode).toBe('map');
+    const list = [{ id: 'podval', label: 'Подвал', art: 'https://example.org/cellar.jpg', cell: 70 }, { id: 'les', label: 'Лес', art: 'https://example.org/wood.jpg' }];
+    await s.rooms.setBackdrop(s.gm.id, s.roomId, { list, now: 'podval' });
+    expect((await s.state(s.player)).backdrop).toEqual({ art: 'https://example.org/cellar.jpg', cell: 70 });
+    expect((await s.state(s.gm)).backdrop).toEqual({ list, now: 'podval', art: 'https://example.org/cellar.jpg', cell: 70 });
+    await s.rooms.setBackdrop(s.gm.id, s.roomId, { list, now: 'les' });
+    expect((await s.state(s.player)).backdrop).toEqual({ art: 'https://example.org/wood.jpg' });
+    await expect(s.rooms.setBackdrop(s.gm.id, s.roomId, { list: [{ ...list[0]!, cell: 4 }] })).rejects.toThrow();
+    await s.close();
+  });
+});
+
 describe('фон стола', () => {
   const list = [
     { id: 'les', label: 'Лес у дороги', art: 'https://example.org/forest.jpg' },
@@ -390,6 +408,39 @@ describe('фон стола', () => {
     await expect(s.rooms.setBackdrop(s.gm.id, s.roomId, { list, now: 'net' })).rejects.toThrow('не проходит схему');
     await expect(s.rooms.setBackdrop(s.gm.id, s.roomId, { list: [...list, list[0]!] })).rejects.toThrow('не проходит схему');
     await expect(s.rooms.setBackdrop(s.gm.id, s.roomId, { list: [{ id: 'x', label: 'Икс', art: 'javascript:alert(1)' }] })).rejects.toThrow('не проходит схему');
+    await s.close();
+  });
+});
+
+describe('режим новеллы: вид сцены и стороны кадра не теряются', () => {
+  it('после «Взять», создания и удаления листа режим и поля строк на месте; игроку режим приходит, скрытые строки — нет', async () => {
+    const s = await stand();
+    const scene = {
+      mode: 'novel' as const,
+      cast: [
+        { sheet: 'ogre', as: 'foe' as const, at: 'right' as const },
+        { sheet: 'goblin', as: 'npc' as const, aside: true as const },
+        { sheet: 'orc', as: 'foe' as const, hidden: true as const, at: 'left' as const },
+        { sheet: 'doran', as: 'pc' as const, at: 'left' as const },
+      ],
+    };
+    await s.rooms.setScene(s.gm.id, s.roomId, scene);
+    await s.rooms.claimSheet(s.player.id, s.roomId, 'doran');
+    const made = (await s.rooms.createSheet(s.gm.id, s.roomId, 'Тролль', 'protivnik', 'foe')).sheets[0]!;
+    await s.rooms.createSheet(s.novice.id, s.roomId, 'Нова', 'personazh');
+    await s.rooms.dropSheet(s.gm.id, s.roomId, made.id);
+    const kept = (await s.state(s.gm)).scene!;
+    expect(kept.mode).toBe('novel');
+    expect(kept.cast.slice(0, 4)).toEqual(scene.cast);
+    expect(kept.cast.some(entry => entry.sheet === 'arven' && entry.as === 'pc')).toBe(true);
+    expect(kept.cast.some(entry => entry.sheet === made.id)).toBe(false);
+    const seen = (await s.state(s.player)).scene!;
+    expect(seen.mode).toBe('novel');
+    expect(seen.cast.find(entry => entry.sheet === 'ogre')).toEqual({ sheet: 'ogre', as: 'foe', at: 'right' });
+    expect(seen.cast.find(entry => entry.sheet === 'goblin')).toEqual({ sheet: 'goblin', as: 'npc', aside: true });
+    expect(seen.cast.some(entry => entry.sheet === 'orc')).toBe(false);
+    await s.rooms.setScene(s.gm.id, s.roomId, { cast: scene.cast });
+    expect((await s.state(s.player)).scene).not.toHaveProperty('mode');
     await s.close();
   });
 });

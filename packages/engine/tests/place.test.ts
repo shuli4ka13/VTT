@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { cellsBetween, distanceOf, bandOf, measuredValue } from '../src/engine/place.ts';
 import { lintSystem } from '../src/model/lint.ts';
+import { checkInputs, YES_NO } from '../src/model/asks.ts';
+import type { AskedParam } from '../src/model/asks.ts';
 import type { System, Param } from '../src/model/types.ts';
 
 const system = {
@@ -51,6 +53,21 @@ describe('поле: мера между клетками', () => {
     expect(measuredValue(system, meters!, 10)).toBe(10);
     expect(measuredValue(system, band!, 10)).toBe('близко');
     expect(measuredValue(system, { ...meters!, measure: undefined }, 10)).toBeNull();
+  });
+
+  it('вход да/нет получает «вплотную»: соседняя клетка — да, через клетку — нет, без сетки — ничего', () => {
+    const close = { key: 'вплотную', kind: 'boolean', measure: true, ask: { by: 'actor' } } as Param;
+    const step = system.grid!.step;
+    expect(measuredValue(system, close, 0)).toBe(YES_NO[0]);
+    expect(measuredValue(system, close, step)).toBe(YES_NO[0]);
+    expect(measuredValue(system, close, step * 2)).toBe(YES_NO[1]);
+    expect(checkInputs([close as AskedParam], { вплотную: measuredValue(system, close, step)! }, system), 'подставленное принимается как ответ на вопрос').toBeNull();
+    expect(checkInputs([close as AskedParam], { вплотную: 'true' }, system)).not.toBeNull();
+    expect(measuredValue({ ...system, grid: undefined }, close, step)).toBeNull();
+    const fine = { ...system, effects: { удар: { label: 'У', params: [close] } } } as unknown as System;
+    expect(lintSystem(fine).filter(problem => /по полю|дистанц/.test(problem.text))).toEqual([]);
+    const text = { ...system, effects: { удар: { label: 'У', params: [{ ...close, kind: 'text' }] } } } as unknown as System;
+    expect(lintSystem(text).some(problem => problem.text.includes('по полю заполняется только'))).toBe(true);
   });
 
   it('линт: мера без вопроса и выбор из таблицы без границ — ошибки', () => {

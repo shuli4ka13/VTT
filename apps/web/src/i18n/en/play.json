@@ -369,7 +369,18 @@
     "reserveNone": "Nobody in reserve",
     "add": "to the scene",
     "addOf": "To the scene: {{name}}",
-    "disband": "Disband the scene"
+    "disband": "Disband the scene",
+    "mode": { "label": "Scene view", "tokens": "tokens", "novel": "novel", "first": "build the scene first" },
+    "frame": { "label": "frame", "of": "Frame: {{name}}", "auto": "auto", "left": "left", "right": "right", "out": "out of frame" },
+    "chosen": { "title": "Who stays in the frame", "of": "In frame: {{name}}", "show": "Show the chosen", "none": "Clear all", "cancel": "Cancel" },
+    "framePresets": "Frame layout",
+    "preset": { "party": "Party left, the rest right", "mixed": "Mixed", "chosen": "Only the chosen…" }
+  },
+  "novel": {
+    "title": "Scene",
+    "more": "{{n}} more",
+    "empty": "Nobody in the frame",
+    "openChat": "Open chats"
   },
   "health": {
     "title": "What players see of health",
@@ -433,10 +444,24 @@
       "go": "Update the sheet rules"
     }
   },
+  "backdrop": {
+    "title": "Table backdrop",
+    "none": "no backdrop",
+    "remove": "remove",
+    "empty": "No backdrops yet — add the first one below.",
+    "labelPh": "name",
+    "label": "Backdrop name",
+    "linkPh": "https://… picture link",
+    "link": "Picture link",
+    "add": "add backdrop",
+    "full": "The library already has 24 backdrops — remove one",
+    "badLink": "The link must start with http:// or https://",
+    "untitled": "Backdrop"
+  },
   "shell": {
     "bar": { "label": "Table sections", "scene": "Scene", "chat": "Chats", "sheet": "Character", "sheets": "Sheets", "desk": "Table" },
     "chat": { "system": "System" },
-    "desk": { "scene": "Scene", "health": "Health", "rules": "Rules" },
+    "desk": { "scene": "Scene", "backdrop": "Backdrop", "health": "Health", "rules": "Rules" },
     "sheets": { "noKind": "no type", "back": "to the list", "shared": "shared table", "none": "No sheets yet" },
     "mine": { "pick": "You have no sheet yet — choose who to play", "none": "No free sheets — the game master has not opened any yet" }
   }
