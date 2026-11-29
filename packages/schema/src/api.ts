@@ -1,5 +1,7 @@
 import { z } from 'zod';
-import { system, compendium, sheet, sheetLook, archived, storedValue, pictureLink } from './world.ts';
+import { system, compendium, sheet, sheetLook, archived, storedValue, pictureLink, tableRules, healthWay } from './world.ts';
+
+export { tableRules, healthWay };
 
 export const loginRequest = z.object({
   name: z.string().min(1).max(64),
@@ -141,10 +143,6 @@ export const place = z.object({ x: z.number().int().min(0).max(199), y: z.number
 
 export const places = z.record(z.string(), place);
 
-export const healthWay = z.enum(['number', 'bar', 'words', 'dot']);
-
-const healthWays = z.array(healthWay).max(4).refine(list => new Set(list).size === list.length);
-
 const backdropEntry = z.object({
   id: z.string().min(1).max(64).regex(/^[a-z][a-z0-9_]*$/u),
   label: z.string().min(1).max(64),
@@ -165,14 +163,6 @@ export const backdropSeen = z.object({
 }).strict();
 
 export const lasts = z.union([z.enum(['forever', 'turn']), z.object({ rounds: z.number().int().min(1).max(99) }).strict()]);
-
-export const tableRules = z.object({
-  reactionRolls: z.boolean().optional(),
-  reactionUseful: z.boolean().optional(),
-  payment: z.enum(['trust', 'strict']).optional(),
-  states: z.enum(['gm', 'self', 'any']).optional(),
-  health: z.object({ foe: healthWays.optional(), npc: healthWays.optional(), ally: healthWays.optional() }).strict().optional(),
-}).strict();
 
 export const scene = z.object({
   cast: z.array(z.object({
@@ -222,6 +212,7 @@ export const roomState = z.object({
   scene: scene.optional(),
   backdrop: backdropSeen.optional(),
   health: z.record(z.string(), healthDigest).optional(),
+  faces: z.record(z.string(), z.string().min(1)).optional(),
   logMore: z.literal(true).optional(),
   version: z.object({ n: z.number().int().positive().optional(), latest: z.number().int().positive().optional() }).strict().optional(),
 });
@@ -271,6 +262,7 @@ export const roomDelta = z.object({
   clock: clockState.optional(),
   pending: pendingState.nullable().optional(),
   health: z.record(z.string(), healthDigest).optional(),
+  faces: z.record(z.string(), z.string().min(1)).optional(),
 });
 
 const fieldNote = z.object({ tag: z.string(), label: z.string(), was: z.string().optional(), now: z.string().optional() });

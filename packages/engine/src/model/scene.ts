@@ -5,6 +5,7 @@ import { fieldsOf } from './sheet-columns.ts';
 import { healthOf, healthSpec, healthSteps } from './health.ts';
 import type { HealthStep } from './health.ts';
 import type { Viewer } from './roles.ts';
+import { lookOf } from './looks.ts';
 
 export type Way = 'number' | 'bar' | 'words' | 'dot';
 
@@ -24,6 +25,7 @@ export interface SceneRoom {
   members: readonly { sheetId: string | null; role?: string }[];
   scene?: Scene | null;
   health?: HealthRule | null;
+  looks?: Record<string, string | null> | null;
 }
 
 export interface HealthDigest { value?: number; max?: number; share?: number; step?: HealthStep }
@@ -114,6 +116,23 @@ export function healthFor(room: SceneRoom, viewer: Viewer, compendium?: Compendi
     if (ways.includes('bar') && health.share !== null) digest.share = ways.includes('number') ? health.share : coarseShare(health.share);
     if ((ways.includes('words') || ways.includes('dot')) && health.step) digest.step = health.step;
     out[sheet.id] = digest;
+  }
+  return out;
+}
+
+export function facesFor(room: SceneRoom, viewer: Viewer, compendium?: Compendium): Record<string, string> {
+  const out: Record<string, string> = {};
+  const rule = room.looks;
+  if (!rule || !healthSpec(room.system)) return out;
+  if (!Object.values(rule).some(Boolean)) return out;
+  for (const sheet of room.sheets) {
+    if (!sheet.looks?.length || isDesk(sheet) || isHolder(sheet, room.sheets)) continue;
+    if (sideOf(room, viewer, sheet.id) === 'off') continue;
+    const step = healthOf(room.system, sheet, { ...(compendium ? { compendium } : {}), shared: room.sheets })?.step;
+    const label = step ? rule[step.key] : null;
+    if (!label) continue;
+    const look = sheet.looks.find(one => one.label === label);
+    if (look && look.id !== lookOf(sheet)?.id) out[sheet.id] = look.id;
   }
   return out;
 }

@@ -39,7 +39,7 @@ export interface Room {
   clock?: Clock | null;
   solo?: boolean;
   scene?: Scene | null;
-  payment?: 'trust' | 'strict';
+  payment?: 'ask' | 'trust' | 'strict';
   states?: 'gm' | 'self' | 'any';
 }
 

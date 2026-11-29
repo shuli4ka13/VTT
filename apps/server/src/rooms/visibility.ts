@@ -1,5 +1,5 @@
 import type { RoomDelta, RoomState, Sheet, System, Compendium, SceneState, TableRules, ClockState, Places, HealthDigest, BackdropSeen } from '@vtt/schema';
-import { sheetsFor, sheetsOnScene, closedOf, healthFor, unveil, mainLang } from '@vtt/engine';
+import { sheetsFor, sheetsOnScene, closedOf, healthFor, facesFor, unveil, mainLang } from '@vtt/engine';
 import { sayIn } from '../common/words.ts';
 import type { Viewer, SceneRoom } from '@vtt/engine';
 
@@ -19,7 +19,7 @@ type Viewable = Pick<RoomState, 'log'> & {
 };
 
 const roomOf = (sight: Sight): SceneRoom => ({
-  system: sight.system, sheets: sight.sheets, members: sight.members ?? [], scene: sight.scene ?? null, health: sight.rules?.health ?? null,
+  system: sight.system, sheets: sight.sheets, members: sight.members ?? [], scene: sight.scene ?? null, health: sight.rules?.health ?? null, looks: sight.rules?.looks ?? null,
 });
 
 export const hiddenAsk = (system: System): string => sayIn(mainLang(system))`Стол ждёт решения ведущего`;
@@ -58,6 +58,7 @@ export function seenBy<T extends Viewable | RoomDelta>(payload: T, sight: Sight)
     ? (sight.gm ? payload.sheets : sheetsOnScene(room, sight, sheetsFor(sight.system, payload.sheets, sight, sight.sheets)))
     : undefined;
   const digest = payload.sheets ? healthFor(room, sight, sight.compendium) : null;
+  const faces = payload.sheets ? facesFor(room, sight, sight.compendium) : null;
   const viewed = payload as Viewable;
   const clock = viewed.clock && !sight.gm && sight.scene
     ? {
@@ -75,6 +76,7 @@ export function seenBy<T extends Viewable | RoomDelta>(payload: T, sight: Sight)
     ...(pending !== undefined ? { pending } : {}),
     ...(sheets ? { sheets } : {}),
     ...(digest ? { health: digest } : {}),
+    ...(faces ? { faces } : {}),
     ...(clock !== undefined ? { clock } : {}),
     ...(places !== undefined ? { places } : {}),
     ...(scene !== undefined ? { scene } : {}),

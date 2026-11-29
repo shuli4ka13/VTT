@@ -13,8 +13,8 @@ import type {
   RoomState, RoomSummary, RoomDelta, JournalEntry, ActIntent, WorldSheets, TurnIntent, AnswerIntent, CancelIntent, ClockState, PendingState,
   Sheet, SheetLook, System, Compendium, StoredValue, LogEntry, Place, Places, TableRules, UpgradePlan, SceneState, Lasts, Backdrop, BackdropSeen,
 } from '@vtt/schema';
-import { flattenSystem, isNobody, perform, authorize, unseenSheet, healthTags, closedOf, sceneProblem, shows, archiveShown, parseItemTag, migrateSheets, diffSystems, lintSystem, errorsOf, calcAll, newPass, serializeSheet, emptyJournal, deskOf, hasDesk, blankDesk, freshSheet, isDesk, DESK_ID, idleClock, EngineError, askOneWords, askDeskTitle, knows, findField, NO_SHEET, mainLang, inSystemTongue, inTongue, QUIET } from '@vtt/engine';
-import type { Op, Performed, Want, Journal, Question } from '@vtt/engine';
+import { flattenSystem, isNobody, perform, authorize, unseenSheet, healthTags, closedOf, sceneProblem, shows, archiveShown, parseItemTag, migrateSheets, diffSystems, lintSystem, errorsOf, calcAll, newPass, serializeSheet, emptyJournal, deskOf, hasDesk, blankDesk, freshSheet, isDesk, DESK_ID, idleClock, EngineError, askOneWords, askDeskTitle, knows, findField, NO_SHEET, mainLang, inSystemTongue, inTongue, QUIET, rulesOf, tidyRules, healthSteps } from '@vtt/engine';
+import type { Op, Performed, Want, Journal, Question, ActingRules } from '@vtt/engine';
 import { say, sayIn, langNow } from '../common/words.ts';
 
 export type Role = 'gm' | 'player';
@@ -110,7 +110,7 @@ export class RoomsService {
     const members = this.store.members(roomId);
     const sheets = this.store.sheets(roomId);
     const scene = this.store.scene(roomId);
-    const rules = this.store.rules(roomId);
+    const rules = this.acting(roomId);
     return userId => {
       const me = members.find(member => member.userId === userId);
       return { gm: me?.role === 'gm', sheetId: me?.sheetId ?? null, system, sheets, compendium, members, scene, rules };
@@ -189,7 +189,7 @@ export class RoomsService {
     const logMore = log.length > 0 && this.store.logBefore(roomId, log[0]!.seq!);
     return {
       id: room.id, title: room.title, ...this.worldOf(room), sheets, members: people,
-      log, clock: this.store.clock(roomId) ?? idleClock(), places: this.store.places(roomId), rules: this.store.rules(roomId),
+      log, clock: this.store.clock(roomId) ?? idleClock(), places: this.store.places(roomId), rules: this.ownRules(roomId),
       pending: pending ? this.pendingView(pending, sheets, this.worldOf(room).system) : null,
       ...(room.solo ? { solo: true as const } : {}),
       ...(scene ? { scene } : {}),
@@ -485,11 +485,23 @@ export class RoomsService {
     });
   }
 
+  private ownRules(roomId: string): TableRules {
+    return this.store.rules(roomId);
+  }
+
+  private acting(roomId: string): ActingRules {
+    const room = this.requireRoom(roomId);
+    return rulesOf(this.worldOf(room).system, this.ownRules(roomId), { solo: Boolean(room.solo) });
+  }
+
   setRules(userId: string, roomId: string, rules: TableRules): Promise<TableRules> {
     return this.inTurn(roomId, () => {
       const room = this.requireRoom(roomId);
       this.allow(room, userId, { kind: 'rules' });
-      const kept = Object.fromEntries(Object.entries(rules).filter(([, on]) => on === true || typeof on === 'string' || (on !== null && typeof on === 'object' && Object.keys(on).length > 0))) as TableRules;
+      const { system } = this.worldOf(room);
+      const steps = new Set(healthSteps(system).map(one => one.step.key));
+      const looks = Object.fromEntries(Object.entries(rules.looks ?? {}).filter(([step]) => steps.has(step)));
+      const kept = tidyRules(system, { ...rules, looks }, { solo: Boolean(room.solo) });
       const delta: RoomDelta = { roomId, sheets: [], log: [] };
       this.store.saveRules(roomId, kept);
       this.store.commit({ roomId, journal: this.journalRow(userId, 'rules', kept, [], delta) });
@@ -584,13 +596,13 @@ export class RoomsService {
       throw new BadRequestException(say`стол ждёт ответа: ${who} решает, применить ли реакцию`);
     }
     return {
-      roomId, op, userId, hidden, clock: this.store.clock(roomId) ?? idleClock(), snapshot, rules: this.store.rules(roomId), journal: emptyJournal(), logged: 0,
+      roomId, op, userId, hidden, clock: this.store.clock(roomId) ?? idleClock(), snapshot, rules: this.acting(roomId), journal: emptyJournal(), logged: 0,
     };
   }
 
   private allow(room: RoomRow, userId: string, want: Want, refusalIsBad = false): void {
     const scene = this.store.scene(room.id);
-    const { payment, states } = this.store.rules(room.id);
+    const { payment, states } = this.acting(room.id);
     const seen = {
       system: this.worldOf(room).system, sheets: this.store.sheets(room.id), members: this.store.members(room.id), clock: this.store.clock(room.id),
       ...(room.solo ? { solo: true } : {}), ...(scene ? { scene } : {}), ...(payment ? { payment } : {}), ...(states ? { states } : {}),
