@@ -28,7 +28,7 @@ const looksOf = (rows: Row[]): SheetLook[] => {
   });
 };
 
-export function LooksEditor({ roomId, sheet }: { roomId: string; sheet: Sheet }) {
+export function LooksEditor({ roomId, sheet, byHealth }: { roomId: string; sheet: Sheet; byHealth?: string | null }) {
   const t = useT('sheet');
   const start = rowsOf(sheet);
   const [rows, setRows] = useState<Row[]>(start.rows);
@@ -52,6 +52,7 @@ export function LooksEditor({ roomId, sheet }: { roomId: string; sheet: Sheet })
         </div>
       ))}
       {problem ? <div className="looks-problem" role="alert">{problem}</div> : null}
+      {byHealth ? <span className="faint">{t('looks.byHealth', { label: byHealth })}</span> : null}
       <span className="faint">{t('looks.hint')}</span>
       <div className="inline">
         <Button size="sm" disabled={rows.length >= LOOKS_MAX} title={rows.length >= LOOKS_MAX ? t('looks.max') : undefined} onClick={() => { setRows([...rows, { uid: next, label: '', token: '', art: '' }]); setNext(next + 1); }}>{t('looks.add')}</Button>

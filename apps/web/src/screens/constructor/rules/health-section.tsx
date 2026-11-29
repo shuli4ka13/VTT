@@ -22,6 +22,12 @@ export const stepRows = (system: System): readonly (readonly [string, string, nu
   return [['whole', td('rolls:new.healthWhole'), 100], ['hurt', td('rolls:new.healthHurt'), 50], ['badly_hurt', td('rolls:new.healthBadlyHurt'), 0]];
 };
 
+function dropLooks(draft: System) {
+  if (!draft.tableRules?.looks) return;
+  delete draft.tableRules.looks;
+  if (!Object.keys(draft.tableRules).length) delete draft.tableRules;
+}
+
 export function addStepTable(draft: System): void {
   if (!draft.health) return;
   const td = dataT(draft);
@@ -72,6 +78,7 @@ export function HealthSection({ system, editSystem }: { system: System; editSyst
                 options={[['', t('health.noSteps')], ...tables]}
                 onChange={next => editSystem(draft => {
                   if (!draft.health) return;
+                  if (next !== draft.health.steps?.table) dropLooks(draft);
                   if (!next) { delete draft.health.steps; return; }
                   const own = draft.tables?.[next]?.columns ?? [];
                   const from = own.find(column => (column.kind ?? 'number') === 'number')?.key ?? '';

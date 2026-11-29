@@ -167,5 +167,32 @@
     "open": "Pick an icon",
     "label": "Icons",
     "clear": "Remove the icon"
+  },
+  "tableRules": {
+    "asInSystem": "— as in the system",
+    "byDefault": "— by default",
+    "yes": "yes",
+    "no": "no",
+    "reactionRolls": "Show the roll in reaction questions",
+    "reactionUseful": "Offer a reaction only when it changes the outcome",
+    "payment": "Strictness of the cost",
+    "payAsk": "ask the table",
+    "payTrust": "on trust",
+    "payStrict": "strict",
+    "paymentHint": "What to do when an action lacks its cost.",
+    "states": "Who sets conditions",
+    "statesSelf": "a player on themself",
+    "statesGm": "the game master only",
+    "statesAny": "a player on anyone",
+    "statesHint": "Who may put conditions on and take them off at the table.",
+    "secret": "Game master rolls",
+    "secretOpen": "open",
+    "secretHidden": "in secret",
+    "looks": "Look by health",
+    "looksGone": "the step is gone",
+    "looksGoneRemove": "remove",
+    "looksKeep": "keep",
+    "looksFree": "look name",
+    "looksHint": "The look shows the health step to everyone who sees the sheet — even if health is hidden."
   }
 }

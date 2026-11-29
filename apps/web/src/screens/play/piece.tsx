@@ -51,15 +51,15 @@ export function usePinned(room: RoomState, sheetId: string, pinned: string, off:
   }, [off, pinned, room.system, room.compendium, room.sheets, sheetId]);
 }
 
-export function Piece({ sheet, room, pick, pinned, field, fixed, hidden, dense }: {
-  sheet: Sheet; room: RoomState; pick: Pick; pinned: string; field?: boolean; fixed?: boolean; hidden?: boolean; dense?: boolean;
+export function Piece({ sheet, room, pick, pinned, fixed, hidden, dense }: {
+  sheet: Sheet; room: RoomState; pick: Pick; pinned: string; fixed?: boolean; hidden?: boolean; dense?: boolean;
 }) {
   const t = useT('play');
   const { from, to, turn, party, me } = pick;
   const name = sheet.name ?? sheet.id;
   const userId = useSession(s => s.userId);
   const digest = shownDigest(room, userId, sheet.id);
-  const shown = usePinned(room, sheet.id, pinned, Boolean(field || digest));
+  const shown = usePinned(room, sheet.id, pinned, Boolean(digest));
   const tone = digest?.step ? toneOf(room.system as System, digest.step) : null;
   const word = digest?.step?.label;
   const tap = usePieceTap(sheet.id, pick);
@@ -69,31 +69,29 @@ export function Piece({ sheet, room, pick, pinned, field, fixed, hidden, dense }
       {...tap.handlers}
       draggable={!fixed}
       onDragStart={fixed ? undefined : e => { e.dataTransfer.setData('text/plain', sheet.id); e.dataTransfer.effectAllowed = 'move'; }}
-      className={`token ${field ? 'token--field' : 'token--cast'} ${hidden ? 'token--hidden' : ''} ${party.size ? (party.has(sheet.id) ? 'token--ally' : 'token--foe') : ''} ${sheet.id === from ? 'token--from' : ''} ${to.includes(sheet.id) ? 'token--to' : ''} ${sheet.id === turn ? 'token--turn' : ''}`}
-      title={field
-        ? (sheet.id === turn ? t('table.piece.turnOf', { name }) : name)
-        : `${sheet.id === from ? t('table.piece.actor') : to.includes(sheet.id) ? t('table.piece.target') : t('table.piece.click')}${word ? ` · ${word}` : ''}${hidden ? ` · ${t('scene.hidden')}` : ''}`}
+      className={`token token--cast ${hidden ? 'token--hidden' : ''} ${party.size ? (party.has(sheet.id) ? 'token--ally' : 'token--foe') : ''} ${sheet.id === from ? 'token--from' : ''} ${to.includes(sheet.id) ? 'token--to' : ''} ${sheet.id === turn ? 'token--turn' : ''}`}
+      title={`${sheet.id === from ? t('table.piece.actor') : to.includes(sheet.id) ? t('table.piece.target') : t('table.piece.click')}${word ? ` · ${word}` : ''}${hidden ? ` · ${t('scene.hidden')}` : ''}`}
       onClick={tap.onClick}
     >
       <Face sheet={sheet} name={name} className="token__face">
         {to.includes(sheet.id) ? <span className="token__aim">◎</span> : null}
         {tone ? <span className={`token__dot health-dot health-dot--${tone}`} aria-hidden="true" /> : null}
       </Face>
-      {field || (sheet.id !== me && !to.includes(sheet.id)) ? null : (
+      {sheet.id !== me && !to.includes(sheet.id) ? null : (
         <span className="token__tags">
           {sheet.id === me ? <span className="token__tag token__tag--you">{t('table.piece.you')}</span> : null}
           {to.includes(sheet.id) ? <span className="token__tag token__tag--aim">{t('table.piece.aimed')}</span> : null}
         </span>
       )}
-      {field ? null : <span className="token__name">{name}</span>}
+      <span className="token__name">{name}</span>
       {pick.notes[sheet.id] ? <Note text={pick.notes[sheet.id]!} /> : null}
-      {field || !word ? null : <span className="token__step">{word}</span>}
-      {field ? null : sheet.id === turn ? <span className="token__turn">{t('table.piece.turn')}</span> : null}
-      {field || !pinned || digest ? null : <span className="token__hp num">{String(shown?.value ?? '—')}</span>}
-      {field || digest?.value === undefined ? null : <span className="token__hp num">{String(digest.value)}</span>}
-      {field || digest?.share === undefined || digest.value !== undefined ? null : <span className="token__bar" role="img" aria-label={t('health.share', { n: digest.share })}><span className="token__bar-fill" style={{ width: `${digest.share}%` }} /></span>}
-      {field || !pinned || !shown?.by ? null : <span className="token__shift">{shown.by > 0 ? '↑ +' : '↓ −'}{Math.abs(shown.by)}</span>}
-      {field ? null : <Hanging room={room} sheet={sheet} compact limit={dense ? 2 : 3} />}
+      {!word ? null : <span className="token__step">{word}</span>}
+      {sheet.id === turn ? <span className="token__turn">{t('table.piece.turn')}</span> : null}
+      {!pinned || digest ? null : <span className="token__hp num">{String(shown?.value ?? '—')}</span>}
+      {digest?.value === undefined ? null : <span className="token__hp num">{String(digest.value)}</span>}
+      {digest?.share === undefined || digest.value !== undefined ? null : <span className="token__bar" role="img" aria-label={t('health.share', { n: digest.share })}><span className="token__bar-fill" style={{ width: `${digest.share}%` }} /></span>}
+      {!pinned || !shown?.by ? null : <span className="token__shift">{shown.by > 0 ? '↑ +' : '↓ −'}{Math.abs(shown.by)}</span>}
+      <Hanging room={room} sheet={sheet} compact limit={dense ? 2 : 3} />
     </button>
   );
 }

@@ -49,3 +49,16 @@ describe('правка обликов', () => {
     expect(calls).toEqual([['к', 'а', [], undefined]]);
   });
 });
+
+describe('правка обликов: подсказка про здоровье', () => {
+  afterEach(cleanup);
+  const had = { ...sheet, looks: [{ id: 'a', label: 'Обычный' }, { id: 'w', label: 'Раненый' }] } as Sheet;
+  it('когда облик выбран по здоровью, редактор говорит об этом', () => {
+    render(<LooksEditor roomId="к" sheet={had} byHealth="Раненый" />);
+    expect(screen.getByText('Сейчас показан облик «Раненый» — по здоровью')).toBeTruthy();
+  });
+  it('без сводки подсказки нет', () => {
+    render(<LooksEditor roomId="к" sheet={had} />);
+    expect(screen.queryByText(/по здоровью/)).toBeNull();
+  });
+});

@@ -1,8 +1,9 @@
 import { create } from 'zustand';
 import { tableSocket } from '../api/socket.ts';
 import { currentToken, onTokenChange, getLogPage } from '../api/client.ts';
-import type { RoomState, Sheet, LogEntry } from '@vtt/schema';
+import type { RoomState, Sheet, LogEntry, TableRules } from '@vtt/schema';
 import { t } from '../i18n/index.ts';
+import { ownRules } from '../engine/rules.ts';
 
 export interface RoomStore {
   room: RoomState | null;
@@ -13,6 +14,7 @@ export interface RoomStore {
   olderLog: (roomId: string) => Promise<void>;
   error: string | null;
   offline: boolean;
+  aheadRules: TableRules | null;
 
   mySheetId: string | null;
 
@@ -29,7 +31,7 @@ export interface RoomStore {
   closedAsk: string | null;
   closeAsk: (pendingId: string | null) => void;
 
-  secret: boolean;
+  secret: boolean | null;
   setSecret: (secret: boolean) => void;
 
   join: (roomId: string) => void;
@@ -119,6 +121,7 @@ export const useRoom = create<RoomStore>((set, get) => ({
   },
   error: null,
   offline: false,
+  aheadRules: null,
   mySheetId: null,
   expected: null,
   filling: null,
@@ -134,7 +137,7 @@ export const useRoom = create<RoomStore>((set, get) => ({
   markSent: at => set({ sentAt: at }),
   closedAsk: null,
   closeAsk: closedAsk => set({ closedAsk }),
-  secret: false,
+  secret: null,
   setSecret: secret => set({ secret }),
 
   join: roomId => {
@@ -147,7 +150,7 @@ export const useRoom = create<RoomStore>((set, get) => ({
     localStorage.removeItem(LAST_ROOM);
     tableSocket.close();
     stopTimer();
-    set({ room: null, log: [], logMore: false, olderBusy: false, olderError: null, mySheetId: null, sentAt: null, closedAsk: null, secret: false, expected: null, filling: null, editingId: null });
+    set({ room: null, log: [], logMore: false, olderBusy: false, olderError: null, mySheetId: null, sentAt: null, closedAsk: null, secret: null, aheadRules: null, expected: null, filling: null, editingId: null });
   },
 
   pickSheet: sheetId => set({ mySheetId: sheetId }),
@@ -158,7 +161,7 @@ onTokenChange(() => {
   tableSocket.close();
   stopTimer();
   localStorage.removeItem(LAST_ROOM);
-  useRoom.setState({ expected: null, room: null, log: [], mySheetId: null, secret: false, error: null });
+  useRoom.setState({ expected: null, room: null, log: [], mySheetId: null, secret: null, aheadRules: null, error: null });
 });
 
 export function mergeLog(known: LogEntry[], fresh: LogEntry[]): LogEntry[] {
@@ -226,6 +229,7 @@ export function listenToRoom(): void {
               ...(message.delta.clock ? { clock: message.delta.clock } : {}),
               ...(message.delta.pending !== undefined ? { pending: message.delta.pending } : {}),
               ...(message.delta.health ? { health: message.delta.health } : {}),
+              ...(message.delta.faces ? { faces: message.delta.faces } : {}),
             },
             log: mergeLog(current.log, message.delta.log),
           };
@@ -237,6 +241,7 @@ export function listenToRoom(): void {
             ...(message.delta.clock ? { clock: message.delta.clock } : {}),
             ...(message.delta.pending !== undefined ? { pending: message.delta.pending } : {}),
             ...(message.delta.health ? { health: message.delta.health } : {}),
+            ...(message.delta.faces ? { faces: message.delta.faces } : {}),
           },
           log: mergeLog(current.log, message.delta.log),
         };
@@ -256,7 +261,9 @@ export function listenToRoom(): void {
 
     if (message.type === 'room:rules') {
       useRoom.setState(current => ({
+        aheadRules: null,
         room: current.room && current.room.id === message.roomId ? { ...current.room, rules: message.rules } : current.room,
+        ...(current.room && current.room.id === message.roomId && ownRules(current.room).secret !== message.rules.secret ? { secret: null } : {}),
       }));
     }
 
@@ -276,12 +283,12 @@ export function listenToRoom(): void {
     if (message.type === 'error') {
       if (!useRoom.getState().room) localStorage.removeItem(LAST_ROOM);
       stopTimer();
-      useRoom.setState({ error: message.message, expected: null });
+      useRoom.setState({ error: message.message, expected: null, aheadRules: null });
     }
   });
 
   tableSocket.onLink(up => { linkUp = up; refreshLink(); });
-  tableSocket.onRefused(() => { stopTimer(); useRoom.setState({ error: t('app:offline'), expected: null }); });
+  tableSocket.onRefused(() => { stopTimer(); useRoom.setState({ error: t('app:offline'), expected: null, aheadRules: null }); });
   if (typeof window !== 'undefined') {
     window.addEventListener('online', () => { if (tableSocket.isOpen()) tableSocket.rejoin(); else tableSocket.connect(); refreshLink(); });
     window.addEventListener('offline', refreshLink);
@@ -290,4 +297,11 @@ export function listenToRoom(): void {
 
   const last = localStorage.getItem(LAST_ROOM);
   if (last && currentToken()) useRoom.getState().join(last);
+}
+
+export const useAheadRules = (room: Pick<RoomState, 'rules'>): TableRules => useRoom(state => state.aheadRules) ?? ownRules(room);
+
+export function sendRules(roomId: string, next: TableRules): void {
+  useRoom.setState({ aheadRules: next });
+  tableSocket.setRules(roomId, next);
 }

@@ -9,7 +9,7 @@ import { tableSocket } from '../../api/socket.ts';
 import { TableScreen } from './table.tsx';
 import { SheetScreen } from './sheet.tsx';
 import { addCast, moveCast, removeCast, reserveOf, setHidden, setSide } from './scene-cast.ts';
-import { sameWays, withWays } from './scene.tsx';
+import { withWays } from './scene.tsx';
 import { toneOf } from './health.tsx';
 import type { RoomState, SceneState, ServerMessage } from '@vtt/schema';
 
@@ -65,10 +65,13 @@ describe('сцена: чистые правки состава', () => {
   });
 
   it('набор способов: умолчание снимает ключ, пустой хранится', () => {
-    expect(sameWays(['dot', 'words'], ['words', 'dot'])).toBe(true);
-    expect(withWays({ health: { foe: ['number'] } }, 'foe', ['words', 'dot'])).toEqual({});
-    expect(withWays({ payment: 'trust' }, 'foe', ['number', 'words'])).toEqual({ payment: 'trust', health: { foe: ['number', 'words'] } });
-    expect(withWays({}, 'npc', [])).toEqual({ health: { npc: [] } });
+    const plain = { id: 'x', name: 'x', effects: {} } as never;
+    expect(withWays(plain, { health: { foe: ['number'] } }, 'foe', ['words', 'dot'])).toEqual({});
+    expect(withWays(plain, { payment: 'trust' }, 'foe', ['number', 'words'])).toEqual({ payment: 'trust', health: { foe: ['number', 'words'] } });
+    expect(withWays(plain, {}, 'npc', [])).toEqual({ health: { npc: [] } });
+    const own = { id: 'x', name: 'x', effects: {}, tableRules: { health: { foe: ['number'] } } } as never;
+    expect(withWays(own, {}, 'foe', ['words', 'dot'])).toEqual({ health: { foe: ['words', 'dot'] } });
+    expect(withWays(own, { health: { foe: ['words', 'dot'] } }, 'foe', ['number'])).toEqual({});
   });
 
   it('цвет ступени идёт от порога, а не от порядка строк', () => {
@@ -93,7 +96,7 @@ describe('сцена: раздел ведущего и правила здоро
     useSession.setState(state => ({ ...state, userId: 'u' }));
   });
   afterEach(() => { cleanup(); tableSocket.setScene = originalScene; tableSocket.setRules = originalRules; useSession.setState(state => ({ ...state, userId: '' })); });
-  const open = (room: RoomState) => { useRoom.setState(state => ({ ...state, room, log: [], error: null })); renderOpen(<TableScreen />); };
+  const open = (room: RoomState) => { useRoom.setState(state => ({ ...state, room, log: [], error: null, aheadRules: null })); renderOpen(<TableScreen />); };
 
   it('без сцены: пояснение и «Собрать сцену» шлёт развёрнутый состав; здоровье ждёт сцены', () => {
     open(base('gm'));
@@ -134,6 +137,13 @@ describe('сцена: раздел ведущего и правила здоро
     open({ ...base('gm'), scene, rules: { health: { npc: ['dot'] } } } as RoomState);
     fireEvent.click(screen.getByLabelText('NPC: точка'));
     expect(sentRules.at(-1)).toEqual({ roomId: 'к', rules: { health: { npc: [] } } });
+  });
+
+  it('две быстрые правки подряд: вторая содержит первую', () => {
+    open({ ...base('gm'), scene } as RoomState);
+    fireEvent.click(screen.getByLabelText('Враги: число'));
+    fireEvent.click(screen.getByLabelText('NPC: точка'));
+    expect(sentRules.at(-1)).toEqual({ roomId: 'к', rules: { health: { foe: ['number', 'words', 'dot'], npc: ['words'] } } });
   });
 
   it('игроку раздела нет', () => {

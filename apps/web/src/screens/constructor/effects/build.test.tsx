@@ -123,6 +123,7 @@ describe('эффекты пресетов собираются в констру
     ui.select(ui.cell('Если не передали', 11), 'empty');
     ui.select(ui.cell('Если не передали', 10), 'actor');
     ui.type(ui.cell('Подсказка за столом', 10), goal!.params!.find(one => one.key === 'vplotnuyu')!.ask!.hint!);
+    ui.check('«Вплотную» — заполнять по полю');
     ui.select(ui.cell('Если не передали', 9), 'value');
     ui.type(ui.cell('Если не передали', 9), 'blizhniy');
     ui.select(ui.cell('Если не передали', 8), 'empty');

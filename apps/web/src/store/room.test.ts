@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
-import { useRoom, listenToRoom } from './room.ts';
+import { useRoom, listenToRoom, sendRules } from './room.ts';
 import { tableSocket } from '../api/socket.ts';
 import type { RoomState, ServerMessage } from '@vtt/schema';
 
@@ -77,5 +77,47 @@ describe('стор комнаты: слияние дельт', () => {
     const saved = JSON.parse(localStorage.getItem('vtt.solo.п')!);
     expect(saved.system.name).toBe('новая');
     expect(saved.sheets[0].archive).toHaveLength(1);
+  });
+
+  it('сводка обликов заменяется целиком: новая заменяет прежнюю, пустая очищает, дельта без неё оставляет', () => {
+    listenToRoom();
+    const room = { id: 'к', title: 'Стол', members: [], system: { id: 'x', name: 'x', tables: {}, effects: {} }, compendium: { records: [] }, sheets: [{ id: 'а' }, { id: 'б' }], faces: { а: 'раненый' }, log: [] } as unknown as RoomState;
+    deliver({ type: 'room:state', state: room });
+    deliver({ type: 'room:delta', delta: { sheets: [], log: [] } });
+    expect(useRoom.getState().room?.faces).toEqual({ а: 'раненый' });
+    deliver({ type: 'room:delta', delta: { sheets: [], faces: { б: 'раненый' }, log: [] } });
+    expect(useRoom.getState().room?.faces).toEqual({ б: 'раненый' });
+    deliver({ type: 'room:delta', delta: { sheets: [], faces: {}, log: [] } });
+    expect(useRoom.getState().room?.faces).toEqual({});
+  });
+
+  it('опережающие правила снимаются приходом правил и ошибкой стола', () => {
+    listenToRoom();
+    const room = { id: 'к', title: 'Стол', members: [], system: { id: 'x', name: 'x', tables: {}, effects: {} }, compendium: { records: [] }, sheets: [], log: [] } as unknown as RoomState;
+    deliver({ type: 'room:state', state: room });
+    const sent: unknown[] = [];
+    const original = tableSocket.setRules;
+    tableSocket.setRules = (_room: string, next: object) => { sent.push(next); };
+    sendRules('к', { payment: 'trust' });
+    sendRules('к', { payment: 'trust', secret: true });
+    tableSocket.setRules = original;
+    expect(sent).toEqual([{ payment: 'trust' }, { payment: 'trust', secret: true }]);
+    expect(useRoom.getState().aheadRules).toEqual({ payment: 'trust', secret: true });
+    deliver({ type: 'room:rules', roomId: 'к', rules: { payment: 'trust' } });
+    expect(useRoom.getState().aheadRules).toBeNull();
+    useRoom.setState({ aheadRules: { secret: true } });
+    deliver({ type: 'error', message: 'нет' });
+    expect(useRoom.getState().aheadRules).toBeNull();
+  });
+
+  it('ручное «втайне» сбрасывается, когда меняется правило стола', () => {
+    listenToRoom();
+    const room = { id: 'к', title: 'Стол', members: [], system: { id: 'x', name: 'x', tables: {}, effects: {} }, compendium: { records: [] }, sheets: [], log: [] } as unknown as RoomState;
+    deliver({ type: 'room:state', state: room });
+    useRoom.getState().setSecret(true);
+    deliver({ type: 'room:rules', roomId: 'к', rules: { reactionRolls: true } });
+    expect(useRoom.getState().secret).toBe(true);
+    deliver({ type: 'room:rules', roomId: 'к', rules: { secret: true } });
+    expect(useRoom.getState().secret).toBeNull();
   });
 });

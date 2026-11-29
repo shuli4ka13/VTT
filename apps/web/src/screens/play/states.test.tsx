@@ -390,7 +390,7 @@ describe('правило стола «кто ставит состояния»',
 
     setup(world({ rules: { reactionRolls: true, states: 'any' } }));
     mount();
-    pickCombo(screen.getByLabelText('Кто ставит состояния'), '');
+    pickCombo(screen.getByLabelText('Кто ставит состояния'), 'self');
     expect(rules.at(-1)).toEqual(['к', { reactionRolls: true }]);
   });
 });

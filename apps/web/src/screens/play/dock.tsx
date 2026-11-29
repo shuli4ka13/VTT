@@ -4,6 +4,7 @@ import type { ComponentProps, ReactNode } from 'react';
 import type { LogEntry, RoomState, Sheet, System } from '@vtt/schema';
 import { tableSocket } from '../../api/socket.ts';
 import { useRoom } from '../../store/room.ts';
+import { actingRules, secretNow } from '../../engine/rules.ts';
 import { useSession } from '../../store/session.ts';
 import { Badges } from '../../ui/badges.tsx';
 import { SheetDrawer } from '../../ui/sheet-drawer.tsx';
@@ -62,7 +63,7 @@ export function Dock(props: DockProps) {
     }
     return out;
   }, [room, sender, aimed, blind]);
-  const secret = useRoom(s => s.secret) && leading;
+  const secret = secretNow(room, useRoom(s => s.secret)) && leading;
   const setSecret = useRoom(s => s.setSecret);
   const claimable = claimWords(system);
   const wordOf = (key: string) => claimable.find(([one]) => one === key)?.[1] ?? key;
@@ -80,8 +81,9 @@ export function Dock(props: DockProps) {
   const group = groups.find(one => one.key === groupKey) ?? groups[0];
   const sel = selected ? available.find(action => action.id === selected) ?? null : null;
 
-  const strict = room.rules?.payment === 'strict';
-  const note = leading ? null : t(room.rules?.payment === 'trust' ? 'table.actions.payTrust' : 'table.actions.payAsk');
+  const rules = actingRules(room);
+  const strict = rules.payment === 'strict';
+  const note = leading ? null : t(rules.payment === 'trust' ? 'table.actions.payTrust' : 'table.actions.payAsk');
 
   const formFor = (action: DockAction, extra: Partial<FormProps> = {}) => {
     const from = sender!;

@@ -93,6 +93,7 @@
     "add": "+ look",
     "active": "Current",
     "save": "Save looks",
+    "byHealth": "The look «{{label}}» is shown now — by health",
     "hint": "A picture is an https://… link; there is no image storage here.",
     "labelPh": "e.g. in armour",
     "tokenPh": "https://… small picture",

@@ -185,7 +185,7 @@ function ParamForm({ param, keys, system, effect, locked, change, onLabel, onKey
               if (next !== 'sheet' && (t.role === 'target' || t.role === 'actor')) delete t.role;
               if (next !== 'choice' && next !== 'record' && next !== 'sheet' && next !== SHEETS) delete t.from;
               if (!(ASKABLE as readonly string[]).includes(next)) delete t.ask;
-              if (next !== 'number' && next !== 'choice') delete t.measure;
+              if (next !== 'number' && next !== 'choice' && next !== 'boolean') delete t.measure;
               if (next !== SHEETS) { delete t.count; delete t.repeat; }
             })}
           />
@@ -289,11 +289,11 @@ function ParamForm({ param, keys, system, effect, locked, change, onLabel, onKey
               placeholder={t('askIf.placeholder')}
             />
           ) : null}
-          {param.ask && (kind === 'number' || kind === 'choice') ? (
-            <Field label={t('measure.label')} hint={t('measure.hint')}>
+          {param.ask && (kind === 'number' || kind === 'choice' || kind === 'boolean') ? (
+            <Field label={t(kind === 'boolean' ? 'measure.nearLabel' : 'measure.label')} hint={t(kind === 'boolean' ? 'measure.nearHint' : 'measure.hint')}>
               <input
                 type="checkbox" className="sheet-grid__check"
-                aria-label={t('measure.aria', { name: param.label ?? param.key })}
+                aria-label={t(kind === 'boolean' ? 'measure.nearAria' : 'measure.aria', { name: param.label ?? param.key })}
                 checked={Boolean(param.measure)}
                 onChange={e => change(t => { if (e.target.checked) t.measure = true; else delete t.measure; })}
               />

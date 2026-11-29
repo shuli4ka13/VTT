@@ -9,7 +9,8 @@
     "combat": "Combat",
     "vitals": "Health",
     "toggles": "Quick settings",
-    "langs": "Languages"
+    "langs": "Languages",
+    "desk": "Table"
   },
   "rowKey": {
     "word": "word",
@@ -116,6 +117,7 @@
     "boundFrom": "from",
     "boundTo": "to",
     "whose": "Whose value",
+    "setting": "Table setting — the game master changes it in the table rules",
     "watching": "watched by:"
   },
   "whose": {
@@ -208,5 +210,9 @@
     "addTrait": "+ trait",
     "trait": "trait {{n}}",
     "choices": "several to pick"
+  },
+  "desk": {
+    "title": "Table rules",
+    "sub": "How the table rules work by default in every new room; the game master can change them in their own room."
   }
 }

@@ -54,6 +54,12 @@ export const whereLabel = (where: Where, system: System): string => describeWher
 
 type Pick = Parameters<WorldState['pick']>[0];
 
+const RULES_SECTION: Record<string, string> = {
+  desk: 'desk', vitals: 'vitals', langs: 'langs', tables: 'tables', tags: 'tags',
+  roll_edits: 'rolls', rolls: 'rolls', constants: 'rolls',
+  initiative: 'combat', combat: 'combat', toggles: 'toggles',
+};
+
 export function pickFor(where: Where, system?: System): Pick {
   if (where.tab === 'sheet') return { activeTab: 'sheet', activeFieldTag: where.field ?? null, activeStepIndex: null };
   if (where.tab === 'effects') {
@@ -61,7 +67,7 @@ export function pickFor(where: Where, system?: System): Pick {
   }
   if (where.tab === 'records' && where.kind && system?.sheets?.[where.kind]) return { activeTab: 'sheet', activeSheetKind: where.kind, activeFieldTag: null, activeStepIndex: null };
   if (where.tab === 'records') return { activeTab: 'records', activeRecordKind: where.kind ?? null, activeStepIndex: null };
-  if (where.tab === 'rules') return { activeTab: 'dictionaries', activeStepIndex: where.step ?? null };
+  if (where.tab === 'rules') return { activeTab: 'dictionaries', activeStepIndex: where.step ?? null, ...(where.section ? { activeRulesSection: RULES_SECTION[where.section] ?? 'tables' } : {}) };
   return { activeRecordId: where.record ?? null, activeStepIndex: null };
 }
 

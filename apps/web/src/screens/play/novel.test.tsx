@@ -83,8 +83,8 @@ describe('новелла: функции состава сохраняют по�
   });
 
   it('режим включается и выключается, не трогая состав', () => {
-    expect(setMode({ cast: scene.cast }, true)).toEqual(scene);
-    expect(setMode(scene, false)).toEqual({ cast: scene.cast });
+    expect(setMode({ cast: scene.cast }, 'novel')).toEqual(scene);
+    expect(setMode(scene, 'tokens')).toEqual({ cast: scene.cast });
   });
 
   it('сторона и «в кадре» ставятся и снимаются; нет строки — заводится строка игрока', () => {
@@ -323,6 +323,29 @@ describe('новелла: раздел ведущего', () => {
     expect(sentScene.at(-1)).toEqual({ roomId: 'к', scene: plain });
   });
 
+  it('«карта» шлёт сцену с видом «карта», у системы без сетки выключена с подсказкой', () => {
+    const gridded = { system: { id: 'x', name: 'x', tables: {}, effects: {}, grid: { step: 1, unit: 'м' } } };
+    mount(world(plain, basic, gridded), 'g');
+    const map = screen.getByRole('button', { name: 'карта' }) as HTMLButtonElement;
+    expect(map.disabled).toBe(false);
+    fireEvent.click(map);
+    expect(sentScene.at(-1)).toEqual({ roomId: 'к', scene: { ...plain, mode: 'map' } });
+    cleanup();
+    mount(world({ ...plain, mode: 'map' }, basic, gridded), 'g');
+    fireEvent.click(screen.getByRole('button', { name: 'фишки' }));
+    expect(sentScene.at(-1)).toEqual({ roomId: 'к', scene: plain });
+    fireEvent.click(screen.getByRole('button', { name: 'новелла' }));
+    expect(sentScene.at(-1)).toEqual({ roomId: 'к', scene: { ...plain, mode: 'novel' } });
+    cleanup();
+    sentScene.length = 0;
+    mount(world(plain, basic), 'g');
+    const closed = screen.getByRole('button', { name: 'карта' }) as HTMLButtonElement;
+    expect(closed.disabled).toBe(true);
+    expect(closed.title).toBe('в правилах нет сетки поля');
+    fireEvent.click(closed);
+    expect(sentScene).toEqual([]);
+  });
+
   it('один список «кадр», пресеты и «только выбранные» шлют ожидаемый состав; правки подряд копятся; в режиме фишек списка нет', () => {
     mount(world(plain, basic), 'g');
     expect(screen.queryByLabelText('Кадр: Огр')).toBeNull();
@@ -464,6 +487,15 @@ describe('новелла: группы, здоровье, пропорции, с
     Object.defineProperty(img, 'naturalHeight', { configurable: true, value: 800 });
     fireEvent.load(img);
     expect((art('Огр').querySelector('.novel__pic') as HTMLElement).style.getPropertyValue('--novel-ratio')).toBe('0.5');
+  });
+
+  it('арт берётся из сводки обликов, а без неё — выбранный облик', () => {
+    const wounded = 'https://img.test/wounded-art.png';
+    const looks = [{ id: 'l', label: 'Обычный', art: ART }, { id: 'w', label: 'Раненый', art: wounded }];
+    mount(world(cast({ sheet: 'о', as: 'foe' }), [sheet('а', 'Арвен'), sheet('о', 'Огр', { looks })], { faces: { о: 'w' } }), 'p');
+    expect((art('Огр').querySelector('.novel__img') as HTMLImageElement).getAttribute('src')).toBe(wounded);
+    act(() => { useRoom.setState(state => ({ ...state, room: { ...state.room!, faces: {} } })); });
+    expect((art('Огр').querySelector('.novel__img') as HTMLImageElement).getAttribute('src')).toBe(ART);
   });
 
   it('два листа слева и пустая правая: контейнер правой стороны есть; один лист — без пустой стороны', () => {

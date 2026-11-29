@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { useWorld } from '../../../store/world.ts';
 import { Columns, List, ListItem } from '../../../ui/layout.tsx';
 import { useLookupPane } from '../lookup-panel.tsx';
@@ -12,12 +11,13 @@ import { TogglesSection } from './toggles-section.tsx';
 import { TagsSection } from './tags-section.tsx';
 import { CombatSection } from './combat-section.tsx';
 import { HealthSection } from './health-section.tsx';
+import { DeskSection } from './desk-section.tsx';
 import { LangsSection } from './langs-section.tsx';
 import { critOf, armorOf, calledOf, rowTables, langsOf } from '@vtt/engine';
 import type { System } from '@vtt/schema';
 import { t as tg, useT } from '../../../i18n/author.ts'
 
-type SectionKey = 'rolls' | 'tables' | 'tags' | 'combat' | 'vitals' | 'toggles' | 'langs';
+type SectionKey = 'rolls' | 'tables' | 'tags' | 'combat' | 'vitals' | 'desk' | 'toggles' | 'langs';
 
 interface Section {
   key: SectionKey;
@@ -32,6 +32,7 @@ const SECTIONS: Section[] = [
   { key: 'tags', get label() { return tg('tables:section.tags'); }, count: system => Object.keys(system.tags ?? {}).length },
   { key: 'combat', get label() { return tg('tables:section.combat'); }, count: system => (system.initiative ? 1 : 0) },
   { key: 'vitals', get label() { return tg('tables:section.vitals'); }, count: system => (system.health ? 1 : 0) },
+  { key: 'desk', get label() { return tg('tables:section.desk'); }, count: system => Object.keys(system.tableRules ?? {}).length },
   {
     key: 'toggles', get label() { return tg('tables:section.toggles'); },
     count: system => [
@@ -48,7 +49,10 @@ export function RulesTab() {
   const t = useT('tables');
   const usage = useUsage();
   const problems = useProblems();
-  const [section, setSection] = useState<SectionKey>('tables');
+  const picked = useWorld(s => s.activeRulesSection);
+  const pick = useWorld(s => s.pick);
+  const section = (SECTIONS.some(item => item.key === picked) ? picked : 'tables') as SectionKey;
+  const setSection = (key: SectionKey) => pick({ activeRulesSection: key });
 
   const broken = new Set(
     problems.filter(p => p.where.tab === 'rules' && p.where.section).map(p => p.where.section),
@@ -92,6 +96,7 @@ export function RulesTab() {
             {section === 'tags' ? <TagsSection system={system} editSystem={editSystem} /> : null}
             {section === 'combat' ? <CombatSection system={system} editSystem={editSystem} /> : null}
             {section === 'vitals' ? <HealthSection system={system} editSystem={editSystem} /> : null}
+            {section === 'desk' ? <DeskSection system={system} editSystem={editSystem} /> : null}
             {section === 'toggles' ? <TogglesSection system={system} editSystem={editSystem} /> : null}
             {section === 'langs' ? <LangsSection system={system} editSystem={editSystem} /> : null}
           </>

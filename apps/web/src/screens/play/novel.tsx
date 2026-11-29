@@ -3,11 +3,12 @@ import type { CSSProperties } from 'react';
 import { useNavigate } from 'react-router';
 import { faceOf, isDesk, isGroup, novelFrame } from '@vtt/engine';
 import type { RoomState, Sheet, System } from '@vtt/schema';
+import { actingRules } from '../../engine/rules.ts';
 import { useRoom } from '../../store/room.ts';
 import { useSession } from '../../store/session.ts';
 import { useT } from '../../i18n/play.ts';
 import { useNarrow } from '../../ui/narrow.ts';
-import { Face, usePicture } from '../../ui/face.tsx';
+import { Face, usePicture, useShownLook } from '../../ui/face.tsx';
 import { Stage } from './backdrop.tsx';
 import { Hanging } from './hanging.tsx';
 import { shownDigest, toneOf } from './health.tsx';
@@ -23,12 +24,14 @@ export const isNovel = (room: RoomState): boolean => room.scene?.mode === 'novel
 
 export function frameOf(room: RoomState): { left: string[]; right: string[]; more: string[]; hidden: Set<string> } {
   const scene = room.scene ?? null;
+  const rules = actingRules(room);
   const frame = novelFrame({
     system: room.system as System,
     sheets: room.sheets,
     members: room.members.map(member => ({ sheetId: member.sheetId ?? null, role: member.role })),
     scene,
-    health: room.rules?.health ?? null,
+    health: rules.health,
+    looks: rules.looks,
   });
   const have = new Set(room.sheets.map(sheet => sheet.id));
   const played = new Set(room.members.filter(member => member.role !== 'gm').map(member => member.sheetId).filter((id): id is string => Boolean(id)));
@@ -59,7 +62,7 @@ function Art({ sheet, room, pick, pinned, dim, speaks }: { sheet: Sheet; room: R
   const name = sheet.name ?? sheet.id;
   const digest = shownDigest(room, userId, sheet.id);
   const tone = digest?.step ? toneOf(room.system as System, digest.step) : null;
-  const { shown, fail } = usePicture(faceOf(sheet).art);
+  const { shown, fail } = usePicture(faceOf(sheet, useShownLook(sheet.id)).art);
   const [ratio, setRatio] = useState<number | null>(null);
   const number = usePinned(room, sheet.id, pinned, Boolean(digest));
   const aimed = to.includes(sheet.id);

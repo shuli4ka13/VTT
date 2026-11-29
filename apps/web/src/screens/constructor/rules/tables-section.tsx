@@ -360,6 +360,7 @@ export function moveColumn(draft: System, tableId: string, key: string, holder: 
   const column = from?.columns?.find(c => c.key === key);
   if (!from || !column) return;
   from.columns = from.columns!.filter(c => c.key !== key);
+  if (holder !== 'desk') delete column.setting;
   forgetFields(draft);
   draft.tables = withColumn(draft, column, holder).tables;
 }
@@ -484,6 +485,12 @@ export function TableColumnCard({ id, table, column, system, edit, onClose, onRe
             onChange={next => editSystem(draft => moveColumn(draft, id, column.key, next))}
           />
         </Field> : null}
+        {single && holderOf(table) === 'desk' && column.expr === undefined ? (
+          <label className="inline inline--tight">
+            <input type="checkbox" checked={column.setting === true} onChange={event => set(c => { if (event.currentTarget.checked) c.setting = true; else delete c.setting; })} />
+            {t('column.setting')}
+          </label>
+        ) : null}
         {single && users.length ? (
           <div className="inline inline--tight">
             <span className="faint">{t('column.watching')}</span>
@@ -509,7 +516,7 @@ function applyPatch(c: TableColumn, patch: ColumnPatch): void {
   if (patch.from !== undefined) { if (patch.from) c.from = patch.from; else delete c.from; }
   if (patch.many !== undefined && Boolean(patch.many) !== Boolean(c.many)) { delete c.default; if (patch.many) c.many = true; else delete c.many; }
   if (patch.expr !== undefined) {
-    if (patch.expr !== null) c.expr = { expr: patch.expr };
+    if (patch.expr !== null) { c.expr = { expr: patch.expr }; delete c.setting; }
     else { delete c.expr; if (c.kind === undefined) c.kind = 'number'; }
   }
   if (patch.hint !== undefined) { if (patch.hint) c.hint = patch.hint; else delete c.hint; }

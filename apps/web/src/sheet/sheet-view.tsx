@@ -1,7 +1,7 @@
 import { Fragment, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { Card, CardHead, Chip, Select } from '../ui/primitives.tsx';
-import { Face, ArtView } from '../ui/face.tsx';
+import { Face, ArtView, useShownLook } from '../ui/face.tsx';
 import { FieldCell } from './field-cell.tsx';
 import type { Reader } from '../engine/use-calc.ts';
 import { Tabs } from '../ui/layout.tsx';
@@ -117,8 +117,11 @@ export function SheetView({ system, sheet, reader, onChange, onShift, mayEdit, m
   };
 
   const [artOpen, setArtOpen] = useState(false);
-  const face = faceOf(sheet);
+  const shownLook = useShownLook(sheet.id);
+  const face = faceOf(sheet, shownLook);
   const looks = sheet.looks ?? [];
+  const chosen = sheet.look ?? looks[0]?.id;
+  const byHealth = shownLook && shownLook !== chosen ? looks.find(look => look.id === shownLook)?.label ?? null : null;
   const head = (
     <div className="sheet__top">
       {looks.length ? (
@@ -132,6 +135,7 @@ export function SheetView({ system, sheet, reader, onChange, onShift, mayEdit, m
       {looks.length > 1 && onLook ? (
         <Select value={sheet.look ?? looks[0]!.id} label={t('looks.pick')} options={looks.map(look => [look.id, look.label] as const)} onChange={onLook} />
       ) : null}
+      {looks.length > 1 && onLook && byHealth ? <span className="faint">{t('looks.byHealth', { label: byHealth })}</span> : null}
       {artOpen && face.art ? <ArtView src={face.art} {...(face.label ? { label: face.label } : {})} onClose={() => setArtOpen(false)} /> : null}
       {badge ? <Chip>{badge}</Chip> : null}
     </div>

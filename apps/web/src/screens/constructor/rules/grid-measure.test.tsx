@@ -60,4 +60,15 @@ describe('поле боя и дистанция', () => {
     fireEvent.click(screen.getByLabelText('«Метры» — заполнять дистанцией до цели'));
     expect('measure' in effect.params![0]!).toBe(false);
   });
+
+  it('у спрашиваемого входа да/нет — галочка «заполнять по полю — вплотную к цели» пишет меру', () => {
+    const effect = { label: 'Удар', params: [{ key: 'рядом', label: 'Вплотную', kind: 'boolean', ask: { by: 'actor' } }] } as unknown as Effect;
+    const system = { tables: {}, effects: { hit: effect }, constants: {} } as unknown as System;
+    render(<ParamsEditor id="hit" effect={effect} system={system} onEdit={change => change(effect)} />);
+    fireEvent.click(document.querySelector('.param-line__name')!);
+    fireEvent.click(screen.getByText('ещё'));
+    expect(screen.getByText('Заполнять по полю — вплотную к цели')).toBeTruthy();
+    fireEvent.click(screen.getByLabelText('«Вплотную» — заполнять по полю'));
+    expect((effect.params![0] as { measure?: boolean }).measure).toBe(true);
+  });
 });

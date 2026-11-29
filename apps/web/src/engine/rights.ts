@@ -1,5 +1,6 @@
 import { authorize, shows, holderOf } from '@vtt/engine';
 import type { Room, TurnOp, Viewer, Field } from '@vtt/engine';
+import { actingRules } from './rules.ts';
 import type { RoomState, System } from '@vtt/schema';
 
 const roomOf = (room: RoomState): Room => ({
@@ -9,8 +10,8 @@ const roomOf = (room: RoomState): Room => ({
   clock: room.clock ?? null,
   ...(room.solo ? { solo: true } : {}),
   ...(room.scene ? { scene: room.scene } : {}),
-  ...(room.rules?.payment ? { payment: room.rules.payment } : {}),
-  ...(room.rules?.states ? { states: room.rules.states } : {}),
+  payment: actingRules(room).payment,
+  states: actingRules(room).states,
 });
 
 export const mayTurn = (room: RoomState, userId: string, turn: TurnOp): boolean =>

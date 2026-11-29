@@ -106,6 +106,27 @@ describe('блок «Фон» ведущего', () => {
     expect(sent).toEqual([['к', { list: [list[1]] }], ['к', { list: [] }]]);
   });
 
+  it('«клетка, точек картинки»: число 8–512 уходит в фон, пусто снимает, лишнее не уходит', () => {
+    mount({ list: [{ ...list[0]!, cell: 70 }, list[1]!], now: 'les' });
+    expect(screen.getAllByText('сетка ляжет поверх картинки').length).toBeGreaterThan(0);
+    const les = screen.getByLabelText('Клетка, точек картинки: Лес') as HTMLInputElement;
+    const more = screen.getByLabelText('Клетка, точек картинки: Море') as HTMLInputElement;
+    expect(les.value).toBe('70');
+    expect(more.value).toBe('');
+    fireEvent.change(more, { target: { value: '100' } });
+    fireEvent.blur(more);
+    expect(sent.at(-1)).toEqual(['к', { list: [{ ...list[0]!, cell: 70 }, { ...list[1]!, cell: 100 }], now: 'les' }]);
+    const count = sent.length;
+    fireEvent.change(more, { target: { value: '7' } });
+    fireEvent.blur(more);
+    fireEvent.change(more, { target: { value: 'много' } });
+    fireEvent.blur(more);
+    expect(sent).toHaveLength(count);
+    fireEvent.change(les, { target: { value: '' } });
+    fireEvent.keyDown(les, { key: 'Enter' });
+    expect(sent.at(-1)![1]).toEqual({ list: [list[0], { ...list[1]!, cell: 100 }], now: 'les' });
+  });
+
   it('убрать не текущий оставляет now', () => {
     mount({ list, now: 'les' });
     fireEvent.click(screen.getByRole('button', { name: 'убрать: Море' }));
