@@ -1,13 +1,13 @@
-import { useWorld, freeId } from '../../store/world.ts';
+import { useWorld } from '../../store/world.ts';
 import { TagsField } from './tags-field.tsx';
 import { rollOfColumn, setColumnRoll, setEntryTags } from './rules/rolls.ts';
-import { ViewGallery } from './view-gallery.tsx';
-import { VIEWS, columnFamily, viewNeeds, takesBounds, TAKES_STEP } from '../../sheet/views/index.tsx';
+import { ControlEditor } from './control-editor.tsx';
+import { VIEWS } from '../../sheet/views/index.tsx';
 import { BoundFormula } from './bound-field.tsx';
 import { rowNames } from './row-names.ts';
-import { Field, Input, Select, Chip, Button, NumInput, Segmented, Verdict, TextArea } from '../../ui/primitives.tsx';
+import { Field, Input, Select, Chip, Button, TextArea } from '../../ui/primitives.tsx';
 import { useState } from 'react';
-import { ROW, NOTE_LIMIT, cellSource, onSheet, isSingle, fieldsOf, rowKeyOf, isFormulaCell } from '@vtt/engine';
+import { NOTE_LIMIT, cellSource, onSheet, isSingle, fieldsOf, rowKeyOf, isFormulaCell } from '@vtt/engine';
 import type { System, Column, Control, SheetPart } from '@vtt/schema';
 import { useT, t as tr, dataT } from '../../i18n/author.ts';
 
@@ -138,20 +138,15 @@ export const holds = (part: SheetPart, table: string, column: string, row?: stri
 
 export function BlockViewField({ tableId, column, system, block, row, cell = row }: { tableId: string; column: Column; system: System; block: string; row?: string; cell?: string }) {
   const t = useT('records');
-  const td = dataT(system);
-  const editColumn = useWorld(s => s.editColumn);
   const editSystem = useWorld(s => s.editSystem);
   const table = system.tables![tableId]!;
   const single = isSingle(table);
   const own = row ? (table.rows ?? []).find(r => rowKeyOf(r) === row) : undefined;
   const stored = single ? column.expr === undefined : own ? cellSource(column, own).kind === 'input' : (table.rows ?? []).some(r => cellSource(column, r).kind === 'input');
-  const edit = (change: (draft: Column) => void) => editColumn(tableId, column.key, change);
   const part = (system.blocks ?? []).find(b => b.key === block)?.parts.find(p => holds(p, tableId, column.key, cell));
   const key = row ? `${row}.${column.key}` : column.key;
   const control = part?.views?.[key];
   const base = part?.views?.[column.key];
-  const kind = control?.kind;
-  const lacking = kind ? viewNeeds(kind, column) : [];
   const editView = (change: (views: Record<string, Control>) => void) => editSystem(draft => {
     const target = (draft.blocks ?? []).find(b => b.key === block)?.parts.find(p => holds(p, tableId, column.key, cell));
     if (!target) return;
@@ -159,120 +154,24 @@ export function BlockViewField({ tableId, column, system, block, row, cell = row
     change(views);
     if (Object.keys(views).length) target.views = views; else delete target.views;
   });
-  const setControl = (patch: Partial<Control>) => editView(views => {
-    const next = { ...(views[key] ?? { kind: kind! }), ...patch } as Record<string, unknown>;
-    for (const [name, value] of Object.entries(patch)) if (value === undefined) delete next[name];
-    views[key] = next as Control;
-  });
-  const addTop = () => {
-    const taken = [...fieldsOf(system).map(f => f.tag), ...(table.columns ?? []).map(c => c.key), ...Object.keys(system.tables ?? {})];
-    const key = freeId(taken, `${column.key}_max`);
-    const name = column.label || column.key;
-    editSystem(draft => {
-      const target = draft.tables?.[tableId];
-      if (!target) return;
-      const columns = (target.columns ??= []);
-      const at = columns.findIndex(c => c.key === column.key);
-      columns.splice(at, 0, { key, label: td('records:table.column.max', { name }), kind: 'number' });
-      const own = columns.find(c => c.key === column.key);
-      if (own) own.max = { expr: single ? `@${key}` : `@${ROW}.${key}` };
-    });
-  };
   const title = row
     ? t('table.viewRow', { name: own?.label ?? row, block })
     : single ? t('table.viewRow', { name: column.label || column.key, block }) : t('table.viewColumn', { name: column.label || column.key, block });
   if (column.kind === 'note') return <span className="faint">{t('table.note')}</span>;
   return (
-    <>
-      <Field label={title}>
-        <ViewGallery
-          label={row ? title : t('table.view')}
-          value={kind}
-          family={columnFamily(column)}
-          computed={!stored}
-          plain={row
-            ? { label: t('table.likeColumn'), hint: base ? t('table.likeColumnHint', { view: VIEWS[base.kind].label }) : t('table.noColumnView') }
-            : { label: t('table.plain'), hint: stored ? t('table.plainStored') : t('table.plainComputed') }}
-          needs={next => viewNeeds(next, column)}
-          onChange={next => editView(views => {
-            if (!next) { delete views[key]; return; }
-            const keep = views[key] ?? { kind: next };
-            views[key] = {
-              kind: next,
-              ...(TAKES_STEP.includes(next) && keep.step !== undefined ? { step: keep.step } : {}),
-              ...(next === 'bar' && keep.worse ? { worse: keep.worse } : {}),
-              ...(next === 'bar' && keep.minus ? { minus: keep.minus } : {}),
-              ...(next === 'bar' && keep.plus ? { plus: keep.plus } : {}),
-              ...(next === 'toggle' && keep.yes ? { yes: keep.yes } : {}),
-              ...(next === 'toggle' && keep.no ? { no: keep.no } : {}),
-            };
-          })}
-        />
-      </Field>
-      {kind && (!row || !base) && (lacking.length || takesBounds(kind, column) || TAKES_STEP.includes(kind) || ['bar', 'toggle', 'ring', 'choice', 'chips'].includes(kind)) ? (
-        <div className="view-settings">
-          {lacking.length ? <Verdict tone="warn">{t('table.lacking', { view: VIEWS[kind].label, what: lacking.join(', ') })}</Verdict> : null}
-          {takesBounds(kind, column) ? (
-            <div className="row">
-              <Field label={kind === 'slider' || kind === 'ring' || kind === 'choice' ? t('table.low') : t('table.notBelow')}>
-                <BoundFormula value={column.min} system={system} table={tableId} {...(single ? {} : { names: rowNames(system, tableId) })} where={t('table.whereLow', { table: table.label || tableId, column: column.label || column.key })}
-                  onChange={next => edit(draft => { if (next === null) delete draft.min; else draft.min = next; })} />
-              </Field>
-              <Field label={kind === 'stepper' ? t('table.notAbove') : kind === 'ring' || kind === 'choice' ? t('table.top') : t('table.topTotal')}>
-                <BoundFormula value={column.max} system={system} table={tableId} {...(single ? {} : { names: rowNames(system, tableId) })} where={t('table.whereTop', { table: table.label || tableId, column: column.label || column.key })} placeholder={t('table.topPlaceholder')}
-                  onChange={next => edit(draft => { if (next === null) delete draft.max; else draft.max = next; })} />
-              </Field>
-            </div>
-          ) : null}
-          {takesBounds(kind, column) && column.max === undefined && kind !== 'stepper' ? (
-            <Button size="sm" variant="ghost" onClick={addTop}>{t('table.addTop')}</Button>
-          ) : null}
-          {TAKES_STEP.includes(kind) ? (
-            <Field label={t('table.step')}>
-              <NumInput value={control?.step ?? 1} least={0}
-                onCommit={n => setControl({ step: n > 0 && n !== 1 ? n : undefined })} />
-            </Field>
-          ) : null}
-          {kind === 'bar' ? (
-            <Field label={t('table.redWhen')}>
-              <Segmented value={control?.worse ?? 'low'}
-                options={[{ key: 'low', label: t('table.worseLow') }, { key: 'high', label: t('table.worseHigh') }]}
-                onChange={next => setControl({ worse: next === 'high' ? 'high' : undefined })} />
-            </Field>
-          ) : null}
-          {kind === 'bar' && stored ? (
-            <div className="row">
-              <Field label={t('table.minusButton')}>
-                <Input value={control?.minus ?? ''} placeholder="−" onChange={text => setControl({ minus: text.trim() || undefined })} />
-              </Field>
-              <Field label={t('table.plusButton')}>
-                <Input value={control?.plus ?? ''} placeholder="+" onChange={text => setControl({ plus: text.trim() || undefined })} />
-              </Field>
-            </div>
-          ) : null}
-          {kind === 'toggle' || ((kind === 'ring' || kind === 'choice') && column.kind === 'boolean') ? (
-            <div className="row">
-              <Field label={t('table.yesLabel')}>
-                <Input value={control?.yes ?? ''} placeholder={t('common:yes')} onChange={text => setControl({ yes: text.trim() || undefined })} />
-              </Field>
-              <Field label={t('table.noLabel')}>
-                <Input value={control?.no ?? ''} placeholder={t('common:no')} onChange={text => setControl({ no: text.trim() || undefined })} />
-              </Field>
-            </div>
-          ) : null}
-          {kind === 'ring' || kind === 'choice' || kind === 'chips' ? (
-            <span className="faint">
-              {column.kind === 'boolean'
-                ? <>{t('table.stepsBool')}</>
-                : column.kind !== 'choice' && kind !== 'chips'
-                  ? <>{t('table.stepsNumbers')}</>
-                  : column.from
-                    ? <>{t('table.stepsTable', { table: system.tables?.[column.from]?.label || column.from })}</>
-                    : <>{t('table.stepsNone')}</>}
-            </span>
-          ) : null}
-        </div>
-      ) : null}
-    </>
+    <ControlEditor
+      tableId={tableId}
+      column={column}
+      system={system}
+      control={control}
+      title={title}
+      label={row ? title : t('table.view')}
+      stored={stored}
+      settings={!row || !base}
+      plain={row
+        ? { label: t('table.likeColumn'), hint: base ? t('table.likeColumnHint', { view: VIEWS[base.kind].label }) : t('table.noColumnView') }
+        : { label: t('table.plain'), hint: stored ? t('table.plainStored') : t('table.plainComputed') }}
+      onControl={next => editView(views => { if (next) views[key] = next; else delete views[key]; })}
+    />
   );
 }

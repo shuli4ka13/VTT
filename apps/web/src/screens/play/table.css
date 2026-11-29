@@ -363,3 +363,25 @@
 .map__off { margin-top: var(--s-2); --tok: 56px; }
 .backdrop__cell { display: flex; flex-direction: column; gap: 2px; font-size: var(--fs-1); }
 .backdrop__cell .input { width: 100%; box-sizing: border-box; }
+
+.widgets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-4);
+  align-items: flex-start;
+}
+.widgets--top {
+  padding: var(--s-3) var(--s-4);
+  background: var(--surface-1, var(--bg));
+  border: 1px solid var(--border);
+  border-radius: var(--r-3);
+}
+.widgets--side { flex-direction: column; flex-wrap: nowrap; min-width: 140px; }
+.widget { display: flex; flex-direction: column; gap: 2px; }
+.scene-side {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--s-4);
+  align-items: start;
+}
+.scene-plain { display: contents; }
