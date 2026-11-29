@@ -629,13 +629,13 @@ function tableRuleProblems(system: System): Problem[] {
       if (!column.setting) continue;
       const where: Where = { tab: 'rules', section: 'tables', key: id };
       const name = column.label || column.key;
-      if (table.owner !== 'desk') out.push({ where, level: 'error', text: tr`таблица «${table.label || id}»: «${name}» отмечена настройкой стола, а таблица не у стола` });
+      if (table.owner !== 'desk' || table.shape !== 'single') out.push({ where, level: 'error', text: tr`таблица «${table.label || id}»: «${name}» отмечена настройкой стола, а таблица не у стола` });
       else if (column.expr !== undefined) out.push({ where, level: 'error', text: tr`таблица «${table.label || id}»: «${name}» — формула, настройкой стола она быть не может` });
     }
   }
   const looks = system.tableRules?.looks;
   if (looks && Object.keys(looks).length) {
-    const where: Where = { tab: 'rules', section: 'vitals' };
+    const where: Where = { tab: 'rules', section: 'desk' };
     const steps = healthSteps(system);
     if (!steps.length) out.push({ where, level: 'error', text: tr`облик по здоровью: у системы нет ступеней здоровья` });
     else {
