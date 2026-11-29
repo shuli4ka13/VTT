@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { Route, Routes, Navigate, useNavigate } from 'react-router';
 import { SheetScreen } from '../screens/play/sheet.tsx';
 import { TableScreen } from '../screens/play/table.tsx';
@@ -17,7 +17,9 @@ export default function PlayApp() {
   const home = solo ? 'sheet' : 'table';
   const go = useNavigate();
   const narrow = useNarrow();
-  useEffect(() => { if (filling) go('/play/sheet'); }, [filling, go]);
+  const goRef = useRef(go);
+  goRef.current = go;
+  useEffect(() => { if (filling) goRef.current('/play/sheet'); }, [filling]);
 
   return (
     <AimProvider>

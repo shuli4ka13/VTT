@@ -126,8 +126,8 @@ export class TableSocket {
     this.send('sheet:roll', { roomId, sheetId, tag, ...(hidden ? { hidden } : {}), ...(claims.length ? { claims } : {}), ...(second ? { second } : {}), ...(versus !== undefined ? { versus } : {}) });
   }
 
-  createSheet(roomId: string, name: string, of?: string): void {
-    this.send('sheet:create', { roomId, name, ...(of ? { of } : {}) });
+  createSheet(roomId: string, name: string, of?: string, as?: 'foe' | 'npc' | 'pc'): void {
+    this.send('sheet:create', { roomId, name, ...(of ? { of } : {}), ...(as ? { as } : {}) });
   }
 
   dropSheet(roomId: string, sheetId: string): void {

@@ -1,4 +1,4 @@
-import { availableActions, isDesk, isGroup, fieldsFor, sheetKinds, distanceOf, distanceWords, fieldsOf, baseValue, shiftOf, Views, isService, isSecret, healthSpec } from '@vtt/engine';
+import { availableActions, isDesk, isGroup, fieldsFor, distanceOf, distanceWords, fieldsOf, baseValue, shiftOf, Views, isService, isSecret, healthSpec } from '@vtt/engine';
 import { UpgradeNote } from './upgrade.tsx';
 import { SceneSection, HealthRules } from './scene.tsx';
 import { shownDigest, toneOf } from './health.tsx';
@@ -9,11 +9,12 @@ import { useSearchParams } from 'react-router';
 import { useRoom } from '../../store/room.ts';
 import { tableSocket } from '../../api/socket.ts';
 import { Dock } from './dock.tsx';
+import { NewSheet } from './new-sheet.tsx';
 import { SheetDrawer, DrawerQueue } from '../../ui/sheet-drawer.tsx';
 import { Columns } from '../../ui/layout.tsx';
 import { Badges } from '../../ui/badges.tsx';
 import { useNarrow } from '../../ui/narrow.ts';
-import { Card, CardHead, Button, Empty, Verdict, Chip, Input, Select } from '../../ui/primitives.tsx';
+import { Card, CardHead, Button, Empty, Verdict, Chip, Select } from '../../ui/primitives.tsx';
 import { Lobby } from './lobby.tsx';
 import { useShownRoom, LangSwitch } from './shown.tsx';
 import { useSession } from '../../store/session.ts';
@@ -247,7 +248,7 @@ function useParts(room: RoomState, aim: Aim, narrow: boolean): Parts {
             </div>
           ) : null))}
         </div>
-        <NewSheet room={room} />
+        <NewSheet room={room} label={t('sheet.add')} />
       </Card>
 
       {desk && deskFields.length ? <DeskPanel room={room} desk={desk} /> : null}
@@ -509,38 +510,6 @@ function Field({ room, people, pick, pinned, sender, targets, moving, setMoving 
         </div>
       </div>
       {aims.map(line => <span key={line} className="faint">{line}</span>)}
-    </div>
-  );
-}
-
-function NewSheet({ room }: { room: RoomState }) {
-  const t = useT('play');
-  const [open, setOpen] = useState(false);
-  const [name, setName] = useState('');
-  const kinds = sheetKinds(room.system as System);
-  const [of, setOf] = useState(kinds[0]?.[0] ?? '');
-  const create = () => {
-    const trimmed = name.trim();
-    if (!trimmed) return;
-    useRoom.getState().expectSheet(trimmed, of || undefined);
-    tableSocket.createSheet(room.id, trimmed, of || undefined);
-    setName('');
-  };
-  if (!open) return <div><Button size="sm" variant="ghost" onClick={() => setOpen(true)}>{t('sheet.add')}</Button></div>;
-  return (
-    <div className="new-sheet">
-      <Input value={name} onChange={setName} placeholder={t('table.newSheet.name')} autoFocus
-        onKeyDown={e => { if (e.key === 'Enter') create(); if (e.key === 'Escape') setOpen(false); }} />
-      {kinds.length ? (
-        <Select
-          value={of}
-          label={t('table.newSheet.kind')}
-          options={[['', t('sheet.noKind')], ...kinds.map(([key, kind]) => [key, kind.label ?? key] as const)] as never}
-          onChange={setOf}
-        />
-      ) : null}
-      <Button size="sm" variant="primary" disabled={!name.trim()} onClick={create}>{t('table.newSheet.create')}</Button>
-      <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>{t('table.newSheet.done')}</Button>
     </div>
   );
 }

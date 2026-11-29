@@ -210,6 +210,7 @@
 .linkish:hover { color: var(--accent-hover); }
 
 .list__icon { flex: none; width: 20px; text-align: center; color: var(--text-muted); }
+.list__icon:has(.face) { width: auto; }
 .list__body { min-width: 0; flex: 1; }
 .list__name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .list__meta { display: block; font-size: var(--fs-1); color: var(--text-faint); }
@@ -748,3 +749,5 @@ button.origin:hover { border-color: var(--accent); color: var(--text); }
 .badge__n { min-width: 18px; padding: 0 5px; border-radius: var(--r-full); background: var(--accent); color: var(--on-accent); font-size: var(--fs-1); line-height: 18px; text-align: center; }
 .badges__body { display: flex; flex-direction: column; gap: var(--s-3); min-width: 0; }
 @media (pointer: coarse) { .badge { min-height: 44px; } }
+.new-sheet__plus { flex: none; display: inline-flex; }
+@media (pointer: coarse) { .new-sheet__plus .btn { min-width: 44px; min-height: 44px; } }

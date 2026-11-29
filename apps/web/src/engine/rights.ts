@@ -51,3 +51,9 @@ export const mayLook = (room: RoomState, userId: string, sheetId: string): boole
 
 export const mayArchive = (room: RoomState, userId: string, sheetId: string): boolean =>
   authorize(roomOf(room), userId, { kind: 'world', op: { op: 'archive', sheetId, tag: '' } }) === null;
+
+export const mayKind = (room: RoomState, userId: string, sheetId: string, of: string | null): boolean =>
+  authorize(roomOf(room), userId, { kind: 'world', op: { op: 'kind', sheetId, of } }) === null;
+
+export const mayMake = (room: RoomState, userId: string, of: string | null): boolean =>
+  authorize(roomOf(room), userId, { kind: 'world', op: { op: 'sheet', name: 'x', ...(of ? { of } : {}) } }) === null;

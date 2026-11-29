@@ -16,7 +16,7 @@ export interface RoomStore {
 
   mySheetId: string | null;
 
-  expected: { name: string; of?: string } | null;
+  expected: { name: string; of?: string; known: string[] } | null;
   filling: string | null;
   expectSheet: (name: string, of?: string) => void;
   doneFilling: () => void;
@@ -36,6 +36,14 @@ export interface RoomStore {
   leave: () => void;
   pickSheet: (sheetId: string | null) => void;
   setError: (message: string | null) => void;
+}
+
+const EXPECT_MS = 8000;
+let expectTimer: ReturnType<typeof setTimeout> | null = null;
+
+function stopTimer(): void {
+  if (expectTimer) clearTimeout(expectTimer);
+  expectTimer = null;
 }
 
 const LAST_ROOM = 'vtt.room';
@@ -114,7 +122,11 @@ export const useRoom = create<RoomStore>((set, get) => ({
   mySheetId: null,
   expected: null,
   filling: null,
-  expectSheet: (name, of) => set({ expected: { name, ...(of ? { of } : {}) } }),
+  expectSheet: (name, of) => {
+    if (expectTimer) clearTimeout(expectTimer);
+    expectTimer = setTimeout(() => { expectTimer = null; useRoom.setState({ expected: null }); }, EXPECT_MS);
+    set({ expected: { name, ...(of ? { of } : {}), known: (get().room?.sheets ?? []).map(sheet => sheet.id) } });
+  },
   doneFilling: () => set({ filling: null }),
   editingId: null,
   editSheet: sheetId => set(sheetId ? { editingId: sheetId } : { editingId: null, filling: null }),
@@ -134,6 +146,7 @@ export const useRoom = create<RoomStore>((set, get) => ({
   leave: () => {
     localStorage.removeItem(LAST_ROOM);
     tableSocket.close();
+    stopTimer();
     set({ room: null, log: [], logMore: false, olderBusy: false, olderError: null, mySheetId: null, sentAt: null, closedAsk: null, secret: false, expected: null, filling: null, editingId: null });
   },
 
@@ -143,8 +156,9 @@ export const useRoom = create<RoomStore>((set, get) => ({
 
 onTokenChange(() => {
   tableSocket.close();
+  stopTimer();
   localStorage.removeItem(LAST_ROOM);
-  useRoom.setState({ room: null, log: [], mySheetId: null, secret: false, error: null });
+  useRoom.setState({ expected: null, room: null, log: [], mySheetId: null, secret: false, error: null });
 });
 
 export function mergeLog(known: LogEntry[], fresh: LogEntry[]): LogEntry[] {
@@ -168,7 +182,11 @@ export function listenToRoom(): void {
     const state = useRoom.getState();
 
     if (message.type === 'room:state') {
+      const wanted = state.expected;
+      const made = wanted ? message.state.sheets.find(sheet => !wanted.known.includes(sheet.id) && sheet.name === wanted.name && (sheet.of ?? undefined) === wanted.of) : undefined;
+      if (made) stopTimer();
       useRoom.setState({
+        ...(made ? { mySheetId: made.id, filling: made.id, expected: null } : {}),
         room: message.state,
         log: message.state.log,
         logMore: message.state.logMore === true,
@@ -176,8 +194,8 @@ export function listenToRoom(): void {
         olderError: null,
         error: null,
 
-        mySheetId: state.mySheetId ?? (message.state.sheets.length === 1
-          ? message.state.sheets[0]!.id : null),
+        ...(made ? {} : { mySheetId: state.mySheetId ?? (message.state.sheets.length === 1
+          ? message.state.sheets[0]!.id : null) }),
       });
       saveSolo(message.state, message.state.log);
     }
@@ -196,9 +214,11 @@ export function listenToRoom(): void {
           if (known.has(fresh.id)) continue;
           sheets.push(fresh);
           const wanted = current.expected;
-          if (!mine && wanted && fresh.name === wanted.name && (fresh.of ?? undefined) === wanted.of) mine = fresh.id;
+          if (!mine && wanted && !wanted.known.includes(fresh.id) && fresh.name === wanted.name && (fresh.of ?? undefined) === wanted.of) mine = fresh.id;
         }
         if (mine) {
+          if (expectTimer) clearTimeout(expectTimer);
+          expectTimer = null;
           return {
             mySheetId: mine, filling: mine, expected: null,
             room: {
@@ -254,14 +274,14 @@ export function listenToRoom(): void {
     }
 
     if (message.type === 'error') {
-
       if (!useRoom.getState().room) localStorage.removeItem(LAST_ROOM);
-      useRoom.setState({ error: message.message });
+      stopTimer();
+      useRoom.setState({ error: message.message, expected: null });
     }
   });
 
   tableSocket.onLink(up => { linkUp = up; refreshLink(); });
-  tableSocket.onRefused(() => useRoom.setState({ error: t('app:offline') }));
+  tableSocket.onRefused(() => { stopTimer(); useRoom.setState({ error: t('app:offline'), expected: null }); });
   if (typeof window !== 'undefined') {
     window.addEventListener('online', () => { if (tableSocket.isOpen()) tableSocket.rejoin(); else tableSocket.connect(); refreshLink(); });
     window.addEventListener('offline', refreshLink);
