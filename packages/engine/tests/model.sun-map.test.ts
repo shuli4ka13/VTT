@@ -73,12 +73,12 @@ describe('цепочка записи', () => {
 });
 
 describe('связи метки и карта', () => {
-  it('метка «Атака»: носят обе атаки, на бросок ставит «Бросок атаки», слышит Щит, правят тринадцать эффектов', () => {
+  it('метка «Атака»: носят обе атаки, на бросок ставит «Бросок атаки», слышит Щит, правят четырнадцать эффектов', () => {
     const links = tagLinks(dnd, 'ataka', world.compendium);
     expect(links.carries.sort()).toEqual(['spell_strike', 'strike']);
     expect(links.marks).toEqual(['attack_roll']);
     expect(links.hears).toEqual([{ effect: 'shield', handler: 0, phase: 'before' }]);
-    expect(new Set(links.edits.map(edit => edit.effect)).size).toBe(13);
+    expect(new Set(links.edits.map(edit => edit.effect)).size).toBe(14);
     expect(links.contract!.outputs!.map(output => output.key)).toContain('popal');
   });
 

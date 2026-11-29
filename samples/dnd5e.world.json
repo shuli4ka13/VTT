@@ -3584,6 +3584,9 @@
             "label": "Цели",
             "kind": "sheet",
             "many": true,
+            "count": {
+              "expr": "1"
+            },
             "item": {
               "key": "cel",
               "label": "Цель"
@@ -3900,6 +3903,9 @@
             "label": "Цели",
             "kind": "sheet",
             "many": true,
+            "count": {
+              "expr": "1"
+            },
             "item": {
               "key": "cel",
               "label": "Цель"
@@ -10312,6 +10318,30 @@
           }
         ]
       },
+      "ranged_close_rule": {
+        "label": "Дальняя атака вплотную",
+        "activation": "passive",
+        "duration": {
+          "kind": "permanent"
+        },
+        "description": "Дальняя атака (оружием или заклинанием) по цели вплотную — с помехой. Упрощение книги: в книге помеху даёт любой враг в пяти футах, который видит атакующего.",
+        "modifiers": [
+          {
+            "kind": "edit",
+            "call": "roll",
+            "param": "edits",
+            "edit": "disadvantage",
+            "tags": [
+              "ataka",
+              "dalniy",
+              "vplotnuyu"
+            ],
+            "if": {
+              "expr": "@roller == @holder"
+            }
+          }
+        ]
+      },
       "crit_double_rule": {
         "label": "Крит",
         "activation": "passive",
@@ -10346,6 +10376,7 @@
       "long_rest",
       "slots_rest",
       "resources_rest",
+      "ranged_close_rule",
       "crit_double_rule"
     ],
     "sheets": {

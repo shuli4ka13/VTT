@@ -33,7 +33,7 @@ describe('окно шага', () => {
     const calls = show('strike', placed);
     expect(dialog().getAttribute('aria-modal')).toBe('true');
     expect(within(dialog()).getByRole('heading', { level: 2 }).textContent).toBe('Шаг 7 · бросок');
-    expect(dialog().textContent).toContain('Правят сами: 13');
+    expect(dialog().textContent).toContain('Правят сами: 14');
     expect(dialog().textContent).toContain('Спросят игрока: 4');
     expect(within(dialog()).getByRole('button', { name: 'Щит' })).toBeTruthy();
     fireEvent.click(within(dialog()).getByRole('button', { name: 'Открыть в форме' }));
