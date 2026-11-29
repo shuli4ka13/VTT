@@ -1,0 +1,6 @@
+.state-icon { display: inline-grid; place-items: center; flex: none; box-sizing: border-box; border-radius: 50%; background: var(--surface); border: 1px solid var(--border-strong, var(--border)); line-height: 1; user-select: none; }
+.state-icon--token { width: 16px; height: 16px; font-size: 10px; }
+.state-icon--row { width: 24px; height: 24px; font-size: 14px; }
+.state-icon--grid { width: 40px; height: 40px; font-size: 22px; }
+.state-icon--letter { color: var(--kind-change); font-weight: 700; background: color-mix(in srgb, var(--kind-change) 12%, var(--surface)); }
+.state-icon--more { font-size: 9px; color: var(--text-muted); width: auto; min-width: 16px; padding: 0 3px; border-radius: var(--r-full); }

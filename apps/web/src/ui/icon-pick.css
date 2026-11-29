@@ -1,0 +1,15 @@
+.icon-pick { position: relative; display: inline-flex; align-items: center; gap: var(--s-2); max-width: 100%; }
+.icon-pick .input { min-width: 0; flex: 1 1 auto; }
+.icon-pick__open { flex: none; min-width: 28px; min-height: 28px; background: transparent; border: 1px solid var(--border); border-radius: var(--r-2, 6px); color: var(--text-muted); cursor: pointer; }
+.icon-pick__panel { position: fixed; z-index: 90; display: grid; grid-template-columns: repeat(8, 36px); gap: 2px; padding: var(--s-2); background: var(--surface); border: 1px solid var(--border-strong, var(--border)); border-radius: var(--r-3); box-shadow: 0 6px 24px rgb(0 0 0 / 0.25); max-width: 94vw; }
+.icon-pick__one { width: 36px; height: 36px; background: transparent; border: 1px solid transparent; border-radius: var(--r-2, 6px); font-size: 20px; line-height: 1; cursor: pointer; }
+.icon-pick__one:hover { background: var(--surface-2); border-color: var(--border); }
+.icon-pick__one--on { border-color: var(--accent); background: var(--accent-soft); }
+.icon-pick__clear { grid-column: 1 / -1; min-height: 32px; background: transparent; border: 0; color: var(--text-muted); cursor: pointer; font: inherit; }
+.icon-pick__clear:disabled { opacity: 0.45; cursor: default; }
+@media (pointer: coarse) {
+  .icon-pick__open { min-width: 44px; min-height: 44px; }
+  .icon-pick__panel { grid-template-columns: repeat(6, 44px); }
+  .icon-pick__one { width: 44px; height: 44px; }
+  .icon-pick__clear { min-height: 44px; }
+}

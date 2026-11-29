@@ -25,6 +25,8 @@ import { CombatBar } from './combat.tsx';
 import { Journal } from './journal.tsx';
 import { SceneTurn } from './turn-strip.tsx';
 import { Prompt } from './prompt.tsx';
+import { StatesHost } from './states.tsx';
+import { useHold } from './hold.ts';
 import { Hanging } from './hanging.tsx';
 import { QUESTION_ID, answersMine } from './pending-bar.tsx';
 import { useT } from '../../i18n/play.ts';
@@ -44,7 +46,12 @@ function RoomTable({ room }: { room: RoomState }) {
   const narrow = useNarrow();
   const aim = useAim(room.id);
   const parts = useParts(room, aim, narrow);
-  return <DrawerQueue>{narrow ? <NarrowTable room={room} parts={parts} /> : <WideTable room={room} parts={parts} />}</DrawerQueue>;
+  return (
+    <DrawerQueue>
+      {narrow ? <NarrowTable room={room} parts={parts} /> : <WideTable room={room} parts={parts} />}
+      <StatesHost room={room} />
+    </DrawerQueue>
+  );
 }
 
 interface Parts {
@@ -170,6 +177,7 @@ function useParts(room: RoomState, aim: Aim, narrow: boolean): Parts {
   const askMine = Boolean(pending && !hiddenAsk && answersMine(room, viewerId));
   const pick: Pick = {
     from, to, turn, party, me, notes,
+    onStates: id => aim.setStates(id),
     onPick: id => {
       if (id === from) { aim.setFrom(null); setMoving(false); return; }
       if (!from) { aim.setFrom(id); aim.setTo(ids => ids.filter(one => one !== id)); return; }
@@ -235,7 +243,7 @@ function useParts(room: RoomState, aim: Aim, narrow: boolean): Parts {
           {grid ? <span className="faint tokens__label">{t('table.offField')}</span> : null}
           {([['foes', offRows.top], ['party', offRows.bottom]] as const).map(([key, list]) => (list.length ? (
             <div key={key} className={`cast__row cast__row--${key}${isDense(list) ? ' cast__row--dense' : ''}`}>
-              {list.map(one => <Piece key={one.sheet.id} sheet={one.sheet} room={room} pick={pick} pinned={pinned} hidden={one.hidden} fixed={!grid || isGroup(one.sheet, room.sheets)} />)}
+              {list.map(one => <Piece key={one.sheet.id} sheet={one.sheet} room={room} pick={pick} pinned={pinned} hidden={one.hidden} fixed={!grid || isGroup(one.sheet, room.sheets)} dense={isDense(list)} />)}
             </div>
           ) : null))}
         </div>
@@ -361,6 +369,7 @@ interface Pick {
   party: Set<string>;
   notes: Record<string, string>;
   onPick: (id: string) => void;
+  onStates: (id: string) => void;
 }
 
 function Note({ text }: { text: string }) {
@@ -378,8 +387,8 @@ function Note({ text }: { text: string }) {
   return <span ref={ref} className="token__note" role="status">{text}</span>;
 }
 
-function Piece({ sheet, room, pick, pinned, field, fixed, hidden }: {
-  sheet: Sheet; room: RoomState; pick: Pick; pinned: string; field?: boolean; fixed?: boolean; hidden?: boolean;
+function Piece({ sheet, room, pick, pinned, field, fixed, hidden, dense }: {
+  sheet: Sheet; room: RoomState; pick: Pick; pinned: string; field?: boolean; fixed?: boolean; hidden?: boolean; dense?: boolean;
 }) {
   const t = useT('play');
   const { from, to, turn, party, me } = pick;
@@ -397,16 +406,18 @@ function Piece({ sheet, room, pick, pinned, field, fixed, hidden }: {
   }, [field, pinned, digest, room.system, room.compendium, room.sheets, sheet.id]);
   const tone = digest?.step ? toneOf(room.system as System, digest.step) : null;
   const word = digest?.step?.label;
+  const hold = useHold(() => pick.onStates(sheet.id));
   return (
     <button
       type="button"
+      {...hold.handlers}
       draggable={!fixed}
       onDragStart={fixed ? undefined : e => { e.dataTransfer.setData('text/plain', sheet.id); e.dataTransfer.effectAllowed = 'move'; }}
       className={`token ${field ? 'token--field' : 'token--cast'} ${hidden ? 'token--hidden' : ''} ${party.size ? (party.has(sheet.id) ? 'token--ally' : 'token--foe') : ''} ${sheet.id === from ? 'token--from' : ''} ${to.includes(sheet.id) ? 'token--to' : ''} ${sheet.id === turn ? 'token--turn' : ''}`}
       title={field
         ? (sheet.id === turn ? t('table.piece.turnOf', { name }) : name)
         : `${sheet.id === from ? t('table.piece.actor') : to.includes(sheet.id) ? t('table.piece.target') : t('table.piece.click')}${word ? ` · ${word}` : ''}${hidden ? ` · ${t('scene.hidden')}` : ''}`}
-      onClick={() => pick.onPick(sheet.id)}
+      onClick={() => { if (hold.consumed()) return; pick.onPick(sheet.id); }}
     >
       <Face sheet={sheet} name={name} className="token__face">
         {to.includes(sheet.id) ? <span className="token__aim">◎</span> : null}
@@ -426,7 +437,7 @@ function Piece({ sheet, room, pick, pinned, field, fixed, hidden }: {
       {field || digest?.value === undefined ? null : <span className="token__hp num">{String(digest.value)}</span>}
       {field || digest?.share === undefined || digest.value !== undefined ? null : <span className="token__bar" role="img" aria-label={t('health.share', { n: digest.share })}><span className="token__bar-fill" style={{ width: `${digest.share}%` }} /></span>}
       {field || !pinned || !shown?.by ? null : <span className="token__shift">{shown.by > 0 ? '↑ +' : '↓ −'}{Math.abs(shown.by)}</span>}
-      {field ? null : <Hanging room={room} sheet={sheet} compact limit={3} />}
+      {field ? null : <Hanging room={room} sheet={sheet} compact limit={dense ? 2 : 3} />}
     </button>
   );
 }
@@ -613,6 +624,19 @@ function TableRules({ room }: { room: RoomState }) {
         />
       </div>
       <span className="faint">{t('table.rules.paymentHint')}</span>
+      <div className="table-rules__pick">
+        <span>{t('table.rules.states')}</span>
+        <Select<string>
+          value={rules.states && rules.states !== 'self' ? rules.states : ''}
+          label={t('table.rules.states')}
+          options={[['', t('table.rules.statesSelf')], ['gm', t('table.rules.statesGm')], ['any', t('table.rules.statesAny')]]}
+          onChange={next => {
+            const { states: _, ...rest } = rules;
+            tableSocket.setRules(room.id, next ? { ...rest, states: next as 'gm' | 'any' } : rest);
+          }}
+        />
+      </div>
+      <span className="faint">{t('table.rules.statesHint')}</span>
     </div>
   );
 }

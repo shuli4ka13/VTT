@@ -1,4 +1,5 @@
 import { ColumnSheetFields } from '../table-field.tsx';
+import { IconPick } from '../../../ui/icon-pick.tsx';
 import type { CellValue } from '@vtt/schema';
 import { rowNames } from '../row-names.ts';
 import { blockLabel, familyColumnKeys, renameLayoutColumn, renameLayoutTable, retagFields, kindsFor, kindWord, isFormulaCell, onSheet, isSingle, holderOf, fieldsOf, withColumn, forgetFields, rowPieces, listUsers, isRange, tableKeyOf as keyOf, choiceTables, rowTables, numberTables, rowUsers, renameRow, renameRowInBook, asDice, toDice } from '@vtt/engine';
@@ -269,8 +270,8 @@ export function TableCard({ id, table, system, editSystem, usage, opened, onReke
             ),
           },
           {
-            key: 'icon', label: t('card.icon'), width: 80,
-            node: <Input value={table.icon ?? ''} placeholder="⚔" onChange={next => edit(draft => { if (next.trim()) draft.icon = next.trim(); else delete draft.icon; })} />,
+            key: 'icon', label: t('card.icon'), width: 110,
+            node: <IconPick bare value={table.icon ?? ''} placeholder="⚔" onChange={next => edit(draft => { if (next.trim()) draft.icon = next.trim(); else delete draft.icon; })} />,
           },
           {
             key: 'hint', label: t('card.hint'), width: 220,

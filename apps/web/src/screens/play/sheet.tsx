@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { useRoom } from '../../store/room.ts';
 import { tableSocket } from '../../api/socket.ts';
 import { useReader } from '../../engine/use-calc.ts';
-import { maySheet, mayField, mayLook, mayArchive, seesField } from '../../engine/rights.ts';
+import { maySheet, mayField, mayLook, mayArchive, seesField, mayState } from '../../engine/rights.ts';
 import { Columns, List, ListItem } from '../../ui/layout.tsx';
 import { Card, CardHead, DangerButton, Empty, Fold, Chip, Input, Button, Field, Select, Verdict } from '../../ui/primitives.tsx';
 import { SheetView } from '../../sheet/sheet-view.tsx';
@@ -13,6 +13,9 @@ import { useSession } from '../../store/session.ts';
 import { Lobby } from './lobby.tsx';
 import { useShownRoom, LangSwitch } from './shown.tsx';
 import { Hanging } from './hanging.tsx';
+import { StatesHost } from './states.tsx';
+import { hangable } from './states-kit.ts';
+import { useAim } from './aim.tsx';
 import { HealthLine, closedTags, sceneRoom, viewerOf } from './health.tsx';
 import { LooksEditor } from './looks-edit.tsx';
 import { ArchiveSection } from './archive.tsx';
@@ -31,6 +34,16 @@ import { Frozen } from '../../ui/frozen.ts';
 import { SheetTurnStrip } from './turn-strip.tsx';
 
 export function SheetScreen() {
+  const room = useShownRoom();
+  return (
+    <>
+      <SheetScreenBody />
+      {room ? <StatesHost room={room} /> : null}
+    </>
+  );
+}
+
+function SheetScreenBody() {
   const t = useT('play');
   const room = useShownRoom();
   const mySheetId = useRoom(s => s.mySheetId);
@@ -412,14 +425,14 @@ function SidePanel({ room, sheet, lists }: { room: RoomState; sheet: Sheet; list
     <>
       {lists.includes('actions') ? pieces.actions : null}
       {lists.includes('things') ? pieces.things : null}
-      {lists.includes('hanging') ? pieces.hangable : null}
     </>
   );
 }
 
-function useSheetPieces(room: RoomState, sheet: Sheet): { hangingNow: ReactNode; hangable: ReactNode; hanging: ReactNode; things: ReactNode; actions: ReactNode; bare: Record<SheetList, ReactNode> } {
+function useSheetPieces(room: RoomState, sheet: Sheet): { hangingNow: ReactNode; hanging: ReactNode; things: ReactNode; actions: ReactNode; bare: Record<SheetList, ReactNode> } {
   const editing = useEditing(sheet.id);
   const t = useT('play');
+  const aim = useAim(room.id);
   const me = useSession(s => s.userId);
   const [query, setQuery] = useState('');
   const available = actionsOf(sheet, room);
@@ -445,7 +458,6 @@ function useSheetPieces(room: RoomState, sheet: Sheet): { hangingNow: ReactNode;
   };
   const belong = (id: string, entry: { of: string; id?: string }, change: { on: boolean; off?: boolean; in?: string | null }) =>
     tableSocket.setBelonging(room.id, sheet.id, 'has', id, change.on, change.off, { inst: keyOf(entry), ...(change.in !== undefined ? { in: change.in } : {}) });
-  const wornOf = (id: string) => (sheet.effects ?? []).find(e => e.effectId === id);
 
   const toggle = (list: 'has' | 'effects', id: string, on: boolean, off?: boolean) =>
     tableSocket.setBelonging(room.id, sheet.id, list, id, on, off);
@@ -468,34 +480,23 @@ function useSheetPieces(room: RoomState, sheet: Sheet): { hangingNow: ReactNode;
   const found = query.trim() !== '';
   const shelves = shelvesOf(system, items, query);
 
-  const hangable = Object.entries(room.system.effects)
-    .filter(([, effect]) => (effect.activation ?? 'manual') !== 'manual');
+  const hangList = hangable(system, sheet);
 
-  const editable = maySheet(room, me, sheet.id);
-
-  const hangingNow = (sheet.effects ?? []).length ? (
+  const hangOpen = (
+    <Button size="sm" variant="ghost" ariaLabel={t('states.openOf', { name: sheet.name ?? sheet.id })} onClick={() => aim.setStates(sheet.id, true)}>{t('states.open')}</Button>
+  );
+  const hangFold = hangList.length || (sheet.effects ?? []).length ? hangOpen : null;
+  const hangingNow = hangFold ? (
     <Card>
-      <CardHead title={t('sheet.hangingNow')} />
+      <CardHead title={t('sheet.hangingNow')} actions={hangOpen} />
       <Hanging
         room={room} sheet={sheet}
-        {...(editable ? { onRemove: entry => tableSocket.setBelonging(room.id, sheet.id, 'effects', entry.effectId, false) } : {})}
+        onRemove={entry => tableSocket.setBelonging(room.id, sheet.id, 'effects', entry.effectId, false, undefined, entry.inst ? { inst: entry.inst } : {})}
+        may={entry => mayState(room, me, sheet.id, entry.effectId, false, entry.inst)}
       />
     </Card>
   ) : null;
-  const hangFold = editable ? (
-      <Fold title={t('sheet.hang')} count={hangable.length}>
-        {hangable.length === 0
-          ? <span className="faint">{t('sheet.noHangable')}</span>
-          : (
-            <div className="inline inline--tight">
-              {hangable.filter(([id]) => !wornOf(id)).map(([id, effect]) => (
-                <Chip key={id} onClick={() => toggle('effects', id, true)}>{effect.label ?? id}</Chip>
-              ))}
-            </div>
-          )}
-      </Fold>
-    ) : null;
-  const hanging = hangingNow || hangFold ? <>{hangingNow}{hangFold}</> : null;
+  const hanging = hangingNow;
   const thingsKinds = (system.blocks ?? []).find(block => block.list === 'things')?.kinds;
   const thingsBody = (
     <>
@@ -594,7 +595,8 @@ function useSheetPieces(room: RoomState, sheet: Sheet): { hangingNow: ReactNode;
     hanging: (
       <>
         {(sheet.effects ?? []).length
-          ? <Hanging room={room} sheet={sheet} {...(editable ? { onRemove: entry => tableSocket.setBelonging(room.id, sheet.id, 'effects', entry.effectId, false) } : {})} />
+          ? <Hanging room={room} sheet={sheet} onRemove={entry => tableSocket.setBelonging(room.id, sheet.id, 'effects', entry.effectId, false, undefined, entry.inst ? { inst: entry.inst } : {})}
+        may={entry => mayState(room, me, sheet.id, entry.effectId, false, entry.inst)} />
           : <span className="faint">{t('hanging.none')}</span>}
         {hangFold}
       </>
@@ -602,7 +604,7 @@ function useSheetPieces(room: RoomState, sheet: Sheet): { hangingNow: ReactNode;
     things: thingsBody,
     actions: actionsList,
   };
-  return { hangingNow, hangable: hangFold, hanging, things, actions: actionsList, bare };
+  return { hangingNow, hanging, things, actions: actionsList, bare };
 }
 
 export function pairFields(system: System) {

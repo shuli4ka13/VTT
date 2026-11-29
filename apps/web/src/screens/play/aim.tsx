@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { LogEntry } from '@vtt/schema';
 import { useRoom } from '../../store/room.ts';
+import type { LastsPick } from './states-kit.ts';
 
 export interface Sent { from: string; seq: number; at: number }
 
@@ -19,7 +20,10 @@ interface Held {
   sent: Sent | null;
   result: LogEntry | null;
   seen: { turn: string | null } | null;
+  states: StatesAt | null;
 }
+
+export interface StatesAt { sheet: string; expanded: boolean; lasts: LastsPick; rounds: string }
 
 export interface Aim {
   from: string | null;
@@ -34,6 +38,9 @@ export interface Aim {
   sent: Sent | null;
   result: LogEntry | null;
   seen: { turn: string | null } | null;
+  states: StatesAt | null;
+  setStates: (sheet: string | null, expanded?: boolean) => void;
+  setLasts: (lasts: LastsPick, rounds: string) => void;
   setFrom: (id: string | null) => void;
   setTo: (next: string[] | ((was: string[]) => string[])) => void;
   setMoving: (on: boolean) => void;
@@ -52,7 +59,7 @@ export interface Aim {
 
 const fresh = (roomId: string): Held => ({
   roomId, from: null, to: [], moving: false, freed: false, pinned: '', mine: [], theirs: [],
-  action: null, more: false, sent: null, result: null, seen: null,
+  action: null, more: false, sent: null, result: null, seen: null, states: null,
 });
 
 export function useAimState(roomId: string): Aim {
@@ -78,6 +85,9 @@ export function useAimState(roomId: string): Aim {
     sent: now.sent,
     result: now.result,
     seen: now.seen,
+    states: now.states,
+    setStates: (sheet, expanded = false) => patch(() => ({ states: sheet ? { sheet, expanded, lasts: 'rules', rounds: '1' } : null })),
+    setLasts: (lasts, rounds) => patch(was => ({ states: was.states ? { ...was.states, lasts, rounds } : null })),
     setFrom: id => patch(() => ({ from: id, freed: id === null, mine: [], theirs: [], ...dropped })),
     setTo: next => patch(was => ({ to: typeof next === 'function' ? next(was.to) : next, mine: [], theirs: [] })),
     setMoving: moving => patch(() => ({ moving })),

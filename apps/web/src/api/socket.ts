@@ -1,5 +1,5 @@
 import { api } from '@vtt/schema';
-import type { TableRules, ServerMessage, ActIntent, TurnIntent, AnswerIntent, CancelIntent, StoredValue, SheetLook, SceneState } from '@vtt/schema';
+import type { TableRules, ServerMessage, ActIntent, TurnIntent, AnswerIntent, CancelIntent, StoredValue, SheetLook, SceneState, Lasts } from '@vtt/schema';
 import { useLocale } from '../store/locale.ts';
 
 type Listener = (message: ServerMessage) => void;
@@ -153,11 +153,12 @@ export class TableSocket {
   setBelonging(
     roomId: string, sheetId: string,
     list: 'has' | 'effects', id: string, on: boolean, off?: boolean,
-    item: { inst?: string; add?: boolean; in?: string | null } = {},
+    item: { inst?: string; add?: boolean; in?: string | null; lasts?: Lasts } = {},
   ): void {
     this.send('sheet:belong', {
       roomId, sheetId, list, id, on, ...(off ? { off } : {}),
       ...(item.inst ? { inst: item.inst } : {}), ...(item.add ? { add: true } : {}), ...(item.in !== undefined ? { in: item.in } : {}),
+      ...(item.lasts !== undefined ? { lasts: item.lasts } : {}),
     });
   }
 

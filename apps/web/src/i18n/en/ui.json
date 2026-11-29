@@ -162,5 +162,10 @@
     "pickTail": "{{tag}} · column by [{{by}}] · {{tail}}",
     "yes": "yes",
     "no": "no"
+  },
+  "iconPick": {
+    "open": "Pick an icon",
+    "label": "Icons",
+    "clear": "Remove the icon"
   }
 }

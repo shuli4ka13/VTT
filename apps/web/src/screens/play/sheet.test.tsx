@@ -135,7 +135,7 @@ describe('бросок по полю: вторая характеристика 
 describe('висит сейчас: срок словами', () => {
   afterEach(cleanup);
 
-  it('ходы, раунд, минуты, сцена, бой и применения — словами; «повесить…» отдельно', () => {
+  it('ходы, раунд, минуты, сцена, бой и применения — словами; наложение — в окне «состояния»', () => {
     const state = room();
     state.system.effects = {
       оглушение: { label: 'Оглушение', activation: 'passive' },
@@ -158,13 +158,13 @@ describe('висит сейчас: срок словами', () => {
     useSession.setState(s => ({ ...s, userId: 'u' }));
     useRoom.setState(s => ({ ...s, room: state, mySheetId: 'а', log: [], error: null }));
     renderOpen(<SheetScreen />);
-    const rows = [...document.querySelectorAll('.hang__row')].map(node => node.textContent);
+    const rows = [...document.querySelectorAll('.hang__row')].map(node => [...node.children].filter(one => !one.classList.contains('state-icon')).map(one => one.textContent).join(''));
     expect(rows).toEqual([
       'Оглушениеещё 2 хода×', 'Яростьдо раунда 5×', 'Джазещё 40 мин×',
       'Укрытиедо конца сцены×', 'Боевой трансдо конца боя×', 'Зарядещё 2 применения×',
     ]);
-    expect([...document.querySelectorAll('.fold__title')].map(n => n.textContent)).toContain('Повесить…');
-    expect(screen.getByText('Щит')).toBeTruthy();
+    expect([...document.querySelectorAll('.fold__title')].map(n => n.textContent)).not.toContain('Повесить…');
+    expect(screen.getByRole('button', { name: 'Состояния: Арвен' })).toBeTruthy();
   });
 
   it('склонение и крупные единицы времени', async () => {
@@ -351,3 +351,17 @@ describe('роли полей на листе за столом', () => {
   });
 });
 
+describe('права на свой лист при типах листов', () => {
+  afterEach(cleanup);
+
+  it('игрок в системе с типами листов правит свой лист: выбор типа листа доступен', () => {
+    const state = room();
+    state.members = [{ userId: 'u', name: 'Игрок', role: 'player', sheetId: 'а' }] as never;
+    state.system.sheets = { герой: { label: 'Герой' } } as never;
+    state.sheets[0]!.of = 'герой';
+    useSession.setState(s => ({ ...s, userId: 'u' }));
+    useRoom.setState(s => ({ ...s, room: state, mySheetId: 'а', log: [], error: null }));
+    renderOpen(<SheetScreen />);
+    expect(screen.getByRole('combobox', { name: 'Тип листа' })).toBeTruthy();
+  });
+});

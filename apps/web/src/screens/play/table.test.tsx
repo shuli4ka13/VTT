@@ -314,8 +314,8 @@ describe('журнал строками и фишки со сроками', () =
     base.sheets[1]!.effects = [{ effectId: 'яд', turnsLeft: 2 }];
     useRoom.setState(state => ({ ...state, room: base, log: [], error: null }));
     renderOpen(<TableScreen />);
-    const badge = document.querySelector('.token .hang__badge') as HTMLElement;
-    expect(badge.textContent).toBe('Ядещё 2 хода');
+    const badge = document.querySelector('.token .state-icon') as HTMLElement;
+    expect(badge.textContent).toBe('Я');
     expect(badge.title).toBe('Яд — ещё 2 хода');
   });
 });

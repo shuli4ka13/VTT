@@ -40,6 +40,7 @@
     "busy": "building…"
   },
   "combat": {
+    "more": "more",
     "waiting": "the table is waiting for an answer",
     "turnOf": "Round {{round}} · {{name}}'s turn",
     "idle": "No combat",
@@ -68,6 +69,28 @@
     "setOrder": "Set the order",
     "up": "{{name}} up",
     "down": "{{name}} down"
+  },
+  "states": {
+    "open": "conditions",
+    "openOf": "Conditions: {{name}}",
+    "hanging": "active: {{n}}",
+    "none": "Nothing is active right now.",
+    "heldBy": "held by: {{name}}",
+    "readOnly": "Conditions cannot be set here — you can only look.",
+    "nothing": "Nothing found.",
+    "other": "other",
+    "find": "find by name",
+    "recent": "recent",
+    "folders": "condition folders",
+    "lasts": {
+      "label": "length of the next one",
+      "rules": "as in the rules",
+      "turn": "until end of turn",
+      "rounds": "rounds",
+      "forever": "until removed",
+      "count": "how many rounds",
+      "notInOrder": "this sheet is not in the turn order — end of turn cannot be counted"
+    }
   },
   "hanging": {
     "none": "Nothing is hanging.",
@@ -172,8 +195,6 @@
       "take": "I play this sheet"
     },
     "hangingNow": "Hanging now",
-    "hang": "Hang…",
-    "noHangable": "The system has no effects that can be hung.",
     "noItems": "The world's book has no items.",
     "values": "Values",
     "bag": "in the bag",
@@ -307,7 +328,12 @@
       "payAsk": "ask the GM",
       "payTrust": "on trust — the player confirms",
       "payStrict": "strict — refuse with the reason",
-      "paymentHint": "What to do when an action cannot be paid for."
+      "paymentHint": "What to do when an action cannot be paid for.",
+      "states": "Who sets conditions",
+      "statesSelf": "players on themselves",
+      "statesGm": "the GM",
+      "statesAny": "players on anyone",
+      "statesHint": "Who may apply and remove conditions at this table."
     },
     "aim": {
       "drop": "remove choice: {{name}}"

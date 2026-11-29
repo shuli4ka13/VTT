@@ -4,7 +4,8 @@ import { heardMoments, isDesk, isGroup } from '@vtt/engine';
 import { tableSocket } from '../../api/socket.ts';
 import { mayTurn } from '../../engine/rights.ts';
 import { useSession } from '../../store/session.ts';
-import { Card, CardHead, Button, Drawer, Segmented, Select, Input } from '../../ui/primitives.tsx';
+import { Card, CardHead, Button, Drawer, Fold, Segmented, Select, Input } from '../../ui/primitives.tsx';
+import { useNarrow } from '../../ui/narrow.ts';
 import { dayTime, UNITS } from './clock-words.ts';
 import { useT } from '../../i18n/play.ts';
 
@@ -34,6 +35,22 @@ export function CombatBar({ room, onError }: { room: RoomState; onError: (messag
   const outside = fightersOf(room).filter(sheet => !clock?.order.includes(sheet.id));
   const seconds = Number(amount) * (UNITS.find(([key]) => key === unit)?.[2] ?? 60);
   const scores = clock?.scores ?? {};
+  const narrow = useNarrow();
+  const tools = [
+    fighting && may('join') && outside.length ? <Button key="join" size="sm" disabled={waiting} title={why} onClick={() => setDialog('join')}>{t('combat.join')}</Button> : null,
+    fighting && may('stop') ? <Button key="stop" size="sm" disabled={waiting} title={why} onClick={() => send('stop')}>{t('combat.stop')}</Button> : null,
+    may('time') ? (
+      <span key="time" className="fight__span">
+        <Input type="number" value={amount} onChange={setAmount} />
+        <Select value={unit} options={UNITS.map(([key, label]) => [key, label] as const)} onChange={setUnit} label={t('combat.unit')} />
+        <Button size="sm" disabled={waiting || !(seconds > 0)} title={why} onClick={() => send('time', { seconds })}>{t('combat.pass')}</Button>
+      </span>
+    ) : null,
+    may('scene') ? <Button key="scene" size="sm" disabled={waiting} title={why} onClick={() => send('scene')}>{t('combat.scene')}</Button> : null,
+    !fighting && heard.has('short-rest') && may('short-rest') ? <Button key="short" size="sm" variant="ghost" disabled={waiting} title={why} onClick={() => send('short-rest')}>{t('combat.shortRest')}</Button> : null,
+    !fighting && heard.has('long-rest') && may('long-rest') ? <Button key="long" size="sm" variant="ghost" disabled={waiting} title={why} onClick={() => send('long-rest')}>{t('combat.longRest')}</Button> : null,
+  ].filter(Boolean);
+  const rare = tools.length ? tools : null;
 
   return (
     <Card className="fight">
@@ -62,22 +79,11 @@ export function CombatBar({ room, onError }: { room: RoomState; onError: (messag
         {fighting ? (
           <>
             {may('next') ? <Button size="sm" variant="primary" disabled={waiting} title={why} onClick={() => send('next')}>{t('combat.next')}</Button> : null}
-            {may('join') && outside.length ? <Button size="sm" disabled={waiting} title={why} onClick={() => setDialog('join')}>{t('combat.join')}</Button> : null}
-            {may('stop') ? <Button size="sm" disabled={waiting} title={why} onClick={() => send('stop')}>{t('combat.stop')}</Button> : null}
           </>
         ) : may('start') ? (
           <Button size="sm" variant="primary" disabled={waiting} title={why} onClick={() => setDialog('start')}>{t('combat.start')}</Button>
         ) : null}
-        {may('time') ? (
-          <span className="fight__span">
-            <Input type="number" value={amount} onChange={setAmount} />
-            <Select value={unit} options={UNITS.map(([key, label]) => [key, label] as const)} onChange={setUnit} label={t('combat.unit')} />
-            <Button size="sm" disabled={waiting || !(seconds > 0)} title={why} onClick={() => send('time', { seconds })}>{t('combat.pass')}</Button>
-          </span>
-        ) : null}
-        {may('scene') ? <Button size="sm" disabled={waiting} title={why} onClick={() => send('scene')}>{t('combat.scene')}</Button> : null}
-        {!fighting && heard.has('short-rest') && may('short-rest') ? <Button size="sm" variant="ghost" disabled={waiting} title={why} onClick={() => send('short-rest')}>{t('combat.shortRest')}</Button> : null}
-        {!fighting && heard.has('long-rest') && may('long-rest') ? <Button size="sm" variant="ghost" disabled={waiting} title={why} onClick={() => send('long-rest')}>{t('combat.longRest')}</Button> : null}
+        {narrow && rare ? <Fold title={t('combat.more')}><div className="fight__tools">{rare}</div></Fold> : rare}
       </div>
       {dialog === 'start' ? (
         <StartDialog room={room} onClose={() => setDialog(null)} onStart={extra => { send('start', extra); setDialog(null); }} />

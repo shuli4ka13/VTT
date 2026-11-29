@@ -1,4 +1,5 @@
 import { ButtonEditor } from './button-editor.tsx';
+import { IconPick } from '../../ui/icon-pick.tsx';
 import { useWorld, freeId } from '../../store/world.ts';
 import { ModifiersEditor } from './modifiers.tsx';
 import { newRecordKind, newBinding, newProp } from './factory.ts';
@@ -90,7 +91,7 @@ export function SheetKindEditor({ id, kind, system }: { id: string; kind: SheetK
           />
         </Field>
         <Field label={t('sheetKind.icon')}>
-          <Input value={kind.icon ?? ''} placeholder="🛡" onChange={next => edit(draft => { if (next.trim()) draft.icon = next.trim(); else delete draft.icon; })} />
+          <IconPick value={kind.icon ?? ''} placeholder="🛡" onChange={next => edit(draft => { if (next.trim()) draft.icon = next.trim(); else delete draft.icon; })} />
         </Field>
         <Field label={t('sheetKind.hint')}>
           <Input value={kind.hint ?? ''} onChange={next => edit(draft => { if (next.trim()) draft.hint = next; else delete draft.hint; })} />
@@ -294,7 +295,7 @@ function KindEditor({ id, kind, system }: { id: string; kind: AnyKind; system: S
         </div>
         <div className="row">
           <Field label={t('sheetKind.icon')} hint={t('kind.iconHint')}>
-            <Input value={kind.icon ?? ''} placeholder="🎲" onChange={next => edit(draft => { if (next.trim()) draft.icon = next.trim(); else delete draft.icon; })} />
+            <IconPick value={kind.icon ?? ''} placeholder="🎲" onChange={next => edit(draft => { if (next.trim()) draft.icon = next.trim(); else delete draft.icon; })} />
           </Field>
           <Field label={t('sheetKind.hint')}>
             <Input value={kind.hint ?? ''} onChange={next => edit(draft => { if (next.trim()) draft.hint = next; else delete draft.hint; })} />

@@ -22,6 +22,7 @@ export function Face({ sheet, name, className = '', children }: {
           src={shown}
           alt={face.label ?? ''}
           loading="lazy"
+          draggable={false}
           referrerPolicy="no-referrer"
           onError={() => setBroken(shown)}
         />

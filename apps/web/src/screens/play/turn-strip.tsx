@@ -7,7 +7,8 @@ import { mayField } from '../../engine/rights.ts';
 import { tableSocket } from '../../api/socket.ts';
 import { useRoom } from '../../store/room.ts';
 import { useSession } from '../../store/session.ts';
-import { Card, CardHead } from '../../ui/primitives.tsx';
+import { Card, CardHead, Fold } from '../../ui/primitives.tsx';
+import { useNarrow } from '../../ui/narrow.ts';
 import { useT } from '../../i18n/play.ts';
 import { flipBy, inFight, shortWord, turnAudience } from './turn-view.ts';
 
@@ -109,7 +110,7 @@ function TableRow({ room, sheet, manual }: { room: RoomState; sheet: Sheet; manu
   );
 }
 
-export function TurnTable({ room }: { room: RoomState }) {
+export function TurnTable({ room, bare }: { room: RoomState; bare?: boolean }) {
   const t = useT('play');
   const userId = useSession(s => s.userId);
   const offline = useRoom(s => s.offline);
@@ -118,7 +119,7 @@ export function TurnTable({ room }: { room: RoomState }) {
   if (!table.length) return null;
   return (
     <Card className="turn-table">
-      <CardHead title={t('turn.table')} />
+      {bare ? null : <CardHead title={t('turn.table')} />}
       <div className="turn-table__scroll">
         <table className="turn-table__grid">
           <thead>
@@ -140,9 +141,11 @@ export function TurnTable({ room }: { room: RoomState }) {
 }
 
 export function SceneTurn({ room }: { room: RoomState }) {
+  const t = useT('play');
+  const narrow = useNarrow();
   const userId = useSession(s => s.userId);
   const { table, mine } = turnAudience(room, userId);
-  if (table.length) return <TurnTable room={room} />;
+  if (table.length) return narrow ? <Fold title={t('turn.table')}><TurnTable room={room} bare /></Fold> : <TurnTable room={room} />;
   const sheet = mine ? room.sheets.find(one => one.id === mine) : undefined;
   return sheet ? <TurnStrip room={room} sheet={sheet} size="compact" /> : null;
 }

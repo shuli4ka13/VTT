@@ -1,4 +1,5 @@
 import { roleOf, roleWordsOf, unboundHint } from './roles.ts';
+import { IconPick } from '../../../ui/icon-pick.tsx';
 import { useState } from 'react';
 import { paramsOf, rolesOf, launchOf, activationFor, DURATIONS, REAPPLY } from '@vtt/engine';
 import type { NamePlace as Place } from '@vtt/engine';
@@ -8,7 +9,7 @@ import { CallEditor } from '../call-editor.tsx';
 import { TagsField } from '../tags-field.tsx';
 import { useWorld } from '../../../store/world.ts';
 import { newHandler, payStep, giveContractReturns } from '../factory.ts';
-import { Card, CardHead, Field, Input, Select, DangerButton, LabelInput, Button, TextArea } from '../../../ui/primitives.tsx';
+import { Card, CardHead, Field, Select, DangerButton, LabelInput, Button, TextArea } from '../../../ui/primitives.tsx';
 import { useOpened } from '../../../store/opened.ts';
 import { useModifierRows, AddModifiers } from '../modifiers.tsx';
 import { LAUNCH_KINDS, launchHint } from './words.ts';
@@ -168,7 +169,7 @@ export function EffectHead({ id, effect, system, edit }: {
                 />
               </span>
               <span data-field={t('editor.iconField')} title={t('editor.iconTitle')}>
-                <Input value={effect.icon ?? ''} placeholder={t('editor.iconPlaceholder')} onChange={next => edit(draft => { if (next.trim()) draft.icon = next.trim(); else delete draft.icon; })} />
+                <IconPick value={effect.icon ?? ''} label={effect.label ?? ''} placeholder={t('editor.iconPlaceholder')} onChange={next => edit(draft => { if (next.trim()) draft.icon = next.trim(); else delete draft.icon; })} />
               </span>
             </div>
             <details className="effect-head__kind-swap">

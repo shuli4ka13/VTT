@@ -10,6 +10,7 @@ const roomOf = (room: RoomState): Room => ({
   ...(room.solo ? { solo: true } : {}),
   ...(room.scene ? { scene: room.scene } : {}),
   ...(room.rules?.payment ? { payment: room.rules.payment } : {}),
+  ...(room.rules?.states ? { states: room.rules.states } : {}),
 });
 
 export const mayTurn = (room: RoomState, userId: string, turn: TurnOp): boolean =>
@@ -23,6 +24,9 @@ export const mayCancel = (room: RoomState, userId: string): boolean =>
 
 export const maySheet = (room: RoomState, userId: string, sheetId: string): boolean =>
   authorize(roomOf(room), userId, { kind: 'world', op: { op: 'kind', sheetId, of: null } }) === null;
+
+export const mayState = (room: RoomState, userId: string, sheetId: string, effectId: string, on: boolean, inst?: string): boolean =>
+  authorize(roomOf(room), userId, { kind: 'world', op: { op: 'belonging', sheetId, list: 'effects', id: effectId, on, ...(inst ? { inst } : {}) } }) === null;
 
 export const mayField = (room: RoomState, userId: string, sheetId: string, tag: string): boolean =>
   authorize(roomOf(room), userId, { kind: 'world', op: { op: 'set', sheetId, tag, value: null } }) === null;

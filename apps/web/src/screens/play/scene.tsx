@@ -7,11 +7,13 @@ import { useT } from '../../i18n/play.ts';
 import { sceneRoom } from './health.tsx';
 import { SIDES, addCast, moveCast, removeCast, reserveOf, setHidden, setSide } from './scene-cast.ts';
 import type { CastAs } from './scene-cast.ts';
+import { useAim } from './aim.tsx';
 
 export function SceneSection({ room }: { room: RoomState }) {
   const t = useT('play');
   const scene = room.scene ?? null;
   const send = (next: SceneState | null) => tableSocket.setScene(room.id, next);
+  const aim = useAim(room.id);
   if (!scene) {
     return (
       <div className="stack stack--tight scene">
@@ -31,6 +33,12 @@ export function SceneSection({ room }: { room: RoomState }) {
     <div className="stack stack--tight scene">
       <span className="faint">{t('scene.title')}</span>
       {party.length ? <span className="faint">{t('scene.party', { names: party.join(', ') })}</span> : null}
+      {[...played].flatMap(id => (byId.get(id) ? [byId.get(id)!] : [])).map(sheet => (
+        <div key={sheet.id} className="scene__row scene__row--party">
+          <span className="scene__who"><Face sheet={sheet} name={sheet.name ?? ''} className="face--sm" /><span>{sheet.name}</span></span>
+          <Button size="sm" variant="ghost" ariaLabel={t('states.openOf', { name: sheet.name ?? '' })} onClick={() => aim.setStates(sheet.id)}>{t('states.open')}</Button>
+        </div>
+      ))}
       {listed.length === 0 ? <span className="faint">{t('scene.empty')}</span> : null}
       {listed.map((entry, index) => {
         const sheet = byId.get(entry.sheet)!;
@@ -54,6 +62,7 @@ export function SceneSection({ room }: { room: RoomState }) {
               <span>{t('scene.hidden')}</span>
             </label>
             <div className="inline inline--tight">
+              <Button size="sm" variant="ghost" ariaLabel={t('states.openOf', { name })} onClick={() => aim.setStates(entry.sheet)}>{t('states.open')}</Button>
               <Button size="sm" variant="ghost" ariaLabel={t('scene.up', { name })} disabled={index === 0} onClick={() => send(moveCast(scene, entry.sheet, -1))}>↑</Button>
               <Button size="sm" variant="ghost" ariaLabel={t('scene.down', { name })} disabled={index === listed.length - 1} onClick={() => send(moveCast(scene, entry.sheet, 1))}>↓</Button>
               <Button size="sm" variant="ghost" ariaLabel={t('scene.removeOf', { name })} onClick={() => send(removeCast(scene, entry.sheet))}>{t('scene.remove')}</Button>
