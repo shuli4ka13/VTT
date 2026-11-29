@@ -12,7 +12,7 @@ import { RoomsService } from '../src/rooms/rooms.service.ts';
 
 const dnd = () => JSON.parse(readFileSync(fileURLToPath(new URL('../../../samples/dnd5e.world.json', import.meta.url)), 'utf8')) as { system: any; compendium: any; sheets: any[] };
 
-async function stand(tableRules?: Record<string, unknown>) {
+async function stand(tableRules?: Record<string, unknown>, tweak?: (system: any) => void) {
   const db = openDatabase(':memory:');
   let idAt = 0;
   const ref = await Test.createTestingModule({
@@ -33,6 +33,7 @@ async function stand(tableRules?: Record<string, unknown>) {
   const player = await user('Игрок');
   const { system, compendium, sheets } = dnd();
   if (tableRules) system.tableRules = tableRules;
+  tweak?.(system);
   const systemId = (await gm.ok(http().post('/systems').send({ title: system.name, system }))).id;
   const bookId = (await gm.ok(http().post('/compendiums').send({ title: 'Книга', systemId, compendium }))).id;
   await gm.ok(http().post(`/systems/${systemId}/publish`).send({}));
@@ -77,6 +78,17 @@ describe('правила стола: умолчания системы и сво
   it('облик по здоровью: ступень не из правил системы не хранится и не мешает сохранить остальное', async () => {
     const s = await stand();
     expect(await s.rooms.setRules(s.gm.id, s.roomId, { secret: true, looks: { net_takoy: 'Раненый', ranen: 'Раненый' } })).toEqual({ secret: true, looks: { ranen: 'Раненый' } });
+    await s.close();
+  });
+});
+
+describe('карта без сетки', () => {
+  it('у системы без сетки поля вид «карта» не включается, остальные виды — да', async () => {
+    const s = await stand(undefined, system => { delete system.grid; });
+    const cast = [{ sheet: 'ogre', as: 'foe' as const }];
+    await expect(s.rooms.setScene(s.gm.id, s.roomId, { cast, mode: 'map' })).rejects.toThrow('нет сетки поля');
+    await s.rooms.setScene(s.gm.id, s.roomId, { cast, mode: 'novel' });
+    expect((await s.state(s.gm)).scene?.mode).toBe('novel');
     await s.close();
   });
 });

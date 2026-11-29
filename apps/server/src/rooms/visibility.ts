@@ -69,7 +69,7 @@ export function seenBy<T extends Viewable | RoomDelta>(payload: T, sight: Sight)
     : viewed.clock;
   const places = viewed.places ? placesSeen(viewed.places, sight) : viewed.places;
   const scene = viewed.scene && !sight.gm ? { ...viewed.scene, cast: viewed.scene.cast.filter(entry => !entry.hidden) } : viewed.scene;
-  const backdrop = viewed.backdrop && !sight.gm ? (viewed.backdrop.art ? { art: viewed.backdrop.art } : undefined) : viewed.backdrop;
+  const backdrop = viewed.backdrop && !sight.gm ? (viewed.backdrop.art ? { art: viewed.backdrop.art, ...(viewed.backdrop.cell ? { cell: viewed.backdrop.cell } : {}) } : undefined) : viewed.backdrop;
   const { backdrop: _backdrop, ...rest } = payload as T & { backdrop?: BackdropSeen };
   return {
     ...(rest as T), log,

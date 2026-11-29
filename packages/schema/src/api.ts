@@ -147,6 +147,7 @@ const backdropEntry = z.object({
   id: z.string().min(1).max(64).regex(/^[a-z][a-z0-9_]*$/u),
   label: z.string().min(1).max(64),
   art: pictureLink,
+  cell: z.number().int().min(8).max(512).optional(),
 }).strict();
 
 export const backdrop = z.object({
@@ -158,6 +159,7 @@ export const backdrop = z.object({
 
 export const backdropSeen = z.object({
   art: pictureLink.optional(),
+  cell: z.number().int().min(8).max(512).optional(),
   list: z.array(backdropEntry).max(24).optional(),
   now: z.string().min(1).optional(),
 }).strict();
@@ -172,7 +174,7 @@ export const scene = z.object({
     at: z.enum(['left', 'right']).optional(),
     aside: z.literal(true).optional(),
   }).strict()).max(500),
-  mode: z.literal('novel').optional(),
+  mode: z.enum(['novel', 'map']).optional(),
 }).strict();
 
 export const healthDigest = z.object({

@@ -512,8 +512,8 @@ export class RoomsService {
   private backdropOf(roomId: string): BackdropSeen | null {
     const kept = this.store.backdrop(roomId);
     if (!kept) return null;
-    const art = kept.list.find(entry => entry.id === kept.now)?.art;
-    return { list: kept.list, ...(kept.now ? { now: kept.now } : {}), ...(art ? { art } : {}) };
+    const now = kept.list.find(entry => entry.id === kept.now);
+    return { list: kept.list, ...(kept.now ? { now: kept.now } : {}), ...(now ? { art: now.art } : {}), ...(now?.cell ? { cell: now.cell } : {}) };
   }
 
   setBackdrop(userId: string, roomId: string, backdrop: Backdrop): Promise<void> {
@@ -534,6 +534,7 @@ export class RoomsService {
       if (room.solo) throw new BadRequestException(say`у листа без стола сцены нет`);
       const wrong = scene ? sceneProblem(scene, this.store.sheets(roomId)) : null;
       if (wrong) throw new BadRequestException(say`в составе сцены лист, которого на сцену не поставить: «${wrong}»`);
+      if (scene?.mode === 'map' && !this.worldOf(room).system.grid) throw new BadRequestException(say`в правилах нет сетки поля — карту не включить`);
       const delta: RoomDelta = { roomId, sheets: [], log: [] };
       this.store.saveScene(roomId, scene);
       this.store.commit({ roomId, journal: this.journalRow(userId, 'scene', scene ?? {}, [], delta) });

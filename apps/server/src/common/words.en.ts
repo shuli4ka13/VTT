@@ -38,6 +38,7 @@ export const EN: Readonly<Record<string, string>> = {
   "выбор листа не проходит схему": "the sheet choice does not pass the schema",
   "разрешение не проходит схему": "the permission does not pass the schema",
   "правила стола не проходят схему": "the table rules do not pass the schema",
+  "в правилах нет сетки поля — карту не включить": "the rules have no map grid, so the map cannot be turned on",
   "состав сцены не проходит схему": "the scene cast does not pass the schema",
   "фон стола не проходит схему": "the table backdrop does not match the schema",
   "место фишки не проходит схему": "the token place does not pass the schema",

@@ -205,8 +205,10 @@ describe('сцена стола и видимость здоровья', () => {
       expect((await lead.until(message => message.type === 'room:places')).places).toHaveProperty('orc');
     }
     mine.got.length = 0;
+    lead.got.length = 0;
     lead.socket.send(JSON.stringify({ event: 'room:rules', data: { roomId: s.roomId, rules: { health: { foe: ['number'] } } } }));
     const fresh = await mine.until(message => message.type === 'room:state');
+    await lead.until(message => message.type === 'room:state');
     expect(fresh.state.health.ogre).toMatchObject({ value: 59, max: 59 });
     expect(fresh.state.sheets.find((sheet: { id: string }) => sheet.id === 'ogre').values).toHaveProperty('hp_current');
     mine.got.length = 0;
@@ -358,6 +360,22 @@ describe('создание листа за столом: кто заводит �
     const written = await s.journal(s.gm);
     expect(written.find(entry => entry.op === 'sheet' && (entry.input as { name?: string }).name === 'Тролль')).toMatchObject({ input: { as: 'foe' } });
     expect((await s.gm.call(s.http().get(`/rooms/${s.roomId}`))).status).toBe(200);
+    await s.close();
+  });
+});
+
+describe('карта — вид сцены', () => {
+  it('ведущий включает карту у системы с сеткой; размер клетки фона уходит игроку вместе с картинкой, библиотека — нет', async () => {
+    const s = await stand();
+    await s.rooms.setScene(s.gm.id, s.roomId, { ...s.scene, mode: 'map' });
+    expect((await s.state(s.player)).scene?.mode).toBe('map');
+    const list = [{ id: 'podval', label: 'Подвал', art: 'https://example.org/cellar.jpg', cell: 70 }, { id: 'les', label: 'Лес', art: 'https://example.org/wood.jpg' }];
+    await s.rooms.setBackdrop(s.gm.id, s.roomId, { list, now: 'podval' });
+    expect((await s.state(s.player)).backdrop).toEqual({ art: 'https://example.org/cellar.jpg', cell: 70 });
+    expect((await s.state(s.gm)).backdrop).toEqual({ list, now: 'podval', art: 'https://example.org/cellar.jpg', cell: 70 });
+    await s.rooms.setBackdrop(s.gm.id, s.roomId, { list, now: 'les' });
+    expect((await s.state(s.player)).backdrop).toEqual({ art: 'https://example.org/wood.jpg' });
+    await expect(s.rooms.setBackdrop(s.gm.id, s.roomId, { list: [{ ...list[0]!, cell: 4 }] })).rejects.toThrow();
     await s.close();
   });
 });

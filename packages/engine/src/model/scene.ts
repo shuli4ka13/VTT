@@ -13,7 +13,7 @@ export type CastAs = 'foe' | 'npc' | 'pc';
 
 export interface CastEntry { sheet: string; as: CastAs; hidden?: true; at?: 'left' | 'right'; aside?: true }
 
-export interface Scene { cast: CastEntry[]; mode?: 'novel' }
+export interface Scene { cast: CastEntry[]; mode?: 'novel' | 'map' }
 
 export interface HealthRule { foe?: Way[]; npc?: Way[]; ally?: Way[] }
 
