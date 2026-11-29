@@ -118,5 +118,32 @@
       "computed": "now worked out on its own",
       "effect": "the effect is gone"
     }
+  },
+  "grow": {
+    "up": "Level up",
+    "down": "Level down",
+    "more": "more",
+    "sureUp": "Raise to level {{n}}?",
+    "sureDown": "Lower to level {{n}}?",
+    "yes": "Yes",
+    "choice": "choice",
+    "choiceMany": "choices · {{n}}",
+    "choiceTitle": "Something is left to choose — tap to choose",
+    "sun": "progression",
+    "newAt": "New at level {{n}}",
+    "choices": "Choices",
+    "given": "Granted",
+    "nothing": "Nothing is granted at this level",
+    "noChoices": "All choices are made",
+    "chosenOf": "chosen {{n}} of {{count}}",
+    "kind": {
+      "effect": "effect",
+      "record": "feature",
+      "field": "field"
+    },
+    "fromClass": "from class",
+    "sunTitle": "Progression: {{name}}",
+    "pickOne": "choice: {{label}}",
+    "pickMany": "choice: {{label}} ×{{n}}"
   }
 }

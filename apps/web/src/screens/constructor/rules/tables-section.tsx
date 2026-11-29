@@ -1,3 +1,4 @@
+import { GrowEditor, growersOfTable } from './grow-editor.tsx';
 import { ColumnSheetFields } from '../table-field.tsx';
 import { WidgetFields } from './widget-fields.tsx';
 import { IconPick } from '../../../ui/icon-pick.tsx';
@@ -325,6 +326,12 @@ export function TableCard({ id, table, system, editSystem, usage, opened, onReke
       ) : null}
 
       <Rows id={id} table={table} system={system} edit={edit} editSystem={editSystem} picked={picked} onPick={pick} />
+      {growersOfTable(system, id) ? rows.map((row, at) => (
+        <div key={at} className="stack stack--tight">
+          <span className="field__label">{row.label ?? String(row.value ?? '')}</span>
+          <GrowEditor row={row} at={at} system={system} edit={edit} />
+        </div>
+      )) : null}
     </Fold>
     </div>
   );
@@ -393,6 +400,7 @@ export function TableColumnCard({ id, table, column, system, edit, onClose, onRe
   onClose: () => void;
 }) {
   const t = useT('tables');
+  const g = useT('grow');
   const single = isSingle(table);
   const book = table.shape === 'book';
   const usage = useUsage();
@@ -487,6 +495,21 @@ export function TableColumnCard({ id, table, column, system, edit, onClose, onRe
             onChange={next => editSystem(draft => moveColumn(draft, id, column.key, next))}
           />
         </Field> : null}
+        {single && column.kind === 'choice' && column.from && !column.many ? (
+          <Field label={g('column.by')} hint={g('column.hint')}>
+            <Select<string>
+              value={column.grows?.level ?? ''}
+              options={[['', g('column.byBlank')], ...fieldsOf(system).filter(field => field.value.kind === 'stored' && field.value.type === 'number').map(field => [field.tag, field.label] as const)] as never}
+              onChange={next => { if (next !== (column.grows?.level ?? '')) set(c => { if (next) c.grows = { level: next }; else delete c.grows; }); }}
+            />
+          </Field>
+        ) : null}
+        {single ? (
+          <label className="inline inline--tight" title={g('column.grownHint')}>
+            <input type="checkbox" checked={column.grown === true} onChange={event => set(c => { if (event.currentTarget.checked) c.grown = true; else delete c.grown; })} />
+            {g('column.grown')}
+          </label>
+        ) : null}
         {single && holderOf(table) === 'desk' && column.expr === undefined ? (
           <label className="inline inline--tight">
             <input type="checkbox" checked={column.setting === true} onChange={event => set(c => { if (event.currentTarget.checked) c.setting = true; else delete c.setting; })} />

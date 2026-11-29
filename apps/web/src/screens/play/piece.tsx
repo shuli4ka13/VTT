@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
-import { baseValue, shiftOf, Views } from '@vtt/engine';
+import { baseValue, fieldOf, fieldShown, shiftOf, Views } from '@vtt/engine';
 import type { RoomState, Sheet, System } from '@vtt/schema';
 import { useSession } from '../../store/session.ts';
 import { Face } from '../../ui/face.tsx';
@@ -43,6 +43,9 @@ export function Note({ text }: { text: string }) {
 export function usePinned(room: RoomState, sheetId: string, pinned: string, off: boolean): { value: unknown; by: number } | undefined {
   return useMemo(() => {
     if (off || !pinned) return undefined;
+    const sheet = room.sheets.find(one => one.id === sheetId);
+    const field = fieldOf(room.system, pinned);
+    if (sheet && field && !fieldShown(room.system, sheet, field)) return undefined;
     try {
       const views = new Views(room.system, room.compendium);
       const shift = shiftOf(room.system, pinned, views.of(room.sheets, views.holderOf(room.sheets, sheetId, pinned)));

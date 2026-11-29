@@ -1,0 +1,33 @@
+{
+  "title": "Progression",
+  "count": "{{n}} steps",
+  "empty": "No steps: the class grants nothing by level.",
+  "addStep": "+ step",
+  "removeStep": "remove step",
+  "level": "Level",
+  "gives": "Grants",
+  "giveAdd": "+ grant…",
+  "givesNone": "nothing",
+  "picks": "Choices",
+  "addPick": "+ choice",
+  "removePick": "remove choice",
+  "pickName": "Name",
+  "pickCount": "How many",
+  "pickFrom": "From",
+  "fromTable": "from a table",
+  "fromList": "from a list",
+  "table": "Book table",
+  "tableBlank": "— none —",
+  "records": "Book entries",
+  "effects": "Effects",
+  "fields": "Class fields",
+  "sun": "as a sun",
+  "sunTitle": "Class progression as a sun: levels as rays",
+  "column": {
+    "by": "Progression by field",
+    "byBlank": "— no progression —",
+    "hint": "The number the class grows by: level",
+    "grown": "class field",
+    "grownHint": "Shown on a sheet only if the sheet's class grants it"
+  }
+}

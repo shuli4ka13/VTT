@@ -7,14 +7,17 @@ import type { Reader } from '../engine/use-calc.ts';
 import { Tabs } from '../ui/layout.tsx';
 import { Badges } from '../ui/badges.tsx';
 import type { Sheet, System, StoredValue, SheetList } from '@vtt/schema';
-import { faceOf, pinnedTags, healthSpec, valueWord, fieldsOf, rowKeyOf, fieldOf, optionsOf, fieldsByBlock, blockShown, pagesOf, topPage, tabPages, pageOfBlock, isNoteField, blockLabel, pageLabel } from '@vtt/engine';
+import { faceOf, pinnedTags, healthSpec, valueWord, fieldsOf, rowKeyOf, fieldOf, optionsOf, fieldsByBlock, blockShown, pagesOf, topPage, tabPages, pageOfBlock, isNoteField, blockLabel, pageLabel, fieldShown } from '@vtt/engine';
 import type { Field as FieldModel } from '@vtt/engine';
 import { SheetGrid } from './sheet-grid.tsx';
 import { t as say, useT } from '../i18n/index.ts';
 import { useNarrow } from '../ui/narrow.ts';
 import type { GridEdit } from './sheet-grid.tsx';
+import { GrowthBar } from './growth-bar.tsx';
+import type { GrowthControls } from './growth-bar.tsx';
 
-export function SheetView({ system, sheet, reader, onChange, onShift, mayEdit, marks, onRoll, badge, only, fields, onPick, picked, onPickBlock, onPickRow, pages, lists, edit, editing, onLook }: {
+export function SheetView({ system, sheet, reader, onChange, onShift, mayEdit, marks, onRoll, badge, only, fields, onPick, picked, onPickBlock, onPickRow, pages, lists, edit, editing, onLook, grow }: {
+  grow?: GrowthControls;
   onLook?: (id: string) => void;
   editing?: boolean;
   edit?: GridEdit;
@@ -37,7 +40,7 @@ export function SheetView({ system, sheet, reader, onChange, onShift, mayEdit, m
   picked?: string | null;
 }) {
   const t = useT('sheet');
-  const all = fields ?? fieldsOf(system);
+  const all = (fields ?? fieldsOf(system)).filter(field => edit || fieldShown(system, sheet, field));
   const visibleBlock = blockShown(system, sheet);
   const byFields = fieldsByBlock(system, only ? all.filter(f => only.includes(f.tag)) : all, visibleBlock);
   const order = (system.blocks ?? []).map(block => block.key);
@@ -150,7 +153,7 @@ export function SheetView({ system, sheet, reader, onChange, onShift, mayEdit, m
     const max = health?.value === tag && health.max ? reader.valueOf(health.max) : null;
     return [{ tag, label: field.label, value: max?.ok ? `${valueWord(got.value)} / ${valueWord(max.value)}` : valueWord(got.value) }];
   });
-  const stick = (
+  const pinnedHead = (
     <div className="sheet__stick">
       {head}
       {pinned.length ? (
@@ -164,6 +167,12 @@ export function SheetView({ system, sheet, reader, onChange, onShift, mayEdit, m
         </div>
       ) : null}
     </div>
+  );
+  const stick = (
+    <>
+      {pinnedHead}
+      {grow ? <GrowthBar system={system} sheet={sheet} controls={grow} /> : null}
+    </>
   );
 
   const byName = new Map(shown);

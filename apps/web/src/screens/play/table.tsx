@@ -1,4 +1,4 @@
-import { availableActions, isDesk, fieldsFor, fieldsOf, isService, isSecret, healthSpec } from '@vtt/engine';
+import { availableActions, isDesk, fieldsFor, fieldsOf, fieldShown, isService, isSecret, healthSpec } from '@vtt/engine';
 import { UpgradeNote } from './upgrade.tsx';
 import { TableRulesEditor } from '../../ui/table-rules.tsx';
 import type { Field as FieldModel } from '@vtt/engine';
@@ -224,6 +224,7 @@ function useParts(room: RoomState, aim: Aim, narrow: boolean): Parts {
                 {fieldsOf(room.system)
                   .filter(f => f.lives !== 'desk' && f.value.kind === 'stored' && f.value.type === 'number')
                   .filter(f => !isService(f) && (gm || !isSecret(f)))
+                  .filter(f => people.some(sheet => fieldShown(room.system, sheet, f)))
                   .map(f => <option key={f.tag} value={f.tag}>{f.label}</option>)}
               </select>
             </>
