@@ -8,7 +8,7 @@ import { loopOf, loopParam } from '../engine/steps/each.ts';
 import { chosenEffect, choicesOfInput, emittedChoices } from './payments.ts';
 import { seenLabel, ROLLED, rolledLabel, ANY_ACTION, PHASES } from '../events/bus.ts';
 import { HEARD_WORDS } from '../events/lifecycle.ts';
-import type { System, Compendium, Effect, Step, Stage, Guard, Param, Table, Modifier, Sheet, ItemGrant } from './types.ts';
+import type { System, Compendium, Effect, Step, Stage, Guard, Param, Table, Modifier, Sheet, ItemGrant, Binding } from './types.ts';
 import { registry, loopsAt, splitsTargets } from '../engine/steps/index.ts';
 import { stepSaid } from './names-at.ts';
 import { tagSaid } from '../engine/roll-tags.ts';
@@ -31,7 +31,7 @@ import { modifierLists } from './integrity.ts';
 import { calledOf, chainsOfEffect, isPipeline } from '../engine/effects.ts';
 import { basedOn, paramsOf, flattenSystem } from './inherit.ts';
 import { danglingRows } from './integrity.ts';
-import { recordsOf, argsWithProps, propKeysOf, recordKinds, kindsOf, kindOf, isBook } from './owned.ts';
+import { recordsOf, argsWithProps, propKeysOf, recordKinds, kindsOf, kindOf, isBook, notACell } from './owned.ts';
 import { blockLabel, sheetBlockNames } from './blocks.ts';
 import { pageLabel, pageOfBlock, pinnedTags, PIN_MAX, topPage } from './pages.ts';
 import { columnFamily, viewsFor, viewNeeds, VIEW_LABELS } from './views.ts';
@@ -1613,6 +1613,12 @@ function paramProblems(system: System, compendium?: Compendium): Problem[] {
   return out;
 }
 
+const cellArgProblems = (effect: Effect, binding: Binding, where: Where): Problem[] =>
+  (effect.params ?? []).filter(param => param.kind === 'field' && notACell(binding.args?.[param.key])).map(param => ({
+    where, level: 'error' as const,
+    text: tr`кнопка «${binding.label ?? effect.label ?? binding.effect}»: во вход «${param.label ?? param.key}» нужна клетка — свойство вещи или поле листа, а передано значение`,
+  }));
+
 function grantArgProblems(system: System, compendium?: Compendium): Problem[] {
   const out: Problem[] = [];
   const check = (list: readonly ItemGrant[] | undefined, where: Where, also: readonly ItemGrant[] = []): void => {
@@ -1633,6 +1639,7 @@ function grantArgProblems(system: System, compendium?: Compendium): Problem[] {
       }
       for (const param of params) {
         const passed = !isBlank((grant.args ?? {})[param.key]);
+        if (param.kind === 'field' && notACell((grant.args ?? {})[param.key])) out.push({ where, level: 'error', text: tr`«${name}»: во вход «${param.label ?? param.key}» нужна клетка — свойство вещи или поле листа, а передано значение` });
         if (param.ask) out.push({ where, level: 'error', text: tr`«${name}»: вход «${param.label ?? param.key}» спрашивает игрока — у выданного вещью спросить некого` });
         else if (!passed && !param.optional && param.default === undefined && param.kind !== 'sheet') {
           out.push({ where, level: 'error', text: tr`«${name}»: вход «${param.label ?? param.key}» не заполнен` });
@@ -2348,11 +2355,20 @@ function shapeProblems(system: System, compendium?: Compendium): Problem[] {
     const table = tableOf(effect);
     const sheets = sheetsOf(effect);
     if (sheets.size && !Object.values(table).includes('actor')) out.push({ where, level: 'error', text: tr`кнопка «${binding.label ?? effect.label ?? binding.effect}»: у эффекта «${effect.label ?? binding.effect}» нет входа «один лист» для того, кто нажал` });
-    if (where.tab !== 'book') continue;
+    if (where.tab !== 'book') {
+      out.push(...cellArgProblems(effect, binding, where));
+      continue;
+    }
     const args = argsWithProps(system, binding, props) ?? {};
     for (const param of effect.params ?? []) {
       if (!isBlank(args[param.key]) || table[param.key] || param.ask || param.optional || param.default !== undefined) continue;
       out.push({ where, level: 'error', text: tr`кнопка «${binding.label ?? effect.label ?? binding.effect}» не заполняет вход «${param.label ?? param.key}» эффекта «${effect.label ?? binding.effect}»${param.kind === 'sheet' ? tr` — у входа-листа в эффекте выберите «Приходит сам: цель»` : ''}` });
+    }
+  }
+  for (const record of recordsOf(compendium)) {
+    for (const binding of record.bindings ?? []) {
+      const effect = system.effects[binding.effect];
+      if (effect) out.push(...cellArgProblems(effect, binding, { tab: 'book', record: record.id }));
     }
   }
   const handed = new Set<string>([...(system.grants ?? []), ...Object.values(system.sheets ?? {}).flatMap(kind => (kind as { grants?: string[] }).grants ?? [])]);

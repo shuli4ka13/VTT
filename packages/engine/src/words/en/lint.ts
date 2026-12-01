@@ -218,6 +218,7 @@ export const LINT: Record<string, string> = {
   "«{0}» — эффект с кнопкой: со входами его вызывает кнопка типа, а вещь его не выдаёт": "“{0}” is an effect with a button: with inputs the type's button calls it, an item does not give it",
   "«{0}» выдан дважды: просто и со входами — оставьте один": "“{0}” is given twice: plain and with inputs — keep one",
   "«{0}»: входа «{1}» у эффекта нет": "“{0}”: the effect has no input “{1}”",
+  "«{0}»: во вход «{1}» нужна клетка — свойство вещи или поле листа, а передано значение": "“{0}”: the input “{1}” needs a cell — an item property or a sheet field, but a value is passed",
   "«{0}»: вход «{1}» спрашивает игрока — у выданного вещью спросить некого": "“{0}”: input “{1}” asks the player — an effect given by an item has no one to ask",
   "«{0}»: вход «{1}» не заполнен": "“{0}”: input “{1}” is not filled",
   "«{0}»: вход «{1}» читается в условии или правке — у выданного вещью входы видят только шаги": "“{0}”: input “{1}” is read in a condition or modifier — for an effect given by an item only steps see its inputs",
@@ -307,6 +308,7 @@ export const LINT: Record<string, string> = {
   "«{0}» — и метка с договором, и эффект: подписка «{1}» станет двусмысленной": "“{0}” is both a tag with a contract and an effect: the trigger “{1}” will become ambiguous",
   "бросок с меткой «{0}» не несёт признак «{1}» — договор метки его требует: на него смотрят правки броска": "a roll tagged “{0}” does not carry the trait “{1}” — the tag contract requires it: roll edits look at it",
   "кнопка «{0}»: у эффекта «{1}» нет входа «один лист» для того, кто нажал": "the button “{0}”: the effect “{1}” has no “one sheet” input for the one who pressed",
+  "кнопка «{0}»: во вход «{1}» нужна клетка — свойство вещи или поле листа, а передано значение": "the button “{0}”: the input “{1}” needs a cell — an item property or a sheet field, but a value is passed",
   "эффект «{0}» выдан листам кнопкой, а лист во вход «{1}» поставить некому: у входа в «Кто это» выберите «цель»": "the effect “{0}” is given to sheets by a button, but there is nobody to put a sheet into the input “{1}”: for the input in “Who is it” choose “target”",
   "эффект «{0}» выдан листам кнопкой, а вход «{1}» заполнить некому: у входа в «Если не передали» выберите «спросить игрока» или «по умолчанию»": "the effect “{0}” is given to sheets by a button, but there is nobody to fill the input “{1}”: for the input in “If not passed” choose “ask the player” or “by default”",
 };

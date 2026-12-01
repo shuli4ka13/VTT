@@ -38,6 +38,19 @@ describe('вход-ссылка: кнопка вещи передаёт клет
     expect(out.sheets[0]!.values['выстрелов']).toBe(1);
   });
 
+  it('кнопка передаёт свойство вещи, как его выбирают на экране, — пишет в клетку этого ствола', () => {
+    const bare = flattenSystem({ ...system, tables: { ...system.tables, оружие: { ...system.tables!.оружие!, bindings: [{ label: 'Выстрел', effect: 'выстрел', args: { патроны: { expr: '@ammo' } } }] } } } as unknown as System);
+    const out = perform({ system: bare, compendium: book, clock: null, sheets: [hero([{ of: 'кольт', id: 'к1' }, { of: 'кольт', id: 'к2', values: { ammo: 1 } }])], die: () => 1, newId: ids(), table: { payment: 'strict' } }, { op: 'act', intent: { actionId: 'кольт@к2:0', fromId: 'г', toIds: [] } } as never);
+    if (out.kind !== 'done') throw new Error(out.kind);
+    expect(out.sheets[0]!.has).toEqual([{ of: 'кольт', id: 'к1' }, { of: 'кольт', id: 'к2', values: { ammo: 0 } }]);
+    expect(errorsOf(lintSystem(bare, book))).toEqual([]);
+  });
+
+  it('«Проблемы»: во вход-поле кнопки передано значение, а не клетка', () => {
+    const bad = flattenSystem({ ...system, tables: { ...system.tables, оружие: { ...system.tables!.оружие!, bindings: [{ label: 'Выстрел', effect: 'выстрел', args: { патроны: { expr: '2' } } }] } } } as unknown as System);
+    expect(lintSystem(bad, book).map(p => p.text)).toContain('кнопка «Выстрел»: во вход «Патроны» нужна клетка — свойство вещи или поле листа, а передано значение');
+  });
+
   it('пустой ствол — отказ по значению входа', () => {
     expect(() => shoot(hero([{ of: 'кольт', values: { ammo: 0 } }]), 'кольт:0')).toThrow(/патронов нет/);
   });
