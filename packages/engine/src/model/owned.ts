@@ -3,7 +3,8 @@ import { DESK_ID, isDesk } from '../engine/owners.ts';
 import { paramsOf, basedOn, typeColumns, flattenSystem } from './inherit.ts';
 import { isBlank } from './blank.ts';
 import { growthOf } from './grow.ts';
-import type { Binding, Compendium, CompendiumRecord, Owned, Sheet, SheetKind, System, Table } from './types.ts';
+import { NAMES } from '../words/names.ts';
+import type { Binding, Compendium, CompendiumRecord, Owned, Sheet, SheetKind, System, Table, TableColumn } from './types.ts';
 
 export type RecordKind = Table;
 
@@ -166,6 +167,35 @@ export function blockShown(system: System, sheet: Sheet | null | undefined): (bl
 export const propKeysOf = (kind: RecordKind | undefined): Set<string> => new Set((kind?.columns ?? []).map(prop => prop.key));
 
 export const argsWithProps = (_system: System, binding: Binding, _props: ReadonlySet<string>): Binding['args'] => binding.args;
+
+const exprOf = (arg: unknown): string =>
+  (arg && typeof arg === 'object' && 'expr' in arg ? String((arg as { expr: unknown }).expr) : '');
+
+const ownColumn = (system: System, table: string | undefined, expr: string): TableColumn | undefined => {
+  const lone = /^\s*@([\p{L}\p{N}_]+)\s*$/u.exec(expr)?.[1];
+  return lone ? (recordKindOf(system, table)?.columns ?? []).find(column => column.key === lone) : undefined;
+};
+
+export function itemArgs<T extends Record<string, unknown>>(system: System, table: string | undefined, effectId: string, args: T | undefined): T | undefined {
+  const effect = system.effects?.[effectId];
+  if (!args || !effect) return args;
+  let out: Record<string, unknown> = args;
+  for (const param of paramsOf(system, effect)) {
+    if (param.kind !== 'field') continue;
+    const column = ownColumn(system, table, exprOf(args[param.key]));
+    if (column) out = { ...out, [param.key]: { expr: `@${NAMES.item}.${column.key}` } };
+  }
+  return out as T;
+}
+
+export function notACell(arg: unknown): boolean {
+  if (isBlank(arg)) return false;
+  const expr = exprOf(arg).trim();
+  if (!expr) return true;
+  let kind: string;
+  try { kind = compile(expr).ast.kind; } catch { return false; }
+  return kind !== 'Ref' && kind !== 'Pick';
+}
 
 export function propsNeeded(system: System, kind: RecordKind | undefined, bindings: readonly Binding[]): Set<string> {
   const props = propKeysOf(kind);

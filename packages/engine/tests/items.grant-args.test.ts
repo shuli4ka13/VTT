@@ -101,6 +101,24 @@ describe('выдача вещью с аргументами: эффект на �
     expect(out.sheets[0]!.values['hum']).toBe(53);
   });
 
+  it('вход-поле заполнен свойством вещи, как его выбирают на экране, — пишет в клетку этой вещи', () => {
+    const bare = flattenSystem(raw() as unknown as System);
+    (bare.tables!['imp'] as { grants: unknown[] }).grants = [{ effect: 'lose', args: { die: { expr: '@loss' }, x: { expr: '@x' } } }];
+    let at = 0;
+    const faces = [4, 3];
+    const out = perform({ system: bare, compendium: book, clock: null, sheets: [hero()], die: () => faces[at++ % 2]!, newId: () => 'в1', table: { payment: 'strict' } }, { op: 'belonging', sheetId: 'г', list: 'has', id: 'sandy', on: true, add: true } as never);
+    if (out.kind !== 'done') throw new Error(JSON.stringify(out).slice(0, 300));
+    expect(out.sheets[0]!.has).toEqual([{ of: 'sandy', id: 'в1', values: { x: 7 } }]);
+    expect(out.sheets[0]!.values['hum']).toBe(53);
+    expect(lintSystem(bare, book).filter(p => p.level === 'error')).toEqual([]);
+  });
+
+  it('«Проблемы»: во вход-поле выдачи передано значение, а не клетка', () => {
+    const bad = flattenSystem(raw() as unknown as System);
+    (bad.tables!['imp'] as { grants: unknown[] }).grants = [{ effect: 'lose', args: { die: { expr: '@loss' }, x: { expr: '@x + 1' } } }];
+    expect(lintSystem(bad, book).map(p => p.text)).toContain('«Потеря человечности»: во вход «Куда записать» нужна клетка — свойство вещи или поле листа, а передано значение');
+  });
+
   it('система с такой выдачей без замечаний', () => {
     expect(lintSystem(system, book).filter(p => p.level === 'error')).toEqual([]);
   });
