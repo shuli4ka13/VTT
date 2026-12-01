@@ -1,4 +1,4 @@
-import { findRecord, heldBy, isItem, kindOfRecord, argsWithProps, propKeysOf, propsOf } from '../model/owned.ts';
+import { findRecord, heldBy, isItem, kindOfRecord, argsWithProps, itemArgs, propKeysOf, propsOf } from '../model/owned.ts';
 import { compile } from '../formula/index.ts';
 import { linkOf, staticCell } from '../model/tables.ts';
 import { findEffect, isPipeline, grantedTo } from '../engine/effects.ts';
@@ -120,7 +120,8 @@ function actionsOfRecord(record: CompendiumRecord, system: System, fromItem: boo
   const bindings = bindingsOf(record, system);
   const props = propKeysOf(kindOfRecord(system, record));
   return bindings.map((binding, index): Action => {
-    const args = argsWithProps(system, binding, props);
+    const bound = argsWithProps(system, binding, props);
+    const args = fromItem ? itemArgs(system, record.table, binding.effect, bound) : bound;
     return {
       id: `${record.id}${inst ? `${INSTANCE}${inst}` : ''}:${index}`,
       ...(inst ? { inst } : {}),

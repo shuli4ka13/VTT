@@ -1,5 +1,5 @@
 import { chosenEffect, choicesOfInput } from '../model/payments.ts';
-import { heldBy, sheetKindOf, kindOfRecord } from '../model/owned.ts';
+import { heldBy, sheetKindOf, kindOfRecord, itemArgs, isItem } from '../model/owned.ts';
 import { argGrants, mergeGrants, plainGrants } from '../model/grants.ts';
 import type { GrantArgs } from '../model/grants.ts';
 import type { ItemRef } from '../model/item-ref.ts';
@@ -94,7 +94,7 @@ export function itemGrantsOf(system: System, sheet: Sheet, compendium: Compendiu
   if (!compendium) return [];
   return heldBy(sheet, compendium).flatMap(({ record, key }) =>
     argGrants(mergeGrants(kindOfRecord(system, record)?.grants, record.grants)).map(grant => ({
-      effect: grant.effect, args: grant.args ?? {}, item: { sheet: sheet.id, key, record: record.id },
+      effect: grant.effect, args: (isItem(system, record) ? itemArgs(system, record.table, grant.effect, grant.args ?? {}) : grant.args) ?? {}, item: { sheet: sheet.id, key, record: record.id },
     })));
 }
 
