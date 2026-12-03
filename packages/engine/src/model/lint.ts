@@ -2094,7 +2094,6 @@ function recordFillProblems(system: System, compendium?: Compendium): Problem[] 
     const kind = kindOfRecord(system, record);
     if (!kind) continue;
     const where = { tab: 'book' as const, record: record.id };
-    const name = record.label || record.id;
     const columns = typeColumns(system, record.table);
     for (const key of propsNeeded(system, kind, bindingsOf(record, system))) {
       const value = record.cells?.[key];
@@ -2102,12 +2101,12 @@ function recordFillProblems(system: System, compendium?: Compendium): Problem[] 
       const column = columns.find(one => one.key === key);
       if (column?.expr !== undefined) continue;
       const label = column?.label ?? key;
-      out.push({ where, level: 'error', text: tr`запись «${name}»: не заполнено «${label}»` });
+      out.push({ where, level: 'error', text: tr`не заполнено «${label}»` });
     }
     const known = new Set(columns.map(column => column.key));
     for (const key of Object.keys(record.cells ?? {})) {
       if (known.has(key)) continue;
-      out.push({ where, level: 'warn', text: tr`у «${name}» есть значение «${key}» для свойства, которого в правилах нет` });
+      out.push({ where, level: 'warn', text: tr`есть значение «${key}» для свойства, которого в правилах нет` });
     }
   }
   return out;
