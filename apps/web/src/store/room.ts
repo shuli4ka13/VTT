@@ -53,6 +53,13 @@ function stopTimer(): void {
 }
 
 const LAST_ROOM = 'vtt.room';
+const LAST_TABLE = 'vtt.lastTable';
+const openedAt = typeof window !== 'undefined' ? window.location.pathname : '/';
+
+export function lastTable(): string | null {
+  try { return localStorage.getItem(LAST_TABLE); } catch { return null; }
+}
+
 const SAVED = 'vtt.solo.';
 
 export function saveSolo(room: RoomState, log: LogEntry[]): void {
@@ -153,6 +160,7 @@ export const useRoom = create<RoomStore>((set, get) => ({
 
   join: roomId => {
     localStorage.setItem(LAST_ROOM, roomId);
+    localStorage.setItem(LAST_TABLE, roomId);
     tableSocket.connect();
     tableSocket.join(roomId, currentToken() ?? '');
   },
@@ -321,7 +329,7 @@ export function listenToRoom(): void {
   refreshLink();
 
   const last = localStorage.getItem(LAST_ROOM);
-  if (last && currentToken()) useRoom.getState().join(last);
+  if (last && currentToken() && openedAt.startsWith('/play/')) useRoom.getState().join(last);
 }
 
 export const useAheadRules = (room: Pick<RoomState, 'rules'>): TableRules => useRoom(state => state.aheadRules) ?? ownRules(room);

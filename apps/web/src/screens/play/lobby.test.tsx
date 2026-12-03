@@ -148,3 +148,15 @@ describe('лобби: одна вкладка и порядок', () => {
     expect(sortWorlds(worlds, 'system').map(w => w.id)).toEqual(['б', 'а']);
   });
 });
+
+describe('лобби: продолжить последний стол', () => {
+  afterEach(() => { cleanup(); localStorage.removeItem('vtt.lastTable'); });
+
+  it('последний стол — с кнопкой «Продолжить»; без него везде «Войти»', async () => {
+    localStorage.setItem('vtt.lastTable', 'чужой');
+    render(<Lobby />);
+    await screen.findByText('Чужой стол');
+    expect(screen.getByRole('button', { name: 'Продолжить' })).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: 'Войти' })).toHaveLength(1);
+  });
+});

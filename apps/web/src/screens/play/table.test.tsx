@@ -770,3 +770,21 @@ describe('стол: вопрос без предпросмотра', () => {
     expect(screen.getByText('Щит')).toBeTruthy();
   });
 });
+
+describe('лист на столе', () => {
+  beforeEach(() => {
+    useSession.setState(state => ({ ...state, userId: 'u' }));
+    useRoom.setState(state => ({ ...state, room: room(null), log: [], error: null }));
+  });
+  afterEach(() => { cleanup(); });
+
+  it('ведущему лист выбранной фишки открывается панелью, не уходя со стола', () => {
+    renderOpen(<TableScreen />);
+    expect(screen.queryByRole('button', { name: 'Лист' })).toBeNull();
+    fireEvent.click(screen.getAllByText('Арвен')[0]!.closest('button')!);
+    fireEvent.click(screen.getByRole('button', { name: 'Лист' }));
+    expect(screen.getByRole('dialog', { name: 'Арвен' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Закрыть лист' }));
+    expect(screen.queryByRole('dialog', { name: 'Арвен' })).toBeNull();
+  });
+});

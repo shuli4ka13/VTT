@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useRoom } from '../../store/room.ts';
+import { useRoom, lastTable } from '../../store/room.ts';
 import { Card, CardHead, Button, DangerButton, Verdict, Empty, Segmented, Input, Select } from '../../ui/primitives.tsx';
 import { Columns, RowsTable } from '../../ui/layout.tsx';
 import { MineGroups } from '../../ui/mine-groups.tsx';
@@ -128,6 +128,7 @@ export function Lobby() {
   const worldOf = new Map(worlds.map(world => [world.id, world]));
   const [soloFor, setSoloFor] = useState<WorldSummary | null>(null);
   const [editing, setEditing] = useState<WorldSummary | null>(null);
+  const resume = lastTable();
   const tables = rooms.filter(room => !room.solo);
   const sheets = rooms.filter(room => room.solo);
 
@@ -201,7 +202,7 @@ export function Lobby() {
                           { head: t('col.created'), width: '132px', minor: true },
                           { head: '', width: 'auto' },
                         ]}
-                        rows={sortRooms(part, worlds, roomOrder).map(room => ({
+                        rows={[...sortRooms(part, worlds, roomOrder)].sort((x, y) => Number(y.id === resume) - Number(x.id === resume)).map(room => ({
                           key: room.id,
                           onOpen: () => join(room.id),
                           cells: [
@@ -212,7 +213,7 @@ export function Lobby() {
                             room.memberCount,
                             stampOf(room.createdAt),
                             <>
-                              <Button size="sm" onClick={() => join(room.id)}>{t('lobby.rooms.enter')}</Button>
+                              <Button size="sm" variant={room.id === resume ? 'primary' : undefined} onClick={() => join(room.id)}>{t(room.id === resume ? 'lobby.rooms.continue' : 'lobby.rooms.enter')}</Button>
                               {room.gm ? (
                                 <DangerButton size="sm" onConfirm={() => {
                                   closeRoom(room.id)

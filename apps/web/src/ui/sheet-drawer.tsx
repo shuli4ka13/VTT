@@ -4,9 +4,9 @@ import { createPortal } from 'react-dom';
 import { useT } from '../i18n/index.ts';
 import './sheet-drawer.css';
 
-export type DrawerSlot = 'prompt' | 'states' | 'make' | 'form' | 'result';
+export type DrawerSlot = 'prompt' | 'states' | 'make' | 'form' | 'result' | 'sheet';
 
-const ORDER: DrawerSlot[] = ['prompt', 'states', 'make', 'form', 'result'];
+const ORDER: DrawerSlot[] = ['prompt', 'states', 'make', 'form', 'result', 'sheet'];
 
 interface Queue { wanted: DrawerSlot[]; set: (slot: DrawerSlot, on: boolean) => void }
 

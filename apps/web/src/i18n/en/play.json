@@ -136,7 +136,8 @@
       "none": "No tables yet",
       "noneHint": "Create a table from a built world — in the “Worlds” tab.",
       "gmDeletes": "Only its game master can delete a table",
-      "enter": "Enter"
+      "enter": "Enter",
+      "continue": "Continue"
     },
     "worlds": {
       "title": "Built worlds",
@@ -211,6 +212,8 @@
     "standsAlone": "stands alone",
     "inside": "in: {{name}}",
     "addItem": "Add an item",
+    "noGear": "No items",
+    "closePick": "Close picker",
     "findByName": "find by name",
     "nothingFound": "Nothing found.",
     "gear": "Gear",
@@ -234,6 +237,7 @@
     }
   },
   "table": {
+    "peek": { "open": "Sheet", "close": "Close sheet" },
     "tab": {
       "table": "Table",
       "log": "Journal",
