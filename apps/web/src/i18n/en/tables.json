@@ -36,6 +36,25 @@
   "folder": {
     "none": "no folder"
   },
+  "form": {
+    "add": "+ table set",
+    "newName": "New set",
+    "valueColumn": "Value",
+    "columns": "Set columns",
+    "name": "Set name",
+    "namePlaceholder": "what the set is called",
+    "addTable": "+ table in the set",
+    "shared": "Columns are shared by the set “{{name}}”",
+    "open": "open the set",
+    "make": "Make a set from this table",
+    "makeTitle": "The table's columns and row key become shared by the set, the table joins it first",
+    "makeBlocked": "Tables in a set have no “if nothing matched” — remove it or cover it with rows",
+    "moveIn": "Into a table set…",
+    "takeOut": "Take out of the set",
+    "takeAll": "Take all out",
+    "takeAllTitle": "The tables become ordinary, each with its own copy of the columns",
+    "deleteTitle": "delete the empty set"
+  },
   "list": {
     "title": "Tables",
     "add": "+ table",
