@@ -35,7 +35,7 @@ import { recordsOf, argsWithProps, propKeysOf, recordKinds, kindsOf, kindOf, isB
 import { blockLabel, sheetBlockNames } from './blocks.ts';
 import { pageLabel } from './pages.ts';
 import { columnFamily, viewsFor, viewNeeds, VIEW_LABELS } from './views.ts';
-import { bindingsOf } from '../events/actions.ts';
+import { bindingsOf, bindingsShown } from '../events/actions.ts';
 import { kindOfRecord } from './owned.ts';
 import { tableOf } from './buttons.ts';
 import { MOMENTS } from '../events/moments.ts';
@@ -2020,7 +2020,7 @@ function recordFillProblems(system: System, compendium?: Compendium): Problem[] 
     if (!kind) continue;
     const where = { tab: 'book' as const, record: record.id };
     const columns = typeColumns(system, record.table);
-    for (const key of propsNeeded(system, kind, bindingsOf(record, system))) {
+    for (const key of propsNeeded(system, kind, bindingsShown(record, system))) {
       const value = record.cells?.[key];
       if (value !== undefined && value !== null && value !== '') continue;
       const column = columns.find(one => one.key === key);
