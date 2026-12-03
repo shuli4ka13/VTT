@@ -1,5 +1,5 @@
 import { api } from '@vtt/schema';
-import type { Session, SystemSummary, PublishedSystem, CompendiumSummary, PublishedCompendium, WorldSummary, RoomSummary, RoomState, ActIntent, RoomDelta, System, Compendium, Sheet, SavedRef } from '@vtt/schema';
+import type { Session, SystemSummary, PublishedSystem, CompendiumSummary, PublishedCompendium, WorldSummary, RoomSummary, RoomState, ActIntent, RoomDelta, System, Compendium, Sheet, SavedRef, BookMisfit } from '@vtt/schema';
 import { z } from 'zod';
 import type { ZodType } from 'zod';
 import { t } from '../i18n/index.ts';
@@ -97,6 +97,9 @@ export const saveSystem = (
 export const publishSystem = (id: string): Promise<SavedRef> =>
   post(`/systems/${id}/publish`, api.savedRef, {});
 
+export const misfitBooks = (systemId: string): Promise<BookMisfit[]> =>
+  call(`/systems/${systemId}/books`, api.bookMisfit.array());
+
 export const listCompendiums = (systemId?: string): Promise<CompendiumSummary[]> =>
   call(`/compendiums${systemId ? `?systemId=${encodeURIComponent(systemId)}` : ''}`,
     api.compendiumSummary.array());
@@ -116,6 +119,9 @@ export const saveCompendium = (
 export const publishCompendium = (id: string): Promise<SavedRef> =>
   post(`/compendiums/${id}/publish`, api.savedRef, {});
 
+export const copyCompendium = (id: string, title: string, systemId: string): Promise<SavedRef> =>
+  post(`/compendiums/${id}/copy`, api.savedRef, { title, systemId });
+
 export const listWorlds = (): Promise<WorldSummary[]> =>
   call('/worlds', api.worldSummary.array());
 
@@ -126,6 +132,9 @@ export const publishWorld = (
 
 export const editWorld = (id: string, title: string, compendiumIds: string[]): Promise<{ id: string }> =>
   call(`/worlds/${id}`, publishedId, { method: 'PATCH', body: JSON.stringify({ title, compendiumIds }) });
+
+export const copyWorld = (id: string, title: string, systemId: string, compendiumIds: string[]): Promise<{ id: string }> =>
+  post(`/worlds/${id}/copy`, publishedId, { title, systemId, compendiumIds });
 
 export const listRooms = (): Promise<RoomSummary[]> =>
   call('/rooms', api.roomSummary.array());

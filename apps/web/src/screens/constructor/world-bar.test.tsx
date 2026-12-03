@@ -5,12 +5,18 @@ import { MemoryRouter } from 'react-router';
 
 const publishSystem = vi.fn();
 const saveSystem = vi.fn();
+const misfitBooks = vi.fn(async () => [] as unknown[]);
+const publishCompendium = vi.fn();
+const copyWorld = vi.fn();
 vi.mock('../../api/client.ts', async () => {
   const real = await vi.importActual<typeof import('../../api/client.ts')>('../../api/client.ts');
   return {
     ...real,
     publishSystem: (...args: unknown[]) => publishSystem(...args),
     saveSystem: (...args: unknown[]) => saveSystem(...args),
+    misfitBooks: () => misfitBooks(),
+    publishCompendium: (...args: unknown[]) => publishCompendium(...args),
+    copyWorld: (...args: unknown[]) => copyWorld(...args),
   };
 });
 
@@ -95,5 +101,54 @@ describe('шапка системы: опубликована ли послед�
     fireEvent.click(screen.getByRole('button', { name: 'Опубликовать' }));
     await waitFor(() => expect(screen.getByText('сервер недоступен')).toBeTruthy());
     expect(useProblemsPanel.getState().open).toBe(false);
+  });
+});
+
+describe('публикация: компендиумы, которым правила перестанут подходить, и копия с компендиумами', () => {
+  beforeEach(() => {
+    publishSystem.mockReset();
+    publishSystem.mockResolvedValue({ id: 'sys-1', updatedAt: 'v3' });
+    saveSystem.mockResolvedValue({ id: 'sys-1', updatedAt: 'v2' });
+    useWorld.setState(state => ({ ...state, origin: { mode: 'system', systemId: 'sys-1', publication: 'behind' } }));
+    markClean();
+    useAutosave.getState().set({ kind: 'idle' });
+    localStorage.clear();
+  });
+  afterEach(() => { cleanup(); misfitBooks.mockResolvedValue([]); });
+
+  it('неподходящий компендиум называется до публикации: свой — с находкой, чужой — с автором; публикация — «Опубликовать всё равно»', async () => {
+    misfitBooks.mockResolvedValue([
+      { id: 'b1', title: 'Лавка', authorName: 'Я', mine: true, problems: [{ where: 'Компендиум · запись «Меч»', text: 'не заполнено «Вес»' }] },
+      { id: 'b2', title: 'Арсенал', authorName: 'Лёша', mine: false, problems: [{ where: 'x', text: 'y' }] },
+    ]);
+    bar();
+    fireEvent.click(screen.getByRole('button', { name: 'Опубликовать' }));
+    expect(await screen.findByText('После публикации перестанут подходить компендиумы: «Лавка» — Компендиум · запись «Меч»: не заполнено «Вес»; «Арсенал» (автор Лёша)')).toBeTruthy();
+    expect(publishSystem).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Опубликовать всё равно' }));
+    await waitFor(() => expect(publishSystem).toHaveBeenCalledTimes(1));
+  });
+
+  it('без неподходящих компендиумов публикуется сразу', async () => {
+    bar();
+    fireEvent.click(screen.getByRole('button', { name: 'Опубликовать' }));
+    await waitFor(() => expect(publishSystem).toHaveBeenCalledTimes(1));
+  });
+
+  it('у опубликованной копии кнопка «Копия ждёт» публикует компендиумы и собирает мир из их копий', async () => {
+    localStorage.setItem('vtt.copyPlan.sys-1', JSON.stringify({
+      books: [{ from: 'b1', to: 'c1', title: 'Лавка — копия' }],
+      worlds: [{ id: 'w1', title: 'Мир — копия', compendiumIds: ['b1', 'b9'] }],
+    }));
+    publishCompendium.mockResolvedValue({ id: 'c1', updatedAt: 'x' });
+    copyWorld.mockResolvedValue({ id: 'w2' });
+    bar();
+    const waiting = await screen.findByRole('button', { name: 'Копия ждёт (2)' });
+    expect(waiting.getAttribute('title')).toBe('Копия ждёт: опубликовать компендиумы (1) и собрать миры (1)');
+    fireEvent.click(waiting);
+    await waitFor(() => expect(copyWorld).toHaveBeenCalledWith('w1', 'Мир — копия', 'sys-1', ['c1']));
+    expect(publishCompendium).toHaveBeenCalledWith('c1');
+    expect(localStorage.getItem('vtt.copyPlan.sys-1')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Копия ждёт/ })).toBeNull();
   });
 });

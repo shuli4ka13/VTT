@@ -9,6 +9,17 @@
     "langButton": "language: {{name}}",
     "langTitle": "interface language: formula writing and sheet display follow it — the data does not change"
   },
+  "misfit": {
+    "lead": "After publishing, these compendiums will stop fitting: {{books}}",
+    "mine": "“{{title}}” — {{problem}}",
+    "other": "“{{title}}” (by {{author}})",
+    "anyway": "Publish anyway"
+  },
+  "copyPlan": {
+    "short": "The copy is waiting ({{n}})",
+    "run": "The copy is waiting: publish compendiums ({{books}}) and build worlds ({{worlds}})",
+    "done": "Compendiums published, worlds built — they are in the world list"
+  },
   "publication": {
     "draft": "draft",
     "live": "published",
