@@ -217,12 +217,12 @@ describe('публикация: компендиумы, которым прав�
 
   it('неподходящий компендиум называется до публикации: свой — с находкой, чужой — с автором; публикация — «Опубликовать всё равно»', async () => {
     misfitBooks.mockResolvedValue([
-      { id: 'b1', title: 'Лавка', authorName: 'Я', mine: true, problems: [{ where: 'Компендиум · Меч', text: 'не заполнено «Вес»' }] },
+      { id: 'b1', title: 'Лавка', authorName: 'Я', mine: true, problems: [{ where: 'Компендиум · запись «Меч»', text: 'не заполнено «Вес»' }] },
       { id: 'b2', title: 'Арсенал', authorName: 'Лёша', mine: false, problems: [{ where: 'x', text: 'y' }] },
     ]);
     bar();
     fireEvent.click(screen.getByRole('button', { name: 'Опубликовать' }));
-    expect(await screen.findByText(/перестанут подходить компендиумы: «Лавка» — Компендиум · Меч: не заполнено «Вес»; «Арсенал» \(автор Лёша\)/)).toBeTruthy();
+    expect(await screen.findByText('К этой версии перестанут подходить компендиумы: «Лавка» — Компендиум · запись «Меч»: не заполнено «Вес»; «Арсенал» (автор Лёша)')).toBeTruthy();
     expect(publishSystem).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Опубликовать всё равно' }));
     await waitFor(() => expect(publishSystem).toHaveBeenCalledTimes(1));
@@ -236,7 +236,9 @@ describe('публикация: компендиумы, которым прав�
     publishCompendium.mockResolvedValue({ id: 'c1', updatedAt: 'x' });
     copyWorld.mockResolvedValue({ id: 'w2' });
     bar();
-    fireEvent.click(await screen.findByRole('button', { name: 'Копия ждёт: опубликовать компендиумы (1) и собрать миры (1)' }));
+    const waiting = await screen.findByRole('button', { name: 'Копия ждёт (2)' });
+    expect(waiting.getAttribute('title')).toBe('Копия ждёт: опубликовать компендиумы (1) и собрать миры (1)');
+    fireEvent.click(waiting);
     await waitFor(() => expect(copyWorld).toHaveBeenCalledWith('w1', 'Мир — копия', 'sys-1', ['c1']));
     expect(publishCompendium).toHaveBeenCalledWith('c1');
     expect(localStorage.getItem('vtt.copyPlan.sys-1')).toBeNull();

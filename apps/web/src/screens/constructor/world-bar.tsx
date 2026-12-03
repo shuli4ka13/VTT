@@ -151,15 +151,15 @@ export function SystemBar() {
     : t('misfit.other', { title: book.title, author: book.authorName }))).join('; ');
   const publishButton = armed
     ? <span className="danger-confirm">
-      {misfits.length ? <span className="field__error worldbar__note" title={misfitText}>{t('misfit.lead', { books: misfitText })}</span> : null}
       <Button size="sm" variant="primary" onClick={() => void publish()}>{misfits.length ? t('misfit.anyway') : t('bar.publishSure')}</Button>
       <Button size="sm" variant="ghost" onClick={() => setArmed(false)}>{t('common:cancel')}</Button>
     </span>
     : <Button size="sm" variant="primary" onClick={() => void ask()} disabled={!origin.systemId}>{t('bar.publish')}</Button>;
+  const misfitView = armed && misfits.length ? <div className="worldbar__misfit field__error">{t('misfit.lead', { books: misfitText })}</div> : null;
   const left = plan ? planLeft(plan) : null;
   const planView = left && origin.systemId && !origin.lesson && origin.publication !== 'draft'
-    ? <span className="muted worldbar__next">
-      <Button size="sm" disabled={planBusy} onClick={() => void carry()}>{t('copyPlan.run', { books: left.books, worlds: left.worlds })}</Button>
+    ? <span className="muted worldbar__next worldbar__next--wait">
+      <Button size="sm" disabled={planBusy} title={t('copyPlan.run', { books: left.books, worlds: left.worlds })} onClick={() => void carry()}>{t('copyPlan.short', { n: left.books + left.worlds })}</Button>
     </span>
     : null;
   const nextView = planView ?? (next && origin.systemId && !origin.lesson
@@ -187,6 +187,7 @@ export function SystemBar() {
         {nextView}
         {tabs}
       </div>
+      {misfitView}
       <FormulaBar />
     </header>;
   }
@@ -219,6 +220,7 @@ export function SystemBar() {
       <span data-guide="problems"><ProblemsButton /></span>
       {publishButton}
     </div>
+    {misfitView}
     <FormulaBar />
   </header>;
 }
