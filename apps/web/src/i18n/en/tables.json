@@ -144,7 +144,10 @@
     "widgetView": "View above the scene",
     "widgetPlain": "Like the field",
     "widgetPlainHint": "the same view the field has elsewhere",
-    "watching": "watched by:"
+    "watching": "watched by:",
+    "whichTables": "Which tables",
+    "anyTable": "any reference table",
+    "fromForm": "from the set “{{name}}”"
   },
   "whose": {
     "fieldFormula": "field · calculated by formula",

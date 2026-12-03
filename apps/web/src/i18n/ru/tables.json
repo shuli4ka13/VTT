@@ -144,7 +144,10 @@
     "widgetView": "Вид над сценой",
     "widgetPlain": "Как у поля",
     "widgetPlainHint": "тот же вид, что у поля в остальных местах",
-    "watching": "смотрят:"
+    "watching": "смотрят:",
+    "whichTables": "Какие таблицы",
+    "anyTable": "любая справочная",
+    "fromForm": "из набора «{{name}}»"
   },
   "whose": {
     "fieldFormula": "поле · считается по формуле",

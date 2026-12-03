@@ -67,6 +67,8 @@
     "record": "— which record —",
     "table": "— which table —",
     "column": "— which column —",
+    "freshTable": "+ a new one like it",
+    "openTable": "open",
     "noTable": "— no table chosen —",
     "word": "word"
   },
@@ -99,6 +101,7 @@
     "markTitle": "roll tag from the table «{{table}}»: roll edits find the roll by it — advantage, «Bless», «Shield»",
     "mark": "tag",
     "fromTable": "from a table",
+    "columnGroup": "column",
     "whence": "where this comes from and where it shows",
     "whenceOf": "{{name}} — where this comes from and where it shows",
     "removeField": "remove the field",

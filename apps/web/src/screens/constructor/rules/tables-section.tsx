@@ -19,6 +19,7 @@ import { SheetGrid } from '../../../ui/sheet-grid.tsx';
 import { FieldRow } from '../../../ui/field-row.tsx';
 import type { GridColumn } from '../../../ui/sheet-grid.tsx';
 import { ValueEditor } from '../../../ui/value-editor.tsx';
+import { useTableTools } from '../table-tools.ts';
 import { newTable, KEYS } from '../factory.ts';
 import { t as tg, useT } from '../../../i18n/author.ts';
 import { usersOf, useUsage, insideTable } from '../usage.ts';
@@ -890,7 +891,8 @@ export const spoken = (system: System, tableId: string, row: TableRow, expr: str
   try { return rowPieces(system, tableId, row, expr).map(piece => ('text' in piece ? { text: formulaAsLabels(system, piece.text) } : piece)); } catch { return undefined; }
 };
 
-export function CellEditor({ column, value, system, where, names, placed, inherited, placeholder, onChange }: {
+export function CellEditor({ column, value, system, where, names, placed, inherited, placeholder, named, onChange }: {
+  named?: string;
   inherited?: RowPiece[];
   placeholder?: string;
   column: TableColumn;
@@ -902,6 +904,7 @@ export function CellEditor({ column, value, system, where, names, placed, inheri
   onChange: (value: unknown) => void;
 }) {
   const t = useT('tables');
+  const tools = useTableTools(named);
   const [draft, setDraft] = useState<string | null>(null);
   if (isFormulaCell(value)) {
     return (
@@ -918,7 +921,7 @@ export function CellEditor({ column, value, system, where, names, placed, inheri
   const empty = value === undefined || value === '';
   const hint = placeholder ?? (column.expr !== undefined ? t('cell.likeColumn') : placed ? t('cell.playerTypes') : '');
   if (!TYPED.includes(column.kind ?? 'text')) {
-    return <ValueEditor type={column} value={empty ? '' : value} system={system} blank={hint || t('cell.none')} onChange={next => onChange(next === '' ? undefined : next)} />;
+    return <ValueEditor type={column} tableTools={tools} value={empty ? '' : value} system={system} blank={hint || t('cell.none')} onChange={next => onChange(next === '' ? undefined : next)} />;
   }
   const commit = () => {
     if (draft === null) return;
@@ -1004,6 +1007,7 @@ function RowCells({ tableId, row, at, rowKey, columns, system, edit, setCell, us
           names={names}
           placed={placed}
           inherited={column.expr !== undefined ? spoken(system, tableId, row, column.expr.expr) : undefined}
+          {...(row.label ? { named: String(row.label) } : typeof row.value === 'string' ? { named: row.value } : {})}
           onChange={value => setCell(at, column.key, value)}
         />
       ))}

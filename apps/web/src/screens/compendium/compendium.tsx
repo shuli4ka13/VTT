@@ -17,6 +17,7 @@ import {
 import { ModifiersEditor } from '../constructor/modifiers.tsx';
 import { RecordView } from '../../sheet/record-view.tsx';
 import { ValueEditor } from '../../ui/value-editor.tsx';
+import { useTableTools } from '../constructor/table-tools.ts';
 import type { CompendiumRecord, System, Compendium } from '@vtt/schema';
 import { dataT, useT } from '../../i18n/author.ts';
 import { useEffectView } from '../../store/effect-view.ts';
@@ -127,6 +128,7 @@ function RecordEditor({ record, system, compendium }: { record: CompendiumRecord
 
   const bindings = bindingsOf(record, system);
   const ts = useT('sunChain');
+  const tableTools = useTableTools(record.label);
   const hasChain = (chainOf(system, compendium, record.id)?.buttons.length ?? 0) > 0;
 
   const mustFill = propsNeeded(system, kind, bindingsShown(record, system));
@@ -184,6 +186,7 @@ function RecordEditor({ record, system, compendium }: { record: CompendiumRecord
               >
                 <ValueEditor
                   type={prop}
+                  tableTools={tableTools}
                   value={record.cells?.[prop.key]}
                   system={system}
                   compendium={compendium}

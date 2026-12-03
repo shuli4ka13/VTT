@@ -1,6 +1,6 @@
 import type { System, Compendium, ValueKind } from '@vtt/schema';
-import { listOf, rowTables, recordsOf, tableColumnsOf } from '@vtt/engine';
-import { Input, Select } from './primitives.tsx';
+import { listOf, rowTables, recordsOf, tableColumnsOf, formTables } from '@vtt/engine';
+import { Input, Select, Button } from './primitives.tsx';
 import { MultiChoice } from './multi-choice.tsx';
 import { DiceProp } from './dice-prop.tsx';
 import { FormulaField } from './formula-field.tsx';
@@ -9,6 +9,7 @@ import { useT } from '../i18n/index.ts';
 
 const YES = 'yes';
 const NO = 'no';
+const FRESH = '+fresh';
 
 export interface ValueType {
   kind?: ValueKind;
@@ -16,8 +17,15 @@ export interface ValueType {
   many?: boolean;
 }
 
-export function ValueEditor({ type, value, system, compendium, onlyWorn, except, blank, onChange }: {
+export interface TableTools {
+  named?: string;
+  make: (form: string, label: string) => string;
+  open: (key: string) => void;
+}
+
+export function ValueEditor({ type, tableTools, value, system, compendium, onlyWorn, except, blank, onChange }: {
   type: ValueType;
+  tableTools?: TableTools;
 
   blank?: string;
   value: unknown;
@@ -90,12 +98,24 @@ export function ValueEditor({ type, value, system, compendium, onlyWorn, except,
     );
   }
   if (kind === 'table') {
+    const form = type.from && system.tableForms?.[type.from] ? type.from : undefined;
+    const pool = form ? formTables(system, form) : rowTables(system);
+    const current = String(value ?? '');
     return (
-      <Select
-        value={String(value ?? '')}
-        options={[['', t('value.table')], ...rowTables(system).map(([key, table]) => [key, table.label || key] as const)] as never}
-        onChange={next => onChange(next)}
-      />
+      <div className="inline inline--tight">
+        <Select
+          value={current}
+          options={[['', blank ?? t('value.table')], ...pool.map(([key, table]) => [key, table.label || key] as const),
+            ...(form && tableTools ? [[FRESH, t('value.freshTable')] as const] : [])] as never}
+          onChange={next => {
+            if (next === FRESH && form && tableTools) onChange(tableTools.make(form, tableTools.named ?? ''));
+            else onChange(next);
+          }}
+        />
+        {tableTools && current && system.tables?.[current] ? (
+          <Button size="sm" variant="ghost" onClick={() => tableTools.open(current)}>{t('value.openTable')}</Button>
+        ) : null}
+      </div>
     );
   }
   if (kind === 'column') {
