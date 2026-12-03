@@ -124,6 +124,9 @@ export const publishWorld = (
 ): Promise<{ id: string }> => post('/worlds', publishedId,
   { title, systemId, compendiumIds, sheets });
 
+export const editWorld = (id: string, title: string, compendiumIds: string[]): Promise<{ id: string }> =>
+  call(`/worlds/${id}`, publishedId, { method: 'PATCH', body: JSON.stringify({ title, compendiumIds }) });
+
 export const listRooms = (): Promise<RoomSummary[]> =>
   call('/rooms', api.roomSummary.array());
 

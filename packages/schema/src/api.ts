@@ -62,10 +62,17 @@ export const publishRequest = z.object({
   sheets: z.array(sheet),
 });
 
+export const editWorldRequest = z.object({
+  title: z.string().min(1).max(120),
+  compendiumIds: z.array(z.string().min(1)),
+});
+
 export const worldSummary = z.object({
   id: z.string(),
   title: z.string(),
+  systemId: z.string(),
   systemName: z.string(),
+  compendiumIds: z.array(z.string()),
   compendiumCount: z.number().int().nonnegative(),
   authorName: z.string(),
   sheetCount: z.number().int().nonnegative(),
@@ -276,6 +283,7 @@ export type SavedRef = z.infer<typeof savedRef>;
 export type PublishedCompendium = z.infer<typeof publishedCompendium>;
 export type PublishRequest = z.infer<typeof publishRequest>;
 export type WorldSummary = z.infer<typeof worldSummary>;
+export type EditWorldRequest = z.infer<typeof editWorldRequest>;
 export type CreateRoomRequest = z.infer<typeof createRoomRequest>;
 export type RoomSummary = z.infer<typeof roomSummary>;
 export type RoomState = z.infer<typeof roomState>;

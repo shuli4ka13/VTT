@@ -1,12 +1,12 @@
 import { seenBy } from './visibility.ts';
-import { Controller, Get, Post, Put, Delete, Body, Param, Headers, UsePipes, Inject } from '@nestjs/common';
+import { Controller, Get, Post, Put, Patch, Delete, Body, Param, Headers, UsePipes, Inject } from '@nestjs/common';
 import { RoomsService } from './rooms.service.ts';
 import { WorldsService } from '../worlds/worlds.service.ts';
 import { AuthService } from '../auth/auth.service.ts';
 import { bearer } from '../auth/auth.controller.ts';
 import { ZodValidationPipe } from '../common/zod.pipe.ts';
 import { api } from '@vtt/schema';
-import type { CreateRoomRequest, PublishRequest, ActIntent, TurnIntent, AnswerIntent, CancelIntent, TableRules } from '@vtt/schema';
+import type { CreateRoomRequest, PublishRequest, EditWorldRequest, ActIntent, TurnIntent, AnswerIntent, CancelIntent, TableRules } from '@vtt/schema';
 
 @Controller()
 export class RoomsController {
@@ -46,6 +46,16 @@ export class RoomsController {
   ) {
     const { userId } = await this.auth.whoIs(bearer(header));
     return this.worldsService.update(userId, id, body.title, body.systemId, body.compendiumIds, body.sheets);
+  }
+
+  @Patch('worlds/:id')
+  async editWorld(
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(api.editWorldRequest)) body: EditWorldRequest,
+    @Headers('authorization') header?: string,
+  ) {
+    const { userId } = await this.auth.whoIs(bearer(header));
+    return this.worldsService.edit(userId, id, body.title, body.compendiumIds);
   }
 
   @Get('rooms')

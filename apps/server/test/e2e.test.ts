@@ -138,6 +138,26 @@ describe('сквозной прогон стенда', () => {
     });
   });
 
+  it('хозяин правит у мира название и книги — листы и система остаются, чужой править не может', async () => {
+    const before = (await http().get('/worlds').expect(200)).body[0];
+    await http().patch(`/worlds/${worldId}`).set('Authorization', `Bearer ${token}`)
+      .send({ title: 'Срез 5e · одна книга', compendiumIds: [compendiumId] }).expect(200);
+    const after = (await http().get('/worlds').expect(200)).body[0];
+    expect(after).toMatchObject({
+      title: 'Срез 5e · одна книга', systemId, compendiumIds: [compendiumId], compendiumCount: 1, sheetCount: before.sheetCount,
+    });
+
+    await http().patch(`/worlds/${worldId}`).set('Authorization', `Bearer ${token}`)
+      .send({ title: 'Срез 5e', compendiumIds: ['нет-такой'] }).expect(404);
+    const other = (await http().post('/auth/login').send({ name: 'Чужой правщик' }).expect(201)).body.token as string;
+    await http().patch(`/worlds/${worldId}`).set('Authorization', `Bearer ${other}`)
+      .send({ title: 'Захват', compendiumIds: [] }).expect(403);
+
+    await http().patch(`/worlds/${worldId}`).set('Authorization', `Bearer ${token}`)
+      .send({ title: 'Срез 5e', compendiumIds: [compendiumId, extraCompendiumId] }).expect(200);
+    expect((await http().get('/worlds').expect(200)).body[0]).toMatchObject({ title: 'Срез 5e', compendiumCount: 2 });
+  });
+
   it('мир, не проходящий схему, не публикуется — и говорит, чем именно плох', async () => {
     const res = await http().post('/worlds')
       .set('Authorization', `Bearer ${token}`)

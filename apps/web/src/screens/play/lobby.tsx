@@ -65,6 +65,7 @@ export function Lobby() {
   useEffect(() => { void refresh(); }, [refresh]);
 
   const [tab, setTab] = useState<Tab>('rooms');
+  const [editing, setEditing] = useState<WorldSummary | null>(null);
   const [roomOrder, setRoomOrder] = useState<Order>('time');
   const [worldOrder, setWorldOrder] = useState<Order>('time');
   const worldOf = new Map(worlds.map(world => [world.id, world]));
@@ -134,6 +135,8 @@ export function Lobby() {
 
           {tab === 'build' ? <BuildWorld onBuilt={() => { void refresh(); setTab('worlds'); }} /> : null}
 
+          {tab === 'worlds' && editing ? <BuildWorld key={editing.id} editing={editing} onCancel={() => setEditing(null)} onBuilt={() => { void refresh(); }} /> : null}
+
           {tab === 'worlds' ? <Card>
             <CardHead
               title={t('lobby.worlds.title')}
@@ -169,6 +172,7 @@ export function Lobby() {
                         }}>
                           {t('lobby.worlds.createRoom')}
                         </Button>
+                        {world.mine ? <Button size="sm" onClick={() => setEditing(world)}>{t('lobby.worlds.edit')}</Button> : null}
                         {world.mine ? (
                           <DangerButton size="sm" onConfirm={() => {
                             deleteWorld(world.id)

@@ -53,6 +53,19 @@ export class WorldsService {
     return { id };
   }
 
+  async edit(ownerId: string, id: string, title: string, compendiumIds: string[]): Promise<{ id: string }> {
+    const row = (await this.db.select().from(worlds).where(eq(worlds.id, id)))[0];
+    if (!row) throw new NotFoundException(say`мира «${id}» на сервере нет`);
+    if (row.ownerId !== ownerId) throw new ForbiddenException(say`мир принадлежит другому автору`);
+    await this.mergeCompendiums(row.systemId, compendiumIds);
+    await this.db.update(worlds).set({
+      title,
+      compendiumIds: JSON.stringify(compendiumIds),
+      updatedAt: this.now(),
+    }).where(eq(worlds.id, id));
+    return { id };
+  }
+
   async remove(ownerId: string, id: string): Promise<void> {
     const row = (await this.db.select().from(worlds).where(eq(worlds.id, id)))[0];
     if (!row) throw new NotFoundException(say`мира «${id}» на сервере нет`);
@@ -70,7 +83,9 @@ export class WorldsService {
       out.push({
         id: row.id,
         title: row.title,
+        systemId: row.systemId,
         systemName: system.system.name ?? system.system.id ?? say`без имени`,
+        compendiumIds: JSON.parse(row.compendiumIds) as string[],
         compendiumCount: (JSON.parse(row.compendiumIds) as string[]).length,
         authorName: owner[0]?.name ?? say`неизвестен`,
         sheetCount: (JSON.parse(row.sheets) as Sheet[]).length,

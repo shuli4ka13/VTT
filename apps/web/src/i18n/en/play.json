@@ -37,7 +37,8 @@
     "bookMeta": " · {{author}} · records: {{n}}",
     "namePlaceholder": "world name",
     "submit": "Build a world",
-    "busy": "building…"
+    "busy": "building…",
+    "edit": { "title": "Edit world", "sub": "Title and compendiums. The system and the world's characters stay as they were; tables already created are not affected.", "submit": "Save world", "busy": "saving…", "saved": "World “{{name}}” saved.", "cancel": "cancel" }
   },
   "combat": {
     "waiting": "the table is waiting for an answer",
@@ -108,7 +109,8 @@
       "title": "Built worlds",
       "none": "No worlds. Build the first one in the “Build a world” tab — from a published system and its books.",
       "createRoom": "Create a table",
-      "roomTitle": "Table “{{title}}”"
+      "roomTitle": "Table “{{title}}”",
+      "edit": "Edit"
     }
   },
   "sheet": {
