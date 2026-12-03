@@ -50,6 +50,15 @@
     "published": "published",
     "publishedBehind": "published · has changes"
   },
+  "carry": {
+    "title": "Copy of “{{title}}”",
+    "sub": "What to take along. Compendiums become your drafts on the copy; worlds are built once you publish the copy.",
+    "books": "Compendiums — take along",
+    "draft": "{{author}} · draft",
+    "worlds": "Worlds — build the same",
+    "worldsHint": "A world can only be built on a published system: after the copy’s first publication a “Copy is waiting” line appears at the top.",
+    "make": "Make a copy"
+  },
   "copySuffix": "copy",
   "save": {
     "saving": "saving…",

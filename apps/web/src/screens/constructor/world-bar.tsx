@@ -5,7 +5,9 @@ import { useWorld } from '../../store/world.ts';
 import { useSession } from '../../store/session.ts';
 import { useAutosave, rememberVersion, settle, saveLabel, markClean } from '../../store/autosave.ts';
 import { Button, Input } from '../../ui/primitives.tsx';
-import { ApiError, publishSystem } from '../../api/client.ts';
+import { ApiError, publishSystem, misfitBooks } from '../../api/client.ts';
+import { readPlan, runPlan, planLeft } from '../../store/copy-plan.ts';
+import type { BookMisfit } from '@vtt/schema';
 import { ProblemsButton, useProblemsPanel } from './problems-panel.tsx';
 import { GuideButton } from '../../guide/guide-card.tsx';
 import { pathWords } from './problems.ts';
@@ -74,7 +76,11 @@ export function SystemBar() {
   const [version, setVersion] = useState<number | null>(null);
   const [note, setNote] = useState<{ text: string; bad: boolean } | null>(null);
   const [armed, setArmed] = useState(false);
+  const [misfits, setMisfits] = useState<BookMisfit[]>([]);
   const [next, setNext] = useState(false);
+  const [plan, setPlan] = useState(() => (origin.systemId ? readPlan(origin.systemId) : null));
+  const [planBusy, setPlanBusy] = useState(false);
+  useEffect(() => { setPlan(origin.systemId ? readPlan(origin.systemId) : null); }, [origin.systemId]);
   useEffect(() => { if (origin.publication !== 'live') setNext(false); }, [origin.publication]);
 
   const fail = (err: unknown) => {
@@ -105,6 +111,30 @@ export function SystemBar() {
     }
   };
 
+  const ask = async () => {
+    if (!origin.systemId) return;
+    setMisfits([]);
+    if ((origin.publication ?? 'draft') === 'draft') { setArmed(true); return; }
+    if (!await settle()) {
+      setNote({ text: t('publish.notSaved'), bad: true });
+      return;
+    }
+    const found = await misfitBooks(origin.systemId).catch(() => []);
+    setMisfits(found);
+    if (found.length) setArmed(true);
+    else void publish();
+  };
+
+  const carry = async () => {
+    if (!origin.systemId || !plan) return;
+    setPlanBusy(true);
+    const { left, troubles } = await runPlan(origin.systemId, plan);
+    setPlanBusy(false);
+    const rest = planLeft(left);
+    setPlan(rest.books || rest.worlds ? left : null);
+    setNote(troubles.length ? { text: troubles.join('; '), bad: true } : { text: t('copyPlan.done'), bad: false });
+  };
+
   const saved = saveLabel(saving, origin.systemId ? t('bar.noChanges') : t('bar.notCreated'));
   const details = saving.kind === 'failed' && saving.issues.length ? saving.issues.map(issue => pathWords(issue, system)).join('\n') : undefined;
 
@@ -116,19 +146,28 @@ export function SystemBar() {
   const versionView = version !== null && origin.systemId && !origin.lesson ? <span className="muted">{t('publication.version', { n: version })}</span> : null;
   const noteView = note ? <span className={`worldbar__note ${note.bad ? 'field__error' : 'muted'}`} title={note.text}>{note.text}</span> : null;
   const tabs = <Tabs value={tab} options={TAB_LIST} onChange={next => { useFormulaBar.getState().commit(); pick({ activeTab: next }); }} />;
-  const first = (origin.publication ?? 'draft') === 'draft';
+  const misfitText = misfits.map(book => (book.mine
+    ? t('misfit.mine', { title: book.title, problem: book.problems[0] ? `${book.problems[0].where}: ${book.problems[0].text}` : '' })
+    : t('misfit.other', { title: book.title, author: book.authorName }))).join('; ');
   const publishButton = armed
     ? <span className="danger-confirm">
-      <Button size="sm" variant="primary" onClick={() => void publish()}>{t('bar.publishSure')}</Button>
+      {misfits.length ? <span className="field__error worldbar__note" title={misfitText}>{t('misfit.lead', { books: misfitText })}</span> : null}
+      <Button size="sm" variant="primary" onClick={() => void publish()}>{misfits.length ? t('misfit.anyway') : t('bar.publishSure')}</Button>
       <Button size="sm" variant="ghost" onClick={() => setArmed(false)}>{t('common:cancel')}</Button>
     </span>
-    : <Button size="sm" variant="primary" onClick={() => (first ? setArmed(true) : void publish())} disabled={!origin.systemId}>{t('bar.publish')}</Button>;
-  const nextView = next && origin.systemId && !origin.lesson
+    : <Button size="sm" variant="primary" onClick={() => void ask()} disabled={!origin.systemId}>{t('bar.publish')}</Button>;
+  const left = plan ? planLeft(plan) : null;
+  const planView = left && origin.systemId && !origin.lesson && origin.publication !== 'draft'
+    ? <span className="muted worldbar__next">
+      <Button size="sm" disabled={planBusy} onClick={() => void carry()}>{t('copyPlan.run', { books: left.books, worlds: left.worlds })}</Button>
+    </span>
+    : null;
+  const nextView = planView ?? (next && origin.systemId && !origin.lesson
     ? <span className="muted worldbar__next">
       {version !== null ? t('publish.done', { n: version }) : t('publish.doneNoVersion')}{' '}
       <NavLink className="topbar__link" to="/play">{t('publish.build')}</NavLink>
     </span>
-    : null;
+    : null);
   const nameInput = <div className="worldbar__name"><Input value={system.name ?? ''} onChange={next => editSystem(draft => { draft.name = next; })} /></div>;
 
   if (narrow) {

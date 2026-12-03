@@ -4,16 +4,26 @@ import { useWorld, emptySystem, publicationOf } from '../../store/world.ts';
 import { Button, DangerButton, Card, CardHead, Empty, Fold, Input, Segmented, Verdict } from '../../ui/primitives.tsx';
 import { RowsTable } from '../../ui/layout.tsx';
 import { stampOf } from '../../ui/stamp.ts';
-import { listSystems, getSystem, createSystem, deleteSystem } from '../../api/client.ts';
+import { listSystems, getSystem, createSystem, deleteSystem, listCompendiums, listWorlds, copyCompendium } from '../../api/client.ts';
+import { writePlan } from '../../store/copy-plan.ts';
 import { rememberVersion, markClean } from '../../store/autosave.ts';
 import { useGuide } from '../../store/guide.ts';
 import { lessonsNow } from '../../guide/lessons/index.ts';
-import type { SystemSummary } from '@vtt/schema';
+import type { SystemSummary, CompendiumSummary, WorldSummary, System } from '@vtt/schema';
 import { t, useT } from '../../i18n/author.ts';
 
 type Mode = 'edit' | 'copy' | 'blank' | null;
 
 type Order = 'time' | 'title' | 'author';
+
+type Carry = {
+  title: string;
+  system: System;
+  books: CompendiumSummary[];
+  worlds: WorldSummary[];
+  pickedBooks: string[];
+  pickedWorlds: string[];
+};
 
 const ORDER_KEYS = ['time', 'title', 'author'] as const;
 
@@ -52,19 +62,31 @@ export function SystemStart() {
   const [trouble, setTrouble] = useState<string | null>(null);
   const [order, setOrder] = useState<Order>('time');
   const [loaded, setLoaded] = useState(false);
+  const [carry, setCarry] = useState<Carry | null>(null);
 
   useEffect(() => {
+    setCarry(null);
     if (mode !== 'edit' && mode !== 'copy') return;
     setLoaded(false);
     listSystems().then(list => { setSystems(list); setLoaded(true); }).catch(err => setTrouble((err as Error).message));
   }, [mode]);
 
-  const start = async (name: string, system = emptySystem()) => {
+  const start = async (name: string, system = emptySystem(), take?: Carry) => {
     setBusy(true);
     setTrouble(null);
     try {
       const named = { ...system, name };
       const saved = await createSystem(name, named);
+      if (take) {
+        const books = await Promise.all(take.books.filter(book => take.pickedBooks.includes(book.id)).map(async book => {
+          const title = copyTitle(book.title, []);
+          const made = await copyCompendium(book.id, title, saved.id);
+          return { from: book.id, to: made.id, title };
+        }));
+        const worlds = take.worlds.filter(world => take.pickedWorlds.includes(world.id))
+          .map(world => ({ id: world.id, title: copyTitle(world.title, []), compendiumIds: world.compendiumIds }));
+        writePlan(saved.id, { books, worlds });
+      }
       rememberVersion({ system: saved.updatedAt, compendium: undefined });
       replaceWorld({ system: named, compendium: { records: [] }, sheets: [] });
       setOrigin({
@@ -80,8 +102,25 @@ export function SystemStart() {
 
   const open = async (summary: SystemSummary) => {
     if (mode === 'copy') {
-      const saved = await getSystem(summary.id);
-      return start(copyTitle(saved.title, systems.map(item => item.title)), saved.system);
+      setBusy(true);
+      setTrouble(null);
+      try {
+        const [saved, books, worlds] = await Promise.all([getSystem(summary.id), listCompendiums(summary.id), listWorlds()]);
+        const title = copyTitle(saved.title, systems.map(item => item.title));
+        const usable = books.filter(book => book.systemId === summary.id && (book.status === 'published' || book.mine));
+        const built = worlds.filter(world => world.systemId === summary.id);
+        setBusy(false);
+        if (!usable.length && !built.length) return start(title, saved.system);
+        setCarry({
+          title, system: saved.system, books: usable, worlds: built,
+          pickedBooks: usable.map(book => book.id),
+          pickedWorlds: built.filter(world => world.mine).map(world => world.id),
+        });
+      } catch (err) {
+        setBusy(false);
+        setTrouble((err as Error).message);
+      }
+      return undefined;
     }
     setBusy(true);
     try {
@@ -155,7 +194,42 @@ export function SystemStart() {
         </Card>
       ) : null}
 
-      {mode === 'edit' || mode === 'copy' ? (
+      {mode === 'copy' && carry ? (
+        <Card>
+          <CardHead title={t('carry.title', { title: carry.title })} sub={t('carry.sub')} />
+          {carry.books.length ? (
+            <div className="stack stack--tight">
+              <span className="field__label">{t('carry.books')}</span>
+              {carry.books.map(book => (
+                <label key={book.id} className="inline">
+                  <input type="checkbox" checked={carry.pickedBooks.includes(book.id)}
+                    onChange={e => setCarry({ ...carry, pickedBooks: e.target.checked ? [...carry.pickedBooks, book.id] : carry.pickedBooks.filter(id => id !== book.id) })} />
+                  <span className="spacer">{book.title} <span className="faint">{book.status === 'published' ? book.authorName : t('carry.draft', { author: book.authorName })}</span></span>
+                </label>
+              ))}
+            </div>
+          ) : null}
+          {carry.worlds.length ? (
+            <div className="stack stack--tight">
+              <span className="field__label">{t('carry.worlds')}</span>
+              {carry.worlds.map(world => (
+                <label key={world.id} className="inline">
+                  <input type="checkbox" checked={carry.pickedWorlds.includes(world.id)}
+                    onChange={e => setCarry({ ...carry, pickedWorlds: e.target.checked ? [...carry.pickedWorlds, world.id] : carry.pickedWorlds.filter(id => id !== world.id) })} />
+                  <span className="spacer">{world.title} <span className="faint">{world.authorName}</span></span>
+                </label>
+              ))}
+              <span className="faint">{t('carry.worldsHint')}</span>
+            </div>
+          ) : null}
+          <div className="inline">
+            <Button variant="primary" disabled={busy} onClick={() => void start(carry.title, carry.system, carry)}>
+              {busy ? t('creating') : t('carry.make')}
+            </Button>
+            <Button variant="ghost" disabled={busy} onClick={() => setCarry(null)}>{t('common:cancel')}</Button>
+          </div>
+        </Card>
+      ) : mode === 'edit' || mode === 'copy' ? (
         <Card>
           <CardHead
             title={mode === 'edit' ? t('list.openTitle') : t('list.copyTitle')}

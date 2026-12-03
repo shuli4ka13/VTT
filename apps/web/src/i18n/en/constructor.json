@@ -11,6 +11,16 @@
     "more": "more",
     "publishSure": "Sure: everyone will see it"
   },
+  "misfit": {
+    "lead": "Compendiums will stop fitting this version: {{books}}",
+    "mine": "“{{title}}” — {{problem}}",
+    "other": "“{{title}}” (by {{author}})",
+    "anyway": "Publish anyway"
+  },
+  "copyPlan": {
+    "run": "The copy is waiting: publish compendiums ({{books}}) and build worlds ({{worlds}})",
+    "done": "Compendiums published, worlds built — they are in the world list"
+  },
   "publication": {
     "version": "version {{n}}",
     "draft": "draft",
