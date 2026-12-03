@@ -40,8 +40,11 @@ export function moduleWidgets(actives: Active[]): Map<string, Placed> {
   return out;
 }
 
-export const hasWidget = (field: FieldModel): boolean =>
-  field.widget !== undefined || moduleWidgets(currentActive()).has(field.tag);
+export const hasWidget = (field: FieldModel, gm: boolean): boolean => {
+  if (field.widget !== undefined) return true;
+  const lent = moduleWidgets(currentActive()).get(field.tag);
+  return lent !== undefined && (lent.seen !== 'gm' || gm);
+};
 
 export function widgetsOf(room: RoomState, userId: string, actives: Active[] = []): Widget[] {
   const system = room.system as System;

@@ -14,7 +14,7 @@ import type {
   RoomState, RoomSummary, RoomDelta, JournalEntry, ActIntent, WorldSheets, TurnIntent, AnswerIntent, CancelIntent, ClockState, PendingState,
   Sheet, SheetLook, System, Compendium, StoredValue, LogEntry, Place, Places, TableRules, UpgradePlan, SceneState, Lasts, Backdrop, BackdropSeen, RoomModule,
 } from '@vtt/schema';
-import { flattenSystem, isNobody, perform, authorize, unseenSheet, healthTags, closedOf, sceneProblem, shows, archiveShown, parseItemTag, migrateSheets, diffSystems, lintSystem, errorsOf, calcAll, newPass, serializeSheet, emptyJournal, deskOf, hasDesk, blankDesk, freshSheet, isDesk, DESK_ID, idleClock, EngineError, askOneWords, askDeskTitle, knows, findField, NO_SHEET, mainLang, inSystemTongue, inTongue, QUIET, rulesOf, tidyRules, healthSteps, showsIn } from '@vtt/engine';
+import { flattenSystem, isNobody, perform, authorize, unseenSheet, healthTags, closedOf, sceneProblem, shows, archiveShown, parseItemTag, migrateSheets, diffSystems, lintSystem, errorsOf, describeWhere, calcAll, newPass, serializeSheet, emptyJournal, deskOf, hasDesk, blankDesk, freshSheet, isDesk, DESK_ID, idleClock, EngineError, askOneWords, askDeskTitle, knows, findField, NO_SHEET, mainLang, inSystemTongue, inTongue, QUIET, rulesOf, tidyRules, healthSteps, showsIn } from '@vtt/engine';
 import type { Op, Performed, Want, Journal, Question, ActingRules } from '@vtt/engine';
 import { say, sayIn, langNow } from '../common/words.ts';
 
@@ -239,8 +239,8 @@ export class RoomsService {
           throw new BadRequestException(say`перевести нельзя: лист «${sheet.name}» на новой версии не считается — ${(err as Error).message}`);
         }
       }
-      const known = new Set(errorsOf(lintSystem(flatWas, bookWas, lang)).map(problem => problem.text));
-      const problems = errorsOf(lintSystem(flat, bookNext, lang)).map(problem => problem.text).filter(text => !known.has(text));
+      const known = new Set(errorsOf(lintSystem(flatWas, bookWas, lang)).map(problem => `${describeWhere(problem.where, was, bookWas, lang)}: ${problem.text}`));
+      const problems = errorsOf(lintSystem(flat, bookNext, lang)).map(problem => `${describeWhere(problem.where, next, bookNext, lang)}: ${problem.text}`).filter(line => !known.has(line));
       const sight = this.sight(room.id, userId);
       const mine = { id: sight.sheetId ?? '' };
       const open = (system: System, tag: string): boolean => sight.gm || shows(before, sight, mine, findField(system, tag));
@@ -556,8 +556,8 @@ export class RoomsService {
       const system = this.worldOf(room).system;
       const atTable = this.store.modules(roomId).some(use => use.level === 'room' && use.id === want.id && use.version === want.version)
         || (system.modules ?? []).some(use => use.id === want.id && use.version === want.version);
-      const { values } = this.modules.usable({ id: want.id, version: want.version, ...(want.values ? { values: want.values } : {}) }, want.level, system.id, want.level === 'personal' && atTable);
-      const others = this.store.modules(roomId).filter(use => !(use.id === want.id && (use.by ?? '') === owner));
+      const { values } = this.modules.usable({ id: want.id, version: want.version, ...(want.values ? { values: want.values } : {}) }, want.level, system.id, room.systemN, want.level === 'personal' && atTable);
+      const others = this.store.modules(roomId).filter(use => (use.by ?? '') === owner && use.id !== want.id);
       if (others.length >= M.LIMITS.perRoom) throw new BadRequestException(say`за столом уже ${M.LIMITS.perRoom} модулей — больше не включить`);
       this.store.saveModule(roomId, owner, want.id, want.version, values);
     });

@@ -30,6 +30,9 @@ const order = (a: string, b: string): number => {
   return 0;
 };
 
+const LIMIT_MODULES = 50;
+const LIMIT_FILES = 200;
+
 const sha = (bytes: Uint8Array): string => createHash('sha256').update(bytes).digest('hex');
 
 const cardOf = (manifest: ModuleManifest, author: string): ModuleCard => ({
@@ -73,6 +76,13 @@ export class ModulesService {
     const row = this.row(id);
     if (row && row.owner_id !== ownerId) throw new ConflictException(say`имя «${id}» уже занято другим автором`);
     const kept = row ? JSON.parse(row.draft) as { assets?: ModuleAsset[] } : null;
+    if (Array.isArray(manifest.assets) && manifest.assets.some(asset => typeof asset !== 'object' || asset === null || Array.isArray(asset))) {
+      throw new BadRequestException(say`файлы манифеста записаны неверно`);
+    }
+    if (!row) {
+      const own = this.raw.prepare('SELECT COUNT(*) AS n FROM modules WHERE owner_id = ?').get(ownerId) as { n: number };
+      if (own.n >= LIMIT_MODULES) throw new BadRequestException(say`у автора уже ${LIMIT_MODULES} модулей — больше не завести`);
+    }
     const assets = (Array.isArray(manifest.assets) ? manifest.assets as ModuleAsset[] : []).map(asset => {
       const { hash: _hash, size: _size, ...declared } = asset;
       const known = kept?.assets?.find(one => one.path === declared.path && one.type === declared.type);
@@ -93,11 +103,14 @@ export class ModulesService {
     if (!shape.success) throw new BadRequestException(say`путь файла «${asset.path}» не годится`);
     const found = M.checkAsset(entry, bytes);
     if (found.length) throw new BadRequestException(inTongue(langNow(), () => found.map(moduleProblemText).join('; ')));
+    const draft = JSON.parse(row.draft) as { assets?: ModuleAsset[] };
+    const rest = (draft.assets ?? []).filter(one => one.path !== asset.path);
+    if (rest.length + 1 > LIMIT_FILES) throw new BadRequestException(say`в модуле уже ${LIMIT_FILES} файлов — больше не загрузить`);
+    if (rest.reduce((sum, one) => sum + (one.size ?? 0), 0) + bytes.byteLength > M.LIMITS.module) throw new BadRequestException(say`модуль больше предела`);
     const hash = sha(bytes);
     this.raw.prepare('INSERT OR IGNORE INTO module_assets (hash, type, size, bytes) VALUES (?, ?, ?, ?)').run(hash, asset.type, bytes.byteLength, bytes);
-    const draft = JSON.parse(row.draft) as { assets?: ModuleAsset[] };
     const kept = { path: asset.path, type: asset.type, size: bytes.byteLength, hash };
-    draft.assets = [...(draft.assets ?? []).filter(one => one.path !== asset.path), kept];
+    draft.assets = [...rest, kept];
     this.raw.prepare('UPDATE modules SET draft = ?, updated_at = ? WHERE id = ?').run(JSON.stringify(draft), this.now(), id);
     return kept;
   }
@@ -134,7 +147,7 @@ export class ModulesService {
       .sort((a, b) => order(b.version, a.version));
   }
 
-  catalog(point?: string, system?: string): ModuleCard[] {
+  catalog(point?: string, system?: string, systemN?: number): ModuleCard[] {
     const rows = this.raw.prepare('SELECT id, owner_id FROM modules ORDER BY id').all() as { id: string; owner_id: string }[];
     const out: ModuleCard[] = [];
     for (const row of rows) {
@@ -142,7 +155,7 @@ export class ModulesService {
       if (!latest) continue;
       const manifest = JSON.parse(latest.manifest) as ModuleManifest;
       if (point && !(point in manifest.provides)) continue;
-      if (system && manifest.system && manifest.system.id !== system) continue;
+      if (system && manifest.system && (manifest.system.id !== system || !this.inRange(manifest, systemN))) continue;
       out.push(cardOf(manifest, this.authorName(row.owner_id)));
     }
     return out;
@@ -185,16 +198,22 @@ export class ModulesService {
     return found;
   }
 
-  usable(use: Pick<ModuleUse, 'id' | 'version' | 'values'>, level: 'room' | 'personal', systemId: string | undefined, settingsOnly = false): { manifest: ModuleManifest; values: Record<string, string | number | boolean> } {
+  private inRange(manifest: ModuleManifest, systemN: number | null | undefined): boolean {
+    if (!manifest.system || systemN === null || systemN === undefined) return true;
+    return M.satisfies(`${systemN}.0.0`, manifest.system.range);
+  }
+
+  usable(use: Pick<ModuleUse, 'id' | 'version' | 'values'>, level: 'room' | 'personal', systemId: string | undefined, systemN: number | null, settingsOnly = false): { manifest: ModuleManifest; values: Record<string, string | number | boolean> } {
     const manifest = this.manifest(use.id, use.version);
     if (!manifest.levels.includes(level) && !settingsOnly) throw new BadRequestException(say`модуль «${use.id}» на этом уровне не включают`);
     if (!M.satisfies(ENGINE_VERSION, manifest.core)) throw new BadRequestException(say`модуль «${use.id}» не подходит к этой версии программы`);
-    if (manifest.system && systemId && manifest.system.id !== systemId) throw new BadRequestException(say`модуль «${use.id}» сделан для другой системы`);
+    if (manifest.system && (!systemId || manifest.system.id !== systemId || !this.inRange(manifest, systemN))) throw new BadRequestException(say`модуль «${use.id}» сделан для другой системы`);
     const values: Record<string, string | number | boolean> = {};
     for (const [key, value] of Object.entries(use.values ?? {})) {
       const setting = (manifest.settings ?? []).find(one => one.key === key);
       const allowed = setting && (level === 'room' ? setting.level === 'room' : setting.personal === true);
-      if (!allowed || !M.fitsSetting(setting, value)) throw new BadRequestException(say`настройка «${key}» модуля «${use.id}» не годится`);
+      const ownFile = setting?.type !== 'asset' || (manifest.assets ?? []).some(file => file.path === value && file.type === setting.asset);
+      if (!allowed || !ownFile || !M.fitsSetting(setting, value)) throw new BadRequestException(say`настройка «${key}» модуля «${use.id}» не годится`);
       values[key] = value;
     }
     return { manifest, values };

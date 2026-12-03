@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { calmMotion } from './motion.ts';
 
 interface Player {
   destroy: () => void;
@@ -25,6 +26,8 @@ export function Lottie({ src, frame, loop, className, onFail, onEnd }: {
   fail.current = onFail;
   end.current = onEnd;
   const start = useRef(frame);
+  const latest = useRef(frame);
+  latest.current = frame;
 
   useEffect(() => {
     let dead = false;
@@ -39,7 +42,11 @@ export function Lottie({ src, frame, loop, className, onFail, onEnd }: {
       one.addEventListener('error', () => fail.current?.());
       one.addEventListener('complete', () => end.current?.());
       if (start.current !== undefined) {
-        one.addEventListener('DOMLoaded', () => { one.goToAndStop(start.current!, true); was.current = start.current; });
+        one.addEventListener('DOMLoaded', () => {
+          const now = latest.current ?? start.current!;
+          one.goToAndStop(now, true);
+          was.current = now;
+        });
       }
     }).catch(() => { if (!dead) fail.current?.(); });
     return () => { dead = true; player.current?.destroy(); player.current = null; };
@@ -48,7 +55,7 @@ export function Lottie({ src, frame, loop, className, onFail, onEnd }: {
   useEffect(() => {
     const one = player.current;
     if (!one || frame === undefined) return;
-    if (was.current === undefined || was.current === frame) one.goToAndStop(frame, true);
+    if (was.current === undefined || was.current === frame || calmMotion()) one.goToAndStop(frame, true);
     else one.playSegments([was.current, frame], true);
     was.current = frame;
   }, [frame]);

@@ -89,4 +89,11 @@ describe('«Стол → Модули»', () => {
     fireEvent.click(screen.getByText('Сохранить настройки'));
     expect(send).toHaveBeenCalledWith('k', 'ab/pack', '1.1.0', 'personal', {});
   });
+
+  it('личный модуль, чей манифест не загрузился, всё равно можно убрать', () => {
+    useModules.setState({ loaded: { 'ab/pack@1.1.0': { id: 'ab/pack', version: '1.1.0', manifest: null, problems: ['сбой'], gone: false } } });
+    render(<ModulesPanel room={roomWith({ members: members('player'), modules: [{ id: 'ab/pack', version: '1.1.0', level: 'personal', by: 'u' }] })} gm={false} />);
+    fireEvent.click(screen.getByText('Убрать'));
+    expect(send).toHaveBeenCalledWith('k', 'ab/pack', null, 'personal');
+  });
 });

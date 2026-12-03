@@ -79,4 +79,38 @@ describe('реестр модулей', () => {
     expect(tokenStyleOf(actives, room, 's1').frame).not.toBeNull();
     expect(tokenStyleOf(actives, room, 'other').frame).not.toBeNull();
   });
+
+  it('временный сбой сети не закрепляется: следующий запрос пробует снова, но не чаще раза в несколько секунд', async () => {
+    vi.useFakeTimers();
+    try {
+      let calls = 0;
+      vi.stubGlobal('fetch', vi.fn(async () => {
+        calls += 1;
+        if (calls === 1) throw new Error('offline');
+        return { ok: true, status: 200, json: async () => withSettings };
+      }));
+      const ask = async () => { useModules.getState().ensure([{ id: 'ab/pack', version: '1.0.0' }]); await vi.advanceTimersByTimeAsync(0); };
+      await ask();
+      expect(useModules.getState().loaded['ab/pack@1.0.0']?.manifest).toBeNull();
+      await ask();
+      expect(calls).toBe(1);
+      await vi.advanceTimersByTimeAsync(6000);
+      await ask();
+      expect(calls).toBe(2);
+      expect(useModules.getState().loaded['ab/pack@1.0.0']?.manifest?.id).toBe('ab/pack');
+    } finally { vi.useRealTimers(); }
+  });
+
+  it('«модуля нет» закрепляется: повторов нет', async () => {
+    vi.useFakeTimers();
+    try {
+      const fetcher = vi.fn(async () => ({ ok: false, status: 404, statusText: 'x', json: async () => ({ message: 'нет' }), text: async () => '{"message":"нет"}' }));
+      vi.stubGlobal('fetch', fetcher);
+      const ask = async () => { useModules.getState().ensure([{ id: 'ab/pack', version: '1.0.0' }]); await vi.advanceTimersByTimeAsync(0); };
+      await ask();
+      await vi.advanceTimersByTimeAsync(20000);
+      await ask();
+      expect(fetcher).toHaveBeenCalledTimes(1);
+    } finally { vi.useRealTimers(); }
+  });
 });

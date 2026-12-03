@@ -28,12 +28,14 @@ export function FilesPanel({ manifest, onUploaded, onRemove, ready }: {
   const take = async (files: File[]) => {
     setBusy(true);
     const found: string[] = [];
+    const taken = (manifest.assets ?? []).map(one => one.path);
     for (const file of files) {
       const type = typeOfFile(file.name);
       if (!type) { found.push(t('file.unknownType', { name: file.name })); continue; }
-      const path = pathOfFile(file.name, []);
+      const path = pathOfFile(file.name, taken);
       try {
         const asset = await uploadModuleFile(manifest.id, { path, type, data: await readBase64(file) });
+        taken.push(asset.path);
         onUploaded(asset);
       } catch (err) {
         found.push(`${file.name}: ${(err as Error).message}`);
