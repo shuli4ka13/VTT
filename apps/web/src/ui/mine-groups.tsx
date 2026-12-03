@@ -23,11 +23,12 @@ export function MineGroups<T>({ items, author, mine, hot, children }: {
   const parts: Record<Kin, T[]> = { mine: [], samples: [], others: [] };
   for (const item of items) parts[kinOf(author(item), Boolean(mine?.(item)) || (Boolean(me) && author(item) === me))].push(item);
   const kinds: Kin[] = ['mine', 'samples', 'others'];
+  const first = kinds.find(kind => parts[kind].length);
   return (
     <>
       {kinds.filter(kind => parts[kind].length).map(kind => (
         <Fold key={kind} title={t(`groups.${kind}`)} count={parts[kind].length}
-          open={kind === 'mine' || Boolean(hot && parts[kind].some(hot))}>
+          open={kind === 'mine' || kind === first || Boolean(hot && parts[kind].some(hot))}>
           {children(parts[kind])}
         </Fold>
       ))}

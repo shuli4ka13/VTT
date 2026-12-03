@@ -82,6 +82,26 @@ describe('мастерская модулей', () => {
     expect(screen.getAllByText('skull-one.svg').length).toBeGreaterThan(0);
   });
 
+  it('одноимённые файлы не затирают друг друга: занятый путь получает суффикс', async () => {
+    const net = fakeNet(call => {
+      if (call.method === 'POST') {
+        const path = (call.body as { path: string }).path;
+        return { body: { path, type: 'image/svg+xml', size: 2048, hash: 'b'.repeat(64) } };
+      }
+      if (call.path === '/modules/mage/skulls') return { body: page(draftOf()) };
+      return { body: [] };
+    });
+    view('/author/modules/mage/skulls');
+    await screen.findByText('Файлы');
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg"></svg>';
+    fireEvent.change(screen.getByTestId('file-input'), {
+      target: { files: [new File([svg], 'Heart.svg'), new File([svg], 'heart.svg'), new File([svg], 'сердце.svg'), new File([svg], 'череп.svg')] },
+    });
+    await waitFor(() => expect(net.calls.filter(call => call.method === 'POST')).toHaveLength(4));
+    const posts = net.calls.filter(call => call.method === 'POST');
+    expect(posts.map(call => bodyOf(call).path)).toEqual(['heart.svg', 'heart-2.svg', 'file.svg', 'file-2.svg']);
+  });
+
   it('«Опубликовать» с проблемами показывает их словами', async () => {
     const net = fakeNet(call => {
       if (call.method === 'PUT') return { body: { id: 'mage/skulls', updatedAt: 'x', problems: [] } };

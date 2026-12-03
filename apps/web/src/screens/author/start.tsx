@@ -5,7 +5,7 @@ import { Button, DangerButton, Card, CardHead, Empty, Input, Segmented, Verdict 
 import { RowsTable } from '../../ui/layout.tsx';
 import { MineGroups } from '../../ui/mine-groups.tsx';
 import { stampOf } from '../../ui/stamp.ts';
-import { listSystems, getSystem, createSystem, deleteSystem, listCompendiums, listWorlds, copyCompendium } from '../../api/client.ts';
+import { listSystems, getSystem, createSystem, deleteSystem, listCompendiums, listWorlds, copyCompendium, deleteCompendium } from '../../api/client.ts';
 import { writePlan } from '../../store/copy-plan.ts';
 import { rememberVersion, markClean } from '../../store/autosave.ts';
 import { useGuide } from '../../store/guide.ts';
@@ -75,15 +75,22 @@ export function SystemStart() {
   const start = async (name: string, system = emptySystem(), take?: Carry) => {
     setBusy(true);
     setTrouble(null);
+    let createdId: string | null = null;
+    const madeIds: string[] = [];
     try {
       const named = { ...system, name };
       const saved = await createSystem(name, named);
+      createdId = saved.id;
       if (take) {
-        const books = await Promise.all(take.books.filter(book => take.pickedBooks.includes(book.id)).map(async book => {
+        const results = await Promise.allSettled(take.books.filter(book => take.pickedBooks.includes(book.id)).map(async book => {
           const title = copyTitle(book.title, []);
           const made = await copyCompendium(book.id, title, saved.id);
+          madeIds.push(made.id);
           return { from: book.id, to: made.id, title };
         }));
+        const failed = results.find((one): one is PromiseRejectedResult => one.status === 'rejected');
+        if (failed) throw failed.reason;
+        const books = results.map(one => (one as PromiseFulfilledResult<{ from: string; to: string; title: string }>).value);
         const worlds = take.worlds.filter(world => take.pickedWorlds.includes(world.id))
           .map(world => ({ id: world.id, title: copyTitle(world.title, []), compendiumIds: world.compendiumIds }));
         writePlan(saved.id, { books, worlds });
@@ -97,6 +104,16 @@ export function SystemStart() {
       markClean();
       navigate('/author/system');
     } catch (err) {
+      if (createdId) {
+        try {
+          for (const id of madeIds) await deleteCompendium(id);
+          await deleteSystem(createdId);
+        } catch (left) {
+          setTrouble(`${(err as Error).message}; ${(left as Error).message}`);
+          setBusy(false);
+          return;
+        }
+      }
       setTrouble((err as Error).message);
     } finally { setBusy(false); }
   };

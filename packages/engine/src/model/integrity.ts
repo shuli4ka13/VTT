@@ -10,6 +10,7 @@ import type { System, Compendium } from './types.ts';
 import type { Where } from './references.ts';
 import { fieldsOf, forgetFields, slugOf } from './sheet-columns.ts';
 import { tr } from '../words/tongue.ts';
+import { healthSpec } from './health.ts';
 
 type Loose = Record<string, unknown>;
 
@@ -305,6 +306,11 @@ export function renameRow(system: System, table: string, from: unknown, to: unkn
     if (same(row.value, from)) row.value = to as never;
   }
   renameLayoutRow(system, table, from, to);
+  const looks = system.tableRules?.looks;
+  if (looks && healthSpec(system)?.steps?.table === table && slugOf(from) in looks && slugOf(from) !== slugOf(to)) {
+    looks[slugOf(to)] = looks[slugOf(from)]!;
+    delete looks[slugOf(from)];
+  }
   for (const other of Object.values(system.tables ?? {})) {
     for (const column of columnsOf(system, other)) {
       if (column.kind !== 'choice' || column.from !== table) continue;

@@ -165,10 +165,13 @@ describe('сцена стола и видимость здоровья', () => {
       { id: '2', fx: 'miss', from: 'arven', to: ['orc', 'ogre'] },
       { id: '3', fx: 'crit', from: 'orc', to: ['orc'] },
       { id: '4', fx: 'heal', from: 'ogre', to: ['arven'], hidden: true },
+      { id: '5', fx: 'crit', from: 'arven', to: ['orc'] },
+      { id: '6', fx: 'aura', from: 'arven', to: [] },
     ];
-    expect(seenBy({ roomId: s.roomId, sheets: [], log: [], shows: played }, sight).shows, 'скрытый лист вычеркнут, скрытый ход и показ целиком о скрытом — не уходят').toEqual([
+    expect(seenBy({ roomId: s.roomId, sheets: [], log: [], shows: played }, sight).shows, 'скрытый лист вычеркнут; скрытый ход, показ целиком о скрытом и показ, у которого скрыты все цели, — не уходят').toEqual([
       { id: '1', fx: 'hit', from: null, to: ['arven'] },
       { id: '2', fx: 'miss', from: 'arven', to: ['ogre'] },
+      { id: '6', fx: 'aura', from: 'arven', to: [] },
     ]);
     expect(seenBy({ roomId: s.roomId, sheets: [], log: [], shows: played }, s.rooms.sight(s.roomId, s.gm.id)).shows).toEqual(played);
 

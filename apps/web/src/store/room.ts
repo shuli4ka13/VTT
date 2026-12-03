@@ -160,7 +160,6 @@ export const useRoom = create<RoomStore>((set, get) => ({
 
   join: roomId => {
     localStorage.setItem(LAST_ROOM, roomId);
-    localStorage.setItem(LAST_TABLE, roomId);
     tableSocket.connect();
     tableSocket.join(roomId, currentToken() ?? '');
   },
@@ -181,6 +180,7 @@ onTokenChange(() => {
   tableSocket.close();
   stopTimer();
   localStorage.removeItem(LAST_ROOM);
+  localStorage.removeItem(LAST_TABLE);
   useRoom.setState({ expected: null, room: null, log: [], mySheetId: null, secret: null, aheadRules: null, error: null });
 });
 
@@ -208,6 +208,7 @@ export function listenToRoom(): void {
       const wanted = state.expected;
       const made = wanted ? message.state.sheets.find(sheet => !wanted.known.includes(sheet.id) && sheet.name === wanted.name && (sheet.of ?? undefined) === wanted.of) : undefined;
       if (made) stopTimer();
+      if (!message.state.solo) localStorage.setItem(LAST_TABLE, message.state.id);
       useRoom.setState({
         ...(made ? { mySheetId: made.id, filling: made.id, expected: null } : {}),
         room: message.state,

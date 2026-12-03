@@ -77,6 +77,7 @@ export function seenBy<T extends Viewable | RoomDelta>(payload: T, sight: Sight)
       if (one.hidden) return [];
       const from = one.from && !off(one.from) ? one.from : null;
       const to = one.to.filter(id => !off(id));
+      if (one.to.length && !to.length) return [];
       return from || to.length ? [{ id: one.id, fx: one.fx, ...(one.own ? { own: one.own } : {}), from, to }] : [];
     })
     : undefined;

@@ -228,6 +228,18 @@ describe('публикация: компендиумы, которым прав�
     await waitFor(() => expect(publishSystem).toHaveBeenCalledTimes(1));
   });
 
+  it('проверка компендиумов не удалась — об этом сказано, публикация ждёт второго нажатия и уходит с известной версией черновика', async () => {
+    misfitBooks.mockRejectedValue(new Error('нет связи'));
+    publishSystem.mockResolvedValue({ id: 'sys-1', updatedAt: 'v9' });
+    rememberVersion({ system: 'v7' });
+    bar();
+    fireEvent.click(screen.getByRole('button', { name: 'Опубликовать' }));
+    expect(await screen.findByText('Не удалось проверить, подходят ли компендиумы к этой версии')).toBeTruthy();
+    expect(publishSystem).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Точно: увидят все' }));
+    await waitFor(() => expect(publishSystem).toHaveBeenCalledWith('sys-1', 'v7'));
+  });
+
   it('у опубликованной копии строка «Копия ждёт» публикует компендиумы и собирает мир из их копий', async () => {
     localStorage.setItem('vtt.copyPlan.sys-1', JSON.stringify({
       books: [{ from: 'b1', to: 'c1', title: 'Лавка — копия' }],

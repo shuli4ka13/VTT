@@ -158,7 +158,7 @@ function useParts(room: RoomState, aim: Aim, narrow: boolean): Parts {
   }, [sender, room.system, room.compendium]);
   const people = room.sheets.filter(s => !isDesk(s));
   const desk = room.sheets.find(isDesk) ?? null;
-  const deskFields = fieldsOf(room.system).filter(f => f.lives === 'desk' && !hasWidget(f));
+  const deskFields = fieldsOf(room.system).filter(f => f.lives === 'desk' && !hasWidget(f, gm));
   const widgets = useWidgets(room, narrow);
   const rows = useMemo(
     () => castRows({ sheets: room.sheets, scene: room.scene, members: room.members, gm }),
@@ -419,7 +419,7 @@ function DeskPanel({ room, desk }: { room: RoomState; desk: Sheet }) {
     <Card>
       <CardHead title={t('table.desk.title')} actions={<span className="faint">{gm ? t('table.desk.mine') : t('table.desk.gm')}</span>} />
       <div className="row">
-        {fieldsFor(system, 'desk').filter(field => !hasWidget(field) && seesField(room, userId, desk.id, field)).map(field => {
+        {fieldsFor(system, 'desk').filter(field => !hasWidget(field, gm) && seesField(room, userId, desk.id, field)).map(field => {
           const open = gm && mayField(room, userId, desk.id, field.tag);
           return (
             <FieldCell

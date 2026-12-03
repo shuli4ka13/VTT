@@ -21,7 +21,7 @@ const rules = (withDamage = true) => ({
   effects: { hit: { label: 'Удар', activation: 'manual', params: [{ key: 'power', label: 'Сила', kind: 'number' }], steps: [] } },
 });
 
-const shop = { records: [{ id: 'sword', table: 'weapon', label: 'Меч', cells: { damage: 5 } }] };
+const shop = { records: [{ id: 'sword', table: 'weapon', label: 'Меч', cells: { damage: 5 } }, { id: 'axe', table: 'weapon', label: 'Топор', cells: { damage: 6 } }] };
 const hero = { id: 'arven', systemId: 's', of: 'hero', name: 'Арвен', values: { hp: 7 }, has: [{ of: 'sword' }], effects: [] };
 
 async function stand() {
@@ -40,7 +40,7 @@ async function stand() {
     const call = (r: request.Test) => r.set('Authorization', `Bearer ${login.body.token as string}`);
     const ok = async (r: request.Test) => { const res = await call(r); if (res.status >= 300) throw new Error(`${res.status} ${JSON.stringify(res.body)}`); return res.body; };
     const fail = async (r: request.Test) => { const res = await call(r); expect(res.status).toBe(400); return JSON.stringify(res.body); };
-    return { ok, fail };
+    return { ok, fail, call };
   };
   const author = await user('Автор');
   const systemId = (await author.ok(http().post('/systems').send({ title: 'Правила', system: rules() }))).id as string;
@@ -81,6 +81,18 @@ describe('подходит ли книга к правилам', () => {
     const list = await s.author.ok(s.http().get(`/systems/${s.systemId}/books`));
     expect(list).toMatchObject([{ id: s.bookId, problems: [{ where: 'Лавка' }] }]);
     expect(list[0].problems[0].text).toContain('проверить не удалось');
+    await s.close();
+  });
+
+  it('план перевода называет каждую запись, которой не хватает значения, а не склеивает одинаковые тексты', async () => {
+    const s = await stand();
+    const roomId = (await s.author.ok(s.http().post('/rooms').send({ worldId: s.worldId, title: 'Стол' }))).id as string;
+    await s.breakRules();
+    await s.author.ok(s.http().post(`/systems/${s.systemId}/publish`).send({}));
+    const plan = await s.author.ok(s.http().get(`/rooms/${roomId}/upgrade`));
+    expect(plan.problems).toHaveLength(2);
+    expect(plan.problems.join('\n')).toContain('Меч');
+    expect(plan.problems.join('\n')).toContain('Топор');
     await s.close();
   });
 
@@ -138,6 +150,27 @@ describe('подходит ли книга к правилам', () => {
     const other = await s.user('Копирующий');
     const draftId = (await s.author.ok(s.http().post('/systems').send({ title: 'Черновик', system: rules() }))).id as string;
     await expect(other.ok(s.http().post(`/compendiums/${s.bookId}/copy`).send({ title: 'x', systemId: draftId }))).rejects.toThrow(/404/);
+    await s.close();
+  });
+});
+
+describe('черновик, устаревший в другой вкладке', () => {
+  it('сохранение и публикация правил и компендиума поверх чужой правки — отказ; со своей версией и без версии — проходят', async () => {
+    const s = await stand();
+    const { author, http, systemId, bookId } = s;
+    const stale = (await author.ok(http().get(`/systems/${systemId}`))).updatedAt as string;
+    const fresh = (await author.ok(http().put(`/systems/${systemId}`).send({ title: 'Правила', system: rules(), since: stale }))).updatedAt as string;
+    const refused = async (r: request.Test) => { const res = await author.call(r); expect(res.status).toBe(409); return res.body.message as string; };
+    expect(await refused(http().put(`/systems/${systemId}`).send({ title: 'Правила', system: rules(), since: stale }))).toContain('изменили в другом месте');
+    expect(await refused(http().post(`/systems/${systemId}/publish`).send({ since: stale }))).toContain('изменили в другом месте');
+    const published = (await author.ok(http().post(`/systems/${systemId}/publish`).send({ since: fresh }))).updatedAt as string;
+    expect(published).not.toBe(fresh);
+    await author.ok(http().post(`/systems/${systemId}/publish`));
+
+    const oldBook = (await author.ok(http().get(`/compendiums/${bookId}`))).updatedAt as string;
+    const newBook = (await author.ok(http().put(`/compendiums/${bookId}`).send({ title: 'Лавка', systemId, compendium: shop, since: oldBook }))).updatedAt as string;
+    expect(await refused(http().post(`/compendiums/${bookId}/publish`).send({ since: oldBook }))).toContain('изменили в другом месте');
+    await author.ok(http().post(`/compendiums/${bookId}/publish`).send({ since: newBook }));
     await s.close();
   });
 });

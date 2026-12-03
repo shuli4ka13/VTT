@@ -6,6 +6,7 @@ import { MemoryRouter } from 'react-router';
 const api = {
   listSystems: vi.fn(), getSystem: vi.fn(), createSystem: vi.fn(),
   listCompendiums: vi.fn(), listWorlds: vi.fn(), copyCompendium: vi.fn(),
+  deleteCompendium: vi.fn(), deleteSystem: vi.fn(),
 };
 vi.mock('../../api/client.ts', async importOriginal => ({
   ...(await importOriginal<typeof import('../../api/client.ts')>()),
@@ -15,6 +16,8 @@ vi.mock('../../api/client.ts', async importOriginal => ({
   listCompendiums: (...args: unknown[]) => api.listCompendiums(...args),
   listWorlds: (...args: unknown[]) => api.listWorlds(...args),
   copyCompendium: (...args: unknown[]) => api.copyCompendium(...args),
+  deleteCompendium: (...args: unknown[]) => api.deleteCompendium(...args),
+  deleteSystem: (...args: unknown[]) => api.deleteSystem(...args),
 }));
 const { SystemStart } = await import('./start.tsx');
 
@@ -52,5 +55,28 @@ describe('копия системы забирает компендиумы и �
       books: [{ from: 'b1', to: 'b1-copy', title: 'Арсенал — копия' }],
       worlds: [{ id: 'w1', title: 'Город — копия', compendiumIds: ['b1'] }],
     });
+  });
+
+  it('сбой копии книги посередине: созданные копии и новая система убираются, плана-сироты нет', async () => {
+    api.listSystems.mockResolvedValue([{ id: 's1', title: 'Кибер', status: 'published', authorName: 'Лёша', updatedAt: '2026-12-01T00:00:00Z', mine: false }]);
+    api.getSystem.mockResolvedValue({ id: 's1', title: 'Кибер', updatedAt: 'v1', system: { id: 's1', name: 'Кибер' } });
+    api.listCompendiums.mockResolvedValue([book('b1', 'Арсенал', 'published', false), book('b3', 'Моя лавка', 'draft', true)]);
+    api.listWorlds.mockResolvedValue([]);
+    api.createSystem.mockResolvedValue({ id: 'copy', updatedAt: 'v1' });
+    api.copyCompendium.mockImplementation(async (id: string) => {
+      if (id === 'b3') throw new Error('книги нет');
+      return { id: `${id}-copy`, updatedAt: 'v1' };
+    });
+    api.deleteCompendium.mockResolvedValue({ ok: true });
+    api.deleteSystem.mockResolvedValue({ ok: true });
+    render(<MemoryRouter><SystemStart /></MemoryRouter>);
+    fireEvent.click(screen.getByText('Сделать копию'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Снять копию' }));
+    await screen.findByText('Копия «Кибер — копия»');
+    fireEvent.click(screen.getByRole('button', { name: 'Сделать копию' }));
+    await screen.findByText('книги нет');
+    expect(api.deleteCompendium.mock.calls).toEqual([['b1-copy']]);
+    expect(api.deleteSystem.mock.calls).toEqual([['copy']]);
+    expect(localStorage.getItem('vtt.copyPlan.copy')).toBeNull();
   });
 });

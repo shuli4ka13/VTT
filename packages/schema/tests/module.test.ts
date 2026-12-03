@@ -153,6 +153,23 @@ describe('файлы модуля', () => {
     expect(svgProblems('<svg><style>rect{fill:\\75rl(http://x)}</style></svg>')).toContain('escape');
     expect(svgProblems('<svg><text>Fish &amp; chips &lt;3</text></svg>')).toEqual([]);
     expect(checkAsset({ path: 'a.svg', type: 'image/svg+xml' }, bytes('<svg><script>1</script></svg>')).map(p => p.code)).toEqual(['svg']);
+    expect(svgProblems('<svg><path fill="url( \'http://x/a.png\' )"/></svg>')).toEqual(['url']);
+    expect(svgProblems('<svg><path fill="URL(http://x/a.png"/></svg>')).toEqual(['url']);
+    expect(svgProblems('<svg><image xlink:href="http://x/a.png"/></svg>')).toEqual(['href']);
+    expect(svgProblems('<svg xmlns:ö="http://www.w3.org/1999/xlink"><image ö:href="http://x/a.png"/></svg>')).toEqual(['href']);
+    expect(svgProblems('<svg><path fill="url( #g )"/></svg>')).toEqual([]);
+  });
+
+  it('большая картинка проверяется быстро: длинный текст, пробелы и повторы «url(» не подвешивают проверку', () => {
+    const big = 2_000_000;
+    const started = performance.now();
+    expect(svgProblems(`<svg><desc>${'a'.repeat(big)}</desc></svg>`)).toEqual([]);
+    expect(svgProblems(`<svg><path fill="url(${' '.repeat(big)}#g)"/></svg>`)).toEqual([]);
+    expect(svgProblems(`<svg><desc>${'url('.repeat(big / 4)}</desc></svg>`)).toEqual(['url']);
+    expect(svgProblems(`<svg><desc>${' on'.repeat(big / 3)}${'a'.repeat(1000)}</desc></svg>`)).toEqual([]);
+    expect(svgProblems(`<svg><desc>${'a:'.repeat(big / 2)}</desc></svg>`)).toEqual([]);
+    expect(checkAsset({ path: 'a.svg', type: 'image/svg+xml' }, bytes(`<svg><desc>${'a'.repeat(big)}</desc></svg>`))).toEqual([]);
+    expect(performance.now() - started).toBeLessThan(3000);
   });
 
   it('Lottie с выражением или с картинкой по внешней ссылке отклоняется', () => {

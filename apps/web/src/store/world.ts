@@ -9,6 +9,7 @@ import { useFormulaBar } from './formula-bar.ts';
 import { useLookup } from './lookup.ts';
 import { useLocale } from './locale.ts';
 import { dataT, t } from '../i18n/author.ts';
+import { onOtherUser } from './session.ts';
 
 const fresh = (system: System): System => { forgetFields(system); return system; };
 
@@ -89,6 +90,19 @@ export const emptySystem = (): System => {
 };
 
 const BROKEN_KEY = 'vtt.world.broken';
+const COPIES = 4;
+
+function keepCopy(saved: unknown): boolean {
+  let held: unknown[] = [];
+  try {
+    const raw = localStorage.getItem(BROKEN_KEY);
+    const was = raw ? JSON.parse(raw) as { copies?: unknown } : null;
+    held = was == null ? [] : Array.isArray(was.copies) ? was.copies : [was];
+  } catch { held = []; }
+  const all = [...held, saved].slice(-COPIES);
+  try { localStorage.setItem(BROKEN_KEY, JSON.stringify(all.length > 1 ? { copies: all } : saved)); return true; } catch { held = []; }
+  try { localStorage.setItem(BROKEN_KEY, JSON.stringify(saved)); return true; } catch { return false; }
+}
 
 let restoreProblem: string | null = null;
 
@@ -214,25 +228,43 @@ export const useWorld = create<WorldState>()(persist(set => ({
     restoreProblem = first
       ? `${first.path.join('.')}: ${first.message}`
       : t('constructor:restore.unknown');
-    try { localStorage.setItem(BROKEN_KEY, JSON.stringify(saved)); } catch { restoreProblem += t('constructor:restore.noCopy'); }
+    if (!keepCopy(saved)) restoreProblem += t('constructor:restore.noCopy');
     return current;
   },
 }));
 
 export const brokenDraft = (): string | null => localStorage.getItem(BROKEN_KEY);
 
-export const forgetBrokenDraft = (): void => { localStorage.removeItem(BROKEN_KEY); };
+const STALE_KEY = 'vtt.world.stale';
+
+const staleKept = (): boolean => {
+  try { return localStorage.getItem(STALE_KEY) === '1' && localStorage.getItem(BROKEN_KEY) !== null; } catch { return false; }
+};
+
+export const forgetBrokenDraft = (): void => {
+  localStorage.removeItem(BROKEN_KEY);
+  localStorage.removeItem(STALE_KEY);
+};
 
 export const useStaleDraft = create<{ stale: boolean; set: (stale: boolean) => void }>()(set => ({
-  stale: false,
-  set: stale => set({ stale }),
+  stale: staleKept(),
+  set: stale => {
+    try { if (stale) localStorage.setItem(STALE_KEY, '1'); else localStorage.removeItem(STALE_KEY); } catch { set({ stale }); return; }
+    set({ stale });
+  },
 }));
 
 export function keepStaleDraft(saved: unknown): boolean {
-  try { localStorage.setItem(BROKEN_KEY, JSON.stringify(saved)); } catch { return false; }
+  if (!keepCopy(saved)) return false;
   useStaleDraft.getState().set(true);
   return true;
 }
+
+onOtherUser(() => {
+  useWorld.getState().replaceWorld({ system: emptySystem(), compendium: { records: [] }, sheets: [] });
+  useWorld.setState({ origin: { mode: 'system' } });
+  useStaleDraft.getState().set(false);
+});
 
 export const takeRestoreProblem = (): string | null => {
   const problem = restoreProblem;

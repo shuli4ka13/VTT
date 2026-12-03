@@ -75,6 +75,20 @@ describe('листы: блоки и типы', () => {
     expect(useWorld.getState().activeBlock).toBe('novyy_blok');
   });
 
+  it('«+ блок» кладёт блок на открытую страницу; на первой вкладке страницу в блок не пишет', () => {
+    const paged = { ...system(), pages: [{ key: 'main', label: 'Главная' }, { key: 'gear', label: 'Снаряжение' }] } as System;
+    useWorld.setState(state => ({ ...state, system: paged, activePage: 'gear' }));
+    render(<Sheets />);
+    fireEvent.click(screen.getByText('+ блок'));
+    expect(blocksNow().find(b => b.key === 'novyy_blok')!.page).toBe('gear');
+    fireEvent.click(screen.getByText('+ блок'));
+    expect(blocksNow().at(-1)!.page).toBe('gear');
+    useWorld.setState(state => ({ ...state, activeBlock: null, activePage: 'main' }));
+    fireEvent.click(screen.getByText('+ блок'));
+    expect('page' in blocksNow().at(-1)!).toBe(false);
+    useWorld.setState(state => ({ ...state, activePage: null }));
+  });
+
   it('часть «таблица навыки, группировать по характеристике»', () => {
     render(<SheetTab />);
     fireEvent.click(screen.getByText('+ блок'));

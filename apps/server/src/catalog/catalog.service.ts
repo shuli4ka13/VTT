@@ -56,8 +56,12 @@ export class CatalogService {
     return { id, updatedAt };
   }
 
-  async publishSystem(ownerId: string, id: string) {
+  async publishSystem(ownerId: string, id: string, since?: string) {
     const row = await this.ownedSystem(ownerId, id);
+    if (since && since !== row.updatedAt) {
+      throw new ConflictException(
+        say`систему изменили в другом месте — обновите страницу, иначе затрёте ту правку`);
+    }
     const parsed = schemas.system.safeParse(JSON.parse(row.data));
     if (!parsed.success) {
       throw new BadRequestException({
@@ -207,8 +211,12 @@ export class CatalogService {
     return { id, updatedAt };
   }
 
-  async publishCompendium(ownerId: string, id: string) {
+  async publishCompendium(ownerId: string, id: string, since?: string) {
     const row = await this.ownedCompendium(ownerId, id);
+    if (since && since !== row.updatedAt) {
+      throw new ConflictException(
+        say`компендиум изменили в другом месте — обновите страницу, иначе затрёте ту правку`);
+    }
     const compendium = JSON.parse(row.data) as Compendium;
     const system = await this.playableSystem(row.systemId);
     const problems = bookProblems(system.system, compendium);

@@ -44,14 +44,19 @@ export interface ModulesState {
 }
 
 const asking = new Set<string>();
+const triedAt = new Map<string, number>();
+export const RETRY_AFTER_MS = 5000;
 
 export const useModules = create<ModulesState>((set, get) => ({
   loaded: {},
   ensure: uses => {
     for (const use of uses) {
       const key = keyOf(use.id, use.version);
-      if (get().loaded[key] || asking.has(key)) continue;
+      const have = get().loaded[key];
+      if (asking.has(key)) continue;
+      if (have && !(have.transient && Date.now() - (triedAt.get(key) ?? 0) >= RETRY_AFTER_MS)) continue;
       asking.add(key);
+      triedAt.set(key, Date.now());
       void loadModule(use.id, use.version).then(done => {
         asking.delete(key);
         set(current => ({ loaded: { ...current.loaded, [key]: done } }));

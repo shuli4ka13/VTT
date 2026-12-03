@@ -93,13 +93,25 @@ const TABLE_KINDS: ReadonlySet<string> = new Set(['number', 'text', 'boolean', '
 
 export interface ItemCell { tag: string; field: Field; value: unknown; plain: unknown }
 
+const grantedWords = (name: string): string => tr`«${name}» выдана развитием, а не лежит на листе — её значения берутся из книги, вписать нельзя`;
+
+export function mustHold(system: System, compendium: Compendium | null | undefined, sheet: Sheet, key: string): void {
+  if ((sheet.has ?? []).some(one => keyOf(one) === key)) return;
+  const entry = grownEntry(system, sheet, key);
+  if (!entry) return;
+  const record = findRecord(compendium, entry.of);
+  throw new EngineError(grantedWords(record?.label || record?.id || key));
+}
+
 function cellOf(system: System, compendium: Compendium | null | undefined, sheet: Sheet, key: string, column: string): ItemCell | string {
-  const entry = (sheet.has ?? []).find(one => keyOf(one) === key) ?? grownEntry(system, sheet, key);
+  const held = (sheet.has ?? []).find(one => keyOf(one) === key);
+  const entry = held ?? grownEntry(system, sheet, key);
   if (!entry) return tr`у листа «${sheet.name}» нет вещи «${key}»`;
   const record = findRecord(compendium, entry.of);
   if (!record?.table || !kindOfRecord(system, record)) return tr`вещи «${key}» нет в книге`;
   const table = record.table;
   const name = record.label || record.id;
+  if (!held) return grantedWords(name);
   const spec = typeColumn(system, table, column);
   if (!spec) return tr`у типа «${system.tables?.[table]?.label || table}» нет колонки «${column}» — у вещи «${name}» её не поменять`;
   const label = spec.label || spec.key;

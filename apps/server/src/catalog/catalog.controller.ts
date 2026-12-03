@@ -2,7 +2,7 @@ import {
   Body, Controller, Delete, Get, Headers, Inject, Param, Post, Put, Query, UsePipes,
 } from '@nestjs/common';
 import { api } from '@vtt/schema';
-import type { CopyCompendiumRequest, PublishCompendiumRequest, PublishSystemRequest } from '@vtt/schema';
+import type { CopyCompendiumRequest, PublishCompendiumRequest, PublishDraftRequest, PublishSystemRequest } from '@vtt/schema';
 import { AuthService } from '../auth/auth.service.ts';
 import { bearer } from '../auth/auth.controller.ts';
 import { ZodValidationPipe } from '../common/zod.pipe.ts';
@@ -56,9 +56,13 @@ export class CatalogController {
   }
 
   @Post('systems/:id/publish')
-  async publishSystem(@Param('id') id: string, @Headers('authorization') header?: string) {
+  async publishSystem(
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(api.publishDraftRequest)) body: PublishDraftRequest,
+    @Headers('authorization') header?: string,
+  ) {
     const { userId } = await this.auth.whoIs(bearer(header));
-    return this.catalog.publishSystem(userId, id);
+    return this.catalog.publishSystem(userId, id, body.since);
   }
 
   @Delete('systems/:id')
@@ -115,8 +119,12 @@ export class CatalogController {
   }
 
   @Post('compendiums/:id/publish')
-  async publishCompendium(@Param('id') id: string, @Headers('authorization') header?: string) {
+  async publishCompendium(
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(api.publishDraftRequest)) body: PublishDraftRequest,
+    @Headers('authorization') header?: string,
+  ) {
     const { userId } = await this.auth.whoIs(bearer(header));
-    return this.catalog.publishCompendium(userId, id);
+    return this.catalog.publishCompendium(userId, id, body.since);
   }
 }

@@ -26,6 +26,7 @@ export interface Loaded {
   manifest: Manifest | null;
   problems: string[];
   gone: boolean;
+  transient?: boolean;
 }
 
 const KEY = 'vtt.module.';
@@ -91,7 +92,8 @@ export function loadModule(id: string, version: string): Promise<Loaded> {
     return done;
   }).catch((error: unknown): Loaded => {
     const gone = error instanceof ApiError && (error.status === 410 || error.status === 404);
-    return { id, version, manifest: null, problems: [error instanceof Error ? error.message : String(error)], gone };
+    const transient = !gone && (!(error instanceof ApiError) || error.status === 0 || error.status >= 500 || error.status === 408 || error.status === 429);
+    return { id, version, manifest: null, problems: [error instanceof Error ? error.message : String(error)], gone, ...(transient ? { transient: true } : {}) };
   }).finally(() => { flying.delete(key); });
   flying.set(key, job);
   return job;

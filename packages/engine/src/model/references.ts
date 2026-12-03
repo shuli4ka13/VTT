@@ -674,6 +674,11 @@ export function referencesOf(system: System, compendium?: Compendium): Reference
       }
     }
   }
+  for (const [key, form] of Object.entries(system.tableForms ?? {})) {
+    const first = Object.entries(system.tables ?? {}).find(([, table]) => table.form === key)?.[0] ?? key;
+    const from: Where = { tab: 'rules', section: 'tables', key: first };
+    for (const column of form.columns) if (column.kind === 'table' && column.from) out.push({ kind: 'tableForm', key: column.from, from });
+  }
 
   for (const [id, effect] of Object.entries(system.effects ?? {})) effectRefs(system, id, effect, out);
 

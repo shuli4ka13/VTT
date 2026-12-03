@@ -208,6 +208,7 @@ export function checkManifest(raw: unknown, engine?: string): { manifest: Module
     if (setting.type === 'system-field' && !setting.lives) problems.push({ code: 'setting', path: `settings.${at}.lives` });
     if (setting.type === 'asset' && !setting.asset) problems.push({ code: 'setting', path: `settings.${at}.asset` });
     if (setting.default !== undefined && !fitsSetting(setting, setting.default)) problems.push({ code: 'setting', path: `settings.${at}.default` });
+    else if (setting.type === 'asset' && typeof setting.default === 'string' && files.get(setting.default)?.type !== setting.asset) problems.push({ code: 'setting', path: `settings.${at}.default` });
   }
   const seenPaths = new Set<string>();
   for (const [at, asset] of (manifest.assets ?? []).entries()) {
@@ -258,7 +259,7 @@ export function fitsSetting(setting: ModuleSetting, value: unknown): boolean {
     case 'color': return typeof value === 'string' && /^#[0-9a-f]{6}$/iu.test(value);
     case 'text': return typeof value === 'string' && value.length <= 200;
     case 'system-field': return typeof value === 'string' && value.length > 0 && value.length <= 200;
-    case 'asset': return typeof value === 'string' && value.length > 0;
+    case 'asset': return typeof value === 'string' && value.length > 0 && value.length <= 200;
   }
 }
 
@@ -285,6 +286,19 @@ export function sniff(bytes: Uint8Array): AssetType | null {
 
 const NAMED = /&(?!(?:amp|lt|gt|quot|apos);)/iu;
 
+function urlOutside(text: string): boolean {
+  const lower = text.toLowerCase();
+  const blank = (at: number): boolean => at < lower.length && lower[at]!.trim() === '';
+  for (let at = lower.indexOf('url('); at !== -1; at = lower.indexOf('url(', at + 4)) {
+    let next = at + 4;
+    while (blank(next)) next += 1;
+    if (lower[next] === '"' || lower[next] === "'") next += 1;
+    while (blank(next)) next += 1;
+    if (next < lower.length && lower[next] !== '#' && lower[next] !== ')') return true;
+  }
+  return false;
+}
+
 export function svgProblems(text: string): string[] {
   const out: string[] = [];
   const tag = (name: string) => new RegExp(`<\\s*(?:[\\w.-]+:)?${name}[\\s/>]`, 'iu');
@@ -292,10 +306,10 @@ export function svgProblems(text: string): string[] {
   if (tag('foreignObject').test(text)) out.push('foreignObject');
   if (tag('(?:set|animate|animateTransform|animateMotion)').test(text) && /attributeName\s*=\s*["']\s*(?:[\w.-]+:)?href/iu.test(text)) out.push('animate href');
   if (/\s(?:[\w.-]+:)?on[a-z]+\s*=/iu.test(text)) out.push('on*');
-  for (const found of text.matchAll(/(?:[\w.-]+:)?href\s*=\s*["']\s*([^"']*)["']/giu)) {
+  for (const found of text.matchAll(/(?<![\w.-])(?:[\w.-]+:)?href\s*=\s*["']\s*([^"']*)["']/giu)) {
     if (!found[1]!.startsWith('#')) out.push('href');
   }
-  if (/url\(\s*["']?\s*(?!#)[^)]+\)/iu.test(text)) out.push('url');
+  if (urlOutside(text)) out.push('url');
   if (/@import/iu.test(text)) out.push('@import');
   if (/javascript:/iu.test(text)) out.push('javascript');
   if (/<!(?:ENTITY|DOCTYPE)/iu.test(text)) out.push('entity');

@@ -24,8 +24,9 @@ export class ModulesController {
   }
 
   @Get('modules')
-  catalog(@Query('point') point?: string, @Query('system') system?: string) {
-    return this.modules.catalog(point || undefined, system || undefined);
+  catalog(@Query('point') point?: string, @Query('system') system?: string, @Query('systemN') systemN?: string) {
+    const n = Number(systemN);
+    return this.modules.catalog(point || undefined, system || undefined, systemN && Number.isInteger(n) && n >= 0 ? n : undefined);
   }
 
   @Get('modules/mine')

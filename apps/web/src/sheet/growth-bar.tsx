@@ -9,7 +9,7 @@ import './growth.css';
 
 export interface GrowthControls {
   onLevel: (tag: string, value: number) => void;
-  onPick: (slot: string, record: string, on: boolean) => void;
+  onPick: (slot: string, record: string, on: boolean, inst?: string) => void;
   compendium: Compendium;
   error?: string | null;
 }
@@ -81,12 +81,12 @@ export function GrowthBar({ system, sheet, controls }: { system: System; sheet: 
             <section key={slot.slot} className="stack stack--tight" data-slot={slot.slot}>
               <span className="field__label">{slot.label} · {t('grow.chosenOf', { n: slot.chosen.length, count: slot.count })}</span>
               <div className="inline inline--tight">
-                {optionsOf(system, controls.compendium, slot).map(option => (
+                {optionsOf(system, controls.compendium, slot, view).map(option => (
                   <Chip
                     key={option.id}
                     active={option.chosen}
                     onClick={() => {
-                      if (option.chosen) controls.onPick(slot.slot, option.id, false);
+                      if (option.chosen) controls.onPick(slot.slot, option.id, false, option.key !== option.id ? option.key : undefined);
                       else if (slot.chosen.length < slot.count) controls.onPick(slot.slot, option.id, true);
                     }}
                   >

@@ -55,7 +55,7 @@ import type { Thrown } from './roll.ts';
 import type { Sub } from './subs.ts';
 import type { Ctx, StepData, FieldRef } from './steps.ts';
 import { tagWords } from '../engine/roll-tags.ts';
-import { ITEM_NAME, asItem, entryByKey, itemColumn, itemStored, itemTag, parseItemTag, withItemValue } from '../model/item-ref.ts';
+import { ITEM_NAME, asItem, entryByKey, itemColumn, itemStored, itemTag, mustHold, parseItemTag, withItemValue } from '../model/item-ref.ts';
 import { findRecord, grownEntry, propsOf } from '../model/owned.ts';
 import type { ItemRef } from '../model/item-ref.ts';
 import { tr } from '../words/tongue.ts';
@@ -970,8 +970,9 @@ export class Run {
     const from = this.read(sheetId, tag);
     if (sameValue(from, value)) return;
     const holder = this.sheet(this.holder(sheetId, tag))!;
-    sink.changes.push({ tag, from, to: value, sheetId: holder.id });
     const item = parseItemTag(tag);
+    if (item) mustHold(this.system, this.world.compendium, holder, item.key);
+    sink.changes.push({ tag, from, to: value, sheetId: holder.id });
     this.state.put(item ? withItemValue(holder, item.key, item.column, value) : { ...holder, values: { ...holder.values, [tag]: value } });
   }
 

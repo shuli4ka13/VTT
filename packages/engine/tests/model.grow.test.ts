@@ -207,6 +207,19 @@ describe('развитие: правки записей, выключенные 
     expect(() => perform(twice, { op: 'belonging', sheetId: 'sil', list: 'has', id: 'thief', on: true, pick: 'plut:sub' } as never)).toThrow('здесь уже выбрано');
   });
 
+  it('в запись, выданную развитием, значение не вписывается — ни за столом, ни шагом эффекта; в свою — вписывается', () => {
+    const counted = structuredClone(system) as System;
+    counted.tables!.feature!.columns = [{ key: 'uses', label: 'Применений', kind: 'number', default: 0 }] as never;
+    counted.effects!.use!.steps = [{ type: 'apply', target: { expr: '@item.uses' }, direction: 'set', value: { expr: '1' } }] as never;
+    const at = (one: Sheet) => ({ system: counted, compendium, clock: null, sheets: [one], die: () => 1, newId: () => 'н' });
+    const granted = sheet('plut', 1);
+    expect(() => perform(at(granted), { op: 'set', sheetId: 'sil', tag: 'item:sneak.uses', value: 2 } as never)).toThrow('выдана развитием');
+    expect(() => perform(at(granted), { op: 'act', intent: { actionId: 'sneak:0', fromId: 'sil', toIds: [] } } as never)).toThrow('выдана развитием');
+    const own = sheet('voin', 1, [{ of: 'rapier' }]);
+    const out = perform(at(own), { op: 'set', sheetId: 'sil', tag: 'item:rapier.uses', value: 2 } as never);
+    expect(out.sheets[0]!.has![0]!.values).toEqual({ uses: 2 });
+  });
+
   it('содержимое модуля, загруженное заново, пересчитывает свои части', async () => {
     const { contentPiece, knowContent, forgetContent, partsOf } = await import('../src/model/pieces.ts');
     const meta = { id: 'a/pack', version: '1.0.0', description: { ru: 'П', en: 'P' } };

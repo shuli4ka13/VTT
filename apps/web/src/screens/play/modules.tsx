@@ -296,7 +296,12 @@ export function ModulesPanel({ room, gm }: { room: RoomState; gm: boolean }) {
   const inRoom = uses.filter(one => one.level === 'room');
   const loaded = useModules(s => s.loaded);
   const manifestOf = (use: Use): Manifest | null => loaded[`${use.id}@${use.version}`]?.manifest ?? null;
-  const mine = uses.filter(one => one.level === 'personal' && one.by === me && manifestOf(one)?.levels.includes('personal'));
+  const mine = uses.filter(one => {
+    if (one.level !== 'personal' || one.by !== me) return false;
+    const manifest = manifestOf(one);
+    if (manifest) return manifest.levels.includes('personal');
+    return !uses.some(other => other.level !== 'personal' && other.id === one.id);
+  });
   const ownValues = (id: string) => uses.find(one => one.level === 'personal' && one.by === me && one.id === id)?.values;
   const close = () => {
     setAdding(null);

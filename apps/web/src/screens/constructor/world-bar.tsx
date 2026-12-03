@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { NavLink } from 'react-router';
 import { useWorld } from '../../store/world.ts';
 import { useSession } from '../../store/session.ts';
-import { useAutosave, rememberVersion, settle, saveLabel, markClean } from '../../store/autosave.ts';
+import { useAutosave, rememberVersion, settle, saveLabel, markClean, knownVersion } from '../../store/autosave.ts';
 import { Button, Input } from '../../ui/primitives.tsx';
 import { ApiError, publishSystem, misfitBooks } from '../../api/client.ts';
 import { readPlan, runPlan, planLeft } from '../../store/copy-plan.ts';
@@ -96,7 +96,7 @@ export function SystemBar() {
       return;
     }
     try {
-      const saved = await publishSystem(origin.systemId);
+      const saved = await publishSystem(origin.systemId, knownVersion().system);
       rememberVersion({ system: saved.updatedAt });
       markClean();
       if (saved.version !== undefined) setVersion(saved.version);
@@ -119,7 +119,12 @@ export function SystemBar() {
       setNote({ text: t('publish.notSaved'), bad: true });
       return;
     }
-    const found = await misfitBooks(origin.systemId).catch(() => []);
+    const found = await misfitBooks(origin.systemId).catch(() => null);
+    if (!found) {
+      setNote({ text: t('misfit.unchecked'), bad: true });
+      setArmed(true);
+      return;
+    }
     setMisfits(found);
     if (found.length) setArmed(true);
     else void publish();

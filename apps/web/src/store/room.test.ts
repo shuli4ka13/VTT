@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
-import { useRoom, listenToRoom, sendRules } from './room.ts';
+import { setToken } from '../api/client.ts';
+import { useRoom, listenToRoom, sendRules, lastTable } from './room.ts';
 import { tableSocket } from '../api/socket.ts';
 import type { RoomState, ServerMessage } from '@vtt/schema';
 
@@ -119,5 +120,17 @@ describe('стор комнаты: слияние дельт', () => {
     expect(useRoom.getState().secret).toBe(true);
     deliver({ type: 'room:rules', roomId: 'к', rules: { secret: true } });
     expect(useRoom.getState().secret).toBeNull();
+  });
+
+  it('«последний стол»: одиночная комната его не перезаписывает, а смена пользователя сбрасывает', () => {
+    listenToRoom();
+    localStorage.removeItem('vtt.lastTable');
+    const base = { title: 'Стол', members: [], system: { id: 'x', name: 'x', tables: {}, effects: {} }, compendium: { records: [] }, sheets: [], log: [] };
+    deliver({ type: 'room:state', state: { ...base, id: 'общий' } });
+    deliver({ type: 'room:state', state: { ...base, id: 'лист', solo: true } });
+    expect(lastTable()).toBe('общий');
+    setToken('другой');
+    expect(lastTable()).toBeNull();
+    setToken(null);
   });
 });
