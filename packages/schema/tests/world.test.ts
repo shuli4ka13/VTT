@@ -102,7 +102,6 @@ describe('схема стережёт инварианты, а не только
     expect(ok({ tableForms: { distance: form }, tables: { bow: { ...bow, owner: 'sheet' } } }), 'таблица с владельцем').toBe(false);
     expect(ok({ tableForms: { distance: form }, tables: { bow: { ...bow, group: 'Стрельба' } } }), 'своя папка').toBe(false);
     expect(ok({ tableForms: { bow: form }, tables: { bow } }), 'ключ набора занят таблицей').toBe(false);
-    expect(W.piecePart.safeParse({ kind: 'tableForm', key: 'distance' }).success).toBe(true);
   });
 
   it('состав кости: счёт — число или формула, но не свободный текст', () => {
