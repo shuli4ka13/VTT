@@ -124,6 +124,8 @@ export class RoomsService {
   }
 
   async create(userId: string, worldId: string, title: string, solo?: { sheetId?: string; of?: string }): Promise<RoomSummary> {
+    const misfits = await this.worldsService.misfitsOf(worldId);
+    if (misfits.length) throw new BadRequestException(say`стол не заводится — ${misfits.join('; ')}`);
     const { world, n, systemId } = await this.worldsService.versioned(worldId);
     const flat = flattenSystem(world.system);
     const own = solo ? this.soloSheet(world.sheets, flat, title, solo) : null;
@@ -279,6 +281,8 @@ export class RoomsService {
       const ready = await this.upgradeOf(room, userId);
       if (ready.plan.to !== to) throw new BadRequestException(say`версия правил уже другая — посмотрите, что изменится, заново`);
       if (room.systemN === to) throw new BadRequestException(say`стол уже на последней версии правил`);
+      const misfits = await this.worldsService.misfitsOf(room.worldId);
+      if (misfits.length) throw new BadRequestException(say`перевести нельзя — ${misfits.join('; ')}`);
       const told = sayIn(mainLang(flattenSystem(JSON.parse(ready.system) as System)));
       const log = this.lines([room.solo ? told`Правила листа обновлены: версия ${to}` : told`Стол переведён на версию правил ${to}`], false);
       const delta: RoomDelta = { roomId, sheets: ready.changed, log };
