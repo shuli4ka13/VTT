@@ -152,11 +152,11 @@ describe('набор формулы по одной букве', () => {
     typeIn('и');
     const rows = menu();
     expect(rows[0]).toContain('Интеллект');
-    expect(rows.findIndex(row => row.includes('формула') && row.endsWith('и'))).toBeGreaterThan(0);
+    expect(rows.findIndex(row => row.startsWith('формулаиверно'))).toBeGreaterThan(0);
     cleanup();
     render(<Host seen={() => {}} />);
     typeIn('если');
-    expect(menu().some(row => row.includes('формула') && row.endsWith('если'))).toBe(true);
+    expect(menu().some(row => row.startsWith('формулаесли'))).toBe(true);
   });
 
   it('(е) название у двух листов не становится фишкой, строка просит выбрать', () => {

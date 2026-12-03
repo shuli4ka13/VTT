@@ -1049,3 +1049,7 @@
   .face--sm { width: 44px; height: 44px; }
   .looks-row .btn, .looks-row .input, .looks-art__close { min-height: 44px; }
 }
+.gives-row { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-1); font-size: var(--fs-2); }
+.gives-row__chip { font: inherit; font-size: var(--fs-2); line-height: 22px; padding: 0 var(--s-2); color: var(--text); background: var(--accent-soft); border: 1px solid var(--accent); border-radius: var(--r-1); cursor: pointer; }
+.gives-row__chip:hover { border-color: var(--text); }
+.gives-row__chip:focus-visible { outline: none; box-shadow: var(--focus); }

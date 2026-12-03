@@ -282,9 +282,19 @@ export function partsOf(value: string, known?: (tag: string) => boolean, lits?: 
   return out;
 }
 
-const keywords = (): string[] => {
+interface Keyword { word: string; hint: string }
+
+const keywords = (): Keyword[] => {
   const words = formulaWords();
-  return [...FUNCTION_SPECS.map(spec => localName(spec.name, words)), words.and, words.or, words.not, words.yes, words.no];
+  return [
+    ...FUNCTION_SPECS.map(spec => ({ word: localName(spec.name, words), hint: spec.hint })),
+    { word: `${words.not} ${localName('empty', words)}`, hint: t('ui:chips.op.notSet') },
+    { word: words.and, hint: t('ui:chips.op.and') },
+    { word: words.or, hint: t('ui:chips.op.or') },
+    { word: words.not, hint: t('ui:chips.op.not') },
+    { word: words.yes, hint: t('ui:chips.op.yes') },
+    { word: words.no, hint: t('ui:chips.op.no') },
+  ];
 };
 
 const rankOf = (f: { tag: string; label: string }, needle: string): number => {
@@ -561,8 +571,8 @@ function LocalChips({ value, onChange, onFinal, system, table, placeholder, onKe
     ? (parts[active] as { text: string }).text[query.at] !== '@'
     : false;
   const baseWords = query && bare && !dotted && !through
-    ? keywords().filter(word => query.needle !== '' && rankOf({ tag: '', label: word }, query.needle) < 1)
-      .sort((a, b) => rankOf({ tag: '', label: a }, query.needle) - rankOf({ tag: '', label: b }, query.needle))
+    ? keywords().filter(one => query.needle !== '' && rankOf({ tag: '', label: one.word }, query.needle) < 1)
+      .sort((a, b) => rankOf({ tag: '', label: a.word }, query.needle) - rankOf({ tag: '', label: b.word }, query.needle))
       .slice(0, 8)
     : [];
   const spot = active !== null && 'text' in (parts[active] ?? {})
@@ -621,7 +631,7 @@ function LocalChips({ value, onChange, onFinal, system, table, placeholder, onKe
   const pickAt = (index: number) => {
     if (index < extras.length) chooseExtra(extras[index]!);
     else if (index < extras.length + matches.length) chooseField(matches[index - extras.length]!.tag);
-    else pickWord(words[index - extras.length - matches.length]!);
+    else pickWord(words[index - extras.length - matches.length]!.word);
   };
 
   const pickWord = (word: string) => {
@@ -629,7 +639,7 @@ function LocalChips({ value, onChange, onFinal, system, table, placeholder, onKe
     const part = parts[active] as { text: string };
     const before = part.text.slice(0, query.at);
     const after = part.text.slice(caret);
-    const piece = localSpec(word) ? `${word}(` : `${word} `;
+    const piece = localSpec(word) ? `${word}(` : word.includes(' ') ? `${word}(` : `${word} `;
     const text = before + piece + after;
     commitParts(parts.map((p, i) => (i === active ? { text } : p)), { index: active, caret: before.length + piece.length });
   };
@@ -938,13 +948,14 @@ function LocalChips({ value, onChange, onFinal, system, table, placeholder, onKe
           ))}
           {words.map((word, k) => (
             <button
-              key={`word-${word}`} type="button" role="option" aria-selected={extras.length + matches.length + k === lit}
+              key={`word-${word.word}`} type="button" role="option" aria-selected={extras.length + matches.length + k === lit}
               className={`slot__option${extras.length + matches.length + k === lit ? ' slot__option--lit' : ''}`}
               onMouseEnter={() => setHighlight(extras.length + matches.length + k)}
-              onMouseDown={e => { e.preventDefault(); pickWord(word); }}
+              onMouseDown={e => { e.preventDefault(); pickWord(word.word); }}
             >
               <span className="slot__group slot__group--record">{t('chips.formula')}</span>
-              {word}
+              {word.word}
+              <span className="slot__more" title={word.hint}>{word.hint}</span>
             </button>
           ))}
         </div>

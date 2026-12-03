@@ -90,7 +90,10 @@
       "parens": "parentheses: what is inside is counted first",
       "and": "true only if both parts are true",
       "or": "the first part if it is set, otherwise the second: «class or 1d8», «combat or reaction»",
-      "not": "the opposite: «not empty(…)» — is set"
+      "not": "the opposite: «not empty(…)» — is set",
+      "yes": "true",
+      "no": "false",
+      "notSet": "is set: «not empty(…)»"
     },
     "inList": "is in the list",
     "group": {

@@ -23,6 +23,7 @@ import { AskBody } from './ask-body.tsx';
 import { ShowBody } from './show-body.tsx';
 import { StopStrip, StepHead, FlowActions } from './flow-parts.tsx';
 import { ResultChips } from './result-chips.tsx';
+import { StepGives } from './step-gives.tsx';
 import { titleOf } from '../words.ts';
 import { useT, t as say } from '../../../../i18n/author.ts';
 
@@ -143,6 +144,7 @@ export function GroupCard({
       {group.kind === 'ask' ? <AskBody step={step} context={context} edit={edit} system={system} /> : null}
       {group.kind === 'show' ? <ShowBody step={step} context={context} edit={edit} system={system} /> : null}
       {group.kind === 'number' || group.kind === 'roll' ? null : <StepName group={group} effect={effect} system={system} edit={edit} branches={byOutput} active={activeOutput} />}
+      {group.kind === 'number' || group.kind === 'roll' ? null : <StepGives step={group.step} effect={effect} system={system} />}
     </>
   );
 

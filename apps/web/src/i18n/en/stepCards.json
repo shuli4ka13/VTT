@@ -133,6 +133,11 @@
     "each": "each:",
     "eachNote": "steps below run for each in turn, steps above run once"
   },
+  "gives": {
+    "label": "gives:",
+    "tip": "type the step name and a dot — the result will be offered",
+    "tipUnnamed": "name the step first, then type the name and a dot"
+  },
   "name": {
     "hint": "how the step result is called in formulas",
     "named": "name in formulas: {{name}}",
