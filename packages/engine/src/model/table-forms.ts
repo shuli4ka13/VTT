@@ -1,12 +1,12 @@
 import type { Node } from '../formula/index.ts';
-import type { System, Table, TableRow, Column, Effect } from './types.ts';
+import type { System, Table, TableRow, Column, Effect, Compendium } from './types.ts';
 import type { NameAt } from './names-at.ts';
 import { namesAt } from './names-at.ts';
 import type { Where } from './references.ts';
 import { columnsOf, columnOf, isRange, keyOf, formOf, linkOf, saidColumns, VALUE_COLUMN } from './tables.ts';
 import { chains, sitesOf, exprsOf, astOf } from './variants.ts';
 import { isBlank } from './blank.ts';
-import { basedOn } from './inherit.ts';
+import { basedOn, typeColumns } from './inherit.ts';
 import { renameLayoutColumn, retagFields } from './layout.ts';
 import { tr } from '../words/tongue.ts';
 
@@ -104,7 +104,16 @@ function gapProblems(system: System): Problem[] {
   return out;
 }
 
-function cellProblems(system: System): Problem[] {
+const notOfForm = (system: System, column: Column, cell: unknown): Table | undefined => {
+  if (column.kind !== 'table' || !column.from || !system.tableForms?.[column.from] || typeof cell !== 'string' || !cell) return undefined;
+  const other = system.tables?.[cell];
+  return other && other.form !== column.from ? other : undefined;
+};
+
+const notOfFormText = (system: System, where: string, column: Column, cell: string, other: Table): string =>
+  tr`в строке «${where}» колонка «${column.label || column.key}» указывает на «${other.label || cell}» — это не таблица набора «${system.tableForms?.[column.from!]?.label || column.from}»`;
+
+function cellProblems(system: System, compendium?: Compendium): Problem[] {
   const out: Problem[] = [];
   for (const [id, table] of Object.entries(system.tables ?? {})) {
     const label = table.label || id;
@@ -114,11 +123,8 @@ function cellProblems(system: System): Problem[] {
       if (!form) continue;
       for (const row of table.rows ?? []) {
         const cell = (row.cells ?? {})[column.key];
-        if (typeof cell !== 'string' || !cell) continue;
-        const other = system.tables?.[cell];
-        if (other && other.form !== column.from) {
-          out.push({ where: tableWhere(id), level: 'error', text: tr`в строке «${rowSaid(row)}» колонка «${column.label || column.key}» указывает на «${other.label || cell}» — это не таблица набора «${form.label || column.from}»` });
-        }
+        const other = notOfForm(system, column, cell);
+        if (other) out.push({ where: tableWhere(id), level: 'error', text: notOfFormText(system, rowSaid(row), column, String(cell), other) });
       }
     }
     const form = formOf(system, table);
@@ -129,12 +135,19 @@ function cellProblems(system: System): Problem[] {
       out.push({ where: tableWhere(id), level: 'error', text: tr`в «${label}» есть значение колонки «${key}», которой в наборе «${form.label || table.form}» нет` });
     }
   }
+  for (const record of compendium?.records ?? []) {
+    for (const column of typeColumns(system, record.table)) {
+      const cell = (record.cells ?? {})[column.key];
+      const other = notOfForm(system, column as Column, cell);
+      if (other) out.push({ where: { tab: 'book', record: record.id }, level: 'error', text: notOfFormText(system, record.label || record.id, column as Column, String(cell), other) });
+    }
+  }
   return out;
 }
 
 interface Read { read: TableRead; column?: string; via?: ColumnRead; where: Where; effect?: string }
 
-function readsOf(system: System): Read[] {
+function readsOf(system: System, compendium?: Compendium): Read[] {
   const out: Read[] = [];
   const fromNode = (node: Node, names: readonly NameAt[], where: Where, effect?: string): void => {
     if (node.kind === 'Call') {
@@ -170,7 +183,7 @@ function readsOf(system: System): Read[] {
     }
   }
   for (const [id, table] of Object.entries(system.tables ?? {})) {
-    const exprs = [...(table.form ? [] : columnsOf(system, table).flatMap(column => exprsOf(column.expr))), ...(table.rows ?? []).flatMap(row => exprsOf(row.cells))];
+    const exprs = [...(table.form ? [] : columnsOf(system, table).flatMap(column => exprsOf(column.expr))), ...exprsOf(beyondColumns(table))];
     fromExprs(exprs, () => [], tableWhere(id));
   }
   for (const [key, form] of Object.entries(system.tableForms ?? {})) {
@@ -180,8 +193,14 @@ function readsOf(system: System): Read[] {
     fromExprs(exprsOf(outsideChains(effect as Effect)), () => [], { tab: 'effects', effect: id }, id);
   }
   fromExprs(exprsOf(restOf(system)), () => [], { tab: 'rules' });
+  for (const record of compendium?.records ?? []) fromExprs(exprsOf(record), () => [], { tab: 'book', record: record.id });
   return out;
 }
+
+const beyondColumns = (table: Table): Partial<Table> => {
+  const { columns: _columns, ...rest } = table;
+  return rest;
+};
 
 const outsideChains = (effect: Effect): unknown[] => [effect.modifiers, effect.params];
 
@@ -190,9 +209,9 @@ const restOf = (system: System): Record<string, unknown> => {
   return rest;
 };
 
-function readProblems(system: System): Problem[] {
+function readProblems(system: System, compendium?: Compendium): Problem[] {
   const out: Problem[] = [];
-  const reads = readsOf(system);
+  const reads = readsOf(system, compendium);
   for (const one of reads) {
     if (one.read.kind === 'any') {
       if (one.column !== undefined) out.push({ where: one.where, level: 'warn', text: tr`таблица берётся из «${one.read.column}» — это любая таблица, и колонку «${one.column}» не проверить: выберите у «${one.read.column}» набор таблиц, тогда колонка проверится` });
@@ -232,8 +251,8 @@ function readProblems(system: System): Problem[] {
   return out;
 }
 
-export const tableFormProblems = (system: System): Problem[] =>
-  [...gapProblems(system), ...cellProblems(system), ...readProblems(system)];
+export const tableFormProblems = (system: System, compendium?: Compendium): Problem[] =>
+  [...gapProblems(system), ...cellProblems(system, compendium), ...readProblems(system, compendium)];
 
 export type ColumnOwner = { table: string } | { form: string };
 
@@ -299,7 +318,7 @@ export function renameColumnReads(system: System, owner: ColumnOwner, map: Reado
   for (const effect of Object.values(system.effects ?? {})) renameDeep(system, outsideChains(effect as Effect), () => [], owner, map);
   for (const table of Object.values(system.tables ?? {})) {
     if (!table.form) for (const column of columnsOf(system, table)) renameDeep(system, column.expr, () => [], owner, map);
-    for (const row of table.rows ?? []) renameDeep(system, row.cells, () => [], owner, map);
+    renameDeep(system, beyondColumns(table), () => [], owner, map);
   }
   for (const form of Object.values(system.tableForms ?? {})) for (const column of form.columns) renameDeep(system, column.expr, () => [], owner, map);
   renameDeep(system, restOf(system), () => [], owner, map);

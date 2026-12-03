@@ -2062,7 +2062,7 @@ function lintSystemIn(system: System, compendium?: Compendium): Problem[] {
   out.push(...labelTwinProblems(system));
   out.push(...tableFieldProblems(system));
   out.push(...startProblems(system), ...sampleProblems(system), ...noteProblems(system, named), ...roleProblems(system), ...healthProblems(system), ...perTurnProblems(system), ...tableRuleProblems(system));
-  out.push(...tableFormProblems(system));
+  out.push(...tableFormProblems(system, compendium));
   for (const found of [...variantProblems(system), ...cellScopeProblems(system)]) {
     if (!out.some(p => sameWhere(p.where, found.where) && p.text === found.text)) out.push({ where: found.where, level: 'error', text: found.text });
   }

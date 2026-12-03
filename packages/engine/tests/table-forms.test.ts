@@ -253,6 +253,24 @@ describe('набор собирается из таблиц: сделать, п�
     expect(texts(system).filter(text => text.includes('«net»'))).toHaveLength(1);
   });
 
+  it('чтение колонки в кнопке типа и в клетке записи книги ловится, переименование кнопку ведёт следом', () => {
+    const system = lesha(true);
+    system.tables!.oruzhie!.bindings![0]!.args!.distanciya = { expr: 'table("slozhnost_luk", 1, "net")' } as never;
+    const withRecord = { records: [...book.records, { id: 'arbalet', table: 'oruzhie', label: 'Арбалет', cells: { vid: 'luk', ves: { expr: 'table("slozhnost_pp", 1, "netu")' } } }] } as unknown as Compendium;
+    expect(texts(system, withRecord).filter(text => /«net»|«netu»/u.test(text))).toHaveLength(2);
+    system.tables!.oruzhie!.bindings![0]!.args!.distanciya = { expr: 'table("slozhnost_luk", 1, "znachenie")' } as never;
+    renameFormColumn(system, 'slozhnost_po_distancii', 'znachenie', 'sl');
+    expect((system.tables!.oruzhie!.bindings![0]!.args!.distanciya as { expr: string }).expr).toBe('table("slozhnost_luk", 1, "sl")');
+  });
+
+  it('клетка записи книги с колонкой «таблица» из набора указывает на таблицу не из набора — ошибка', () => {
+    const system = lesha(true);
+    system.tables!.oruzhie!.columns!.push({ key: 'svoya', label: 'Своя дистанция', kind: 'table', from: 'slozhnost_po_distancii' } as never);
+    system.tables!.chuzhaya = { label: 'Чужая', key: 'range', columns: [{ key: 'x', label: 'Икс', kind: 'number' }], rows: [] } as never;
+    const withRecord = { records: [{ id: 'arbalet', table: 'oruzhie', label: 'Арбалет', cells: { vid: 'luk', svoya: 'chuzhaya' } }] } as unknown as Compendium;
+    expect(texts(system, withRecord)).toContain('error: в строке «Арбалет» колонка «Своя дистанция» указывает на «Чужая» — это не таблица набора «Сложность по дистанции»');
+  });
+
   it('перенос куска: набор не ложится на таблицу с тем же ключом', () => {
     const target = { id: 't', name: 'Цель', tables: { slozhnost_po_distancii: { label: 'Чужая', rows: [] } }, effects: {} } as unknown as System;
     const { system, kept } = bringIn(target, lesha(true), [{ kind: 'tableForm', key: 'slozhnost_po_distancii' }]);
