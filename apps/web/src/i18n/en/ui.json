@@ -45,7 +45,8 @@
     "kept": "a copy is left from last time",
     "download": "Download the copy",
     "ok": "Got it",
-    "text": "The draft in this browser is left over from an old version of the builder and did not open. What is saved on the server is intact — open the system through «switch»."
+    "text": "The draft in this browser is left over from an old version of the builder and did not open. What is saved on the server is intact — open the system through «switch».",
+    "stale": "The server has a newer version of this system or book than the draft in this browser — the server version is open. The browser draft is not lost: you can download it as a copy."
   },
   "layout": {
     "panel": "panel"
