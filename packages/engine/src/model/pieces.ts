@@ -7,6 +7,7 @@ import { lintCompendium, lintSystem } from './lint.ts';
 import type { Problem } from './lint.ts';
 import { tidyLayout } from './layout.ts';
 import { isSingle } from './sheet-columns.ts';
+import { columnsOf } from './tables.ts';
 
 export type Root =
   | { block: string } | { effects: string } | { effect: string }
@@ -199,7 +200,7 @@ function sweep(system: System): { removed: Part[]; kept: Kept[] } {
   }
   if (!removed.length) return { removed, kept };
   const out = (): { removed: Part[]; kept: Kept[] } => ({ removed: removed.filter(part => !hasPart(system, part)), kept });
-  const columns = (tableKey: string): Set<string> => new Set((system.tables?.[tableKey]?.columns ?? []).map(column => column.key));
+  const columns = (tableKey: string): Set<string> => new Set(columnsOf(system, system.tables?.[tableKey]).map(column => column.key));
   for (const part of removed) {
     if (part.kind === 'effect') {
       const entry = entries.find(one => one.off && (pieceBy(one.id)?.grants ?? []).includes(part.key)) ?? gone.get(keyOf(part))!;

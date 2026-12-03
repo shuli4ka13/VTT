@@ -3,7 +3,7 @@ import { BY_FORMULA } from './typed-pick.tsx';
 import type { System } from '@vtt/schema';
 import { Field, Select } from '../../ui/primitives.tsx';
 import { FieldPick } from '../../ui/field-pick.tsx';
-import { fieldsOf, readableFields, cellSource, typeColumns, DESK_ID, NAME_LABELS, stepSaid } from '@vtt/engine';
+import { fieldsOf, readableFields, cellSource, typeColumns, DESK_ID, NAME_LABELS, stepSaid, tableColumnsOf } from '@vtt/engine';
 import type { SlotContext } from './slots.tsx';
 import { useT } from '../../i18n/author.ts';
 
@@ -22,7 +22,7 @@ const rowNamesOf = (context: SlotContext): { name: string; label: string; table:
 
 const storedColumns = (system: System, table: string) => {
   const spec = system.tables?.[table];
-  return (spec?.columns ?? []).filter(column => (spec?.rows ?? []).some(row => cellSource(column, row).kind === 'input'));
+  return tableColumnsOf(system, spec).filter(column => (spec?.rows ?? []).some(row => cellSource(column, row).kind === 'input'));
 };
 
 export function TargetPick({ target, context, onChange, formula }: {

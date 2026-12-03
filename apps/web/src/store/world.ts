@@ -1,4 +1,4 @@
-import { tidyLayout, withLibrary, forgetFields, keyFrom, latinOf, MAIN_LANG, inSystemTongue } from '@vtt/engine';
+import { tidyLayout, withLibrary, forgetFields, keyFrom, latinOf, MAIN_LANG, inSystemTongue, tableColumnsOf } from '@vtt/engine';
 import { useMemo } from 'react';
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
@@ -139,11 +139,11 @@ export const useWorld = create<WorldState>()(persist(set => ({
 
   editColumn: (table, key, edit) => set(state => {
     const home = state.system.tables?.[table];
-    const at = (home?.columns ?? []).findIndex(c => c.key === key);
+    const at = tableColumnsOf(state.system, home).findIndex(c => c.key === key);
     if (!home || at < 0) return {};
-    const draft = structuredClone(home.columns![at]!);
+    const draft = structuredClone(tableColumnsOf(state.system, home)[at]!);
     inSystemTongue(state.system, () => edit(draft));
-    const columns = [...home.columns!];
+    const columns = [...tableColumnsOf(state.system, home)];
     columns[at] = draft;
     return { system: { ...state.system, tables: { ...state.system.tables, [table]: { ...home, columns } } } };
   }),

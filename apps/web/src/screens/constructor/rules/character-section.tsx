@@ -1,6 +1,6 @@
 import { SheetKindEditor } from '../records-tab.tsx';
 import { newGroup } from '../groups.ts';
-import { noBlockLabel, blockLabel, labelBlock, sheetKinds, hasDesk, DESK_ID, fieldsOf, withColumn, singleTableOf, isSingle } from '@vtt/engine';
+import { noBlockLabel, blockLabel, labelBlock, sheetKinds, hasDesk, DESK_ID, fieldsOf, withColumn, singleTableOf, isSingle, tableColumnsOf } from '@vtt/engine';
 import type { Field as FieldModel, Holder } from '@vtt/engine';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
@@ -118,7 +118,7 @@ export function CharacterSection({ system, editSystem, docked }: {
   const pickBlock = (name: string) => pick({ activeBlock: name === activeBlock ? null : name, activeFieldTag: null, activeColumn: null, activeRow: null, activeSheetTable: null });
   const open: Picked = cell ?? (active ? { table: active.home, column: active.tag } : null);
   const openTable = open ? system.tables?.[open.table] : undefined;
-  const openColumn = open ? openTable?.columns?.find(c => c.key === open.column) : undefined;
+  const openColumn = open ? tableColumnsOf(system, openTable)?.find(c => c.key === open.column) : undefined;
 
   const dropPart = (blockName: string, index: number, table: string) => editSystem(draft => {
     const target = (draft.blocks ?? []).find(b => b.key === blockName);
@@ -129,8 +129,8 @@ export function CharacterSection({ system, editSystem, docked }: {
     const table = system.tables?.[part.table];
     const single = table?.shape === 'single';
     const placed = new Set(fieldsOf(system).filter(f => f.home === part.table).map(f => f.cell?.column ?? f.tag));
-    const columns = (table?.columns ?? []).filter(c => (!part.columns || part.columns.includes(c.key)) && placed.has(c.key));
-    const by = part.by ? table?.columns?.find(c => c.key === part.by) : undefined;
+    const columns = tableColumnsOf(system, table).filter(c => (!part.columns || part.columns.includes(c.key)) && placed.has(c.key));
+    const by = part.by ? tableColumnsOf(system, table)?.find(c => c.key === part.by) : undefined;
     return (
       <div key={`${part.table}|${part.by ?? ''}|${(part.columns ?? []).join(',')}`} className="inline inline--tight">
         {single
@@ -160,7 +160,7 @@ export function CharacterSection({ system, editSystem, docked }: {
   const fieldCount = (block: SheetBlock): number => fieldsOf(system).filter(f => (f.placements ?? []).some(place => place.group === block.key)).length;
   const sourceOf = (block: SheetBlock): string => block.parts
     .filter(part => system.tables?.[part.table]?.shape !== 'single')
-    .map(part => `${system.tables?.[part.table]?.label || part.table}${part.by ? t('character.sourceBy', { name: system.tables?.[part.table]?.columns?.find(c => c.key === part.by)?.label ?? part.by }) : ''}`)
+    .map(part => `${system.tables?.[part.table]?.label || part.table}${part.by ? t('character.sourceBy', { name: tableColumnsOf(system, system.tables?.[part.table])?.find(c => c.key === part.by)?.label ?? part.by }) : ''}`)
     .join(', ');
   const from = (block: SheetBlock): string => {
     if (!block.parts.length) return t('character.empty');
@@ -203,7 +203,7 @@ export function CharacterSection({ system, editSystem, docked }: {
     const column = field.cell?.column ?? field.tag;
     const id = `${field.home}.${column}`;
     if (placed.has(id) || loose.some(l => `${l.table}.${l.column}` === id)) continue;
-    const spec = system.tables?.[field.home]?.columns?.find(c => c.key === column);
+    const spec = tableColumnsOf(system, system.tables?.[field.home])?.find(c => c.key === column);
     loose.push({ table: field.home, column, label: spec?.label || field.label, single: !field.cell });
   }
 

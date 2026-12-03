@@ -2,6 +2,7 @@ import type { SheetPart } from '@vtt/schema';
 import type { System } from './types.ts';
 import { rowKeyOf, cellSource, isSingle, onSheet } from './sheet-columns.ts';
 import { pageOfBlock, tidyPages, topPage } from './pages.ts';
+import { columnsOf } from './tables.ts';
 
 const parts = (system: System): SheetPart[] => (system.blocks ?? []).flatMap(block => block.parts);
 
@@ -47,12 +48,12 @@ export function renameLayoutTable(system: System, from: string, to: string): voi
 }
 
 function sampleAlive(system: System, tag: string): boolean {
-  const single = Object.values(system.tables ?? {}).some(table => isSingle(table) && (table.columns ?? []).some(column => column.key === tag && column.expr === undefined));
+  const single = Object.values(system.tables ?? {}).some(table => isSingle(table) && columnsOf(system, table).some(column => column.key === tag && column.expr === undefined));
   if (single) return true;
   const [tableId, row, column, ...rest] = tag.split('.');
   const table = tableId ? system.tables?.[tableId] : undefined;
   if (!table || !row || !column || rest.length || isSingle(table) || !onSheet(table)) return false;
-  const spec = (table.columns ?? []).find(one => one.key === column);
+  const spec = columnsOf(system, table).find(one => one.key === column);
   const found = (table.rows ?? []).find(one => rowKeyOf(one) === row);
   return Boolean(spec && found && cellSource(spec, found).kind === 'input');
 }
@@ -82,14 +83,14 @@ export function tidyLayout(system: System): void {
     block.parts = block.parts.flatMap(part => {
       const table = system.tables?.[part.table];
       if (!table) return [];
-      const keys = (table.columns ?? []).map(c => c.key);
+      const keys = columnsOf(system, table).map(c => c.key);
       const rowKeys = (table.rows ?? []).map(r => rowKeyOf(r));
       const next: SheetPart = { table: part.table };
       const same = (list: string[], all: string[]) => list.length === all.length && list.every((key, at) => key === all[at]);
       if (part.columns) {
         const columns = part.columns.filter(key => keys.includes(key));
         if (!columns.length) return [];
-        const live = (table.columns ?? [])
+        const live = columnsOf(system, table)
           .filter(column => isSingle(table) || (table.rows ?? []).some(row => cellSource(column, row).kind !== 'value'))
           .map(column => column.key);
         if (!same(columns, keys) && !same(columns.filter(key => live.includes(key)), live)) next.columns = columns;

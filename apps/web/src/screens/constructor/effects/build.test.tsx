@@ -305,10 +305,11 @@ describe('эффекты пресетов собираются в констру
     };
     const asked = (key: string) => (goal!.params ?? []).find(p => p.key === key)!.ask!.hint!;
     param(2, 'Тип урона', 'choice', 'damage_type', { from: 'damage_types' });
-    param(3, 'Дистанция, метров', 'number', 'distance', { ask: 'gm', hint: asked('distance'), min: '0', max: '100' });
+    param(3, 'Дистанция, метров', 'number', 'distance', { ask: 'gm', hint: asked('distance'), min: '0', max: '800' });
     param(4, 'Сколько удачи тратишь', 'number', 'spend_luck', { ask: 'actor', hint: asked('spend_luck'), min: '0', max: '@luck_left' });
     param(5, 'Кость урона', 'dice', 'damage_dice');
-    param(6, 'Куда целишь', 'choice', 'aim', { from: 'aim_places', ask: 'actor', hint: asked('aim') });
+    param(6, 'Вид оружия', 'choice', 'vid_oruzhiya', { from: 'vid_oruzhiya' });
+    param(7, 'Куда целишь', 'choice', 'aim', { from: 'aim_places', ask: 'actor', hint: asked('aim') });
 
     ui.select(document.querySelector<HTMLElement>('.add-cost [role="combobox"]')!, 'cost_action');
     ui.click('+ изменение');
@@ -348,7 +349,7 @@ describe('эффекты пресетов собираются в констру
 
     ui.click('+ таблица');
     card = stepCard(/^7 · /);
-    within(card).select('Какая таблица', 'dv_range');
+    within(card).select('Какая таблица', 'via:@vid_oruzhiya.slozhnost_po_distancii');
     within(card).select('По чему ищем строку', 'value');
     card = stepCard(/^7 · /);
     within(card).formula('Число', '@distance');

@@ -6,7 +6,7 @@ import { CALL_TAGS } from './references.ts';
 import type { Place, NameAt } from './names-at.ts';
 import { fieldOf, hasField, ITEM_NAME } from './sheet-columns.ts';
 import { choiceTableOf, listOf } from './lists.ts';
-import { degreeWords, isRange } from './tables.ts';
+import { degreeWords, isRange, columnsOf } from './tables.ts';
 import type { System, Effect, Step } from './types.ts';
 import { typeColumn } from './inherit.ts';
 import type { Where } from './references.ts';
@@ -16,7 +16,7 @@ export interface Variants { words: string[]; said?: string[]; label: string }
 
 export function tableVariants(system: System, key: string | undefined): Variants | null {
   const table = key ? system.tables?.[key] : undefined;
-  if (!table || isRange(table) || table.otherwise !== undefined || table.shape === 'single' || table.shape === 'book') return null;
+  if (!table || isRange(system, table) || table.otherwise !== undefined || table.shape === 'single' || table.shape === 'book') return null;
   const options = listOf(system, key) ?? [];
   const words = options.map(option => String(option.value));
   const said = options.map(option => String((option as { label?: string }).label ?? option.value));
@@ -78,7 +78,7 @@ function results(node: Node, out: string[] = []): string[] {
   return out;
 }
 
-function exprsOf(value: unknown, out: string[] = []): string[] {
+export function exprsOf(value: unknown, out: string[] = []): string[] {
   if (Array.isArray(value)) for (const item of value) exprsOf(item, out);
   else if (value && typeof value === 'object') {
     for (const [key, item] of Object.entries(value)) {
@@ -89,16 +89,16 @@ function exprsOf(value: unknown, out: string[] = []): string[] {
   return out;
 }
 
-const astOf = (expr: string): Node | null => {
+export const astOf = (expr: string): Node | null => {
   try { return compile(expr).ast; } catch { return null; }
 };
 
 const missing = (word: string, variants: Variants): string =>
   tr`«${word}» — в таблице «${variants.label}» такого варианта нет; есть ${(variants.said ?? variants.words).slice(0, 8).map(one => `«${one}»`).join(', ')}${variants.words.length > 8 ? ' …' : ''}`;
 
-interface Chain { steps: Step[]; place: (index: number) => Place; where: (index: number) => Where }
+export interface Chain { steps: Step[]; place: (index: number) => Place; where: (index: number) => Where }
 
-function chains(id: string, effect: Effect): Chain[] {
+export function chains(id: string, effect: Effect): Chain[] {
   const out: Chain[] = [
     { steps: effect.steps ?? [], place: index => ({ part: 'steps', index }), where: step => ({ tab: 'effects', effect: id, step }) },
     { steps: effect.cost ?? [], place: index => ({ part: 'cost', index }), where: step => ({ tab: 'effects', effect: id, step, part: 'cost' }) },
@@ -168,9 +168,9 @@ function tableOfRef(names: readonly NameAt[], tag: string): { table: string; col
   return null;
 }
 
-interface Site { exprs: string[]; place: Place; where: Where }
+export interface Site { exprs: string[]; place: Place; where: Where }
 
-function sitesOf(id: string, effect: Effect): Site[] {
+export function sitesOf(id: string, effect: Effect): Site[] {
   const out: Site[] = [];
   for (const chain of chains(id, effect)) {
     chain.steps.forEach((step, index) => out.push({ exprs: exprsOf(step), place: chain.place(index), where: chain.where(index) }));
@@ -198,7 +198,7 @@ export function cellScopeProblems(system: System): { where: Where; text: string 
         const found = tableOfRef(names, tag);
         const table = found ? system.tables?.[found.table] : undefined;
         if (!found || !table) continue;
-        const column = (table.columns ?? []).find(one => one.key === found.column)?.label ?? found.column;
+        const column = columnsOf(system, table).find(one => one.key === found.column)?.label ?? found.column;
         for (const row of table.rows ?? []) {
           const cell = (row.cells ?? {})[found.column];
           if (!cell || typeof cell !== 'object' || !('expr' in cell)) continue;

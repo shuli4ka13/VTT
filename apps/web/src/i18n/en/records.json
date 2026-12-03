@@ -182,6 +182,7 @@
       "block": "Sheet blocks",
       "effect": "Effects",
       "table": "Tables",
+      "tableForm": "Table sets",
       "constant": "Dice",
       "rollEdit": "Roll edits",
       "recordKind": "Books",

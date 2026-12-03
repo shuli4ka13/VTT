@@ -1,4 +1,4 @@
-import { availableActions, isDesk, fieldsFor, fieldsOf, fieldShown, isService, isSecret, healthSpec } from '@vtt/engine';
+import { availableActions, isDesk, fieldsFor, fieldsOf, fieldShown, isService, isSecret, healthSpec, tableColumnsOf } from '@vtt/engine';
 import { UpgradeNote } from './upgrade.tsx';
 import { TableRulesEditor } from '../../ui/table-rules.tsx';
 import type { Field as FieldModel } from '@vtt/engine';
@@ -475,6 +475,6 @@ function TableRules({ room }: { room: RoomState }) {
 export function settingFields(system: System): FieldModel[] {
   return fieldsFor(system, 'desk').filter(field => {
     const table = system.tables?.[field.home];
-    return table?.owner === 'desk' && table.columns?.some(column => column.key === field.tag && column.setting === true);
+    return table?.owner === 'desk' && tableColumnsOf(system, table)?.some(column => column.key === field.tag && column.setting === true);
   });
 }

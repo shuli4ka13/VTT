@@ -3,8 +3,8 @@ import type { ReactNode } from 'react';
 import type { System } from '@vtt/schema';
 import { matchTagQuery } from './tag-suggest.tsx';
 import { fieldPaths, sheetPathLabel } from './paths.ts';
-import { DESK_ID, NAME_LABELS, fieldsOf, readableFields, hasField, fieldLinkOf, ROW, tagWords, typeColumns, callAt, partAt, FUNCTION_SPECS, NEUTRAL_WORDS } from '@vtt/engine';
-import type { FunctionSpec } from '@vtt/engine';
+import { DESK_ID, NAME_LABELS, fieldsOf, readableFields, hasField, fieldLinkOf, ROW, tagWords, typeColumns, callAt, partAt, FUNCTION_SPECS, NEUTRAL_WORDS, tableColumnsOf, formOfRef, columnsOfRead } from '@vtt/engine';
+import type { FunctionSpec, NameAt } from '@vtt/engine';
 import { plainLabel, pickTail, literalSaid, pathSaid } from './formula-labels.ts';
 import { formulaWords, useFormulaWords, shownFormula, storedFormula, functionIdOf, localName, localSpec, everyFunction } from './formula-lang.ts';
 import { tablesOf, choiceTableOf, rowLabelOf, picksOf } from './formula-words.ts';
@@ -95,14 +95,14 @@ export function pickWords(system: System, part: { tag: string; by?: string; rest
   const lone = LONE_REF.exec(part.by ?? '');
   const inner = lone?.[1];
   const own = inner?.startsWith(`${ROW}.`) && table
-    ? (system.tables?.[table]?.columns ?? []).find(c => c.key === inner.slice(ROW.length + 1))
+    ? tableColumnsOf(system, system.tables?.[table]).find(c => c.key === inner.slice(ROW.length + 1))
     : undefined;
   const by = own ? own.label || own.key : inner ? shortLabel(labelOfTag(system, inner, extra, sheets)) : (part.by ?? '').trim();
   return `${t('ui:chips.pickBy', { name: shortLabel(labelOfTag(system, part.tag, extra, sheets)), by })}${part.rest ? ` · ${pickTail(system, part.tag, part.rest)}` : ''}`;
 }
 
 export function pickOptions(system: System, table: string | undefined): { tag: string; label: string; group: string }[] {
-  const own = table ? system.tables?.[table]?.columns ?? [] : [];
+  const own = table ? tableColumnsOf(system, system.tables?.[table]) : [];
   return own.filter(c => c.kind === 'column' && c.from).flatMap(column => fieldsOf(system)
     .filter(field => fieldLinkOf(system, field) === column.from)
     .map(field => ({
@@ -168,7 +168,47 @@ const quoted = (arg: { start: number; text: string } | undefined): { at: number;
   return m ? { at: arg.start + lead, id: m[1]! } : null;
 };
 
-export function lookupLits(system: System, value: string): Map<number, string> {
+export function columnsOfFirst(system: System, text: string, tables?: ReadonlyMap<string, string>): { key: string; label: string }[] | null {
+  const lone = /^"([^"]+)"$/u.exec(text.trim());
+  if (lone) {
+    const id = lone[1]!;
+    const form = system.tableForms?.[id];
+    const found = form ? form.columns : system.tables?.[id] ? typeColumns(system, id) : null;
+    return found ? found.map(c => ({ key: c.key, label: c.label || c.key })) : null;
+  }
+  if (!text.trim().startsWith('@') && !text.trim().startsWith('#')) return null;
+  const names: NameAt[] = [...(tables ?? [])].map(([name, from]) => ({
+    name, label: name, kind: 'choice', group: 'input', from,
+    children: tableColumnsOf(system, system.tables?.[from]).filter(c => c.kind === 'table').map(c => ({ path: `.${c.key}`, label: c.label || c.key, kind: 'table', ...(c.from ? { from: c.from } : {}) })),
+  }));
+  const found = columnsOfRead(system, formOfRef(system, { expr: text.trim() }, names));
+  return found ? found.map(c => ({ key: c.key, label: c.label || c.key })) : null;
+}
+
+const LOOKUP_COLUMN: Record<string, number> = { table: 2, rows: 1 };
+
+export function columnSpot(system: System, before: string, tables?: ReadonlyMap<string, string>): { options: { key: string; label: string }[]; at: number } | null {
+  const words = formulaWords().functions;
+  let best: { options: { key: string; label: string }[]; at: number; open: number } | null = null;
+  for (const [id, columnAt] of Object.entries(LOOKUP_COLUMN)) {
+    const name = words[id as 'table' | 'rows'];
+    for (const found of before.matchAll(new RegExp(`${name}\\(`, 'gu'))) {
+      const open = found.index! + name.length;
+      const args = lookupArgs(before, open);
+      if (args.length !== columnAt || (best && best.open > open)) continue;
+      if (before[args[columnAt - 1]!.start + args[columnAt - 1]!.text.length] !== ',') continue;
+      const rest = before.slice(args[columnAt - 1]!.start + args[columnAt - 1]!.text.length + 1);
+      if (rest.includes(')') || rest.includes('(')) continue;
+      const options = columnsOfFirst(system, args[0]!.text, tables);
+      if (!options) continue;
+      const lead = rest.length - rest.trimStart().length;
+      best = { options, at: before.length - rest.length + lead, open };
+    }
+  }
+  return best ? { options: best.options, at: best.at } : null;
+}
+
+export function lookupLits(system: System, value: string, tables?: ReadonlyMap<string, string>): Map<number, string> {
   const out = new Map<number, string>();
   const words = formulaWords().functions;
   for (const [LOOKUP, columnAt] of [[words.table, 2], [words.rows, 1]] as const) {
@@ -179,7 +219,7 @@ export function lookupLits(system: System, value: string): Map<number, string> {
       if (table && owner) out.set(table.at, owner.label || table.id);
       const column = quoted(args[columnAt]);
       if (!column) continue;
-      const hit = owner && table ? typeColumns(system, table.id).find(one => one.key === column.id) : undefined;
+      const hit = args[0] ? columnsOfFirst(system, args[0].text, tables)?.find(one => one.key === column.id) : undefined;
       if (hit) out.set(column.at, hit.label || column.id);
     }
   }
@@ -363,7 +403,7 @@ function LocalChips({ value, onChange, onFinal, system, table, placeholder, onKe
   const [active, setActive] = useState<number | null>(null);
   const paths = useMemo(() => fieldPaths(system), [system]);
   const marks = useMemo(() => tagWords(system), [system]);
-  const lits = useMemo(() => new Map([...choiceLits(system, value, tablesOf(extraNames)), ...lookupLits(system, value)]), [system, value, extraNames]);
+  const lits = useMemo(() => new Map([...choiceLits(system, value, tablesOf(extraNames)), ...lookupLits(system, value, tablesOf(extraNames))]), [system, value, extraNames]);
   const parts = useMemo(
     () => partsOf(value, tag => {
       const owned = onSheet(tag, sheets);
@@ -498,7 +538,7 @@ function LocalChips({ value, onChange, onFinal, system, table, placeholder, onKe
     return !needle || base.toLowerCase().startsWith(needle) || label.startsWith(needle);
   };
   const wholeRow = dotted && dot!.offered ? fields.filter(f => f.tag === dotted).slice(0, 1) : [];
-  const matches = dotted || through
+  const baseMatches = dotted || through
     ? [...wholeRow, ...deeper(dotted ?? through!.base).fields
       .filter(f => !query!.needle || rankOf({ tag: '', label: tail(f.label) }, query!.needle) < 3)
       .sort((a, b) => rankOf({ tag: '', label: tail(a.label) }, query!.needle) - rankOf({ tag: '', label: tail(b.label) }, query!.needle))
@@ -508,7 +548,7 @@ function LocalChips({ value, onChange, onFinal, system, table, placeholder, onKe
         .sort((a, b) => rankOf(a, query.needle) - rankOf(b, query.needle))
         .slice(0, 12)
       : [];
-  const extras = dotted || through
+  const baseExtras = dotted || through
     ? deeper(dotted ?? through!.base).extras
       .filter(o => !query!.needle || rankOf({ tag: '', label: tail(o.label) }, query!.needle) < 3)
       .sort((a, b) => rankOf({ tag: '', label: tail(a.label) }, query!.needle) - rankOf({ tag: '', label: tail(b.label) }, query!.needle))
@@ -520,11 +560,30 @@ function LocalChips({ value, onChange, onFinal, system, table, placeholder, onKe
   const bare = query && active !== null && 'text' in (parts[active] ?? {})
     ? (parts[active] as { text: string }).text[query.at] !== '@'
     : false;
-  const words = query && bare && !dotted && !through
+  const baseWords = query && bare && !dotted && !through
     ? keywords().filter(word => query.needle !== '' && rankOf({ tag: '', label: word }, query.needle) < 1)
       .sort((a, b) => rankOf({ tag: '', label: a }, query.needle) - rankOf({ tag: '', label: b }, query.needle))
       .slice(0, 8)
     : [];
+  const spot = active !== null && 'text' in (parts[active] ?? {})
+    ? columnSpot(system, `${joinParts(parts.slice(0, active))}${(dot?.index === active ? dot.text : (parts[active] as { text: string }).text).slice(0, caret)}`, tablesOf(extraNames))
+    : null;
+  const spotNeedle = spot && active !== null ? `${joinParts(parts.slice(0, active))}${(parts[active] as { text: string }).text.slice(0, caret)}`.slice(spot.at).replace(/^"/, '').toLowerCase() : '';
+  const spotOptions = spot
+    ? spot.options.filter(c => !spotNeedle || c.label.toLowerCase().includes(spotNeedle) || c.key.toLowerCase().startsWith(spotNeedle))
+    : [];
+  const pickColumn = (key: string) => {
+    if (!spot || active === null) return;
+    const part = parts[active] as { text: string };
+    const lead = joinParts(parts.slice(0, active)).length;
+    const before = part.text.slice(0, Math.max(0, spot.at - lead));
+    const rest = part.text.slice(caret).replace(/^[^,)]*"/u, m => (m.includes('"') ? '' : m));
+    const piece = `"${key}"`;
+    commitParts(parts.map((p, i) => (i === active ? { text: before + piece + rest } : p)), { index: active, caret: before.length + piece.length });
+  };
+  const extras: typeof baseExtras = spotOptions.length ? spotOptions.map(c => ({ group: t('chips.columnGroup'), label: c.label, name: c.key, onPick: () => undefined })) : baseExtras;
+  const matches = spotOptions.length ? [] : baseMatches;
+  const words = spotOptions.length ? [] : baseWords;
   const shownMenu = !closed && (words.length > 0 || matches.length > 0 || extras.length > 0);
   const total = words.length + extras.length + matches.length;
   const lit = total ? Math.min(highlight, total - 1) : 0;
@@ -554,7 +613,7 @@ function LocalChips({ value, onChange, onFinal, system, table, placeholder, onKe
     setClosed(false);
   };
   const chooseExtra = (option: (typeof extras)[number]) => {
-    if (dotted && option.name) pickDotted(option.name); else if (through && option.name) pick(option.name); else pickExtra(option.onPick);
+    if (spotOptions.length) pickColumn(option.name!); else if (dotted && option.name) pickDotted(option.name); else if (through && option.name) pick(option.name); else pickExtra(option.onPick);
   };
   const chooseField = (tag: string) => {
     if (dotted) pickDotted(tag); else pick(tag);

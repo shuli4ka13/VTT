@@ -14,7 +14,7 @@ import { isFormulaCell } from './sheet-columns.ts';
 import type { Node } from '../formula/index.ts';
 import { registry, loopsAt, splitsTargets } from '../engine/steps/index.ts';
 import { recordsOf, recordKinds, kindsOf } from './owned.ts';
-import { VALUE_COLUMN } from './tables.ts';
+import { VALUE_COLUMN, columnsOf } from './tables.ts';
 
 export { MOMENT_PREFIX, FIELD_PREFIX } from '../events/bus.ts';
 import { MOMENT_PREFIX, FIELD_PREFIX, GAINED_PREFIX, LOST_PREFIX, ANY_ACTION, callHappening, SEEN, ROLLED } from '../events/bus.ts';
@@ -56,7 +56,7 @@ export interface Where {
 }
 
 export type RefKind =
-  | 'field' | 'effect' | 'constant' | 'table' | 'rollEdit' | 'event' | 'roll' | 'tag'
+  | 'field' | 'effect' | 'constant' | 'table' | 'tableForm' | 'rollEdit' | 'event' | 'roll' | 'tag'
   | 'param' | 'step' | 'prop' | 'recordKind' | 'syntax';
 
 export interface Reference {
@@ -74,6 +74,7 @@ export interface Declared {
   constant: Set<string>;
   dice: Set<string>;
   table: Set<string>;
+  tableForm: Set<string>;
   rollEdit: Set<string>;
   event: Set<string>;
   roll: Set<string>;
@@ -91,6 +92,7 @@ export function declaredOf(system: System): Declared {
     constant: new Set(Object.keys(system.constants ?? {})),
     dice: new Set(Object.entries(system.constants ?? {}).filter(([, one]) => one.kind === 'die').map(([key]) => key)),
     table: new Set(Object.keys(system.tables ?? {})),
+    tableForm: new Set(Object.keys(system.tableForms ?? {})),
     rollEdit: new Set(Object.keys(system.roll_edits ?? {})),
     event: new Set(Object.keys(system.effects ?? {})),
     roll: new Set([...tagWords(system).keys(), ...Object.keys(system.tags ?? {})]),
@@ -100,9 +102,9 @@ export function declaredOf(system: System): Declared {
       ...Object.keys(system.tags ?? {}),
       ...Object.values(system.effects ?? {}).flatMap(effect => effect.tags ?? []),
     ]),
-    prop: new Set(recordKinds(system).flatMap(([, k]) => (k.columns ?? []).map(p => p.key))),
+    prop: new Set(recordKinds(system).flatMap(([, k]) => columnsOf(system, k).map(p => p.key))),
     recordKind: new Set(kindsOf(system).map(([id]) => id)),
-    column: new Set(Object.entries(system.tables ?? {}).flatMap(([id, table]) => [VALUE_COLUMN, ...(table.columns ?? []).map(c => c.key)].map(key => `${id}.${key}`))),
+    column: new Set(Object.entries(system.tables ?? {}).flatMap(([id, table]) => (columnsOf(system, table).length ? columnsOf(system, table).map(c => c.key) : [VALUE_COLUMN]).map(key => `${id}.${key}`))),
     tableLabel: new Map(Object.entries(system.tables ?? {}).map(([id, table]) => [id, table.label || id])),
   };
 }
@@ -186,23 +188,6 @@ function dieRefs(source: unknown, from: Where, out: Reference[], formula: (expr:
 
 const NAMED: Record<string, RefKind> = { effectRef: 'effect', constantRef: 'constant', tableRef: 'table', tagRef: 'tag' };
 
-export const lookupColumnsIn = (source: string): [string, string][] => {
-  let ast: Node;
-  try { ast = compile(source).ast; } catch { return []; }
-  const out: [string, string][] = [];
-  const walk = (node: Node): void => {
-    if (node.kind === 'Call') {
-      const [first, , third] = node.args;
-      if (node.name === 'table' && first?.kind === 'Text' && third?.kind === 'Text') out.push([first.value, third.value]);
-      node.args.forEach(walk);
-    } else if (node.kind === 'Unary') walk(node.operand);
-    else if (node.kind === 'Binary') { walk(node.left); walk(node.right); }
-    else if (node.kind === 'Conditional') { walk(node.test); walk(node.then); walk(node.otherwise); }
-  };
-  walk(ast);
-  return out;
-};
-
 export const tablesIn = (source: string): string[] => {
   let ast: Node;
   try { ast = compile(source).ast; } catch { return []; }
@@ -284,7 +269,6 @@ export function exprRefs(source: string, from: Where, scope: ChainScope, out: Re
   if (diceAsNumber(text)) out.push({ kind: 'syntax', key: text, from, path: 'dice' });
   for (const name of unknownFunctions(text)) out.push(name === THROW_NAME ? { kind: 'syntax', key: text, from, path: 'roll' } : { kind: 'syntax', key: text, from, path: 'function', scope: name });
   for (const table of tablesIn(text)) out.push({ kind: 'table', key: table, from });
-  for (const [table, column] of lookupColumnsIn(text)) out.push({ kind: 'table', key: table, from, scope: 'column', path: column });
   const picked = new Set<string>();
   for (const pick of picksIn(text)) {
     const dot = pick.tag.indexOf('.');
@@ -455,7 +439,7 @@ export function tiedToHolder(condition: Guard | undefined): boolean {
 function modifierRefs(system: System, list: Modifier[] | undefined, from: Where, out: Reference[], given?: Set<string>, inputs: Param[] = []): void {
   for (const mod of list ?? []) {
     const anyRow = mod.kind === 'value' ? /^cell:([^.]+)\.\*\./u.exec(mod.target)?.[1] : undefined;
-    const own = given ?? (anyRow && system.tables?.[anyRow] ? new Set((system.tables[anyRow]!.columns ?? []).map(column => column.key)) : undefined);
+    const own = given ?? (anyRow && system.tables?.[anyRow] ? new Set(columnsOf(system, system.tables[anyRow]).map(column => column.key)) : undefined);
     const target = String((mod as { target?: string }).target ?? '');
     if (mod.kind === 'edit') {
       if (mod.call === ROLL_CALL) {
@@ -680,7 +664,9 @@ export function referencesOf(system: System, compendium?: Compendium): Reference
 
   for (const [id, table] of Object.entries(system.tables ?? {})) {
     const from: Where = { tab: 'rules', section: 'tables', key: id };
-    for (const column of table.columns ?? []) {
+    if (table.form) out.push({ kind: 'tableForm', key: table.form, from });
+    for (const column of table.form ? [] : columnsOf(system, table)) if (column.kind === 'table' && column.from) out.push({ kind: 'tableForm', key: column.from, from });
+    for (const column of columnsOf(system, table)) {
       if (column.kind !== 'table') continue;
       for (const row of table.rows ?? []) {
         const cell = (row.cells ?? {})[column.key];
@@ -691,13 +677,13 @@ export function referencesOf(system: System, compendium?: Compendium): Reference
 
   for (const [id, effect] of Object.entries(system.effects ?? {})) effectRefs(system, id, effect, out);
 
-  const allProps = new Set(kindsOf(system).flatMap(([, spec]) => (spec.columns ?? []).map(p => p.key)));
+  const allProps = new Set(kindsOf(system).flatMap(([, spec]) => columnsOf(system, spec).map(p => p.key)));
   const flat = flattenSystem(system, true);
-  const columnsOf = (kind: string | undefined): readonly { key: string }[] =>
-    (kind ? (flat.tables?.[kind]?.columns ?? system.tables?.[kind]?.columns) : undefined) ?? [];
+  const kindColumns = (kind: string | undefined): readonly { key: string }[] =>
+    (!kind ? [] : flat.tables?.[kind] ? columnsOf(flat, flat.tables[kind]) : columnsOf(system, system.tables?.[kind]));
   for (const [kind, spec] of kindsOf(system)) {
-    const own = new Set([...(spec.columns ?? []), ...columnsOf(kind)].map(p => p.key));
-    for (const prop of spec.columns ?? []) typedRefs(prop, { tab: 'records', kind, part: 'props', key: prop.key }, out);
+    const own = new Set([...columnsOf(system, spec), ...kindColumns(kind)].map(p => p.key));
+    for (const prop of columnsOf(system, spec)) typedRefs(prop, { tab: 'records', kind, part: 'props', key: prop.key }, out);
     const argsRefs = (effectId: string, args: Record<string, unknown>, from: Where): void => {
       const bound = system.effects?.[effectId]?.params ?? [];
       const argScope = sheetScope(new Set([...bound.filter(p => p.kind !== 'sheet').map(p => p.key), ...own]), [...bound.filter(p => p.kind === 'sheet').map(p => p.key), HOLDER]);
@@ -764,14 +750,14 @@ export function referencesOf(system: System, compendium?: Compendium): Reference
       if (record.table) out.push({ kind: 'recordKind', key: String(record.table), from });
       for (const id of grantIds(record.grants)) out.push({ kind: 'effect', key: id, from });
       for (const binding of record.bindings ?? []) if (binding.effect) out.push({ kind: 'effect', key: binding.effect, from });
-      const columns = columnsOf(record.table) as NonNullable<Table['columns']>;
+      const columns = kindColumns(record.table) as NonNullable<Table['columns']>;
       const props = new Set(columns.map(c => c.key));
       for (const column of columns) {
         const cell = (record.cells ?? {})[column.key];
         if (!isFormulaCell(cell)) continue;
         exprRefs(cell.expr, { ...from, key: column.key }, sheetScope(props, [HOLDER]), out);
       }
-      modifierRefs(system, record.modifiers, from, out, record.table ? new Set(columnsOf(record.table).map(c => c.key)) : undefined);
+      modifierRefs(system, record.modifiers, from, out, record.table ? new Set(kindColumns(record.table).map(c => c.key)) : undefined);
     }
   }
 

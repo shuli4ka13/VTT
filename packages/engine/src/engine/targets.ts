@@ -1,6 +1,6 @@
 import { UnknownTagError } from './errors.ts';
 import { cellTagOf, columnTagOf } from './cells.ts';
-import { isRange } from '../model/tables.ts';
+import { isRange, columnsOf } from '../model/tables.ts';
 import type { Field, System } from '../model/types.ts';
 import { fieldsOf } from '../model/sheet-columns.ts';
 import { tr, tongue } from '../words/tongue.ts';
@@ -30,7 +30,7 @@ function cellTargets(system: System): Target[] {
   for (const [id, table] of Object.entries(system.tables ?? {})) {
     if (table.shape === 'single' || table.shape === 'book') continue;
     const name = table.label || id;
-    for (const column of (table.columns ?? [])) {
+    for (const column of columnsOf(system, table)) {
       if (column.kind !== 'number') continue;
       const colName = column.label || column.key;
       out.push({
@@ -40,7 +40,7 @@ function cellTargets(system: System): Target[] {
         kind: 'cell',
         from: id,
       });
-      if (isRange(table)) continue;
+      if (isRange(system, table)) continue;
       for (const row of (table.rows ?? [])) {
         if (row.value === undefined) continue;
         out.push({

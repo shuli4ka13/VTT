@@ -1,5 +1,5 @@
 import type { Column, Control, ControlKind, System } from '@vtt/schema';
-import { BUILT_ICONS, ROW, fieldsOf, isSingle } from '@vtt/engine';
+import { BUILT_ICONS, ROW, fieldsOf, isSingle, tableColumnsOf } from '@vtt/engine';
 import { useWorld, freeId } from '../../store/world.ts';
 import { ViewGallery } from './view-gallery.tsx';
 import { BoundFormula } from './bound-field.tsx';
@@ -38,7 +38,7 @@ export function ControlEditor({ tableId, column, system, control, onControl, tit
     onControl(next as unknown as Control);
   };
   const addTop = () => {
-    const taken = [...fieldsOf(system).map(f => f.tag), ...(table.columns ?? []).map(c => c.key), ...Object.keys(system.tables ?? {})];
+    const taken = [...fieldsOf(system).map(f => f.tag), ...tableColumnsOf(system, table).map(c => c.key), ...Object.keys(system.tables ?? {})];
     const key = freeId(taken, `${column.key}_max`);
     const name = column.label || column.key;
     editSystem(draft => {
