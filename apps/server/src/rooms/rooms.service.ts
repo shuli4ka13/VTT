@@ -609,7 +609,7 @@ export class RoomsService {
         const gm = at.find(m => m.role === 'gm');
         return {
           id: room.id, title: room.title, worldId: room.worldId, memberCount: at.length, createdAt: room.createdAt,
-          gmName: gm ? names.get(gm.userId) ?? say`неизвестен` : '—', gm: room.kind === 'solo' ? false : openTable() ? mine.has(room.id) : gm?.userId === userId,
+          gmName: gm ? names.get(gm.userId) ?? say`неизвестен` : '—', gm: room.kind === 'solo' ? false : openTable() ? mine.has(room.id) : gm?.userId === userId, ...(mine.has(room.id) ? { seat: true } : {}),
           ...(room.kind === 'solo' ? { solo: true as const } : {}),
         };
       })

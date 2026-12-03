@@ -91,7 +91,7 @@ describe('пилотные экраны на английском: русски�
     expect(screen.getByText('published · has changes')).toBeTruthy();
     expect(russian()).toEqual([]);
     fireEvent.click(screen.getByText('Make a copy'));
-    await waitFor(() => expect(screen.getByText('Your drafts')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Mine')).toBeTruthy());
     expect(russian()).toEqual([]);
   });
 

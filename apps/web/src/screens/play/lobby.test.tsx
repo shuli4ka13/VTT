@@ -9,6 +9,7 @@ const edited: unknown[][] = [];
 
 vi.mock('../../api/client.ts', () => ({
   onTokenChange: () => () => {},
+  onSessionLost: () => () => {},
   listWorlds: async () => [{ id: 'м', title: 'Мир', systemId: 'с', systemName: 'Сис', compendiumIds: ['к1'], compendiumCount: 1, authorName: 'Я', sheetCount: 0, updatedAt: '2026-11-01T10:05:00.000Z', mine: true }],
   listSystems: async () => [{ id: 'с', title: 'с', systemName: 'Сис', authorName: 'Я', updatedAt: '', status: 'published' }],
   listWorldSheets: async () => ({ sheets: [{ id: 'arven', name: 'Арвен', kind: 'Герой' }], kinds: [{ key: 'geroy', label: 'Герой' }] }),
