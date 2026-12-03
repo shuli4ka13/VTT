@@ -57,8 +57,11 @@ async function flush(): Promise<void> {
   await job();
 }
 
+let ready: Promise<void> = Promise.resolve();
+
 export async function settle(): Promise<boolean> {
   if (typeof document !== 'undefined') (document.activeElement as HTMLElement | null)?.blur?.();
+  await ready;
   await flush();
   return useAutosave.getState().state.kind !== 'failed';
 }
@@ -188,8 +191,8 @@ async function reconcile(): Promise<void> {
 }
 
 useWorld.subscribe(schedule);
-if (useWorld.persist.hasHydrated()) void reconcile();
-else useWorld.persist.onFinishHydration(() => { void reconcile(); });
+if (useWorld.persist.hasHydrated()) ready = reconcile();
+else useWorld.persist.onFinishHydration(() => { ready = reconcile(); });
 
 if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => {
