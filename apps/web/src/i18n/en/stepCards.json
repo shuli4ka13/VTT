@@ -116,7 +116,7 @@
     "card": {
       "label": "step «{{name}}»"
     },
-    "tableRow": "Table row {{name}} by {{by}}.",
+    "tableRow": "Table row {{name}}, number: {{by}}.",
     "tableNamed": "«{{name}}»",
     "tableWhich": "which table?",
     "tableByDice": "roll «{{name}}»"

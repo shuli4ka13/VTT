@@ -116,7 +116,7 @@
     "card": {
       "label": "шаг «{{name}}»"
     },
-    "tableRow": "Строка таблицы {{name}} по {{by}}.",
+    "tableRow": "Строка таблицы {{name}}, число: {{by}}.",
     "tableNamed": "«{{name}}»",
     "tableWhich": "какая таблица?",
     "tableByDice": "бросок «{{name}}»"
