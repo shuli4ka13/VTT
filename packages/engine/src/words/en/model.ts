@@ -50,6 +50,7 @@ export const MODEL: Record<string, string> = {
   "у листа «{0}» нет вещи «{1}»": "sheet “{0}” has no item “{1}”",
   "вещи «{0}» нет в книге": "item “{0}” is not in the book",
   "у типа «{0}» нет колонки «{1}» — у вещи «{2}» её не поменять": "type “{0}” has no column “{1}” — it cannot be changed on item “{2}”",
+  "«{0}» выдана развитием, а не лежит на листе — её значения берутся из книги, вписать нельзя": "“{0}” is granted by growth rather than kept on the sheet — its values come from the book and can’t be written in",
   "«{0}» у вещи «{1}» на листе не показывается — за столом её не меняют": "“{0}” of item “{1}” is not shown on the sheet — it is not changed at the desk",
   "«{0}» у вещи «{1}» — {2}: это правило записи, за столом его не вписывают": "“{0}” of item “{1}” — {2}: this is a record rule, it is not entered at the desk",
   "«{0}» у вещи «{1}» считается по правилу — вписать значение нельзя": "“{0}” of item “{1}” is computed by a rule — a value cannot be entered",
