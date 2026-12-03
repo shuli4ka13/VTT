@@ -40,8 +40,8 @@ describe('«Проблемы» книги: подходит ли запись к
   });
 
   it('пустая клетка, которую кнопка передаёт в обязательный вход, — ошибка с подписью свойства', () => {
-    expect(fit(system(), book({ weight: 3 }))).toEqual(['error: запись «Меч»: не заполнено «Урон»']);
-    expect(fit(system(), book({ damage: '', weight: 3 }))).toEqual(['error: запись «Меч»: не заполнено «Урон»']);
+    expect(fit(system(), book({ weight: 3 }))).toEqual(['error: не заполнено «Урон»']);
+    expect(fit(system(), book({ damage: '', weight: 3 }))).toEqual(['error: не заполнено «Урон»']);
   });
 
   it('свойство, которое считается само, заполнять не нужно', () => {
@@ -54,7 +54,7 @@ describe('«Проблемы» книги: подходит ли запись к
     const rules = system();
     const table = rules.tables!.weapon as { columns: { key: string }[] };
     table.columns = table.columns.filter(column => column.key !== 'weight');
-    expect(fit(rules, book({ damage: 5, weight: 3 }))).toEqual(['warn: у «Меч» есть значение «weight» для свойства, которого в правилах нет']);
+    expect(fit(rules, book({ damage: 5, weight: 3 }))).toEqual(['warn: есть значение «weight» для свойства, которого в правилах нет']);
   });
 
   it('образцы, полные и лёгкие, этих находок не дают', () => {
