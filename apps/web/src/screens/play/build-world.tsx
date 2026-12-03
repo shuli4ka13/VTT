@@ -1,26 +1,34 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button, Card, CardHead, Empty, Input, Verdict } from '../../ui/primitives.tsx';
 import { RowsTable } from '../../ui/layout.tsx';
-import { listSystems, listCompendiums, publishWorld } from '../../api/client.ts';
-import type { CompendiumSummary, SystemSummary } from '@vtt/schema';
+import { listSystems, listCompendiums, publishWorld, editWorld } from '../../api/client.ts';
+import type { CompendiumSummary, SystemSummary, WorldSummary } from '@vtt/schema';
 import { Trans, useT } from '../../i18n/play.ts';
 
-export function BuildWorld({ onBuilt }: { onBuilt: () => void }) {
+type Picked = Pick<SystemSummary, 'id' | 'title'>;
+
+export function BuildWorld({ onBuilt, editing, onCancel }: { onBuilt: () => void; editing?: WorldSummary; onCancel?: () => void }) {
   const t = useT('play');
   const [systems, setSystems] = useState<SystemSummary[]>([]);
-  const [system, setSystem] = useState<SystemSummary | null>(null);
+  const [system, setSystem] = useState<Picked | null>(editing ? { id: editing.systemId, title: editing.systemName } : null);
   const [books, setBooks] = useState<CompendiumSummary[]>([]);
-  const [chosen, setChosen] = useState<string[]>([]);
-  const [title, setTitle] = useState('');
+  const [chosen, setChosen] = useState<string[]>(editing?.compendiumIds ?? []);
+  const [title, setTitle] = useState(editing?.title ?? '');
   const [busy, setBusy] = useState(false);
   const [trouble, setTrouble] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  const top = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (editing) top.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [editing]);
+
+  useEffect(() => {
+    if (editing) return;
     listSystems()
       .then(all => setSystems(all.filter(item => item.status === 'published')))
       .catch(err => setTrouble((err as Error).message));
-  }, []);
+  }, [editing]);
 
   useEffect(() => {
     if (!system) return;
@@ -34,8 +42,15 @@ export function BuildWorld({ onBuilt }: { onBuilt: () => void }) {
     setBusy(true);
     setTrouble(null);
     try {
-      await publishWorld(title.trim() || system.title, system.id, chosen, []);
-      setDone(title.trim() || system.title);
+      const name = title.trim() || system.title;
+      if (editing) {
+        await editWorld(editing.id, name, chosen);
+        setDone(name);
+        onBuilt();
+        return;
+      }
+      await publishWorld(name, system.id, chosen, []);
+      setDone(name);
       setSystem(null);
       setChosen([]);
       onBuilt();
@@ -45,74 +60,77 @@ export function BuildWorld({ onBuilt }: { onBuilt: () => void }) {
   };
 
   return (
-    <Card>
-      <CardHead
-        title={t('build.title')}
-        sub={t('build.sub')}
-      />
+    <div ref={top}>
+      <Card>
+        <CardHead
+          title={editing ? t('build.edit.title') : t('build.title')}
+          sub={editing ? t('build.edit.sub') : t('build.sub')}
+          actions={onCancel ? <Button size="sm" variant="ghost" onClick={onCancel}>{t('build.edit.cancel')}</Button> : undefined}
+        />
 
-      {trouble ? <Verdict tone="bad">{trouble}</Verdict> : null}
-      {done ? <Verdict tone="ok">{t('build.built', { name: done })}</Verdict> : null}
+        {trouble ? <Verdict tone="bad">{trouble}</Verdict> : null}
+        {done ? <Verdict tone="ok">{editing ? t('build.edit.saved', { name: done }) : t('build.built', { name: done })}</Verdict> : null}
 
-      {system === null ? (
-        systems.length === 0
-          ? <Empty title={t('build.noSystems.title')} hint={t('build.noSystems.hint')} />
-          : (
+        {system === null ? (
+          systems.length === 0
+            ? <Empty title={t('build.noSystems.title')} hint={t('build.noSystems.hint')} />
+            : (
+              <div className="stack stack--tight">
+                <span className="field__label">{t('build.fromSystem')}</span>
+                <RowsTable
+                  columns={[
+                    { head: t('col.system'), width: 'minmax(0, 2fr)' },
+                    { head: t('col.author'), width: 'minmax(0, 1fr)' },
+                  ]}
+                  rows={[...systems].sort((x, y) => x.title.localeCompare(y.title, 'ru')).map(item => ({
+                    key: item.id,
+                    onOpen: () => { setSystem(item); setTitle(item.title); },
+                    cells: [item.title, item.authorName],
+                  }))}
+                />
+              </div>
+            )
+        ) : (
+          <div className="stack">
+            <Verdict tone="ok" action={editing ? undefined : (
+              <Button size="sm" variant="ghost" onClick={() => { setSystem(null); setBooks([]); setChosen([]); }}>
+                {t('build.otherSystem')}
+              </Button>
+            )}>
+              <Trans i18nKey="play:build.system" values={{ title: system.title }} components={{ b: <b /> }} />
+            </Verdict>
+
             <div className="stack stack--tight">
-              <span className="field__label">{t('build.fromSystem')}</span>
-              <RowsTable
-                columns={[
-                  { head: t('col.system'), width: 'minmax(0, 2fr)' },
-                  { head: t('col.author'), width: 'minmax(0, 1fr)' },
-                ]}
-                rows={[...systems].sort((x, y) => x.title.localeCompare(y.title, 'ru')).map(item => ({
-                  key: item.id,
-                  onOpen: () => { setSystem(item); setTitle(item.title); },
-                  cells: [item.title, item.authorName],
-                }))}
-              />
-            </div>
-          )
-      ) : (
-        <div className="stack">
-          <Verdict tone="ok" action={
-            <Button size="sm" variant="ghost" onClick={() => { setSystem(null); setBooks([]); setChosen([]); }}>
-              {t('build.otherSystem')}
-            </Button>
-          }>
-            <Trans i18nKey="play:build.system" values={{ title: system.title }} components={{ b: <b /> }} />
-          </Verdict>
-
-          <div className="stack stack--tight">
-            <span className="field__label">{t('build.books')}</span>
-            {books.length === 0
-              ? <span className="faint">
-                  {t('build.noBooks')}
-                </span>
-              : books.map(book => (
-                <label key={book.id} className="inline">
-                  <input
-                    type="checkbox"
-                    checked={chosen.includes(book.id)}
-                    onChange={e => setChosen(ids =>
-                      e.target.checked ? [...ids, book.id] : ids.filter(id => id !== book.id))}
-                  />
-                  <span className="spacer">
-                    {book.title}
-                    <span className="faint">{t('build.bookMeta', { author: book.authorName, n: book.itemCount })}</span>
+              <span className="field__label">{t('build.books')}</span>
+              {books.length === 0
+                ? <span className="faint">
+                    {t('build.noBooks')}
                   </span>
-                </label>
-              ))}
-          </div>
+                : books.map(book => (
+                  <label key={book.id} className="inline">
+                    <input
+                      type="checkbox"
+                      checked={chosen.includes(book.id)}
+                      onChange={e => setChosen(ids =>
+                        e.target.checked ? [...ids, book.id] : ids.filter(id => id !== book.id))}
+                    />
+                    <span className="spacer">
+                      {book.title}
+                      <span className="faint">{t('build.bookMeta', { author: book.authorName, n: book.itemCount })}</span>
+                    </span>
+                  </label>
+                ))}
+            </div>
 
-          <div className="gate__form">
-            <Input value={title} onChange={setTitle} placeholder={t('build.namePlaceholder')} />
-            <Button variant="primary" disabled={busy} onClick={() => void build()}>
-              {busy ? t('build.busy') : t('build.submit')}
-            </Button>
+            <div className="gate__form">
+              <Input value={title} onChange={setTitle} placeholder={t('build.namePlaceholder')} />
+              <Button variant="primary" disabled={busy} onClick={() => void build()}>
+                {busy ? (editing ? t('build.edit.busy') : t('build.busy')) : (editing ? t('build.edit.submit') : t('build.submit'))}
+              </Button>
+            </div>
           </div>
-        </div>
-      )}
-    </Card>
+        )}
+      </Card>
+    </div>
   );
 }
