@@ -47,11 +47,11 @@ export function lookupCell(
   if (table.otherwise !== undefined) return table.otherwise;
   if (isRange(system, table)) {
     throw new TableError(
-      tr`значение ${input} не попадает ни в один диапазон таблицы «${tableName}» (поле «${forTag}»)`);
+      tr`значение ${input} не попадает ни в один диапазон таблицы «${table.label || tableName}» (поле «${forTag}»)`);
   }
   throw new TableError(
-    tr`таблица «${tableName}» не знает, что делать с «${String(input)}» — `
-    + tr`есть: ${rowsOf(table).map(one => String(one.value)).join(', ')} (поле «${forTag}»)`);
+    tr`таблица «${table.label || tableName}» не знает, что делать с «${String(input)}» — `
+    + tr`есть: ${rowsOf(table).map(one => String(one.label ?? one.value)).join(', ')} (поле «${forTag}»)`);
 }
 
 export function lookupTable(

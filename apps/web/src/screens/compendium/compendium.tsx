@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import type { CellValue } from '@vtt/schema';
 import { ButtonEditor } from '../constructor/button-editor.tsx';
 import { newBinding } from '../constructor/factory.ts';
-import { chainOf, bindingsOf, recordsOf, isItem, propsNeeded, recordKindOf, recordKinds, flattenSystem, tableColumnsOf } from '@vtt/engine';
+import { chainOf, bindingsOf, bindingsShown, recordsOf, isItem, propsNeeded, recordKindOf, recordKinds, flattenSystem, tableColumnsOf } from '@vtt/engine';
 import type { RecordKind } from '@vtt/engine';
 import { GrantsEditor } from '../constructor/grants-editor.tsx';
 import { CallSummary } from '../constructor/call-editor.tsx';
@@ -129,7 +129,7 @@ function RecordEditor({ record, system, compendium }: { record: CompendiumRecord
   const ts = useT('sunChain');
   const hasChain = (chainOf(system, compendium, record.id)?.buttons.length ?? 0) > 0;
 
-  const mustFill = propsNeeded(system, kind, bindings);
+  const mustFill = propsNeeded(system, kind, bindingsShown(record, system));
 
   const apply = t('record.apply');
 

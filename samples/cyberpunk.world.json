@@ -85,6 +85,19 @@
         "cancels": ["advantage"]
       }
     },
+    "tableForms": {
+      "slozhnost_po_distancii": {
+        "label": "Сложность по дистанции",
+        "key": "range",
+        "columns": [
+          {
+            "key": "slozhnost",
+            "label": "Сложность",
+            "kind": "number"
+          }
+        ]
+      }
+    },
     "tables": {
       "list": {
         "label": "Лист",
@@ -286,50 +299,512 @@
           }
         ]
       },
-      "dv_range": {
-        "label": "Сложность по дистанции",
-        "key": "range",
-        "columns": [
-          {
-            "key": "value",
-            "label": "значение",
-            "kind": "number"
-          }
-        ],
+      "pistolet": {
+        "label": "Пистолет",
+        "form": "slozhnost_po_distancii",
         "rows": [
           {
             "from": 0,
             "to": 6,
             "cells": {
-              "value": 13
+              "slozhnost": 13
             }
           },
           {
             "from": 7,
             "to": 12,
             "cells": {
-              "value": 15
+              "slozhnost": 15
             }
           },
           {
             "from": 13,
             "to": 25,
             "cells": {
-              "value": 20
+              "slozhnost": 20
             }
           },
           {
             "from": 26,
             "to": 50,
             "cells": {
-              "value": 25
+              "slozhnost": 25
             }
           },
           {
             "from": 51,
             "to": 100,
             "cells": {
-              "value": 30
+              "slozhnost": 30
+            }
+          },
+          {
+            "from": 101,
+            "to": 200,
+            "cells": {
+              "slozhnost": 30
+            }
+          }
+        ]
+      },
+      "pp": {
+        "label": "ПП",
+        "form": "slozhnost_po_distancii",
+        "rows": [
+          {
+            "from": 0,
+            "to": 6,
+            "cells": {
+              "slozhnost": 15
+            }
+          },
+          {
+            "from": 7,
+            "to": 12,
+            "cells": {
+              "slozhnost": 13
+            }
+          },
+          {
+            "from": 13,
+            "to": 25,
+            "cells": {
+              "slozhnost": 15
+            }
+          },
+          {
+            "from": 26,
+            "to": 50,
+            "cells": {
+              "slozhnost": 20
+            }
+          },
+          {
+            "from": 51,
+            "to": 100,
+            "cells": {
+              "slozhnost": 25
+            }
+          },
+          {
+            "from": 101,
+            "to": 200,
+            "cells": {
+              "slozhnost": 25
+            }
+          },
+          {
+            "from": 201,
+            "to": 400,
+            "cells": {
+              "slozhnost": 30
+            }
+          }
+        ]
+      },
+      "drobovik_zhakan": {
+        "label": "Дробовик (жакан)",
+        "form": "slozhnost_po_distancii",
+        "rows": [
+          {
+            "from": 0,
+            "to": 6,
+            "cells": {
+              "slozhnost": 13
+            }
+          },
+          {
+            "from": 7,
+            "to": 12,
+            "cells": {
+              "slozhnost": 15
+            }
+          },
+          {
+            "from": 13,
+            "to": 25,
+            "cells": {
+              "slozhnost": 20
+            }
+          },
+          {
+            "from": 26,
+            "to": 50,
+            "cells": {
+              "slozhnost": 25
+            }
+          },
+          {
+            "from": 51,
+            "to": 100,
+            "cells": {
+              "slozhnost": 30
+            }
+          },
+          {
+            "from": 101,
+            "to": 200,
+            "cells": {
+              "slozhnost": 35
+            }
+          }
+        ]
+      },
+      "shturmovaya_vintovka": {
+        "label": "Штурмовая винтовка",
+        "form": "slozhnost_po_distancii",
+        "rows": [
+          {
+            "from": 0,
+            "to": 6,
+            "cells": {
+              "slozhnost": 17
+            }
+          },
+          {
+            "from": 7,
+            "to": 12,
+            "cells": {
+              "slozhnost": 16
+            }
+          },
+          {
+            "from": 13,
+            "to": 25,
+            "cells": {
+              "slozhnost": 15
+            }
+          },
+          {
+            "from": 26,
+            "to": 50,
+            "cells": {
+              "slozhnost": 13
+            }
+          },
+          {
+            "from": 51,
+            "to": 100,
+            "cells": {
+              "slozhnost": 15
+            }
+          },
+          {
+            "from": 101,
+            "to": 200,
+            "cells": {
+              "slozhnost": 20
+            }
+          },
+          {
+            "from": 201,
+            "to": 400,
+            "cells": {
+              "slozhnost": 25
+            }
+          },
+          {
+            "from": 401,
+            "to": 800,
+            "cells": {
+              "slozhnost": 30
+            }
+          }
+        ]
+      },
+      "snayperskaya_vintovka": {
+        "label": "Снайперская винтовка",
+        "form": "slozhnost_po_distancii",
+        "rows": [
+          {
+            "from": 0,
+            "to": 6,
+            "cells": {
+              "slozhnost": 30
+            }
+          },
+          {
+            "from": 7,
+            "to": 12,
+            "cells": {
+              "slozhnost": 25
+            }
+          },
+          {
+            "from": 13,
+            "to": 25,
+            "cells": {
+              "slozhnost": 25
+            }
+          },
+          {
+            "from": 26,
+            "to": 50,
+            "cells": {
+              "slozhnost": 20
+            }
+          },
+          {
+            "from": 51,
+            "to": 100,
+            "cells": {
+              "slozhnost": 15
+            }
+          },
+          {
+            "from": 101,
+            "to": 200,
+            "cells": {
+              "slozhnost": 16
+            }
+          },
+          {
+            "from": 201,
+            "to": 400,
+            "cells": {
+              "slozhnost": 17
+            }
+          },
+          {
+            "from": 401,
+            "to": 800,
+            "cells": {
+              "slozhnost": 20
+            }
+          }
+        ]
+      },
+      "luki_i_arbalety": {
+        "label": "Луки и арбалеты",
+        "form": "slozhnost_po_distancii",
+        "rows": [
+          {
+            "from": 0,
+            "to": 6,
+            "cells": {
+              "slozhnost": 15
+            }
+          },
+          {
+            "from": 7,
+            "to": 12,
+            "cells": {
+              "slozhnost": 13
+            }
+          },
+          {
+            "from": 13,
+            "to": 25,
+            "cells": {
+              "slozhnost": 15
+            }
+          },
+          {
+            "from": 26,
+            "to": 50,
+            "cells": {
+              "slozhnost": 17
+            }
+          },
+          {
+            "from": 51,
+            "to": 100,
+            "cells": {
+              "slozhnost": 20
+            }
+          },
+          {
+            "from": 101,
+            "to": 200,
+            "cells": {
+              "slozhnost": 22
+            }
+          }
+        ]
+      },
+      "granatomet": {
+        "label": "Гранатомёт",
+        "form": "slozhnost_po_distancii",
+        "rows": [
+          {
+            "from": 0,
+            "to": 6,
+            "cells": {
+              "slozhnost": 16
+            }
+          },
+          {
+            "from": 7,
+            "to": 12,
+            "cells": {
+              "slozhnost": 15
+            }
+          },
+          {
+            "from": 13,
+            "to": 25,
+            "cells": {
+              "slozhnost": 15
+            }
+          },
+          {
+            "from": 26,
+            "to": 50,
+            "cells": {
+              "slozhnost": 17
+            }
+          },
+          {
+            "from": 51,
+            "to": 100,
+            "cells": {
+              "slozhnost": 20
+            }
+          },
+          {
+            "from": 101,
+            "to": 200,
+            "cells": {
+              "slozhnost": 22
+            }
+          },
+          {
+            "from": 201,
+            "to": 400,
+            "cells": {
+              "slozhnost": 25
+            }
+          }
+        ]
+      },
+      "raketnica": {
+        "label": "Ракетница",
+        "form": "slozhnost_po_distancii",
+        "rows": [
+          {
+            "from": 0,
+            "to": 6,
+            "cells": {
+              "slozhnost": 17
+            }
+          },
+          {
+            "from": 7,
+            "to": 12,
+            "cells": {
+              "slozhnost": 16
+            }
+          },
+          {
+            "from": 13,
+            "to": 25,
+            "cells": {
+              "slozhnost": 15
+            }
+          },
+          {
+            "from": 26,
+            "to": 50,
+            "cells": {
+              "slozhnost": 15
+            }
+          },
+          {
+            "from": 51,
+            "to": 100,
+            "cells": {
+              "slozhnost": 20
+            }
+          },
+          {
+            "from": 101,
+            "to": 200,
+            "cells": {
+              "slozhnost": 20
+            }
+          },
+          {
+            "from": 201,
+            "to": 400,
+            "cells": {
+              "slozhnost": 25
+            }
+          },
+          {
+            "from": 401,
+            "to": 800,
+            "cells": {
+              "slozhnost": 30
+            }
+          }
+        ]
+      },
+      "vid_oruzhiya": {
+        "label": "Вид оружия",
+        "key": "word",
+        "columns": [
+          {
+            "key": "slozhnost_po_distancii",
+            "label": "Сложность по дистанции",
+            "kind": "table",
+            "from": "slozhnost_po_distancii"
+          }
+        ],
+        "rows": [
+          {
+            "value": "pistolet",
+            "label": "Пистолет",
+            "cells": {
+              "slozhnost_po_distancii": "pistolet"
+            }
+          },
+          {
+            "value": "pp",
+            "label": "ПП",
+            "cells": {
+              "slozhnost_po_distancii": "pp"
+            }
+          },
+          {
+            "value": "drobovik_zhakan",
+            "label": "Дробовик (жакан)",
+            "cells": {
+              "slozhnost_po_distancii": "drobovik_zhakan"
+            }
+          },
+          {
+            "value": "shturmovaya_vintovka",
+            "label": "Штурмовая винтовка",
+            "cells": {
+              "slozhnost_po_distancii": "shturmovaya_vintovka"
+            }
+          },
+          {
+            "value": "snayperskaya_vintovka",
+            "label": "Снайперская винтовка",
+            "cells": {
+              "slozhnost_po_distancii": "snayperskaya_vintovka"
+            }
+          },
+          {
+            "value": "luki_i_arbalety",
+            "label": "Луки и арбалеты",
+            "cells": {
+              "slozhnost_po_distancii": "luki_i_arbalety"
+            }
+          },
+          {
+            "value": "granatomet",
+            "label": "Гранатомёт",
+            "cells": {
+              "slozhnost_po_distancii": "granatomet"
+            }
+          },
+          {
+            "value": "raketnica",
+            "label": "Ракетница",
+            "cells": {
+              "slozhnost_po_distancii": "raketnica"
             }
           }
         ]
@@ -1067,6 +1542,12 @@
             "label": "Тип урона",
             "kind": "choice",
             "from": "damage_types"
+          },
+          {
+            "key": "vid",
+            "label": "Вид",
+            "kind": "choice",
+            "from": "vid_oruzhiya"
           }
         ],
         "bindings": [
@@ -1079,7 +1560,13 @@
               },
               "damage_dice": {
                 "expr": "@damage_dice"
+              },
+              "vid_oruzhiya": {
+                "expr": "@vid"
               }
+            },
+            "if": {
+              "expr": "not(empty(@vid))"
             }
           }
         ]
@@ -1153,7 +1640,7 @@
               "hint": "Сколько метров до цели — по ней считается сложность."
             },
             "min": 0,
-            "max": 100
+            "max": 800
           },
           {
             "key": "spend_luck",
@@ -1172,6 +1659,12 @@
             "key": "damage_dice",
             "label": "Кость урона",
             "kind": "dice"
+          },
+          {
+            "key": "vid_oruzhiya",
+            "label": "Вид оружия",
+            "kind": "choice",
+            "from": "vid_oruzhiya"
           },
           {
             "key": "aim",
@@ -1232,7 +1725,9 @@
             "id": "slozhnost",
             "label": "сложность",
             "type": "table",
-            "table": "dv_range",
+            "table": {
+              "expr": "@vid_oruzhiya.slozhnost_po_distancii"
+            },
             "value": {
               "expr": "@distance"
             }
@@ -2322,7 +2817,8 @@
         "table": "weapon",
         "cells": {
           "damage_dice": "3d6",
-          "damage_type": "pulya"
+          "damage_type": "pulya",
+          "vid": "pistolet"
         }
       },
       {
