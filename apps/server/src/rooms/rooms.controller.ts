@@ -1,5 +1,5 @@
 import { seenBy } from './visibility.ts';
-import { Controller, Get, Post, Put, Delete, Body, Param, Query, Headers, UsePipes, Inject, BadRequestException } from '@nestjs/common';
+import { Controller, Get, Post, Put, Patch, Delete, Body, Param, Query, Headers, UsePipes, Inject, BadRequestException } from '@nestjs/common';
 import { RoomsService } from './rooms.service.ts';
 import { WorldsService } from '../worlds/worlds.service.ts';
 import { AuthService } from '../auth/auth.service.ts';
@@ -7,7 +7,7 @@ import { bearer } from '../auth/auth.controller.ts';
 import { ZodValidationPipe } from '../common/zod.pipe.ts';
 import { api } from '@vtt/schema';
 import { say } from '../common/words.ts';
-import type { CreateRoomRequest, PublishRequest, ActIntent, TurnIntent, AnswerIntent, CancelIntent, TableRules, UpgradeRequest } from '@vtt/schema';
+import type { CreateRoomRequest, PublishRequest, EditWorldRequest, CopyWorldRequest, ActIntent, TurnIntent, AnswerIntent, CancelIntent, TableRules, UpgradeRequest } from '@vtt/schema';
 
 @Controller()
 export class RoomsController {
@@ -47,6 +47,26 @@ export class RoomsController {
   ) {
     const { userId } = await this.auth.whoIs(bearer(header));
     return this.worldsService.update(userId, id, body.title, body.systemId, body.compendiumIds, body.sheets, body.systemN);
+  }
+
+  @Patch('worlds/:id')
+  async editWorld(
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(api.editWorldRequest)) body: EditWorldRequest,
+    @Headers('authorization') header?: string,
+  ) {
+    const { userId } = await this.auth.whoIs(bearer(header));
+    return this.worldsService.edit(userId, id, body.title, body.compendiumIds);
+  }
+
+  @Post('worlds/:id/copy')
+  async copyWorld(
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(api.copyWorldRequest)) body: CopyWorldRequest,
+    @Headers('authorization') header?: string,
+  ) {
+    const { userId } = await this.auth.whoIs(bearer(header));
+    return this.worldsService.copy(userId, id, body.title, body.systemId, body.compendiumIds);
   }
 
   @Get('worlds/:id/sheets')

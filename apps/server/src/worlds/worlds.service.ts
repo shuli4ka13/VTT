@@ -5,7 +5,7 @@ import type { Db } from '../db/db.ts';
 import { worlds, users } from '../db/schema.ts';
 import { world as W } from '@vtt/schema';
 import type { Compendium, Sheet, World, WorldSummary } from '@vtt/schema';
-import { CatalogService } from '../catalog/catalog.service.ts';
+import { CatalogService, bookProblems } from '../catalog/catalog.service.ts';
 import { withLibrary, migrateSheets } from '@vtt/engine';
 import { say } from '../common/words.ts';
 
@@ -33,6 +33,7 @@ export class WorldsService {
     compendiumIds: string[], sheets: Sheet[], built?: number): Promise<{ id: string }> {
     await this.catalog.playableSystem(systemId);
     await this.mergeCompendiums(systemId, compendiumIds);
+    await this.assertFit(systemId, compendiumIds);
     const parsedSheets = W.sheet.array().safeParse(sheets);
     if (!parsedSheets.success) throw new BadRequestException(say`листы мира не проходят схему`);
     const ready = await this.under(systemId, compendiumIds, parsedSheets.data, built);
@@ -55,6 +56,7 @@ export class WorldsService {
     if (row.ownerId !== ownerId) throw new ForbiddenException(say`мир принадлежит другому автору`);
     await this.catalog.playableSystem(systemId);
     await this.mergeCompendiums(systemId, compendiumIds);
+    await this.assertFit(systemId, compendiumIds);
     const parsedSheets = W.sheet.array().safeParse(sheets);
     if (!parsedSheets.success) throw new BadRequestException(say`листы мира не проходят схему`);
     const ready = await this.under(systemId, compendiumIds, parsedSheets.data, built);
@@ -66,6 +68,61 @@ export class WorldsService {
       systemN: ready.n,
     }).where(eq(worlds.id, id));
     return { id };
+  }
+
+  async edit(ownerId: string, id: string, title: string, compendiumIds: string[]): Promise<{ id: string }> {
+    const row = (await this.db.select().from(worlds).where(eq(worlds.id, id)))[0];
+    if (!row) throw new NotFoundException(say`мира «${id}» на сервере нет`);
+    if (row.ownerId !== ownerId) throw new ForbiddenException(say`мир принадлежит другому автору`);
+    await this.mergeCompendiums(row.systemId, compendiumIds);
+    const had = JSON.parse(row.compendiumIds) as string[];
+    await this.assertFit(row.systemId, compendiumIds.filter(one => !had.includes(one)));
+    await this.db.update(worlds).set({
+      title,
+      compendiumIds: JSON.stringify(compendiumIds),
+      updatedAt: this.now(),
+    }).where(eq(worlds.id, id));
+    return { id };
+  }
+
+  async copy(userId: string, id: string, title: string, systemId: string, compendiumIds: string[]): Promise<{ id: string }> {
+    const { world } = await this.versioned(id);
+    await this.catalog.playableSystem(systemId);
+    const n = await this.catalog.latestVersion(systemId);
+    const next = n !== null ? await this.catalog.systemVersion(systemId, n) : null;
+    const sheets = next
+      ? migrateSheets({ was: world.system, next, bookWas: world.compendium, bookNext: withLibrary(next, await this.mergeCompendiums(systemId, compendiumIds)) }, world.sheets).map(one => one.sheet)
+      : world.sheets;
+    return this.publish(userId, title, systemId, compendiumIds, sheets);
+  }
+
+  private readonly fits = new Map<string, { where: string; text: string } | null>();
+
+  async misfits(systemId: string, ids: readonly string[]): Promise<string[]> {
+    const rules = await this.catalog.playableSystem(systemId);
+    const out: string[] = [];
+    for (const id of ids) {
+      const book = await this.catalog.playableCompendium(id);
+      const key = `${systemId}|${rules.updatedAt}|${id}|${book.updatedAt}`;
+      if (!this.fits.has(key)) {
+        if (this.fits.size > 500) this.fits.clear();
+        this.fits.set(key, bookProblems(rules.system, book.compendium)[0] ?? null);
+      }
+      const first = this.fits.get(key);
+      if (first) out.push(say`компендиум «${book.title}» к правилам системы не подходит: ${first.where}: ${first.text}`);
+    }
+    return out;
+  }
+
+  private async assertFit(systemId: string, ids: readonly string[]): Promise<void> {
+    const found = await this.misfits(systemId, ids);
+    if (found.length) throw new BadRequestException(found.join('; '));
+  }
+
+  async misfitsOf(worldId: string): Promise<string[]> {
+    const row = (await this.db.select().from(worlds).where(eq(worlds.id, worldId)))[0];
+    if (!row) throw new NotFoundException(say`мира «${worldId}» на сервере нет`);
+    return this.misfits(row.systemId, JSON.parse(row.compendiumIds) as string[]);
   }
 
   async remove(ownerId: string, id: string): Promise<void> {
@@ -85,7 +142,9 @@ export class WorldsService {
       out.push({
         id: row.id,
         title: row.title,
+        systemId: row.systemId,
         systemName: system.system.name ?? system.system.id ?? say`без имени`,
+        compendiumIds: JSON.parse(row.compendiumIds) as string[],
         compendiumCount: (JSON.parse(row.compendiumIds) as string[]).length,
         authorName: owner[0]?.name ?? say`неизвестен`,
         sheetCount: (JSON.parse(row.sheets) as Sheet[]).length,

@@ -1,5 +1,5 @@
 import { api } from '@vtt/schema';
-import type { Session, SystemSummary, PublishedSystem, CompendiumSummary, PublishedCompendium, WorldSummary, RoomSummary, CreateRoomRequest, WorldSheets, RoomState, ActIntent, RoomDelta, System, Compendium, Sheet, SavedRef, UpgradePlan, LogPage } from '@vtt/schema';
+import type { Session, SystemSummary, PublishedSystem, CompendiumSummary, PublishedCompendium, WorldSummary, RoomSummary, CreateRoomRequest, WorldSheets, RoomState, ActIntent, RoomDelta, System, Compendium, Sheet, SavedRef, UpgradePlan, LogPage, BookMisfit } from '@vtt/schema';
 import { z } from 'zod';
 import type { ZodType } from 'zod';
 import { t } from '../i18n/index.ts';
@@ -97,6 +97,9 @@ export const saveSystem = (
 export const publishSystem = (id: string): Promise<SavedRef & { version?: number }> =>
   post(`/systems/${id}/publish`, api.savedRef.extend({ version: z.number().int().positive().optional() }), {});
 
+export const misfitBooks = (systemId: string): Promise<BookMisfit[]> =>
+  call(`/systems/${systemId}/books`, api.bookMisfit.array());
+
 export const getUpgradePlan = (roomId: string): Promise<UpgradePlan> =>
   call(`/rooms/${roomId}/upgrade`, api.upgradePlan);
 
@@ -122,6 +125,9 @@ export const saveCompendium = (
 export const publishCompendium = (id: string): Promise<SavedRef> =>
   post(`/compendiums/${id}/publish`, api.savedRef, {});
 
+export const copyCompendium = (id: string, title: string, systemId: string): Promise<SavedRef> =>
+  post(`/compendiums/${id}/copy`, api.savedRef, { title, systemId });
+
 export const listWorlds = (): Promise<WorldSummary[]> =>
   call('/worlds', api.worldSummary.array());
 
@@ -129,6 +135,12 @@ export const publishWorld = (
   title: string, systemId: string, compendiumIds: string[], sheets: Sheet[],
 ): Promise<{ id: string }> => post('/worlds', publishedId,
   { title, systemId, compendiumIds, sheets });
+
+export const editWorld = (id: string, title: string, compendiumIds: string[]): Promise<{ id: string }> =>
+  call(`/worlds/${id}`, publishedId, { method: 'PATCH', body: JSON.stringify({ title, compendiumIds }) });
+
+export const copyWorld = (id: string, title: string, systemId: string, compendiumIds: string[]): Promise<{ id: string }> =>
+  post(`/worlds/${id}/copy`, publishedId, { title, systemId, compendiumIds });
 
 export const listRooms = (): Promise<RoomSummary[]> =>
   call('/rooms', api.roomSummary.array());

@@ -4,14 +4,22 @@ import {
 } from '@nestjs/common';
 import { and, desc, eq, or } from 'drizzle-orm';
 import { world as schemas } from '@vtt/schema';
-import { lintSystem, lintCompendium, errorsOf, describeWhere, propsNeeded, bindingsOf, flattenSystem, recordKindOf } from '@vtt/engine';
-import type { Compendium, System } from '@vtt/schema';
+import { lintSystem, lintCompendium, errorsOf, describeWhere, flattenSystem, recordKindOf } from '@vtt/engine';
+import type { BookMisfit, Compendium, System } from '@vtt/schema';
 import { DB, CLOCK, IDS } from '../common/tokens.ts';
 import type { Db } from '../db/db.ts';
 import { publishedCompendiums, publishedSystems, systemVersions, users, worlds } from '../db/schema.ts';
 import { say, langNow, errorsCount } from '../common/words.ts';
 
 export const NOT_READY = 'not-ready';
+
+export function bookProblems(system: System, compendium: Compendium): { where: string; text: string }[] {
+  const lang = langNow();
+  const own = new Set((compendium.records ?? []).map(record => record.id));
+  return errorsOf(lintCompendium(flattenSystem(system), compendium, lang))
+    .filter(problem => problem.where.tab === 'book' && typeof problem.where.record === 'string' && own.has(problem.where.record))
+    .map(problem => ({ where: describeWhere(problem.where, system, compendium, lang), text: problem.text }));
+}
 
 @Injectable()
 export class CatalogService {
@@ -203,13 +211,12 @@ export class CatalogService {
     const row = await this.ownedCompendium(ownerId, id);
     const compendium = JSON.parse(row.data) as Compendium;
     const system = await this.playableSystem(row.systemId);
-    this.assertRecordsFilled(system.system, compendium);
-    const problems = errorsOf(lintCompendium(system.system, compendium, langNow()));
+    const problems = bookProblems(system.system, compendium);
     if (problems.length) {
       throw new BadRequestException({
         code: NOT_READY,
         message: say`компендиум не готов к публикации: ${errorsCount(problems.length)} — ${problems[0]!.text}`,
-        issues: problems.slice(0, 5).map(p => `${describeWhere(p.where, system.system, compendium, langNow())}: ${p.text}`),
+        issues: problems.slice(0, 5).map(p => `${p.where}: ${p.text}`),
       });
     }
     const updatedAt = this.now();
@@ -219,19 +226,29 @@ export class CatalogService {
     return { id, updatedAt };
   }
 
-  private assertRecordsFilled(system: System, compendium: Compendium): void {
-    for (const record of compendium.records ?? []) {
-      const kind = recordKindOf(system, record.table);
-      const bindings = bindingsOf(record, system);
-      for (const key of propsNeeded(system, kind, bindings)) {
-        const value = record.cells?.[key];
-        if (value === undefined || value === '') {
-          const label = kind?.columns?.find(p => p.key === key)?.label ?? key;
-          throw new BadRequestException(
-            say`запись «${record.label ?? record.id}»: не заполнено «${label}»`);
-        }
-      }
+  async misfitBooks(ownerId: string, systemId: string): Promise<BookMisfit[]> {
+    const row = await this.ownedSystem(ownerId, systemId);
+    const draft = JSON.parse(row.data) as System;
+    const books = await this.db.select().from(publishedCompendiums).where(eq(publishedCompendiums.systemId, systemId));
+    const out: BookMisfit[] = [];
+    for (const book of books) {
+      if (!book.publishedData) continue;
+      let problems: ReturnType<typeof bookProblems>;
+      try { problems = bookProblems(draft, JSON.parse(book.publishedData) as Compendium); } catch { return []; }
+      if (!problems.length) continue;
+      out.push({ id: book.id, title: book.title, authorName: await this.author(book.ownerId), mine: book.ownerId === ownerId, problems: problems.slice(0, 5) });
     }
+    return out;
+  }
+
+  async copyCompendium(userId: string, id: string, title: string, systemId: string) {
+    const row = (await this.db.select().from(publishedCompendiums).where(eq(publishedCompendiums.id, id)))[0];
+    if (!row) throw new NotFoundException(say`компендиума «${id}» нет`);
+    const source = row.ownerId === userId ? row.data : row.publishedData;
+    if (source === null) throw new BadRequestException(say`компендиум «${row.title}» ещё не опубликован`);
+    const target = (await this.db.select().from(publishedSystems).where(eq(publishedSystems.id, systemId)))[0];
+    if (!target || (target.ownerId !== userId && target.publishedData === null)) throw new NotFoundException(say`системы «${systemId}» нет`);
+    return this.createCompendium(userId, title, systemId, JSON.parse(source));
   }
 
   async playableCompendium(id: string) {

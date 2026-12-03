@@ -29,9 +29,9 @@ import { healthSteps } from './health.ts';
 import { deskField } from '../engine/owners.ts';
 import { modifierLists } from './integrity.ts';
 import { calledOf, chainsOfEffect, isPipeline } from '../engine/effects.ts';
-import { basedOn, paramsOf, flattenSystem } from './inherit.ts';
+import { basedOn, paramsOf, flattenSystem, typeColumns } from './inherit.ts';
 import { danglingRows } from './integrity.ts';
-import { recordsOf, argsWithProps, propKeysOf, recordKinds, kindsOf, kindOf, isBook, notACell } from './owned.ts';
+import { recordsOf, argsWithProps, propKeysOf, recordKinds, kindsOf, kindOf, isBook, notACell, propsNeeded } from './owned.ts';
 import { blockLabel, sheetBlockNames } from './blocks.ts';
 import { pageLabel, pageOfBlock, pinnedTags, PIN_MAX, topPage } from './pages.ts';
 import { columnFamily, viewsFor, viewNeeds, VIEW_LABELS } from './views.ts';
@@ -2068,6 +2068,7 @@ function lintSystemIn(system: System, compendium?: Compendium): Problem[] {
     if (!out.some(p => sameWhere(p.where, found.where) && p.text === found.text)) out.push({ where: found.where, level: 'error', text: found.text });
   }
   out.push(...danglingRows(system, compendium).map(d => ({ where: d.where, level: 'error' as const, text: d.text })));
+  out.push(...recordFillProblems(system, compendium));
   const seen = new Set<string>();
   const precise = out.filter(problem => problem.text !== diceAnywhere() && diceTexts().some(text => problem.text.includes(text)));
   return out.filter(problem => {
@@ -2085,6 +2086,30 @@ export function lintCompendium(system: System, compendium: Compendium, lang?: st
 
 function lintCompendiumIn(system: System, compendium: Compendium): Problem[] {
   return lintSystem(system, compendium).filter(p => p.where.tab === 'book');
+}
+
+function recordFillProblems(system: System, compendium?: Compendium): Problem[] {
+  const out: Problem[] = [];
+  for (const record of recordsOf(compendium)) {
+    const kind = kindOfRecord(system, record);
+    if (!kind) continue;
+    const where = { tab: 'book' as const, record: record.id };
+    const columns = typeColumns(system, record.table);
+    for (const key of propsNeeded(system, kind, bindingsOf(record, system))) {
+      const value = record.cells?.[key];
+      if (value !== undefined && value !== null && value !== '') continue;
+      const column = columns.find(one => one.key === key);
+      if (column?.expr !== undefined) continue;
+      const label = column?.label ?? key;
+      out.push({ where, level: 'error', text: tr`не заполнено «${label}»` });
+    }
+    const known = new Set(columns.map(column => column.key));
+    for (const key of Object.keys(record.cells ?? {})) {
+      if (known.has(key)) continue;
+      out.push({ where, level: 'warn', text: tr`есть значение «${key}» для свойства, которого в правилах нет` });
+    }
+  }
+  return out;
 }
 
 function langProblems(system: System): Problem[] {

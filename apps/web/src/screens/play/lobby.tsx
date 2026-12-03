@@ -126,6 +126,7 @@ export function Lobby() {
   const [worldOrder, setWorldOrder] = useState<Order>('time');
   const worldOf = new Map(worlds.map(world => [world.id, world]));
   const [soloFor, setSoloFor] = useState<WorldSummary | null>(null);
+  const [editing, setEditing] = useState<WorldSummary | null>(null);
   const tables = rooms.filter(room => !room.solo);
   const sheets = rooms.filter(room => room.solo);
 
@@ -228,6 +229,8 @@ export function Lobby() {
 
           {tab === 'build' ? <BuildWorld onBuilt={() => { void refresh(); setTab('worlds'); }} /> : null}
 
+          {tab === 'worlds' && editing ? <BuildWorld key={editing.id} editing={editing} onCancel={() => setEditing(null)} onBuilt={() => { void refresh(); }} /> : null}
+
           {tab === 'worlds' ? <Card>
             <CardHead
               title={t('lobby.worlds.title')}
@@ -263,7 +266,8 @@ export function Lobby() {
                         }}>
                           {t('lobby.worlds.createRoom')}
                         </Button>
-                        <Button size="sm" onClick={() => setSoloFor(world)}>{t('lobby.solo.start')}</Button>
+                        <Button size="sm" onClick={() => { setEditing(null); setSoloFor(world); }}>{t('lobby.solo.start')}</Button>
+                        {world.mine ? <Button size="sm" onClick={() => { setSoloFor(null); setEditing(world); }}>{t('lobby.worlds.edit')}</Button> : null}
                         {world.mine ? (
                           <DangerButton size="sm" onConfirm={() => {
                             deleteWorld(world.id)
