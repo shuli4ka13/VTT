@@ -123,9 +123,6 @@ export function SystemBar() {
         title={origin.publication === 'behind' ? t('publication.behindTitle') : undefined}
       >{t(`publication.${origin.publication ?? 'draft'}`)}</span> : null}
       {note ? <span className={`worldbar__note ${note.bad ? 'field__error' : 'muted'}`} title={note.text}>{note.text}</span> : null}
-      {left && origin.systemId && !origin.lesson && origin.publication !== 'draft' ? <span className="muted worldbar__next--wait">
-        <Button size="sm" disabled={planBusy} title={t('copyPlan.run', { books: left.books, worlds: left.worlds })} onClick={() => void carry()}>{t('copyPlan.short', { n: left.books + left.worlds })}</Button>
-      </span> : null}
       <span className="muted">{name}</span>
       <button type="button" className="worldbar__lang" title={t('bar.langTitle')}
         onClick={() => { useFormulaBar.getState().commit(); setLang(lang === 'ru' ? 'en' : 'ru'); }}>{t('bar.langButton', { name: langName(lang) })}</button>
@@ -139,6 +136,10 @@ export function SystemBar() {
         : <Button size="sm" variant="primary" onClick={() => void ask()} disabled={!origin.systemId}>{t('bar.publish')}</Button>}
     </div>
     {armed && misfits.length ? <div className="worldbar__misfit field__error">{t('misfit.lead', { books: misfitText })}</div> : null}
+    {left && origin.systemId && !origin.lesson && origin.publication !== 'draft' ? <div className="worldbar__misfit muted worldbar__wait">
+      {t('copyPlan.run', { books: left.books, worlds: left.worlds })}
+      <Button size="sm" disabled={planBusy} onClick={() => void carry()}>{t('copyPlan.go')}</Button>
+    </div> : null}
     <FormulaBar />
   </header>;
 }

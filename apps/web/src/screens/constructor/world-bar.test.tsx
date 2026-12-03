@@ -143,12 +143,12 @@ describe('публикация: компендиумы, которым прав�
     publishCompendium.mockResolvedValue({ id: 'c1', updatedAt: 'x' });
     copyWorld.mockResolvedValue({ id: 'w2' });
     bar();
-    const waiting = await screen.findByRole('button', { name: 'Копия ждёт (2)' });
-    expect(waiting.getAttribute('title')).toBe('Копия ждёт: опубликовать компендиумы (1) и собрать миры (1)');
+    await screen.findByText('Копия ждёт: опубликовать компендиумы (1) и собрать миры (1)');
+    const waiting = screen.getByRole('button', { name: 'Сделать' });
     fireEvent.click(waiting);
     await waitFor(() => expect(copyWorld).toHaveBeenCalledWith('w1', 'Мир — копия', 'sys-1', ['c1']));
     expect(publishCompendium).toHaveBeenCalledWith('c1');
     expect(localStorage.getItem('vtt.copyPlan.sys-1')).toBeNull();
-    expect(screen.queryByRole('button', { name: /Копия ждёт/ })).toBeNull();
+    expect(screen.queryByText(/Копия ждёт/)).toBeNull();
   });
 });
