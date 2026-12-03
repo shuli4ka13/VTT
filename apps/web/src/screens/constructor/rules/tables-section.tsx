@@ -4,7 +4,7 @@ import { WidgetFields } from './widget-fields.tsx';
 import { IconPick } from '../../../ui/icon-pick.tsx';
 import type { CellValue } from '@vtt/schema';
 import { rowNames } from '../row-names.ts';
-import { blockLabel, familyColumnKeys, renameLayoutColumn, renameLayoutTable, retagFields, kindsFor, kindWord, isFormulaCell, onSheet, isSingle, holderOf, fieldsOf, withColumn, forgetFields, rowPieces, listUsers, isRange, tableKeyOf as keyOf, choiceTables, rowTables, numberTables, rowUsers, renameRow, renameRowInBook, asDice, toDice, tableColumnsOf, formTables, makeForm, formFit, moveIntoForm, takeOutOfForm, addFormTable, dropForm, renameFormColumn, takenKeys, isPlainRows } from '@vtt/engine';
+import { blockLabel, familyColumnKeys, renameLayoutColumn, renameLayoutTable, retagFields, kindsFor, kindWord, isFormulaCell, onSheet, isSingle, holderOf, fieldsOf, withColumn, forgetFields, rowPieces, listUsers, isRange, tableKeyOf as keyOf, choiceTables, rowTables, numberTables, rowUsers, renameRow, renameRowInBook, asDice, toDice, tableColumnsOf, formTables, makeForm, formFit, moveIntoForm, takeOutOfForm, addFormTable, dropForm, renameFormColumn, renameColumnReadsInBook, takenKeys, isPlainRows } from '@vtt/engine';
 import type { RowPiece, TableColumn, Holder } from '@vtt/engine';
 export { rowNames } from '../row-names.ts';
 import { Card, CardHead, Input, NumInput, Button, DangerButton, Fold, Select, Verdict, Empty, Field, Chip, TextArea } from '../../../ui/primitives.tsx';
@@ -242,7 +242,10 @@ function FormMoves({ id, table, system, editSystem }: Omit<Props, 'usage'> & { i
               const fit = formFit(system, id, formKey);
               return (
                 <div key={formKey} className="inline inline--tight">
-                  <Button size="sm" variant="ghost" disabled={!fit.ok} onClick={() => editSystem(draft => { moveIntoForm(draft, id, formKey); })}>{form.label || formKey}</Button>
+                  <Button size="sm" variant="ghost" disabled={!fit.ok} onClick={() => {
+                    if (fit.ok) useWorld.getState().editCompendium(draft => renameColumnReadsInBook(system, draft, { table: id }, fit.map));
+                    editSystem(draft => { moveIntoForm(draft, id, formKey); });
+                  }}>{form.label || formKey}</Button>
                   {fit.ok ? null : <span className="faint">{fit.why}</span>}
                 </div>
               );
