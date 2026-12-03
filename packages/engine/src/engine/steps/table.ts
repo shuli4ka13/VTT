@@ -1,5 +1,5 @@
 import { readCell } from '../cells.ts';
-import { VALUE_COLUMN } from '../../model/tables.ts';
+import { pickColumn } from '../../model/tables.ts';
 import { EngineError } from '../errors.ts';
 import { start, result } from '../../core/dice.ts';
 import { diceOf } from './dice-ref.ts';
@@ -42,7 +42,7 @@ const runner: Pick<StepModule, 'finish'> = {
     } else {
       throw new EngineError(tr`${who(ctx)}: шагу «таблица» нужен аргумент — число или кости`);
     }
-    const column = typeof step.column === 'string' && step.column ? step.column : VALUE_COLUMN;
+    const column = pickColumn(ctx.system, name, step.column);
     const found = readCell(ctx.system, ctx.here, name, value, column, ctx.owner);
     return { value: found, trace: { table: name, column, value, ...(rolls.length ? { rolls } : {}), result: found }, break: null };
   },

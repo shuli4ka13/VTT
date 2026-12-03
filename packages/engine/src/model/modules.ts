@@ -5,6 +5,7 @@ import { isBlank } from './blank.ts';
 import { columnFamily, TAKES_BOUNDS, viewsFor } from './views.ts';
 import type { Problem } from './lint.ts';
 import type { Where } from './references.ts';
+import { columnsOf } from './tables.ts';
 
 export const { POINTS, prefixOf, splitRef, moduleRef, satisfies, validRange, checkManifest, checkAsset, settingValue, fitsSetting, LIMITS, LEVELS } = module;
 
@@ -50,7 +51,7 @@ export function showProblems(system: System, step: { own?: unknown }, where: Whe
 export function widgetProblems(system: System): Problem[] {
   const out: Problem[] = [];
   for (const [key, table] of Object.entries(system.tables ?? {})) {
-    for (const column of table.columns ?? []) {
+    for (const column of columnsOf(system, table)) {
       if (!column.widget) continue;
       const where = { tab: 'rules' as const, section: 'tables', key };
       const name = column.label || column.key;

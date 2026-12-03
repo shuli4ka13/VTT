@@ -13,7 +13,7 @@ import { readCell } from './cells.ts';
 import type { Scope } from './cells.ts';
 import { rowOf } from './tables.ts';
 import { referencedTable, splitPath, walk } from './navigate.ts';
-import { VALUE_COLUMN, linkOf } from '../model/tables.ts';
+import { linkOf, columnsOf, pickColumn } from '../model/tables.ts';
 import { diceTools } from '../core/roll.ts';
 import type { Param, Die, System } from '../model/types.ts';
 import type { Pass } from './calc.ts';
@@ -185,7 +185,7 @@ const isField = (system: System, name: string): boolean => hasField(system, name
 function rowsOfTable(system: System, pass: Pass, name: string, column: string, owner: string, host?: string): Value[] {
   const table = system.tables?.[name];
   if (!table) throw new EngineError(tr`«строки»: таблицы «${name}» нет`);
-  if (!(table.columns ?? []).some(c => c.key === column)) {
+  if (!columnsOf(system, table).some(c => c.key === column)) {
     throw new EngineError(tr`«строки»: у таблицы «${table.label || name}» нет колонки «${column}»`);
   }
   if (isBook(table)) {
@@ -207,7 +207,8 @@ export function toolsOf(system: System, pass: Pass, owner: string): Tools {
   return {
     ...diceTools(),
     table: (name, key, column) => {
-      const read = (one: unknown) => readCell(system, pass, name, one, column ?? VALUE_COLUMN, owner);
+      const picked = pickColumn(system, name, column);
+      const read = (one: unknown) => readCell(system, pass, name, one, picked, owner);
       if (!Array.isArray(key)) return read(key) as Value;
       return key.filter(one => rowOf(system, name, one)).map(read) as unknown as Value;
     },
@@ -358,7 +359,7 @@ function recordNamesInline(expr: string, ctx: RefContext): string {
 }
 
 const declaredProp = (system: System, name: string): boolean =>
-  recordKinds(system).some(([, kind]) => (kind.columns ?? []).some(prop => prop.key === name));
+  recordKinds(system).some(([, kind]) => columnsOf(system, kind).some(prop => prop.key === name));
 
 function recordValue(name: string, ctx: RefContext): unknown {
   const value = ctx.props![name];

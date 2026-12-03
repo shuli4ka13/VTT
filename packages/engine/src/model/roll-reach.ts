@@ -7,6 +7,7 @@ import { recordsOf, isBook, isUnder } from './owned.ts';
 import { typeColumn } from './inherit.ts';
 import { isBlank } from './blank.ts';
 import { ROLL_CALL } from '../words/calls.ts';
+import { columnsOf } from './tables.ts';
 
 export interface TagReach { tags: Set<string>; open: boolean; book: boolean }
 
@@ -59,7 +60,7 @@ function finderOf(system: System, compendium?: Compendium): Finder {
   const allParams = Object.values(system.effects ?? {}).flatMap(effect => effect.params ?? []);
   const kindsUnder = (table: string): string[] => Object.keys(system.tables ?? {}).filter(key => isUnder(system, key, table));
   const columnOf = (table: string, column: string): TableColumn | undefined =>
-    typeColumn(system, table, column) ?? system.tables?.[table]?.columns?.find(one => one.key === column);
+    typeColumn(system, table, column) ?? columnsOf(system, system.tables?.[table])?.find(one => one.key === column);
 
   const rowsOf = (table: string): Values => {
     const found = system.tables?.[table];

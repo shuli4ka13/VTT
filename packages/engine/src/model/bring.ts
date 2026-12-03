@@ -8,8 +8,9 @@ import { tidyPages } from './pages.ts';
 import type { SheetPart } from '@vtt/schema';
 import { basedOn } from './inherit.ts';
 import { cancels } from './cancels.ts';
+import { columnsOf, tableShell } from './tables.ts';
 
-export type PartKind = 'field' | 'group' | 'block' | 'effect' | 'table' | 'constant' | 'rollEdit' | 'recordKind' | 'record' | 'roll' | 'tag';
+export type PartKind = 'field' | 'group' | 'block' | 'effect' | 'table' | 'tableForm' | 'constant' | 'rollEdit' | 'recordKind' | 'record' | 'roll' | 'tag';
 
 export interface Part { kind: PartKind; key: string }
 
@@ -34,7 +35,7 @@ const ownerOf = (where: Where): Part | null => {
 
 const REF_PARTS: Partial<Record<Reference['kind'], PartKind>> = {
   field: 'field', effect: 'effect', event: 'effect', constant: 'constant',
-  table: 'table', rollEdit: 'rollEdit', recordKind: 'recordKind',
+  table: 'table', tableForm: 'tableForm', rollEdit: 'rollEdit', recordKind: 'recordKind',
 };
 
 
@@ -42,9 +43,11 @@ function tableDeps(system: System, key: string): Part[] {
   const table = system.tables?.[key];
   if (!table) return [];
   const out: Part[] = [];
-  for (const column of table.columns ?? []) {
+  if (table.form) out.push({ kind: 'tableForm', key: table.form });
+  for (const column of columnsOf(system, table)) {
     const from = column.from ? String(column.from) : '';
     if (from && system.tables?.[from]) out.push({ kind: isBook(system.tables[from]) ? 'recordKind' : 'table', key: from });
+    if (from && column.kind === 'table' && system.tableForms?.[from]) out.push({ kind: 'tableForm', key: from });
     for (const row of table.rows ?? []) {
       const cell = (row.cells ?? {})[column.key];
       if (isFormulaCell(cell)) {
@@ -178,6 +181,7 @@ const exists = (system: System, part: Part): boolean => {
     case 'block': return (system.blocks ?? []).some(block => block.key === part.key);
     case 'effect': return Boolean(system.effects?.[part.key]);
     case 'table': return Boolean(system.tables?.[part.key]);
+    case 'tableForm': return Boolean(system.tableForms?.[part.key]);
     case 'constant': return Boolean(system.constants?.[part.key]);
     case 'rollEdit': return Boolean(system.roll_edits?.[part.key]);
     case 'roll': return Boolean(system.rolls?.[part.key]);
@@ -211,10 +215,9 @@ function copyColumn(target: System, donor: System, tag: string): void {
   const field = fieldOf(donor, tag);
   if (!field || field.cell) return;
   const from = donor.tables![field.home]!;
-  const column = clone((from.columns ?? []).find(c => c.key === tag)!);
-  const { columns: _columns, rows: _rows, ...shell } = from;
-  const home: Table = target.tables?.[field.home] ?? clone(shell);
-  target.tables = { ...target.tables, [field.home]: { ...home, columns: [...home.columns ?? [], column] } };
+  const column = clone(columnsOf(donor, from).find(c => c.key === tag)!);
+  const home: Table = target.tables?.[field.home] ?? clone(tableShell(from));
+  target.tables = { ...target.tables, [field.home]: { ...home, columns: [...columnsOf(target, home), column] } };
 }
 
 function copyPart(target: System, donor: System, part: Part): void {
@@ -224,6 +227,7 @@ function copyPart(target: System, donor: System, part: Part): void {
     case 'block': return;
     case 'effect': target.effects[part.key] = clone(donor.effects[part.key]!); return;
     case 'table': target.tables = { ...target.tables, [part.key]: clone(donor.tables![part.key]!) }; return;
+    case 'tableForm': target.tableForms = { ...target.tableForms, [part.key]: clone(donor.tableForms![part.key]!) }; return;
     case 'constant': (target.constants ??= {})[part.key] = clone(donor.constants![part.key]!); return;
     case 'rollEdit': (target.roll_edits ??= {})[part.key] = clone(donor.roll_edits![part.key]!); return;
     case 'recordKind':
@@ -240,11 +244,12 @@ export function partValue(system: System, part: Part): unknown {
   switch (part.kind) {
     case 'field': {
       const field = fieldOf(system, part.key);
-      return field && !field.cell ? (system.tables?.[field.home]?.columns ?? []).find(column => column.key === part.key) : undefined;
+      return field && !field.cell ? columnsOf(system, system.tables?.[field.home]).find(column => column.key === part.key) : undefined;
     }
     case 'group': return system.groups?.[part.key];
     case 'effect': return system.effects?.[part.key];
     case 'table': return system.tables?.[part.key];
+    case 'tableForm': return system.tableForms?.[part.key];
     case 'constant': return system.constants?.[part.key];
     case 'rollEdit': return system.roll_edits?.[part.key];
     case 'recordKind': return system.sheets?.[part.key] ?? system.tables?.[part.key];
@@ -268,7 +273,7 @@ export function dropPart(system: System, part: Part): void {
       if (!field || field.cell) return;
       const home = system.tables?.[field.home];
       if (!home) return;
-      const columns = (home.columns ?? []).filter(column => column.key !== part.key);
+      const columns = columnsOf(system, home).filter(column => column.key !== part.key);
       system.tables = columns.length || (home.rows ?? []).length
         ? { ...system.tables, [field.home]: { ...home, columns } }
         : without(system.tables, field.home);
@@ -277,6 +282,7 @@ export function dropPart(system: System, part: Part): void {
     case 'group': if (system.groups) delete system.groups[part.key]; return;
     case 'effect': delete system.effects[part.key]; return;
     case 'table': system.tables = without(system.tables, part.key); return;
+    case 'tableForm': system.tableForms = without(system.tableForms, part.key); return;
     case 'constant': if (system.constants) delete system.constants[part.key]; return;
     case 'rollEdit': if (system.roll_edits) delete system.roll_edits[part.key]; return;
     case 'recordKind':
@@ -303,7 +309,7 @@ function putBack(system: System, donor: System, part: Part): void {
     const field = fieldOf(system, part.key);
     const home = field && !field.cell ? system.tables?.[field.home] : undefined;
     if (home) {
-      system.tables = { ...system.tables, [field!.home]: { ...home, columns: (home.columns ?? []).map(column => (column.key === part.key ? clone(original) as typeof column : column)) } };
+      system.tables = { ...system.tables, [field!.home]: { ...home, columns: columnsOf(system, home).map(column => (column.key === part.key ? clone(original) as typeof column : column)) } };
       return;
     }
   }
@@ -337,7 +343,7 @@ function arrivedColumns(donor: System, parts: Part[]): Set<string> {
   const out = new Set<string>();
   for (const part of parts) {
     if (part.kind === 'table' || part.kind === 'recordKind') {
-      for (const column of donor.tables?.[part.key]?.columns ?? []) out.add(`${part.key}.${column.key}`);
+      for (const column of columnsOf(donor, donor.tables?.[part.key])) out.add(`${part.key}.${column.key}`);
     }
     if (part.kind === 'field') {
       const field = fieldOf(donor, part.key);
@@ -367,7 +373,7 @@ export function growParts(donor: System, table: string): Part[] {
 
 function levelOf(donor: System, tag: string): string | undefined {
   const field = fieldOf(donor, tag);
-  return field && !field.cell ? (donor.tables?.[field.home]?.columns ?? []).find(column => column.key === tag)?.grows?.level : undefined;
+  return field && !field.cell ? columnsOf(donor, donor.tables?.[field.home]).find(column => column.key === tag)?.grows?.level : undefined;
 }
 
 function growthRoots(donor: System, roots: Part[]): Part[] {
@@ -386,11 +392,11 @@ function withoutGrowth(system: System, part: Part, rooted: ReadonlySet<string>):
   if (part.kind === 'table' || part.kind === 'recordKind') {
     const table = system.tables?.[part.key];
     for (const row of table?.rows ?? []) delete row.grow;
-    for (const column of table?.columns ?? []) { delete column.grows; delete column.grown; }
+    for (const column of table?.form ? [] : columnsOf(system, table)) { delete column.grows; delete column.grown; }
   }
   if (part.kind === 'field') {
     const field = fieldOf(system, part.key);
-    const column = field ? (system.tables?.[field.home]?.columns ?? []).find(one => one.key === part.key) : undefined;
+    const column = field ? columnsOf(system, system.tables?.[field.home]).find(one => one.key === part.key) : undefined;
     if (column) { delete column.grows; delete column.grown; }
   }
 }
@@ -456,12 +462,12 @@ function pruneBlocks(system: System, donor: System, fresh: Set<SheetPart>, arriv
       if (!fresh.has(part)) return [part];
       const table = system.tables?.[part.table];
       if (!table) return [];
-      const keys = new Set((table.columns ?? []).map(c => c.key));
+      const keys = new Set(columnsOf(system, table).map(c => c.key));
       const rows = new Set((table.rows ?? []).map(r => rowKeyOf(r)));
-      const missing = (donor.tables?.[part.table]?.columns ?? []).some(c => !keys.has(c.key));
+      const missing = columnsOf(donor, donor.tables?.[part.table]).some(c => !keys.has(c.key));
       const columns = part.columns
         ? part.columns.filter(key => keys.has(key))
-        : missing ? (table.columns ?? []).map(c => c.key) : undefined;
+        : missing ? columnsOf(system, table).map(c => c.key) : undefined;
       if (columns && !columns.length) return [];
       const kept = part.rows?.filter(row => rows.has(row));
       if (kept && !kept.length) return [];

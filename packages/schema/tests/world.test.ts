@@ -91,6 +91,20 @@ describe('схема стережёт инварианты, а не только
     expect(loose).toEqual([]);
   });
 
+  it('набор таблиц: колонки и вид ключа — только у набора, ключи таблиц и наборов не совпадают', () => {
+    const form = { label: 'Сложность по дистанции', key: 'range', columns: [{ key: 'znachenie', label: 'Значение', kind: 'number' }] };
+    const bow = { label: 'Лук и арбалет', form: 'distance', rows: [{ from: 0, to: 6, cells: { znachenie: 15 } }] };
+    const ok = (system: Record<string, unknown>) => W.system.safeParse({ effects: {}, ...system }).success;
+    expect(ok({ tableForms: { distance: form }, tables: { bow } })).toBe(true);
+    expect(ok({ tableForms: { distance: form }, tables: { bow: { ...bow, columns: form.columns } } }), 'свои колонки у таблицы набора').toBe(false);
+    expect(ok({ tableForms: { distance: form }, tables: { bow: { ...bow, key: 'range' } } }), 'свой вид ключа').toBe(false);
+    expect(ok({ tableForms: { distance: form }, tables: { bow: { ...bow, otherwise: 0 } } }), '«во всех остальных случаях»').toBe(false);
+    expect(ok({ tableForms: { distance: form }, tables: { bow: { ...bow, owner: 'sheet' } } }), 'таблица с владельцем').toBe(false);
+    expect(ok({ tableForms: { distance: form }, tables: { bow: { ...bow, group: 'Стрельба' } } }), 'своя папка').toBe(false);
+    expect(ok({ tableForms: { bow: form }, tables: { bow } }), 'ключ набора занят таблицей').toBe(false);
+    expect(W.piecePart.safeParse({ kind: 'tableForm', key: 'distance' }).success).toBe(true);
+  });
+
   it('состав кости: счёт — число или формула, но не свободный текст', () => {
     const die = (count: unknown) =>
       W.dieConstant.safeParse({ kind: 'die', dice: [{ count, sides: 6 }] }).success;

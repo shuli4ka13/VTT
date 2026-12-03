@@ -438,6 +438,8 @@ export const tableShape = z.enum(['rows', 'single', 'book']);
 export const tableOwner = z.enum(['sheet', 'group', 'desk']);
 export const tableUse = z.enum(['item', 'action']);
 
+const FORM_OWNS = ['columns', 'key', 'otherwise', 'owner', 'shape', 'extends', 'use', 'bindings', 'grants', 'modifiers', 'group'] as const;
+
 export const table = z.object({
   i18n,
   label: z.string().optional(),
@@ -460,6 +462,20 @@ export const table = z.object({
   grants: z.array(itemGrant).optional(),
   bindings: z.array(binding).optional(),
   modifiers: z.array(modifier).optional(),
+  form: z.string().min(1).optional(),
+}).strict().superRefine((one, ctx) => {
+  if (one.form === undefined) return;
+  for (const key of FORM_OWNS) {
+    if (one[key] !== undefined) ctx.addIssue({ code: 'custom', path: [key], message: `у таблицы набора «${one.form}» нет своего «${key}» — колонки и вид ключа задаёт набор` });
+  }
+});
+
+export const tableForm = z.object({
+  i18n,
+  label: z.string().optional(),
+  hint: z.string().optional(),
+  key: tableKey.optional(),
+  columns: z.array(column),
 }).strict();
 
 export const sheetKind = z.object({
@@ -475,7 +491,7 @@ export const sheetKind = z.object({
 }).strict();
 
 export const piecePart = z.object({
-  kind: z.enum(['field', 'group', 'block', 'effect', 'table', 'constant', 'rollEdit', 'recordKind', 'record', 'roll', 'tag']),
+  kind: z.enum(['field', 'group', 'block', 'effect', 'table', 'tableForm', 'constant', 'rollEdit', 'recordKind', 'record', 'roll', 'tag']),
   key: z.string().min(1),
 }).strict();
 
@@ -523,6 +539,7 @@ export const system = z.object({
   sheets: z.record(z.string(), sheetKind).optional(),
   constants: z.record(z.string(), systemConstant).optional(),
   tables: z.record(z.string(), table).optional(),
+  tableForms: z.record(z.string(), tableForm).optional(),
   tags: z.record(z.string(), tagContract).optional(),
   roll_edits: z.record(z.string(), rollEdit).optional(),
   rolls: z.record(z.string(), z.lazy(() => systemRoll)).optional(),
@@ -556,7 +573,11 @@ export const system = z.object({
   library: z.array(z.lazy(() => compendiumRecord)).optional(),
   pieces: z.array(systemPiece).optional(),
   modules: z.array(moduleUse).optional(),
-}).strict();
+}).strict().superRefine((one, ctx) => {
+  for (const key of Object.keys(one.tableForms ?? {})) {
+    if (one.tables?.[key]) ctx.addIssue({ code: 'custom', path: ['tableForms', key], message: `ключ «${key}» уже занят таблицей — у таблиц и наборов таблиц одно пространство ключей` });
+  }
+});
 
 export const storedValue = z.union([z.number(), z.string(), z.boolean(), z.null(), z.array(z.union([z.number(), z.string(), z.boolean()]))]);
 
@@ -659,6 +680,7 @@ export type RollEdit = z.infer<typeof rollEdit>;
 export type Table = z.infer<typeof table>;
 export type TableRow = z.infer<typeof tableRow>;
 export type TableKey = z.infer<typeof tableKey>;
+export type TableForm = z.infer<typeof tableForm>;
 export type Activation = z.infer<typeof activation>;
 export type DurationKind = z.infer<typeof durationKind>;
 export type Reapply = z.infer<typeof reapply>;

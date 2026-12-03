@@ -11,8 +11,6 @@ const need = (system: System, name: string, forTag?: string): Table => {
   return table;
 };
 
-export const isCases = (table: Table): boolean => !isRange(table);
-
 const same = (a: unknown, b: unknown): boolean =>
   a === b || (a !== null && b !== null && String(a) === String(b));
 
@@ -21,7 +19,7 @@ const byRange = (table: Table): TableRow[] =>
 
 export function rowOf(system: System, tableName: string, input: unknown, forTag?: string): TableRow | undefined {
   const table = need(system, tableName, forTag);
-  if (isRange(table)) {
+  if (isRange(system, table)) {
     const n = Number(input);
     return rowsOf(table).find(r => n >= (r.from ?? -Infinity) && n <= (r.to ?? Infinity));
   }
@@ -47,7 +45,7 @@ export function lookupCell(
   const row = rowOf(system, tableName, input, forTag);
   if (row) return cellOf(row, column);
   if (table.otherwise !== undefined) return table.otherwise;
-  if (isRange(table)) {
+  if (isRange(system, table)) {
     throw new TableError(
       tr`значение ${input} не попадает ни в один диапазон таблицы «${tableName}» (поле «${forTag}»)`);
   }
@@ -66,7 +64,7 @@ export function lookupDegree(
   system: System, tableName: string, input: unknown, shift = 0, forTag?: string,
 ): unknown {
   const table = need(system, tableName, forTag);
-  if (!isRange(table)) return lookupTable(system, tableName, input, forTag);
+  if (!isRange(system, table)) return lookupTable(system, tableName, input, forTag);
 
   const rows = byRange(table);
   if (!rows.length) throw new TableError(tr`таблица «${tableName}» пуста — степени по ней не прочесть`);
