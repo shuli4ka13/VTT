@@ -23,6 +23,13 @@ const shoot = (formula: boolean) => ({
     ],
 });
 
+const MORE: [string, string, number[]][] = [
+  ['slozhnost_pp', 'ПП', [15, 13, 15]],
+  ['slozhnost_drobovik', 'Дробовик', [13, 15, 20]],
+  ['slozhnost_shturmovaya', 'Штурмовая винтовка', [17, 16, 15]],
+  ['slozhnost_snayperskaya', 'Снайперская винтовка', [30, 25, 25]],
+];
+
 function lesha(grouped: boolean, formula = true): System {
   const pistol = grouped
     ? { label: 'Пистолеты', form: 'slozhnost_po_distancii', rows: ranges([13, 15, 20]) }
@@ -30,6 +37,9 @@ function lesha(grouped: boolean, formula = true): System {
   const bow = grouped
     ? { label: 'Лук и арбалет', form: 'slozhnost_po_distancii', rows: ranges([15, 13, 15]) }
     : { label: 'Лук и арбалет', key: 'range', columns: [{ key: 'znachenie', label: 'Значение', kind: 'number' }], rows: ranges([15, 13, 15]) };
+  const more = Object.fromEntries(MORE.map(([key, label, values]) => [key, grouped
+    ? { label, form: 'slozhnost_po_distancii', rows: ranges(values) }
+    : { label, key: 'range', columns: [{ key: 'znachenie', label: 'Значение', kind: 'number' }], rows: ranges(values) }]));
   return {
     id: 'lesha', name: 'Леша компен кибер',
     ...(grouped ? { tableForms: { slozhnost_po_distancii: { label: 'Сложность по дистанции', key: 'range', columns: [{ key: 'znachenie', label: 'Значение', kind: 'number' }] } } } : {}),
@@ -37,12 +47,14 @@ function lesha(grouped: boolean, formula = true): System {
       list: { shape: 'single', owner: 'sheet', columns: [{ key: 'slozhnost', label: 'Сложность', kind: 'number', default: 0 }] },
       slozhnost_pistolety: pistol,
       slozhnost_luk: bow,
+      ...more,
       vid_oruzhiya: {
         label: 'Вид оружия',
         columns: [{ key: 'tablica_distanciy', label: 'Таблица дистанций', kind: 'table', ...(grouped ? { from: 'slozhnost_po_distancii' } : {}) }],
         rows: [
           { value: 'pistolet', label: 'Пистолет', cells: { tablica_distanciy: 'slozhnost_pistolety' } },
           { value: 'luk', label: 'Лук', cells: { tablica_distanciy: 'slozhnost_luk' } },
+          ...MORE.map(([key, label]) => ({ value: key, label, cells: { tablica_distanciy: key } })),
         ],
       },
       oruzhie: {
@@ -70,7 +82,7 @@ function fire(system: System, weapon: string): unknown {
 
 const texts = (system: System, compendium: Compendium = book) => lintSystem(system, compendium).map(one => `${one.level}: ${one.text}`);
 
-describe('мир по образцу Лёши: лук стреляет', () => {
+describe('мир по образцу Лёши: шесть таблиц промежутков, лук стреляет', () => {
   it('сегодняшние данные прода: «любая таблица», у таблиц по одной колонке с разными ключами', () => {
     const system = lesha(false);
     expect(errorsOf(lintSystem(system, book))).toEqual([]);
@@ -179,6 +191,7 @@ describe('набор собирается из таблиц: сделать, п�
     expect(makeForm(system, 'slozhnost_pistolety', 'slozhnost_po_distancii', 'Сложность по дистанции')).toBe(true);
     const fit = moveIntoForm(system, 'slozhnost_luk', 'slozhnost_po_distancii');
     expect(fit.ok).toBe(true);
+    for (const [key] of MORE) expect(moveIntoForm(system, key, 'slozhnost_po_distancii').ok).toBe(true);
     expect(system.tables!.slozhnost_luk).toEqual({ label: 'Лук и арбалет', form: 'slozhnost_po_distancii', rows: ranges([15, 13, 15]).map(row => ({ ...row, cells: { value: row.cells.znachenie } })) });
     expect((system.effects.vystrel!.steps![0] as { value: { expr: string } }).value.expr).toBe('table("slozhnost_luk", @distanciya, "value")');
     system.tables!.vid_oruzhiya!.columns![0]!.from = 'slozhnost_po_distancii';
@@ -216,7 +229,8 @@ describe('набор собирается из таблиц: сделать, п�
 
   it('новая таблица в набор и удаление пустого набора', () => {
     const system = lesha(true);
-    expect(addFormTable(system, 'slozhnost_po_distancii', 'slozhnost_drobovik', 'Дробовик')).toBe(true);
+    expect(addFormTable(system, 'slozhnost_po_distancii', 'slozhnost_granatomet', 'Гранатомёт')).toBe(true);
+    expect(addFormTable(system, 'slozhnost_po_distancii', 'slozhnost_drobovik', 'Дробовик')).toBe(false);
     expect(addFormTable(system, 'slozhnost_po_distancii', 'slozhnost_po_distancii', 'Тёзка')).toBe(false);
     expect(dropForm(system, 'slozhnost_po_distancii')).toBe(false);
   });
