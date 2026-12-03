@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button, Card, CardHead, Empty, Input, Verdict } from '../../ui/primitives.tsx';
 import { RowsTable } from '../../ui/layout.tsx';
+import { MineGroups } from '../../ui/mine-groups.tsx';
 import { listSystems, listCompendiums, publishWorld, editWorld } from '../../api/client.ts';
 import type { CompendiumSummary, SystemSummary, WorldSummary } from '@vtt/schema';
 import { Trans, useT } from '../../i18n/play.ts';
@@ -77,17 +78,21 @@ export function BuildWorld({ onBuilt, editing, onCancel }: { onBuilt: () => void
             : (
               <div className="stack stack--tight">
                 <span className="field__label">{t('build.fromSystem')}</span>
-                <RowsTable
-                  columns={[
-                    { head: t('col.system'), width: 'minmax(0, 2fr)' },
-                    { head: t('col.author'), width: 'minmax(0, 1fr)' },
-                  ]}
-                  rows={[...systems].sort((x, y) => x.title.localeCompare(y.title, 'ru')).map(item => ({
-                    key: item.id,
-                    onOpen: () => { setSystem(item); setTitle(item.title); },
-                    cells: [item.title, item.authorName],
-                  }))}
-                />
+                <MineGroups items={systems} author={item => item.authorName} mine={item => item.mine === true}>
+                  {part => (
+                    <RowsTable
+                      columns={[
+                        { head: t('col.system'), width: 'minmax(0, 2fr)' },
+                        { head: t('col.author'), width: 'minmax(0, 1fr)' },
+                      ]}
+                      rows={[...part].sort((x, y) => x.title.localeCompare(y.title, 'ru')).map(item => ({
+                        key: item.id,
+                        onOpen: () => { setSystem(item); setTitle(item.title); },
+                        cells: [item.title, item.authorName],
+                      }))}
+                    />
+                  )}
+                </MineGroups>
               </div>
             )
         ) : (
@@ -106,20 +111,25 @@ export function BuildWorld({ onBuilt, editing, onCancel }: { onBuilt: () => void
                 ? <span className="faint">
                     {t('build.noBooks')}
                   </span>
-                : books.map(book => (
-                  <label key={book.id} className="inline">
-                    <input
-                      type="checkbox"
-                      checked={chosen.includes(book.id)}
-                      onChange={e => setChosen(ids =>
-                        e.target.checked ? [...ids, book.id] : ids.filter(id => id !== book.id))}
-                    />
-                    <span className="spacer">
-                      {book.title}
-                      <span className="faint">{t('build.bookMeta', { author: book.authorName, n: book.itemCount })}</span>
-                    </span>
-                  </label>
-                ))}
+                : (
+                  <MineGroups items={books} author={book => book.authorName} mine={book => book.mine === true}
+                    hot={book => chosen.includes(book.id)}>
+                    {part => part.map(book => (
+                      <label key={book.id} className="inline">
+                        <input
+                          type="checkbox"
+                          checked={chosen.includes(book.id)}
+                          onChange={e => setChosen(ids =>
+                            e.target.checked ? [...ids, book.id] : ids.filter(id => id !== book.id))}
+                        />
+                        <span className="spacer">
+                          {book.title}
+                          <span className="faint">{t('build.bookMeta', { author: book.authorName, n: book.itemCount })}</span>
+                        </span>
+                      </label>
+                    ))}
+                  </MineGroups>
+                )}
             </div>
 
             <div className="gate__form">

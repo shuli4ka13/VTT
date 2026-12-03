@@ -5,6 +5,7 @@ import { useSession } from '../../store/session.ts';
 import { rememberVersion } from '../../store/autosave.ts';
 import { Button, DangerButton, Card, CardHead, Empty, Input, Segmented, Verdict } from '../../ui/primitives.tsx';
 import { RowsTable } from '../../ui/layout.tsx';
+import { MineGroups } from '../../ui/mine-groups.tsx';
 import { stampOf } from '../../ui/stamp.ts';
 import { copyTitle, sortSystems } from '../author/start.tsx';
 import {
@@ -146,24 +147,28 @@ export function BookStart() {
           {systems.length === 0
             ? <Empty title={t('start.noSystems.title')} hint={t('start.noSystems.hint')} />
             : (
-              <RowsTable
-                columns={[
-                  { head: t('start.head.system'), width: 'minmax(0, 2fr)' },
-                  { head: t('start.head.author'), width: 'minmax(0, 1fr)', minor: true },
-                  { head: t('start.head.changed'), width: '132px', minor: true },
-                  { head: '', width: 'auto' },
-                ]}
-                rows={sortSystems(systems, systemOrder).map(item => ({
-                  key: item.id,
-                  onOpen: busy ? undefined : () => void pickSystem(item),
-                  cells: [
-                    item.title,
-                    item.authorName,
-                    stampOf(item.updatedAt),
-                    <Button size="sm" disabled={busy} onClick={() => void pickSystem(item)}>{t('start.pick')}</Button>,
-                  ],
-                }))}
-              />
+              <MineGroups items={systems} author={item => item.authorName} mine={item => item.mine === true}>
+                {part => (
+                  <RowsTable
+                    columns={[
+                      { head: t('start.head.system'), width: 'minmax(0, 2fr)' },
+                      { head: t('start.head.author'), width: 'minmax(0, 1fr)', minor: true },
+                      { head: t('start.head.changed'), width: '132px', minor: true },
+                      { head: '', width: 'auto' },
+                    ]}
+                    rows={sortSystems(part, systemOrder).map(item => ({
+                      key: item.id,
+                      onOpen: busy ? undefined : () => void pickSystem(item),
+                      cells: [
+                        item.title,
+                        item.authorName,
+                        stampOf(item.updatedAt),
+                        <Button size="sm" disabled={busy} onClick={() => void pickSystem(item)}>{t('start.pick')}</Button>,
+                      ],
+                    }))}
+                  />
+                )}
+              </MineGroups>
             )}
         </Card>
       )}
@@ -187,32 +192,36 @@ export function BookStart() {
             {books.length === 0
               ? <Empty title={t('start.noBooks.title')} hint={t('start.noBooks.hint')} />
               : (
-                <RowsTable
-                  columns={[
-                    { head: t('start.head.book'), width: 'minmax(0, 2fr)' },
-                    { head: t('start.head.state'), width: 'minmax(0, 1fr)', minor: true },
-                    { head: t('start.head.author'), width: 'minmax(0, 1fr)', minor: true },
-                    { head: t('start.head.items'), width: '72px', minor: true },
-                    { head: t('start.head.bookChanged'), width: '132px', minor: true },
-                    { head: '', width: 'auto' },
-                  ]}
-                  rows={sortBooks(books, bookOrder).map(item => ({
-                    key: item.id,
-                    onOpen: busy ? undefined : () => void open(item, false),
-                    cells: [
-                      item.title,
-                      item.status === 'published' ? t('start.state.published') : t('start.state.draft'),
-                      item.authorName,
-                      item.itemCount,
-                      stampOf(item.updatedAt),
-                      <>
-                        <Button size="sm" disabled={busy} onClick={() => void open(item, false)}>{t('start.open')}</Button>
-                        <Button size="sm" disabled={busy} onClick={() => void open(item, true)}>{t('start.copy')}</Button>
-                        {item.mine ? <DangerButton size="sm" onConfirm={() => remove(item)}>{t('common:delete')}</DangerButton> : null}
-                      </>,
-                    ],
-                  }))}
-                />
+                <MineGroups items={books} author={item => item.authorName} mine={item => item.mine === true}>
+                  {part => (
+                    <RowsTable
+                      columns={[
+                        { head: t('start.head.book'), width: 'minmax(0, 2fr)' },
+                        { head: t('start.head.state'), width: 'minmax(0, 1fr)', minor: true },
+                        { head: t('start.head.author'), width: 'minmax(0, 1fr)', minor: true },
+                        { head: t('start.head.items'), width: '72px', minor: true },
+                        { head: t('start.head.bookChanged'), width: '132px', minor: true },
+                        { head: '', width: 'auto' },
+                      ]}
+                      rows={sortBooks(part, bookOrder).map(item => ({
+                        key: item.id,
+                        onOpen: busy ? undefined : () => void open(item, false),
+                        cells: [
+                          item.title,
+                          item.status === 'published' ? t('start.state.published') : t('start.state.draft'),
+                          item.authorName,
+                          item.itemCount,
+                          stampOf(item.updatedAt),
+                          <>
+                            <Button size="sm" disabled={busy} onClick={() => void open(item, false)}>{t('start.open')}</Button>
+                            <Button size="sm" disabled={busy} onClick={() => void open(item, true)}>{t('start.copy')}</Button>
+                            {item.mine ? <DangerButton size="sm" onConfirm={() => remove(item)}>{t('common:delete')}</DangerButton> : null}
+                          </>,
+                        ],
+                      }))}
+                    />
+                  )}
+                </MineGroups>
               )}
           </Card>
         </>

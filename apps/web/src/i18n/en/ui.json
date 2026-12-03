@@ -1,4 +1,9 @@
 {
+  "groups": {
+    "mine": "Mine",
+    "samples": "Samples",
+    "others": "Other authors"
+  },
   "combo": {
     "unset": "— not chosen —",
     "missing": "{{value}} — not in the list",

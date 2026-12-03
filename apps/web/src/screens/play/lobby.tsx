@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useRoom } from '../../store/room.ts';
 import { Card, CardHead, Button, DangerButton, Verdict, Empty, Segmented, Input, Select } from '../../ui/primitives.tsx';
 import { Columns, RowsTable } from '../../ui/layout.tsx';
+import { MineGroups } from '../../ui/mine-groups.tsx';
 import { listRooms, listWorlds, listWorldSheets, createRoom, closeRoom, deleteWorld } from '../../api/client.ts';
 import { BuildWorld } from './build-world.tsx';
 import { stampOf } from '../../ui/stamp.ts';
@@ -188,41 +189,45 @@ export function Lobby() {
               : (
                 <>
                   <span className="faint">{t('lobby.rooms.gmDeletes')}</span>
-                  <RowsTable
-                    columns={[
-                      { head: t('col.table'), width: 'minmax(0, 2fr)' },
-                      { head: t('col.world'), width: 'minmax(0, 1fr)', minor: true },
-                      { head: t('col.system'), width: 'minmax(0, 1fr)', minor: true },
-                      { head: t('col.gm'), width: 'minmax(0, 1fr)', minor: true },
-                      { head: t('col.atTable'), width: '88px', minor: true },
-                      { head: t('col.created'), width: '132px', minor: true },
-                      { head: '', width: 'auto' },
-                    ]}
-                    rows={sortRooms(tables, worlds, roomOrder).map(room => ({
-                      key: room.id,
-                      onOpen: () => join(room.id),
-                      cells: [
-                        room.title,
-                        worldOf.get(room.worldId)?.title ?? '',
-                        worldOf.get(room.worldId)?.systemName ?? '',
-                        room.gmName,
-                        room.memberCount,
-                        stampOf(room.createdAt),
-                        <>
-                          <Button size="sm" onClick={() => join(room.id)}>{t('lobby.rooms.enter')}</Button>
-                          {room.gm ? (
-                            <DangerButton size="sm" onConfirm={() => {
-                              closeRoom(room.id)
-                                .then(() => refresh())
-                                .catch(err => setError((err as Error).message));
-                            }}>
-                              {t('common:delete')}
-                            </DangerButton>
-                          ) : null}
-                        </>,
-                      ],
-                    }))}
-                  />
+                  <MineGroups items={tables} author={room => room.gmName} mine={room => room.gm || room.seat === true}>
+                    {part => (
+                      <RowsTable
+                        columns={[
+                          { head: t('col.table'), width: 'minmax(0, 2fr)' },
+                          { head: t('col.world'), width: 'minmax(0, 1fr)', minor: true },
+                          { head: t('col.system'), width: 'minmax(0, 1fr)', minor: true },
+                          { head: t('col.gm'), width: 'minmax(0, 1fr)', minor: true },
+                          { head: t('col.atTable'), width: '88px', minor: true },
+                          { head: t('col.created'), width: '132px', minor: true },
+                          { head: '', width: 'auto' },
+                        ]}
+                        rows={sortRooms(part, worlds, roomOrder).map(room => ({
+                          key: room.id,
+                          onOpen: () => join(room.id),
+                          cells: [
+                            room.title,
+                            worldOf.get(room.worldId)?.title ?? '',
+                            worldOf.get(room.worldId)?.systemName ?? '',
+                            room.gmName,
+                            room.memberCount,
+                            stampOf(room.createdAt),
+                            <>
+                              <Button size="sm" onClick={() => join(room.id)}>{t('lobby.rooms.enter')}</Button>
+                              {room.gm ? (
+                                <DangerButton size="sm" onConfirm={() => {
+                                  closeRoom(room.id)
+                                    .then(() => refresh())
+                                    .catch(err => setError((err as Error).message));
+                                }}>
+                                  {t('common:delete')}
+                                </DangerButton>
+                              ) : null}
+                            </>,
+                          ],
+                        }))}
+                      />
+                    )}
+                  </MineGroups>
                 </>
               )}
           </Card> : null}
@@ -241,46 +246,50 @@ export function Lobby() {
                   {t('lobby.worlds.none')}
                 </span>
               : (
-                <RowsTable
-                  columns={[
-                    { head: t('col.world'), width: 'minmax(0, 2fr)' },
-                    { head: t('col.system'), width: 'minmax(0, 1fr)', minor: true },
-                    { head: t('col.author'), width: 'minmax(0, 1fr)', minor: true },
-                    { head: t('col.changed'), width: '132px', minor: true },
-                    { head: '', width: 'auto' },
-                  ]}
-                  rows={sortWorlds(worlds, worldOrder).map(world => ({
-                    key: world.id,
-                    cells: [
-                      world.title,
-                      world.systemName,
-                      world.authorName,
-                      stampOf(world.updatedAt),
-                      <>
-                        <Button size="sm" onClick={async () => {
-                          try {
-                            const room = await createRoom(world.id, t('lobby.worlds.roomTitle', { title: world.title }));
-                            void refresh();
-                            join(room.id);
-                          } catch (err) { setError((err as Error).message); }
-                        }}>
-                          {t('lobby.worlds.createRoom')}
-                        </Button>
-                        <Button size="sm" onClick={() => { setEditing(null); setSoloFor(world); }}>{t('lobby.solo.start')}</Button>
-                        {world.mine ? <Button size="sm" onClick={() => { setSoloFor(null); setEditing(world); }}>{t('lobby.worlds.edit')}</Button> : null}
-                        {world.mine ? (
-                          <DangerButton size="sm" onConfirm={() => {
-                            deleteWorld(world.id)
-                              .then(() => refresh())
-                              .catch(err => setError((err as Error).message));
-                          }}>
-                            {t('common:delete')}
-                          </DangerButton>
-                        ) : null}
-                      </>,
-                    ],
-                  }))}
-                />
+                <MineGroups items={worlds} author={world => world.authorName} mine={world => world.mine === true}>
+                  {part => (
+                    <RowsTable
+                      columns={[
+                        { head: t('col.world'), width: 'minmax(0, 2fr)' },
+                        { head: t('col.system'), width: 'minmax(0, 1fr)', minor: true },
+                        { head: t('col.author'), width: 'minmax(0, 1fr)', minor: true },
+                        { head: t('col.changed'), width: '132px', minor: true },
+                        { head: '', width: 'auto' },
+                      ]}
+                      rows={sortWorlds(part, worldOrder).map(world => ({
+                        key: world.id,
+                        cells: [
+                          world.title,
+                          world.systemName,
+                          world.authorName,
+                          stampOf(world.updatedAt),
+                          <>
+                            <Button size="sm" onClick={async () => {
+                              try {
+                                const room = await createRoom(world.id, t('lobby.worlds.roomTitle', { title: world.title }));
+                                void refresh();
+                                join(room.id);
+                              } catch (err) { setError((err as Error).message); }
+                            }}>
+                              {t('lobby.worlds.createRoom')}
+                            </Button>
+                            <Button size="sm" onClick={() => { setEditing(null); setSoloFor(world); }}>{t('lobby.solo.start')}</Button>
+                            {world.mine ? <Button size="sm" onClick={() => { setSoloFor(null); setEditing(world); }}>{t('lobby.worlds.edit')}</Button> : null}
+                            {world.mine ? (
+                              <DangerButton size="sm" onConfirm={() => {
+                                deleteWorld(world.id)
+                                  .then(() => refresh())
+                                  .catch(err => setError((err as Error).message));
+                              }}>
+                                {t('common:delete')}
+                              </DangerButton>
+                            ) : null}
+                          </>,
+                        ],
+                      }))}
+                    />
+                  )}
+                </MineGroups>
               )}
           </Card> : null}
 
