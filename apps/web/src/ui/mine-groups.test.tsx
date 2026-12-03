@@ -37,4 +37,16 @@ describe('группы «Мои / Образцы / Других авторов»
     expect(screen.queryByText('Мои')).toBeNull();
     expect(screen.getByText('Образцы')).toBeTruthy();
   });
+
+  it('своих нет — раскрыта первая непустая группа, остальные свёрнуты', () => {
+    useSession.setState({ name: 'Zed' });
+    const { container } = render(
+      <MineGroups items={items} author={item => item.by}>
+        {part => <ul>{part.map(item => <li key={item.id}>{item.id}</li>)}</ul>}
+      </MineGroups>,
+    );
+    const folds = [...container.querySelectorAll('details')];
+    expect(folds.map(fold => fold.querySelector('.fold__title')?.textContent)).toEqual(['Образцы', 'Других авторов']);
+    expect(folds.map(fold => fold.open)).toEqual([true, false]);
+  });
 });

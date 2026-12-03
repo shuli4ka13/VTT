@@ -61,6 +61,7 @@
 .appbar:not(.appbar--narrow) .appbar__row { flex-wrap: wrap; height: auto; min-height: var(--header-h); row-gap: var(--s-2); }
 .appbar:not(.appbar--narrow) .worldbar__name { flex: 0 0 clamp(240px, 20vw, 320px); width: clamp(240px, 20vw, 320px); min-width: 240px; }
 .appbar:not(.appbar--narrow) .appbar__row > .muted { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.appbar:not(.appbar--narrow) .worldbar__note.field__error { order: 1; flex: 1 1 100%; max-width: none; white-space: normal; }
 .appbar__sep { align-self: stretch; width: 1px; margin: var(--s-2) var(--s-1); background: var(--border); }
 .appbar .tabs { height: 100%; padding: 0; background: transparent; border: 0; gap: 0; }
 .appbar .tabs { align-items: center; gap: 2px; }
@@ -386,6 +387,12 @@
 @media (max-width: 700px) {
   .rows-table { grid-template-columns: var(--rows-cols-narrow); }
   .rows-table__minor { display: none; }
+  .lobby-list .rows-table { grid-template-columns: minmax(0, 1fr); }
+  .lobby-list .rows-table__head { display: none; }
+  .lobby-list .rows-table__row { align-items: start; gap: var(--s-2); padding: var(--s-2); }
+  .lobby-list .rows-table__cell { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: break-word; }
+  .lobby-list .rows-table__open { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: break-word; }
+  .lobby-list .rows-table__acts { flex-wrap: wrap; justify-content: flex-start; }
 }
 
 .block-fold {

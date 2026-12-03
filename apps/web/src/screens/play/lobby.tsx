@@ -139,7 +139,7 @@ export function Lobby() {
           {error ? <Verdict tone="bad">{error}</Verdict> : null}
 
           {sheets.length ? (
-            <Card className="solo-mine">
+            <Card className="solo-mine lobby-list">
               <CardHead title={t('lobby.mine.title')} />
               <span className="faint solo-mine__hint">{t('lobby.mine.gone')}</span>
               <RowsTable
@@ -174,7 +174,7 @@ export function Lobby() {
 
           <Segmented value={tab} options={tabs()} onChange={setTab} />
 
-          {tab === 'rooms' ? <Card>
+          {tab === 'rooms' ? <Card className="lobby-list">
             <CardHead
               title={t('lobby.rooms.title')}
               actions={<>
@@ -237,7 +237,7 @@ export function Lobby() {
 
           {tab === 'worlds' && editing ? <BuildWorld key={editing.id} editing={editing} onCancel={() => setEditing(null)} onBuilt={() => { void refresh(); }} /> : null}
 
-          {tab === 'worlds' ? <Card>
+          {tab === 'worlds' ? <Card className="lobby-list">
             <CardHead
               title={t('lobby.worlds.title')}
               actions={<Segmented value={worldOrder} options={orders()} onChange={setWorldOrder} />}

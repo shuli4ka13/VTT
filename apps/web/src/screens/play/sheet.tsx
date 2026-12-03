@@ -278,7 +278,7 @@ function SheetBody({ room, sheet }: { room: RoomState; sheet: Sheet }) {
     compendium: room.compendium,
     error: roomError,
     onLevel: (tag, value) => tableSocket.setValue(room.id, sheet.id, tag, value),
-    onPick: (slot, record, on) => tableSocket.setBelonging(room.id, sheet.id, 'has', record, on, undefined, on ? { pick: slot } : {}),
+    onPick: (slot, record, on, inst) => tableSocket.setBelonging(room.id, sheet.id, 'has', record, on, undefined, on ? { pick: slot } : inst ? { inst } : {}),
   } : undefined;
 
   return (

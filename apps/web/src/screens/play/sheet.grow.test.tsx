@@ -50,6 +50,19 @@ describe('лист: развитие класса', () => {
     expect(belongs.at(-1)).toEqual(['к', 'sil', 'has', 'subclass_thief', true, undefined, { pick: 'plut:sub' }]);
   });
 
+  it('выбор той же записью, что уже лежит на листе: чип подсвечен, снятие идёт с ключом записи выбора', () => {
+    const room = roomWith('Силь', 2, ['subclass_thief']);
+    const sheet = room.sheets[0] as unknown as Sheet;
+    sheet.has = [...(sheet.has ?? []), { of: 'subclass_thief' }, { of: 'subclass_thief', id: 'pick1', pick: 'plut:sub' }] as never;
+    show(room);
+    fireEvent.click(screen.getByText('Повысить уровень'));
+    fireEvent.click(screen.getByText('Да'));
+    const chip = within(screen.getByRole('dialog')).getByText('Вор').closest('.chip')!;
+    expect(chip.className).toContain('chip--on');
+    fireEvent.click(chip);
+    expect(belongs.at(-1)).toEqual(['к', 'sil', 'has', 'subclass_thief', false, undefined, { inst: 'pick1' }]);
+  });
+
   it('открытый выбор виден значком в шапке и открывает ту же шторку', () => {
     show(roomWith('Силь', 3, ['subclass_thief']));
     fireEvent.click(screen.getByText('выбор'));

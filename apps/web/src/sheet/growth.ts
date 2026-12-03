@@ -59,9 +59,12 @@ export const stepWords = (system: System, compendium: Compendium | null | undefi
 export const openChoices = (system: System, sheet: Sheet): Slot[] =>
   growthOf(system, sheet).slots.filter(slot => slot.chosen.length < slot.count);
 
-export interface Option { id: string; label: string; chosen: boolean }
+export interface Option { id: string; label: string; chosen: boolean; key: string | undefined }
 
-export const optionsOf = (system: System, compendium: Compendium | null | undefined, slot: Slot): Option[] =>
-  choices(system, compendium, slot).map(id => ({ id, label: findRecord(compendium, id)?.label ?? id, chosen: slot.chosen.includes(id) }));
+export const optionsOf = (system: System, compendium: Compendium | null | undefined, slot: Slot, sheet: Sheet): Option[] =>
+  choices(system, compendium, slot).map(id => {
+    const entry = (sheet.has ?? []).find(one => one.pick === slot.slot && one.of === id);
+    return { id, label: findRecord(compendium, id)?.label ?? id, chosen: entry !== undefined, key: entry ? entry.id ?? entry.of : undefined };
+  });
 
 export const kindWord = (kind: Given['kind']): string => t(`sheet:grow.kind.${kind}`);
