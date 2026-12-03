@@ -6,6 +6,7 @@ import { worlds, users } from '../db/schema.ts';
 import { world as W } from '@vtt/schema';
 import type { Compendium, Sheet, World, WorldSummary } from '@vtt/schema';
 import { CatalogService, bookProblems } from '../catalog/catalog.service.ts';
+import { langNow } from '../common/words.ts';
 import { withLibrary, migrateSheets } from '@vtt/engine';
 import { say } from '../common/words.ts';
 
@@ -100,16 +101,17 @@ export class WorldsService {
 
   async misfits(systemId: string, ids: readonly string[]): Promise<string[]> {
     const rules = await this.catalog.playableSystem(systemId);
+    const n = await this.catalog.latestVersion(systemId);
     const out: string[] = [];
     for (const id of ids) {
       const book = await this.catalog.playableCompendium(id);
-      const key = `${systemId}|${rules.updatedAt}|${id}|${book.updatedAt}`;
+      const key = `${langNow()}|${systemId}|${n ?? rules.updatedAt}|${id}|${book.updatedAt}`;
       if (!this.fits.has(key)) {
         if (this.fits.size > 500) this.fits.clear();
         this.fits.set(key, bookProblems(rules.system, book.compendium)[0] ?? null);
       }
       const first = this.fits.get(key);
-      if (first) out.push(say`компендиум «${book.title}» к правилам системы не подходит: ${first.where}: ${first.text}`);
+      if (first) out.push(say`компендиум «${book.title}» к правилам системы не подходит: ${first.where}: ${first.text} — все находки в «Проблемах» компендиума; снять его с мира можно кнопкой «Изменить» в списке миров`);
     }
     return out;
   }

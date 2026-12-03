@@ -234,7 +234,7 @@ export class CatalogService {
     for (const book of books) {
       if (!book.publishedData) continue;
       let problems: ReturnType<typeof bookProblems>;
-      try { problems = bookProblems(draft, JSON.parse(book.publishedData) as Compendium); } catch { return []; }
+      try { problems = bookProblems(draft, JSON.parse(book.publishedData) as Compendium); } catch (err) { problems = [{ where: book.title, text: say`проверить не удалось: ${(err as Error).message}` }]; }
       if (!problems.length) continue;
       out.push({ id: book.id, title: book.title, authorName: await this.author(book.ownerId), mine: book.ownerId === ownerId, problems: problems.slice(0, 5) });
     }

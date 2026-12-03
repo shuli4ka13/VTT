@@ -73,6 +73,17 @@ describe('подходит ли книга к правилам', () => {
     await s.close();
   });
 
+  it('проверка компендиума упала на битом черновике — компендиум в списке с «проверить не удалось», а не пустой список', async () => {
+    const s = await stand();
+    const broken = rules() as any;
+    broken.tables.weapon.extends = 'нет-такой';
+    await s.author.ok(s.http().put(`/systems/${s.systemId}`).send({ title: 'Правила', system: broken }));
+    const list = await s.author.ok(s.http().get(`/systems/${s.systemId}/books`));
+    expect(list).toMatchObject([{ id: s.bookId, problems: [{ where: 'Лавка' }] }]);
+    expect(list[0].problems[0].text).toContain('проверить не удалось');
+    await s.close();
+  });
+
   it('чужой список неподходящих книг не получает', async () => {
     const s = await stand();
     const other = await s.user('Чужой');
