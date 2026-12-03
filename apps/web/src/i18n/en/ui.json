@@ -69,6 +69,7 @@
     "column": "— which column —",
     "freshTable": "+ a new one like it",
     "openTable": "open",
+    "freshName": "name of the new table",
     "noTable": "— no table chosen —",
     "word": "word"
   },

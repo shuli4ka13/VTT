@@ -1,5 +1,6 @@
 import type { System, Compendium, ValueKind } from '@vtt/schema';
 import { listOf, rowTables, recordsOf, tableColumnsOf, formTables } from '@vtt/engine';
+import { useState } from 'react';
 import { Input, Select, Button } from './primitives.tsx';
 import { MultiChoice } from './multi-choice.tsx';
 import { DiceProp } from './dice-prop.tsx';
@@ -99,24 +100,7 @@ export function ValueEditor({ type, tableTools, value, system, compendium, onlyW
   }
   if (kind === 'table') {
     const form = type.from && system.tableForms?.[type.from] ? type.from : undefined;
-    const pool = form ? formTables(system, form) : rowTables(system);
-    const current = String(value ?? '');
-    return (
-      <div className="inline inline--tight">
-        <Select
-          value={current}
-          options={[['', blank ?? t('value.table')], ...pool.map(([key, table]) => [key, table.label || key] as const),
-            ...(form && tableTools ? [[FRESH, t('value.freshTable')] as const] : [])] as never}
-          onChange={next => {
-            if (next === FRESH && form && tableTools) onChange(tableTools.make(form, tableTools.named ?? ''));
-            else onChange(next);
-          }}
-        />
-        {tableTools && current && system.tables?.[current] ? (
-          <Button size="sm" variant="ghost" onClick={() => tableTools.open(current)}>{t('value.openTable')}</Button>
-        ) : null}
-      </div>
-    );
+    return <TableCell form={form} system={system} value={String(value ?? '')} blank={blank ?? t('value.table')} tools={tableTools} onChange={onChange} />;
   }
   if (kind === 'column') {
     const target = type.from ? system.tables?.[type.from] : undefined;
@@ -147,4 +131,43 @@ export function ValueEditor({ type, tableTools, value, system, compendium, onlyW
     );
   }
   return <Input placeholder={t('value.word')} value={String(value ?? '')} onChange={onChange} />;
+}
+
+function TableCell({ form, system, value, blank, tools, onChange }: {
+  form?: string;
+  system: System;
+  value: string;
+  blank: string;
+  tools?: TableTools;
+  onChange: (value: unknown) => void;
+}) {
+  const t = useT('ui');
+  const [naming, setNaming] = useState<string | null>(null);
+  const pool = form ? formTables(system, form) : rowTables(system);
+  const make = () => {
+    if (form && tools && naming?.trim()) onChange(tools.make(form, naming.trim()));
+    setNaming(null);
+  };
+  if (naming !== null) {
+    return (
+      <Input autoFocus value={naming} placeholder={t('value.freshName')} onChange={setNaming} onBlur={make}
+        onKeyDown={event => { if (event.key === 'Enter') make(); if (event.key === 'Escape') setNaming(null); }} />
+    );
+  }
+  return (
+    <div className="inline inline--tight">
+      <Select
+        value={value}
+        options={[['', blank], ...pool.map(([key, table]) => [key, table.label || key] as const),
+          ...(form && tools ? [[FRESH, t('value.freshTable')] as const] : [])] as never}
+        onChange={next => {
+          if (next === FRESH && form && tools) setNaming(tools.named ?? '');
+          else onChange(next);
+        }}
+      />
+      {tools && value && system.tables?.[value] ? (
+        <Button size="sm" variant="ghost" onClick={() => tools.open(value)}>{t('value.openTable')}</Button>
+      ) : null}
+    </div>
+  );
 }

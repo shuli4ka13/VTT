@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach } from 'vitest';
-import { render, cleanup, act } from '@testing-library/react';
+import { render, cleanup, act, fireEvent } from '@testing-library/react';
 import type { System } from '@vtt/schema';
 import { useWorld } from '../../../store/world.ts';
 import { RulesTab } from './rules-tab.tsx';
@@ -49,10 +49,15 @@ describe('колонка вида «таблица» с набором', () => {
     expect(cell).toBeTruthy();
     expect(comboOptions(cell!).map(o => o.value).filter(v => v && v !== '+fresh').sort()).toEqual(['luk', 'pistolet']);
     pickCombo(cell!, '+fresh');
+    const name = document.querySelector<HTMLInputElement>('input[placeholder="название новой таблицы"]')!;
+    expect(name.value).toBe('Стрела');
+    fireEvent.change(name, { target: { value: 'Арбалеты' } });
+    fireEvent.keyDown(name, { key: 'Enter' });
     const made = Object.entries(now().tables!).filter(([, table]) => table.form === 'dist').map(([key]) => key);
     expect(made.length).toBe(3);
     const fresh = made.find(key => key !== 'luk' && key !== 'pistolet')!;
     expect(now().tables![fresh]!.columns).toBeUndefined();
+    expect(now().tables![fresh]!.label).toBe('Арбалеты');
     const cells = now().tables!['vid']!.rows!.map(row => row.cells?.['po_distancii']);
     expect(cells).toContain(fresh);
   });
