@@ -51,9 +51,10 @@ import { CycleError } from '../engine/errors.ts';
 import { hasDesk } from '../events/desk.ts';
 import { DESK_ID } from '../engine/owners.ts';
 import { rolledColumn, thrownDie, fieldGives } from './rolled.ts';
-import { isRange, rowByKey } from './tables.ts';
+import { isRange, rowByKey, columnsOf } from './tables.ts';
 import { walkSheet } from './paths.ts';
 import { variantProblems, cellScopeProblems } from './variants.ts';
+import { tableFormProblems } from './table-forms.ts';
 import { editStages, PLUS_OP } from '../core/dice.ts';
 import { hasDie } from '../core/dice-addend.ts';
 import { compile } from '../formula/index.ts';
@@ -79,6 +80,7 @@ const NAMES: Record<Exclude<RefKind, 'param' | 'step' | 'syntax'>, (key: string)
   effect: key => tr`эффекта «${key}» в системе нет`,
   constant: key => tr`кости «${key}» в системе нет`,
   table: key => tr`таблицы «${key}» в системе нет`,
+  tableForm: key => tr`набора таблиц «${key}» в системе нет`,
   rollEdit: key => tr`правки броска «${key}» в системе нет`,
   event: key => tr`общего эффекта «${key}» в системе нет`,
   roll: key => tr`метки броска «${key}» нет ни в одной таблице — заведите строку «${key}», например в таблице «Броски»`,
@@ -128,7 +130,7 @@ function addressSaid(system: System | undefined, key: string): string {
   const table = system?.tables?.[parts[0]!];
   if (!table || parts.length < 2) return key;
   const row = (table.rows ?? []).find(one => rowKeyOf(one) === parts[1]);
-  const column = (name: string): string => (table.columns ?? []).find(one => one.key === name)?.label || name;
+  const column = (name: string): string => columnsOf(system, table).find(one => one.key === name)?.label || name;
   const second = row ? row.label || String(row.value) : parts.length === 2 ? column(parts[1]!) : parts[1]!;
   return [table.label || parts[0]!, second, ...parts.slice(2).map((part, index) => (index === 0 ? column(part) : part))].join(' → ');
 }
@@ -199,10 +201,6 @@ function danglingText(ref: Reference, declared: Declared, name: Namer = key => k
   if (ref.kind === 'table' && ref.scope === 'cell') {
     return !declared.table.has(ref.key) || declared.column.has(`${ref.key}.${ref.path}`) ? null
       : tr`в таблице «${declared.tableLabel.get(ref.key) ?? ref.key}» нет колонки «${ref.path}»`;
-  }
-  if (ref.kind === 'table' && ref.scope === 'column') {
-    return !declared.table.has(ref.key) || declared.column.has(`${ref.key}.${ref.path}`) ? null
-      : tr`в таблице «${declared.tableLabel.get(ref.key) ?? ref.key}» нет колонки «${ref.path}» — «из таблицы» вернёт пусто`;
   }
   return declared[ref.kind].has(ref.key) ? null : NAMES[ref.kind](ref.kind === 'field' ? name.address?.(ref.key) ?? ref.key : ref.key);
 }
@@ -289,10 +287,10 @@ function stepProblems(steps: Step[], whereOf: (index: number) => Where): Problem
 function strayRow(system: System, param: Param, arg: unknown): { value: string; table: string } | null {
   if (param.kind !== 'choice' || !param.from || !arg || typeof arg !== 'object' || !('expr' in arg)) return null;
   const table = system.tables?.[param.from];
-  if (!table || isRange(table) || table.otherwise !== undefined || table.shape === 'single' || table.shape === 'book' || !(table.rows ?? []).length) return null;
+  if (!table || isRange(system, table) || table.otherwise !== undefined || table.shape === 'single' || table.shape === 'book' || !(table.rows ?? []).length) return null;
   let node: Node;
   try { node = compile(String((arg as { expr: unknown }).expr ?? '')).ast; } catch { return null; }
-  if (node.kind !== 'Text' || node.dice || rowByKey(table, node.value)) return null;
+  if (node.kind !== 'Text' || node.dice || rowByKey(system, table, node.value)) return null;
   return { value: node.value, table: table.label || param.from };
 }
 
@@ -457,7 +455,7 @@ function startProblems(system: System): Problem[] {
   const out: Problem[] = [];
   for (const [id, table] of Object.entries(system.tables ?? {})) {
     if (onSheet(table)) continue;
-    for (const column of table.columns ?? []) {
+    for (const column of columnsOf(system, table)) {
       const own = isFormulaCell(column.default) || (table.rows ?? []).some(row => isFormulaCell(row.view?.[column.key]?.default));
       if (own) out.push({ where: fieldWhere(system, id, column.key), level: 'error', text: tr`«${column.label || column.key}»: значение при создании формулой бывает только у поля листа, группы или стола — здесь впишите само значение` });
     }
@@ -510,7 +508,7 @@ function noteProblems(system: System, refs: readonly Reference[]): Problem[] {
   const out: Problem[] = [];
   for (const [id, table] of Object.entries(system.tables ?? {})) {
     const field = isSingle(table) && onSheet(table);
-    for (const column of table.columns ?? []) {
+    for (const column of columnsOf(system, table)) {
       if (column.kind !== 'note') continue;
       const where = fieldWhere(system, id, column.key);
       const name = `«${column.label || column.key}»`;
@@ -555,7 +553,7 @@ function depsOf(...sources: unknown[]): string[] {
 function roleProblems(system: System): Problem[] {
   const out: Problem[] = [];
   for (const [id, table] of Object.entries(system.tables ?? {})) {
-    for (const column of table.columns ?? []) {
+    for (const column of columnsOf(system, table)) {
       if (!column.sees && !column.edits) continue;
       const where = fieldWhere(system, id, column.key);
       const name = `«${column.label || column.key}»`;
@@ -624,7 +622,7 @@ function healthProblems(system: System): Problem[] {
   if (!table) { bad(tr`таблицы ступеней «${steps.table}» в системе нет`); return out; }
   const name = `«${table.label || steps.table}»`;
   if (onSheet(table) || isBook(table)) { bad(tr`ступени берутся из справочной таблицы, а ${name} — таблица листа или тип записей`); return out; }
-  const column = (key: string | undefined) => (table.columns ?? []).find(one => one.key === key);
+  const column = (key: string | undefined) => columnsOf(system, table).find(one => one.key === key);
   const from = column(steps.from);
   if (!from) bad(tr`в таблице ${name} нет колонки доли «${steps.from}»`);
   else if ((from.kind ?? 'number') !== 'number') bad(tr`колонка доли «${from.label || from.key}» в ${name} — не число`);
@@ -691,7 +689,7 @@ function labelTwinProblems(system: System): Problem[] {
   for (const [id, table] of Object.entries(system.tables ?? {})) {
     const group = isSingle(table) ? `single:${holderOf(table)}` : `table:${id}`;
     const list = groups.get(group) ?? [];
-    for (const column of table.columns ?? []) list.push({ table: id, key: column.key, label: (column.label || column.key).trim() });
+    for (const column of columnsOf(system, table)) list.push({ table: id, key: column.key, label: (column.label || column.key).trim() });
     groups.set(group, list);
   }
   for (const list of groups.values()) {
@@ -722,7 +720,7 @@ function viewProblems(system: System): Problem[] {
       for (const [key, view] of Object.entries(part.views ?? {})) {
         const [first, second] = key.split('.');
         const columnKey = second ?? first!;
-        const column = (table?.columns ?? []).find(c => c.key === columnKey);
+        const column = columnsOf(system, table).find(c => c.key === columnKey);
         if (!column) { out.push({ where, level: 'warn', text: tr`блок «${blockLabel(system, block.key)}»: вид задан колонке «${columnKey}», а её нет` }); continue; }
         const row = second ? (table?.rows ?? []).find(r => rowKeyOf(r) === first) : undefined;
         const who = tr`блок «${blockLabel(system, block.key)}», «${column.label || column.key}»${row ? tr` у строки «${row.label ?? String(row.value)}»` : ''}`;
@@ -789,7 +787,7 @@ function fieldRollProblems(system: System): Problem[] {
     }
     for (const entry of roll.fields) {
       const table = system.tables?.[entry.table];
-      const column = (table?.columns ?? []).find(one => one.key === entry.column);
+      const column = columnsOf(system, table).find(one => one.key === entry.column);
       if (!table || !column) { out.push({ where: { tab: 'rules', section: 'rolls' }, level: 'error', text: tr`бросок «${name}»: колонки «${entry.column}» в таблице «${table?.label || entry.table}» нет` }); continue; }
       const ownKeep = broken(entry.keep);
       if (ownKeep) out.push({ where, level: 'error', text: tr`бросок «${name}», «${column.label || column.key}»: «сколько оставить» — ${ownKeep}` });
@@ -903,7 +901,7 @@ function rollStepProblems(system: System, effect: Effect, steps: Step[], where: 
     if (!at) return;
     const found = rollEntryOf(system, at.table, at.column);
     const table = system.tables![at.table]!;
-    const label = (table.columns ?? []).find(one => one.key === at.column)?.label || at.column;
+    const label = columnsOf(system, table).find(one => one.key === at.column)?.label || at.column;
     if (ownRolls(table, at.column)) return;
     if (!found) {
       out.push({ where: where(index), level: 'error', text: tr`по полю «${isSingle(table) ? label : `${table.label || at.table} → ${label}`}» не бросают — добавьте его в «Правила → Броски»` });
@@ -1329,7 +1327,7 @@ function declaredStageProblems(system: System): Problem[] {
     }
   }
   for (const [id, table] of Object.entries(system.tables ?? {})) {
-    for (const column of table.columns ?? []) check(column.stages, `${table.label || id} · ${column.label || column.key}`, { tab: 'rules', field: column.key });
+    for (const column of columnsOf(system, table)) check(column.stages, `${table.label || id} · ${column.label || column.key}`, { tab: 'rules', field: column.key });
   }
   return out;
 }
@@ -1357,7 +1355,7 @@ function layoutProblems(system: System): Problem[] {
     for (const part of block.parts) {
       const table = system.tables?.[part.table];
       if (!table) { out.push({ where, level: 'error', text: tr`блок «${blockLabel(system, block.key)}» берёт таблицу «${part.table}», а её нет` }); continue; }
-      const keys = new Set((table.columns ?? []).map(c => c.key));
+      const keys = new Set(columnsOf(system, table).map(c => c.key));
       for (const column of part.columns ?? []) if (!keys.has(column)) out.push({ where, level: 'error', text: tr`блок «${blockLabel(system, block.key)}»: в таблице «${table.label || part.table}» нет колонки «${column}»` });
       if (part.by && !keys.has(part.by)) out.push({ where, level: 'error', text: tr`блок «${blockLabel(system, block.key)}» группирует по колонке «${part.by}», а её нет` });
       const rows = new Set((table.rows ?? []).map(r => rowKeyOf(r)));
@@ -1732,7 +1730,7 @@ function recordCellProblems(system: System, compendium?: Compendium): Problem[] 
   const fields = new Set(fieldsOf(flat).map(field => field.tag));
   const out: Problem[] = [];
   const check = (where: Where, table: Table | undefined, modifiers: readonly Modifier[] | undefined) => {
-    const shared = (table?.columns ?? []).map(column => column.key).filter(key => fields.has(key));
+    const shared = columnsOf(system, table).map(column => column.key).filter(key => fields.has(key));
     if (!shared.length) return;
     for (const mod of modifiers ?? []) {
       if (mod.kind !== 'value') continue;
@@ -1822,11 +1820,11 @@ function measureProblems(system: System): Problem[] {
     }
   }
   for (const [id, table] of Object.entries(system.tables ?? {})) {
-    for (const column of table.columns ?? []) {
+    for (const column of columnsOf(system, table)) {
       if (!column.bound) continue;
       if (column.kind && column.kind !== 'number') out.push({ where: { tab: 'rules', section: 'tables', key: id }, level: 'error', text: tr`таблица «${table.label || id}»: граница дистанции «${column.label || column.key}» — только число` });
     }
-    const bounds = (table.columns ?? []).filter(column => column.bound);
+    const bounds = columnsOf(system, table).filter(column => column.bound);
     for (const row of table.rows ?? []) {
       for (const column of bounds) {
         const cell = (row.cells as Record<string, unknown> | undefined)?.[column.key];
@@ -1835,7 +1833,7 @@ function measureProblems(system: System): Problem[] {
         }
       }
     }
-    const twice = (['from', 'to'] as const).filter(bound => (table.columns ?? []).filter(column => column.bound === bound).length > 1);
+    const twice = (['from', 'to'] as const).filter(bound => columnsOf(system, table).filter(column => column.bound === bound).length > 1);
     for (const bound of twice) out.push({ where: { tab: 'rules', section: 'tables', key: id }, level: 'error', text: tr`таблица «${table.label || id}»: граница «${bound === 'from' ? tr`от` : tr`до`}» отмечена у двух колонок` });
   }
   return out;
@@ -1990,6 +1988,7 @@ function lintSystemIn(system: System, compendium?: Compendium): Problem[] {
   out.push(...labelTwinProblems(system));
   out.push(...tableFieldProblems(system));
   out.push(...startProblems(system), ...sampleProblems(system), ...noteProblems(system, named), ...roleProblems(system), ...healthProblems(system));
+  out.push(...tableFormProblems(system, compendium));
   for (const found of [...variantProblems(system), ...cellScopeProblems(system)]) {
     if (!out.some(p => sameWhere(p.where, found.where) && p.text === found.text)) out.push({ where: found.where, level: 'error', text: found.text });
   }
@@ -2069,7 +2068,7 @@ function describeWhereIn(where: Where, system: System, compendium?: Compendium):
     if (where.kind) parts.push(quoted(kindOf(system, where.kind)?.label, where.kind));
     if (where.binding !== undefined) parts.push(tr`кнопка ${where.binding + 1}`);
     else if (where.part === 'modifiers') parts.push(tr`модификаторы`);
-    else if (where.part === 'props') parts.push(tr`свойство ${quoted(kindOf(system, where.kind)?.columns?.find(p => p.key === where.key)?.label, where.key ?? '')}`);
+    else if (where.part === 'props') parts.push(tr`свойство ${quoted(columnsOf(system, kindOf(system, where.kind))?.find(p => p.key === where.key)?.label, where.key ?? '')}`);
   } else if (where.tab === 'book') {
     parts.push(tr`Компендиум`);
     if (where.record) {
@@ -2087,7 +2086,7 @@ function rowLoopProblems(system: System, effect: Effect, steps: Step[], index: n
   const table = system.tables?.[id];
   if (!table) return [{ where: at, level: 'error', text: tr`«для каждой строки»: таблицы «${id}» нет` }];
   const label = table.label || id;
-  if (isRange(table)) out.push({ where: at, level: 'error', text: tr`у таблицы «${label}» строки — промежутки, у них нет значения: перебирать нечего` });
+  if (isRange(system, table)) out.push({ where: at, level: 'error', text: tr`у таблицы «${label}» строки — промежутки, у них нет значения: перебирать нечего` });
   else if (!(table.rows ?? []).length) out.push({ where: at, level: 'error', text: tr`у таблицы «${label}» строк нет — перебирать нечего` });
   const as = typeof raw.as === 'string' ? raw.as.trim() : '';
   if (!as) {
@@ -2100,7 +2099,7 @@ function rowLoopProblems(system: System, effect: Effect, steps: Step[], index: n
     [as === HOLDER || as === DESK_NAME || as === ROW, tr`слово движка`],
     [hasField(system, as), tr`поле листа`],
     [Boolean(system.tables?.[as]), tr`таблица`],
-    [recordKinds(system).some(([, kind]) => (kind.columns ?? []).some(prop => prop.key === as)), tr`свойство записи`],
+    [recordKinds(system).some(([, kind]) => columnsOf(system, kind).some(prop => prop.key === as)), tr`свойство записи`],
   ];
   const clash = taken.find(([hit]) => hit);
   if (clash) out.push({ where: at, level: 'error', text: tr`имя строки «${saidName(as)}» уже занято: так зовётся ${clash[1]}` });

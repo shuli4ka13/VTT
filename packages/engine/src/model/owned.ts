@@ -4,6 +4,7 @@ import { paramsOf, basedOn, typeColumns } from './inherit.ts';
 import { isBlank } from './blank.ts';
 import { NAMES } from '../words/names.ts';
 import type { Binding, Compendium, CompendiumRecord, Owned, Sheet, SheetKind, System, Table, TableColumn } from './types.ts';
+import { ownColumnsOf } from './tables.ts';
 
 export type RecordKind = Table;
 
@@ -143,7 +144,7 @@ export function blockShown(system: System, sheet: Sheet | null | undefined): (bl
   return block => blockLine(system, block).some(name => blocks.includes(name));
 }
 
-export const propKeysOf = (kind: RecordKind | undefined): Set<string> => new Set((kind?.columns ?? []).map(prop => prop.key));
+export const propKeysOf = (kind: RecordKind | undefined): Set<string> => new Set(ownColumnsOf(kind).map(prop => prop.key));
 
 export const argsWithProps = (_system: System, binding: Binding, _props: ReadonlySet<string>): Binding['args'] => binding.args;
 
@@ -152,7 +153,7 @@ const exprOf = (arg: unknown): string =>
 
 const ownColumn = (system: System, table: string | undefined, expr: string): TableColumn | undefined => {
   const lone = /^\s*@([\p{L}\p{N}_]+)\s*$/u.exec(expr)?.[1];
-  return lone ? (recordKindOf(system, table)?.columns ?? []).find(column => column.key === lone) : undefined;
+  return lone ? ownColumnsOf(recordKindOf(system, table)).find(column => column.key === lone) : undefined;
 };
 
 export function itemArgs<T extends Record<string, unknown>>(system: System, table: string | undefined, effectId: string, args: T | undefined): T | undefined {

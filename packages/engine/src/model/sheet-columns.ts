@@ -6,7 +6,7 @@ import { hasDegrees } from '../engine/check.ts';
 import type { System, Table, TableRow, TableColumn, CellView, Field, FieldValue, CellMark, Holder, Placement } from './types.ts';
 import type { SheetPart, Control, SystemRoll, RollField } from '@vtt/schema';
 import { isTagWord } from '../engine/roll-tags.ts';
-import { linkOf, rowByKey, staticCell } from './tables.ts';
+import { linkOf, rowByKey, staticCell, columnsOf } from './tables.ts';
 import { isBlank, fixedDefault } from './blank.ts';
 import { tr, live } from '../words/tongue.ts';
 import { inSystemTongue } from './localize.ts';
@@ -78,11 +78,11 @@ export const onSheet = (table: Table | undefined): boolean => holderOf(table) !=
 export const isLive = (table: Table | undefined, column: TableColumn, row: TableRow): boolean =>
   onSheet(table) && cellSource(column, row).kind !== 'value';
 
-export const liveColumnsOf = (table: Table | undefined): TableColumn[] =>
-  (onSheet(table) ? table!.columns ?? [] : []).filter(column => (table!.rows ?? []).some(row => isLive(table, column, row)));
+export const liveColumnsOf = (system: System, table: Table | undefined): TableColumn[] =>
+  (onSheet(table) ? columnsOf(system, table) : []).filter(column => (table!.rows ?? []).some(row => isLive(table, column, row)));
 
-export const viewOf = (table: Table | undefined, column: string, row?: TableRow): CellView => {
-  const spec = (table?.columns ?? []).find(c => c.key === column);
+export const viewOf = (system: System, table: Table | undefined, column: string, row?: TableRow): CellView => {
+  const spec = columnsOf(system, table).find(c => c.key === column);
   const own: CellView = {
     ...(spec?.title !== undefined ? { label: spec.title } : {}),
     ...(spec?.default !== undefined ? { default: spec.default } : {}),
@@ -97,7 +97,7 @@ function token(system: System, table: Table, row: TableRow, name: string): strin
   if (name === 'value') return String(row.value ?? '');
   if (name === 'label') return String(row.label ?? row.value ?? '');
   const [head, tail] = name.split('.');
-  const column = (table.columns ?? []).find(c => c.key === head);
+  const column = columnsOf(system, table).find(c => c.key === head);
   const cell = (row.cells ?? {})[head!];
   if (!column || cell === undefined || isFormulaCell(cell)) {
     throw new EngineError(tr`таблица «${table.label ?? ''}»: в шаблоне «{${name}}» — у строки «${row.label ?? row.value}» нет такой ячейки`);
@@ -105,7 +105,7 @@ function token(system: System, table: Table, row: TableRow, name: string): strin
   if (!tail) return typeof cell === 'boolean' ? (cell ? tr`да` : tr`нет`) : String(cell);
   const link = linkOf(column);
   const other = link ? system.tables?.[link] : undefined;
-  const target = rowByKey(other, cell);
+  const target = rowByKey(system, other, cell);
   if (!target || !other) throw new EngineError(tr`таблица «${table.label ?? ''}»: «{${name}}» — «${String(cell)}» нет в таблице «${other?.label || column.from}»`);
   return token(system, other, target, tail);
 }
@@ -154,7 +154,7 @@ export function misfit(field: Pick<Field, 'label' | 'value'>, value: unknown): s
 
 export function manyText(system: System, column: TableColumn, next: string): string {
   const link = linkOf(column);
-  const target = (system.tables?.[link ?? '']?.columns ?? []).find(c => c.key === next);
+  const target = columnsOf(system, system.tables?.[link ?? '']).find(c => c.key === next);
   const list = column.label || column.key;
   const wanted = target?.label || next;
   return tr`в «${list}» несколько значений — у какого из них брать «${wanted}»? `
@@ -174,7 +174,7 @@ function rowPath(system: System, tableId: string, row: TableRow, path: string[])
   const table = system.tables![tableId]!;
   if (!path.length) return literal(row.value);
   const [head, ...rest] = path;
-  const column = (table.columns ?? []).find(c => c.key === head);
+  const column = columnsOf(system, table).find(c => c.key === head);
   const where = tr`таблица «${table.label || tableId}», строка «${row.label ?? row.value}»`;
   if (!column) throw new EngineError(tr`${where}: колонки «${head}» нет`);
   if (isLive(table, column, row)) return `@${addressOf(tableId, row, column.key)}${rest.length ? `.${rest.join('.')}` : ''}`;
@@ -187,7 +187,7 @@ function rowPath(system: System, tableId: string, row: TableRow, path: string[])
   const link = linkOf(column);
   if (column.many && rest.length) throw new EngineError(`${where}: ${manyText(system, column, rest[0]!)}`);
   if (link && rest.length) {
-    const target = rowByKey(system.tables?.[link], cell);
+    const target = rowByKey(system, system.tables?.[link], cell);
     if (!target) throw new EngineError(tr`${where}: «${String(cell)}» нет в таблице «${system.tables?.[link]?.label || link}»`);
     return rowPath(system, link, target, rest);
   }
@@ -205,12 +205,12 @@ export function rowSteps(system: System, tableId: string, path: string[], row?: 
   let tableKey = tableId;
   let at: TableRow | undefined = row;
   for (const [index, key] of path.entries()) {
-    const column = (table?.columns ?? []).find(c => c.key === key);
+    const column = columnsOf(system, table).find(c => c.key === key);
     if (!table || !column) return [];
     const last = index === path.length - 1;
     const link = !last ? linkOf(column) : undefined;
     const cell = at ? cellSource(column, at) : undefined;
-    const target = link && cell?.kind === 'value' ? rowByKey(system.tables?.[link], cell.value) : undefined;
+    const target = link && cell?.kind === 'value' ? rowByKey(system, system.tables?.[link], cell.value) : undefined;
     out.push({
       column: column.label || column.key,
       table: table.label || tableKey,
@@ -230,10 +230,10 @@ export type RowPiece = { text: string } | { chip: string };
 function pickedColumn(system: System, tableId: string, row: TableRow, head: string, tail: string): string | undefined {
   const link = fieldLinkOf(system, fieldOf(system, head));
   const path = tail ? tail.slice(1).split('.') : [];
-  const column = path.length === 1 ? (system.tables?.[tableId]?.columns ?? []).find(c => c.key === path[0]) : undefined;
+  const column = path.length === 1 ? columnsOf(system, system.tables?.[tableId]).find(c => c.key === path[0]) : undefined;
   const source = column ? cellSource(column, row) : undefined;
   if (!link || source?.kind !== 'value') return undefined;
-  const target = (system.tables?.[link]?.columns ?? []).find(c => c.key === String(source.value));
+  const target = columnsOf(system, system.tables?.[link]).find(c => c.key === String(source.value));
   return target ? target.label || target.key : undefined;
 }
 
@@ -292,7 +292,7 @@ function cellExpr(system: System, tableId: string, cells: Record<string, unknown
   if (seen.includes(head)) {
     throw new EngineError(tr`тип «${table?.label || tableId}»: клетки считаются друг из друга по кругу: ${[...seen, head].join(' → ')}`);
   }
-  const keys = new Set((table?.columns ?? []).map(c => c.key));
+  const keys = new Set(columnsOf(system, table).map(c => c.key));
   const inner = cell.expr.replace(NAME_REF, (whole: string, name: string, tail: string) => {
     const path = tail ? tail.slice(1).split('.') : [];
     if (name === ROW) return recordPath(system, tableId, cells, path, [...seen, head], key);
@@ -311,7 +311,7 @@ function recordPath(system: System, tableId: string, cells: Record<string, unkno
   const where = tr`тип «${table?.label || tableId}»`;
   const [head, ...rest] = path;
   if (!head) throw new EngineError(tr`${where}: «${NAME_LABELS.row}» без колонки — напишите, какую клетку записи взять`);
-  const found = (table?.columns ?? []).find(c => c.key === head);
+  const found = columnsOf(system, table).find(c => c.key === head);
   if (!found) throw new EngineError(tr`${where}: колонки «${head}» нет`);
   let spec: TableColumn = found;
   const cell = cells[head];
@@ -321,7 +321,7 @@ function recordPath(system: System, tableId: string, cells: Record<string, unkno
     const link = linkOf(spec);
     if (!link) throw new EngineError(tr`${where}: «${spec.label || spec.key}» — не ссылка, дальше «${step}» идти некуда`);
     expr = `table(${JSON.stringify(link)}, ${expr}, ${JSON.stringify(step)})`;
-    const next: TableColumn | undefined = (system.tables?.[link]?.columns ?? []).find(c => c.key === step);
+    const next: TableColumn | undefined = columnsOf(system, system.tables?.[link]).find(c => c.key === step);
     if (!next) throw new EngineError(tr`${where}: у таблицы «${link}» нет колонки «${step}»`);
     spec = next;
   }
@@ -390,9 +390,9 @@ export function rollEntryOf(system: System, tableId: string, column: string): { 
   return undefined;
 }
 
-function rollTags(table: Table, row: TableRow | undefined): string[] {
+function rollTags(system: System, table: Table, row: TableRow | undefined): string[] {
   if (!row) return [];
-  const linked = (table.columns ?? [])
+  const linked = columnsOf(system, table)
     .filter(column => column.kind === 'choice' && column.from && !column.many)
     .map(column => (row.cells ?? {})[column.key])
     .filter((value): value is string => typeof value === 'string' && value !== '');
@@ -412,13 +412,13 @@ export function fieldRollOf(system: System, tableId: string, column: string, row
   const table = system.tables?.[tableId];
   if (!found || !table) return undefined;
   const { key, roll, entry } = found;
-  const label = row ? String(row.label ?? row.value ?? '') : (table.columns ?? []).find(one => one.key === column)?.label ?? column;
+  const label = row ? String(row.label ?? row.value ?? '') : columnsOf(system, table).find(one => one.key === column)?.label ?? column;
   const number = { expr: row ? `@${ROW}.${column}` : `@${column}` };
   return {
     label: roll.label ? `${roll.label}: ${label}` : label,
     die: roll.die,
     ...numberOf(roll.number, number),
-    tags: [...new Set([key, ...(roll.tags ?? []), ...rollTags(table, row), ...(entry.tags ?? [])])],
+    tags: [...new Set([key, ...(roll.tags ?? []), ...rollTags(system, table, row), ...(entry.tags ?? [])])],
     ...(entry.threshold !== undefined && (roll.number !== 'under' && roll.number !== 'over') ? { threshold: entry.threshold } : {}),
     ...((entry.keep ?? roll.keep) !== undefined ? { keep: entry.keep ?? roll.keep } : {}),
     ...(roll.zero && roll.number === 'count' ? { zero: roll.zero } : {}),
@@ -431,7 +431,7 @@ export function fieldRollOf(system: System, tableId: string, column: string, row
 }
 
 function singleFields(system: System, tableId: string, table: Table): Field[] {
-  return (table.columns ?? []).map((column): Field => {
+  return columnsOf(system, table).map((column): Field => {
     const roll = fieldRollOf(system, tableId, column.key);
     return {
       tag: column.key,
@@ -447,13 +447,13 @@ function singleFields(system: System, tableId: string, table: Table): Field[] {
 }
 
 function rowFields(system: System, tableId: string, table: Table): Field[] {
-  const columns = liveColumnsOf(table);
+  const columns = liveColumnsOf(system, table);
   const out: Field[] = [];
   for (const row of table.rows ?? []) {
     for (const [at, column] of columns.entries()) {
       const source = cellSource(column, row);
       if (source.kind === 'value') continue;
-      const view = viewOf(table, column.key, row);
+      const view = viewOf(system, table, column.key, row);
       const value: FieldValue = source.kind === 'formula'
         ? rowRefs(system, tableId, row, { kind: 'formula', expr: withRow(system, tableId, row, source.expr), ...(deep(system, table, row, boundsOf(view)) as object) }) as FieldValue
         : rowRefs(system, tableId, row, deep(system, table, row, valueOf(column, view.default, view))) as FieldValue;
@@ -537,7 +537,7 @@ export function sectionOf(system: System, part: SheetPart, field: Field): Pick<F
   if (!part.by || !field.cell) return {};
   const table = system.tables?.[field.home];
   const row = (table?.rows ?? []).find(r => rowKeyOf(r) === field.cell!.row);
-  const column = (table?.columns ?? []).find(c => c.key === part.by);
+  const column = columnsOf(system, table).find(c => c.key === part.by);
   if (!row || !column) return {};
   const source = cellSource(column, row);
   if (source.kind !== 'value') return { sectionBy: addressOf(field.home, row, column.key) };
@@ -552,7 +552,7 @@ export function sectionOf(system: System, part: SheetPart, field: Field): Pick<F
 function orderIn(system: System, at: number, part: SheetPart, field: Field): number {
   const table = system.tables?.[part.table];
   const column = field.cell?.column ?? field.tag;
-  const columns = part.columns ?? (table?.columns ?? []).map(c => c.key);
+  const columns = part.columns ?? columnsOf(system, table).map(c => c.key);
   const rows = part.rows ?? (table?.rows ?? []).map(rowKeyOf);
   const col = Math.max(0, columns.indexOf(column));
   const row = field.cell ? Math.max(0, rows.indexOf(field.cell.row)) : 0;
@@ -599,7 +599,7 @@ export const singleTables = (system: System): [string, Table][] =>
 
 export function columnOfField(system: System, field: Field): TableColumn | undefined {
   const table = system.tables?.[field.cell?.table ?? field.home];
-  return (table?.columns ?? []).find(c => c.key === (field.cell?.column ?? field.tag));
+  return columnsOf(system, table).find(c => c.key === (field.cell?.column ?? field.tag));
 }
 
 export const fieldLinkOf = (system: System, field: Field | undefined): string | undefined =>
@@ -609,7 +609,7 @@ export const fieldLinkOf = (system: System, field: Field | undefined): string | 
 
 export function columnOf(system: System, tag: string): { table: string; column: TableColumn } | undefined {
   for (const [id, table] of singleTables(system)) {
-    const column = (table.columns ?? []).find(c => c.key === tag);
+    const column = columnsOf(system, table).find(c => c.key === tag);
     if (column) return { table: id, column };
   }
   return undefined;
@@ -645,13 +645,13 @@ export function withColumn(system: System, column: TableColumn, holder: Holder =
   const id = singleTableOf(system, holder) ?? freeTableId(system, SINGLE_NAMES[holder].id);
   const table: Table = system.tables?.[id]
     ?? { label: inSystemTongue(system, () => SINGLE_NAMES[holder].label), shape: 'single', ...(holder === 'sheet' ? {} : { owner: holder }), columns: [] };
-  return { ...system, tables: { ...system.tables, [id]: { ...table, columns: [...table.columns ?? [], column] } } };
+  return { ...system, tables: { ...system.tables, [id]: { ...table, columns: [...columnsOf(system, table), column] } } };
 }
 
 export function mapColumns(system: System, change: (column: TableColumn, table: string) => TableColumn | null): System {
   const tables = { ...system.tables };
   for (const [id, table] of singleTables(system)) {
-    tables[id] = { ...table, columns: (table.columns ?? []).map(c => change(c, id)).filter((c): c is TableColumn => c !== null) };
+    tables[id] = { ...table, columns: columnsOf(system, table).map(c => change(c, id)).filter((c): c is TableColumn => c !== null) };
   }
   return { ...system, tables };
 }

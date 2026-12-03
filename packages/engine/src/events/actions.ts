@@ -116,6 +116,12 @@ export function bindingHolds(system: System, record: CompendiumRecord, binding: 
   return value;
 }
 
+export function bindingsShown(record: CompendiumRecord, system: System): Binding[] {
+  return bindingsOf(record, system).filter(binding => {
+    try { return bindingHolds(system, record, binding); } catch { return true; }
+  });
+}
+
 function actionsOfRecord(record: CompendiumRecord, system: System, fromItem: boolean, inst?: string): Action[] {
   const bindings = bindingsOf(record, system);
   const props = propKeysOf(kindOfRecord(system, record));

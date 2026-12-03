@@ -8,6 +8,7 @@ import type { RollKind } from '../words/dice-kinds.ts';
 import type { System, DieConstant } from './types.ts';
 import { fieldsOf } from './sheet-columns.ts';
 import { tr } from '../words/tongue.ts';
+import { columnsOf } from './tables.ts';
 
 export type { RollKind };
 
@@ -195,7 +196,7 @@ export function taggedPlacesOf(system: System): TaggedPlace[] {
     for (const entry of rule.fields) {
       for (const tag of stringTags(entry.tags)) tags.add(tag);
       const table = system.tables?.[entry.table];
-      const linked = (table?.columns ?? []).filter(column => column.kind === 'choice' && column.from && !column.many).map(column => column.key);
+      const linked = columnsOf(system, table).filter(column => column.kind === 'choice' && column.from && !column.many).map(column => column.key);
       for (const row of table?.rows ?? []) {
         for (const value of [row.value, ...linked.map(key => (row.cells ?? {})[key])]) if (isTagWord(value)) tags.add(value);
       }

@@ -1,6 +1,6 @@
 import { emittedChoices } from './payments.ts';
 import { renameLayoutRow, retagFields } from './layout.ts';
-import { rowsOf } from './tables.ts';
+import { rowsOf, columnsOf } from './tables.ts';
 import { recordsOf, recordKinds, kindsOf, kindOfRecord } from './owned.ts';
 import { typeColumns } from './inherit.ts';
 import { compile } from '../formula/index.ts';
@@ -171,13 +171,13 @@ function stepConditions(system: System): StepCondition[] {
 
 const pointsAt = (system: System, cond: Loose, table: string): boolean =>
   typeof cond.table === 'string'
-  && !!system.tables?.[cond.table]?.columns?.some(c => c.key === cond.column && c.kind === 'choice' && c.from === table);
+  && !!columnsOf(system, system.tables?.[cond.table])?.some(c => c.key === cond.column && c.kind === 'choice' && c.from === table);
 
 function badCondition(system: System, cond: Loose, what: string): string | undefined {
   const tables = system.tables ?? {};
   const table = typeof cond.table === 'string' ? tables[cond.table] : undefined;
   if (!table) return tr`${what} смотрит в таблицу «${String(cond.table ?? '')}», которой нет`;
-  const column = table.columns?.find(c => c.key === cond.column);
+  const column = columnsOf(system, table)?.find(c => c.key === cond.column);
   if (!column) return tr`у таблицы «${table.label || String(cond.table)}» нет колонки «${String(cond.column ?? '')}» из ${what === tr`условие правки` ? tr`условия правки` : tr`условия шага`}`;
   if (column.kind === 'choice' && column.from && !hasRow(system, column.from, cond.is)) {
     return tr`${what} ждёт «${String(cond.is)}», а в «${tables[column.from]?.label || column.from}» такой строки нет`;
@@ -188,7 +188,7 @@ function badCondition(system: System, cond: Loose, what: string): string | undef
 export function rowUsers(system: System, table: string, key: unknown, compendium?: Compendium): RowUse[] {
   const out: RowUse[] = [];
   for (const [id, other] of Object.entries(system.tables ?? {})) {
-    for (const column of (other.columns ?? [])) {
+    for (const column of columnsOf(system, other)) {
       if (column.kind !== 'choice' || column.from !== table) continue;
       for (const row of rowsOf(other)) {
         if (holds((row.cells ?? {})[column.key], key)) {
@@ -204,7 +204,7 @@ export function rowUsers(system: System, table: string, key: unknown, compendium
     for (const m of modifiers) {
       const w = m.where as { table?: string; is?: unknown } | undefined;
       const tagTables = tagTablesOfTarget(system, m);
-      const byWhere = w?.table && system.tables?.[w.table]?.columns?.some(c => c.from === table) && same(w.is, key);
+      const byWhere = w?.table && columnsOf(system, system.tables?.[w.table])?.some(c => c.from === table) && same(w.is, key);
       const byTags = tagTables.includes(table)
         && [...((m.tags ?? []) as unknown[]), ...((m.anyTags ?? []) as unknown[]), ...((m.notTags ?? []) as unknown[])].some(t => same(t, key));
       if (byWhere || byTags) out.push({ where, text: tr`правка значения` });
@@ -239,7 +239,7 @@ export function danglingRows(system: System, compendium?: Compendium): Dangling[
   const out: Dangling[] = [];
   const tables = system.tables ?? {};
   for (const [id, table] of Object.entries(tables)) {
-    for (const column of (table.columns ?? [])) {
+    for (const column of columnsOf(system, table)) {
       if (column.kind === 'column') {
         const where: Where = { tab: 'rules', section: 'tables', key: id };
         const target = column.from ? tables[column.from] : undefined;
@@ -249,7 +249,7 @@ export function danglingRows(system: System, compendium?: Compendium): Dangling[
         }
         for (const row of rowsOf(table)) {
           const cell = (row.cells ?? {})[column.key];
-          if (cell === undefined || cell === '' || (target.columns ?? []).some(other => other.key === cell)) continue;
+          if (cell === undefined || cell === '' || columnsOf(system, target).some(other => other.key === cell)) continue;
           out.push({ where, text: tr`в строке «${String(row.label ?? row.value)}» колонка «${column.label || column.key}» указывает на колонку, которой в «${target.label || column.from}» нет` });
         }
         continue;
@@ -306,7 +306,7 @@ export function renameRow(system: System, table: string, from: unknown, to: unkn
   }
   renameLayoutRow(system, table, from, to);
   for (const other of Object.values(system.tables ?? {})) {
-    for (const column of (other.columns ?? [])) {
+    for (const column of columnsOf(system, other)) {
       if (column.kind !== 'choice' || column.from !== table) continue;
       for (const row of rowsOf(other)) {
         if (row.cells && holds(row.cells[column.key], from)) row.cells[column.key] = swap(row.cells[column.key], from, to) as typeof row.cells[string];
@@ -316,7 +316,7 @@ export function renameRow(system: System, table: string, from: unknown, to: unkn
   for (const { modifiers } of modifierLists(system)) {
     for (const m of modifiers) {
       const w = m.where as { table?: string; is?: unknown } | undefined;
-      if (w?.table && system.tables?.[w.table]?.columns?.some(c => c.from === table) && same(w.is, from)) w.is = to;
+      if (w?.table && columnsOf(system, system.tables?.[w.table])?.some(c => c.from === table) && same(w.is, from)) w.is = to;
       if (tagTablesOfTarget(system, m).includes(table)) {
         if (m.tags) m.tags = retag(m.tags);
         if (m.anyTags) m.anyTags = retag(m.anyTags);
@@ -335,7 +335,7 @@ export function renameRow(system: System, table: string, from: unknown, to: unkn
     if (pointsAt(system, cond, table) && same(cond.is, from)) rename(to);
   }
   for (const other of Object.values(system.tables ?? {})) {
-    const choices = (other.columns ?? []).filter(column => column.kind === 'choice' && column.from === table);
+    const choices = columnsOf(system, other).filter(column => column.kind === 'choice' && column.from === table);
     for (const column of choices) {
       if (same(column.default, from)) column.default = to as typeof column.default;
       for (const row of other.rows ?? []) {

@@ -2,6 +2,7 @@ import { NAMES } from '../words/names.ts';
 import { isSingle, rollEntryOf } from './sheet-columns.ts';
 import { hasDegrees } from '../engine/check.ts';
 import type { System, Param, Step } from './types.ts';
+import { columnsOf } from './tables.ts';
 
 const FIELD_ADDRESS = /^\s*@[\p{L}\p{N}_]+\.([\p{L}\p{N}_.]+)\s*$/u;
 
@@ -10,7 +11,7 @@ export function rolledColumn(system: System, params: readonly Param[], address: 
   if (!tail) return null;
   const column = tail[tail.length - 1]!;
   if (tail.length === 1) {
-    const home = Object.entries(system.tables ?? {}).find(([, table]) => isSingle(table) && (table.columns ?? []).some(one => one.key === column));
+    const home = Object.entries(system.tables ?? {}).find(([, table]) => isSingle(table) && columnsOf(system, table).some(one => one.key === column));
     return home ? { table: home[0], column } : null;
   }
   const input = params.find(param => param.key === tail[0] && param.kind === 'choice' && param.from);

@@ -4,7 +4,7 @@ import {
 } from '@nestjs/common';
 import { and, desc, eq, or } from 'drizzle-orm';
 import { world as schemas } from '@vtt/schema';
-import { lintSystem, lintCompendium, errorsOf, describeWhere, propsNeeded, bindingsOf, flattenSystem, recordKindOf } from '@vtt/engine';
+import { lintSystem, lintCompendium, errorsOf, describeWhere, propsNeeded, bindingsShown, flattenSystem, recordKindOf } from '@vtt/engine';
 import type { Compendium, System } from '@vtt/schema';
 import { DB, CLOCK, IDS } from '../common/tokens.ts';
 import type { Db } from '../db/db.ts';
@@ -202,7 +202,7 @@ export class CatalogService {
   private assertRecordsFilled(system: System, compendium: Compendium): void {
     for (const record of compendium.records ?? []) {
       const kind = recordKindOf(system, record.table);
-      const bindings = bindingsOf(record, system);
+      const bindings = bindingsShown(record, system);
       for (const key of propsNeeded(system, kind, bindings)) {
         const value = record.cells?.[key];
         if (value === undefined || value === '') {

@@ -3,7 +3,7 @@ export * as api from './api.ts';
 
 export type {
   SlotRef, CellValue, Formula, RollSpec, SystemRoll, RollField, GroupSpec, ValueKind, Tag, TagContract, Column, Stage, ColumnValue, CellView, TableShape, TableOwner, Control, ControlKind, SheetBlock, SheetPart, SheetPage, SheetList, FieldOption, DiceTerm, DieConstant,
-  SystemConstant, Table, TableRow, TableKey, RollEditOp, RollEdit, Modifier, Param,
+  SystemConstant, Table, TableRow, TableKey, TableForm, RollEditOp, RollEdit, Modifier, Param,
   Step, Guard, Ask, Handler, Effect,
   Activation, DurationKind, Reapply, Binding, SheetKind, TableUse, System,
   StoredValue, WornEffect, ItemGrant, Owned, Sheet, CompendiumRecord, Compendium, World,

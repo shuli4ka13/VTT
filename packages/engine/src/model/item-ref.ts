@@ -6,6 +6,7 @@ import { isBlank, fixedDefault } from './blank.ts';
 import { kindWord } from '../words/kinds.ts';
 import type { Compendium, Field, Owned, Sheet, System, TableColumn } from './types.ts';
 import { tr } from '../words/tongue.ts';
+import { columnsOf } from './tables.ts';
 
 export { ITEM_NAME };
 
@@ -28,7 +29,7 @@ export function itemCellWords(system: System, compendium: Compendium | null | un
   const entry = sheets.flatMap(sheet => sheet.has ?? []).find(one => keyOf(one) === parsed.key);
   const record = entry ? findRecord(compendium, entry.of) : null;
   const column = record?.table ? typeColumn(system, record.table, parsed.column) : undefined;
-  const said = column?.label ?? (system.tables ? Object.values(system.tables).flatMap(table => table.columns ?? []).find(one => one.key === parsed.column)?.label : undefined) ?? parsed.column;
+  const said = column?.label ?? (system.tables ? Object.values(system.tables).flatMap(table => columnsOf(system, table)).find(one => one.key === parsed.column)?.label : undefined) ?? parsed.column;
   return record?.label ? `${record.label} · ${said}` : said;
 }
 
@@ -50,7 +51,7 @@ export function itemColumn(system: System, compendium: Compendium | null | undef
   const record = findRecord(compendium, entry.of);
   const kind = kindOfRecord(system, record);
   if (!record || !kind) throw new EngineError(tr`вещи «${key}» нет в книге`);
-  if (!(kind.columns ?? []).some(c => c.key === column)) {
+  if (!columnsOf(system, kind).some(c => c.key === column)) {
     throw new EngineError(tr`у типа «${kind.label || record.table}» нет колонки «${column}» — у вещи «${record.label}» её не поменять`);
   }
   return itemTag(key, column);

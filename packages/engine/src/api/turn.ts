@@ -13,7 +13,7 @@ export type { Op, Performed } from '../core/perform.ts';
 export { idleClock } from '../engine/clock.ts';
 export { EngineError, NO_SHEET } from '../engine/errors.ts';
 export { DESK_ID, isDesk } from '../engine/owners.ts';
-export { availableActions, bindingHolds, bindingsOf } from '../events/actions.ts';
+export { availableActions, bindingHolds, bindingsOf, bindingsShown } from '../events/actions.ts';
 export { ANY_ACTION, callHappening, FIELD_PREFIX, GAINED_PREFIX, happeningOf, LOST_PREFIX, MOMENT_PREFIX, PHASES, ROLLED, rolledLabel, SEEN, seenLabel } from '../events/bus.ts';
 export type { Phase } from '../events/bus.ts';
 export { blankDesk, deskOf, hasDesk, isGroup, sharedOf } from '../events/desk.ts';

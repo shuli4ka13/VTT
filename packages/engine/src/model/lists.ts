@@ -1,5 +1,5 @@
 import type { System, FieldOption, Field, Effect } from './types.ts';
-import { rowsOf, tableOf } from './tables.ts';
+import { rowsOf, tableOf, columnsOf } from './tables.ts';
 import { fieldsOf } from './sheet-columns.ts';
 import { recordKinds } from './owned.ts';
 import { tr } from '../words/tongue.ts';
@@ -46,13 +46,14 @@ export function listUsers(system: System, key: string): string[] {
     }
   }
   for (const [rk, kind] of recordKinds(system)) {
-    for (const prop of (kind.columns ?? [])) {
+    for (const prop of columnsOf(system, kind)) {
       if (from(prop) === key) out.push(tr`свойство «${prop.label ?? prop.key}» у типа «${kind.label ?? rk}»`);
     }
   }
   for (const [id, table] of Object.entries(system.tables ?? {})) {
+    if (table.form === key) out.push(tr`таблица «${table.label ?? id}» в наборе`);
     if (table.shape === 'single' || table.shape === 'book') continue;
-    for (const column of (table.columns ?? [])) {
+    for (const column of columnsOf(system, table)) {
       if (column.from === key) out.push(tr`колонка «${column.label ?? column.key}» таблицы «${table.label ?? id}»`);
     }
   }
