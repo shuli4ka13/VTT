@@ -1,4 +1,9 @@
 {
+  "groups": {
+    "mine": "Mine",
+    "samples": "Samples",
+    "others": "Other authors"
+  },
   "combo": {
     "unset": "— not chosen —",
     "missing": "{{value}} — not in the list",
@@ -45,7 +50,8 @@
     "kept": "a copy is left from last time",
     "download": "Download the copy",
     "ok": "Got it",
-    "text": "The draft in this browser is left over from an old version of the builder and did not open. What is saved on the server is intact — open the system through «switch»."
+    "text": "The draft in this browser is left over from an old version of the builder and did not open. What is saved on the server is intact — open the system through «switch».",
+    "stale": "The server has a newer version of this system or book than the draft in this browser — the server version is open. The browser draft is not lost: you can download it as a copy."
   },
   "layout": {
     "panel": "panel"
@@ -67,6 +73,9 @@
     "record": "— which record —",
     "table": "— which table —",
     "column": "— which column —",
+    "freshTable": "+ a new one like it",
+    "openTable": "open",
+    "freshName": "name of the new table",
     "noTable": "— no table chosen —",
     "word": "word"
   },
@@ -81,7 +90,10 @@
       "parens": "parentheses: what is inside is counted first",
       "and": "true only if both parts are true",
       "or": "the first part if it is set, otherwise the second: «class or 1d8», «combat or reaction»",
-      "not": "the opposite: «not empty(…)» — is set"
+      "not": "the opposite: «not empty(…)» — is set",
+      "yes": "true",
+      "no": "false",
+      "notSet": "is set: «not empty(…)»"
     },
     "inList": "is in the list",
     "group": {
@@ -99,6 +111,7 @@
     "markTitle": "roll tag from the table «{{table}}»: roll edits find the roll by it — advantage, «Bless», «Shield»",
     "mark": "tag",
     "fromTable": "from a table",
+    "columnGroup": "column",
     "whence": "where this comes from and where it shows",
     "whenceOf": "{{name}} — where this comes from and where it shows",
     "removeField": "remove the field",

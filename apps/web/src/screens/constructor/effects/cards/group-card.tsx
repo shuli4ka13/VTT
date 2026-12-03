@@ -9,7 +9,7 @@ import { applyName, loopNames, namedSteps, stepNameTrouble } from '../../keys.ts
 import { NameField, STEP_KEYS, LOOP_KEYS } from './step-name.tsx';
 import type { CardGroup } from '../../cards.ts';
 import type { Segment } from '../../readback.ts';
-import { checkReadback, changeReadback, sendReadback, numberReadback, rollReadback, seenReadback, askReadback, showReadback, amountValueSegments } from '../../readback.ts';
+import { checkReadback, changeReadback, sendReadback, numberReadback, rollReadback, seenReadback, askReadback, showReadback, amountValueSegments, refSegment } from '../../readback.ts';
 import { namesOf } from '../../slots.tsx';
 import type { SlotContext, EarlierStep } from '../../slots.tsx';
 import type { Problem } from '../../step-card.tsx';
@@ -23,6 +23,7 @@ import { AskBody } from './ask-body.tsx';
 import { ShowBody } from './show-body.tsx';
 import { StopStrip, StepHead, FlowActions } from './flow-parts.tsx';
 import { ResultChips } from './result-chips.tsx';
+import { StepGives } from './step-gives.tsx';
 import { titleOf } from '../words.ts';
 import { useT, t as say } from '../../../../i18n/author.ts';
 
@@ -143,6 +144,7 @@ export function GroupCard({
       {group.kind === 'ask' ? <AskBody step={step} context={context} edit={edit} system={system} /> : null}
       {group.kind === 'show' ? <ShowBody step={step} context={context} edit={edit} system={system} /> : null}
       {group.kind === 'number' || group.kind === 'roll' ? null : <StepName group={group} effect={effect} system={system} edit={edit} branches={byOutput} active={activeOutput} />}
+      {group.kind === 'number' || group.kind === 'roll' ? null : <StepGives step={group.step} effect={effect} system={system} />}
     </>
   );
 
@@ -201,7 +203,7 @@ function summaryOf(group: CardGroup, system: System, effect: Effect, names: Map<
   const segments = group.kind === 'check' ? checkReadback(step, system, effect, names)
     : group.kind === 'roll' ? rollReadback(step, system, effect, names)
     : group.kind === 'number' ? (step.id ? [{ text: `${stepSaid(step)} =` }, ...amountValueSegments(step, system, effect, names)] : numberReadback(step, system, effect, names))
-    : group.kind === 'table' ? tableReadback(step as Record<string, unknown>, system)
+    : group.kind === 'table' ? tableReadback(step as Record<string, unknown>, system, effect, names)
     : group.kind === 'ask' ? askReadback(step, effect)
     : group.kind === 'show' ? showReadback(step, effect)
     : group.kind === 'seen' ? seenReadback(step, system)
@@ -224,7 +226,7 @@ function SplitStrip({ step, position, system, effect, earlier, edit, actions }: 
 }) {
   const t = useT('stepCards');
   const lists = (effect.params ?? []).filter(p => p.kind === 'sheet' && p.many).map(p => [p.key, p.label || p.key] as const);
-  const tables = rowTables(system).filter(([, table]) => !isRange(table) && (table.rows ?? []).length).map(([id, table]) => [`${TABLE_ROWS}${id}`, t('split.rowsOf', { name: table.label || id })] as const);
+  const tables = rowTables(system).filter(([, table]) => !isRange(system, table) && (table.rows ?? []).length).map(([id, table]) => [`${TABLE_ROWS}${id}`, t('split.rowsOf', { name: table.label || id })] as const);
   const rows = typeof step.rows === 'string' ? step.rows : '';
   const value = rows ? `${TABLE_ROWS}${rows}` : String(step.of ?? '');
   const known = [...lists, ...tables].some(([key]) => key === value);
@@ -313,11 +315,15 @@ function StepName({ group, effect, system, edit, branches, active }: { group: Ca
   );
 }
 
-function tableReadback(step: Record<string, unknown>, system: System): Segment[] {
+function tableReadback(step: Record<string, unknown>, system: System, effect: Effect, names: Map<string, string>): Segment[] {
   const table = typeof step.table === 'string' ? system.tables?.[step.table] : undefined;
-  const name = table ? say('stepCards:group.tableNamed', { name: table.label || String(step.table) }) : say('stepCards:group.tableWhich');
+  const via = step.table && typeof step.table === 'object' ? textOf(refSegment(step.table, system, effect, '', names)) : '';
+  const name = table ? say('stepCards:group.tableNamed', { name: table.label || String(step.table) })
+    : via || say('stepCards:group.tableWhich');
   const by = typeof step.dice === 'string' ? say('stepCards:group.tableByDice', { name: system.constants?.[step.dice]?.label ?? step.dice })
-    : String((step.value as { expr?: unknown } | undefined)?.expr ?? '?');
+    : textOf(refSegment(step.value, system, effect, '?', names));
   return [{ text: say('stepCards:group.tableRow', { name, by }) }];
 }
+
+const textOf = (part: Segment): string => ('text' in part ? part.text : part.hole);
 

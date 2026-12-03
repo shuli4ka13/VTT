@@ -1,4 +1,4 @@
-import { availableActions, isDesk, fieldsFor, fieldsOf, fieldShown, isService, isSecret, healthSpec } from '@vtt/engine';
+import { availableActions, isDesk, fieldsFor, fieldsOf, fieldShown, isService, isSecret, healthSpec, tableColumnsOf } from '@vtt/engine';
 import { UpgradeNote } from './upgrade.tsx';
 import { TableRulesEditor } from '../../ui/table-rules.tsx';
 import type { Field as FieldModel } from '@vtt/engine';
@@ -19,6 +19,7 @@ import { Badges } from '../../ui/badges.tsx';
 import { useNarrow } from '../../ui/narrow.ts';
 import { Card, CardHead, Button, Empty, Verdict, Chip } from '../../ui/primitives.tsx';
 import { Lobby } from './lobby.tsx';
+import { SheetPeek } from './sheet.tsx';
 import { useShownRoom, LangSwitch } from './shown.tsx';
 import { useSession } from '../../store/session.ts';
 import { useActive } from '../../store/modules.ts';
@@ -56,6 +57,7 @@ function RoomTable({ room }: { room: RoomState }) {
   return (
     <DrawerQueue>
       {narrow ? <NarrowTable room={room} parts={parts} /> : <WideTable room={room} parts={parts} />}
+      {parts.peek}
       <StatesHost room={room} />
       <ShowLayer />
     </DrawerQueue>
@@ -64,6 +66,7 @@ function RoomTable({ room }: { room: RoomState }) {
 
 interface Parts {
   gm: boolean;
+  peek: ReactNode;
   scene: ReactNode;
   journal: ReactNode;
   members: ReactNode;
@@ -123,6 +126,7 @@ function useParts(room: RoomState, aim: Aim, narrow: boolean): Parts {
 
   const { to, pinned, moving, setMoving } = aim;
   const [acted, setActed] = useState(false);
+  const [peeking, setPeeking] = useState(false);
   const [backdropAsking, setBackdropAsking] = useState(false);
   const elsewhere = (message: string | null) => { setActed(false); setError(message); };
   const viewerId = useSession(s => s.userId);
@@ -191,6 +195,28 @@ function useParts(room: RoomState, aim: Aim, narrow: boolean): Parts {
     },
   };
 
+  const peekSheet = gm ? sender : room.sheets.find(s => s.id === me) ?? null;
+  const peekOpen = peeking && peekSheet !== null;
+  const peekClose = () => setPeeking(false);
+  const peekTitle = peekSheet ? peekSheet.name ?? peekSheet.id : '';
+  const peek = peekSheet ? (
+    <>
+      {narrow ? (
+        <SheetDrawer slot="sheet" open={peekOpen} onClose={peekClose} title={peekTitle}>
+          <SheetPeek room={room} sheet={peekSheet} />
+        </SheetDrawer>
+      ) : peekOpen ? (
+        <aside className="sheet-peek" role="dialog" aria-label={peekTitle}>
+          <div className="sheet-peek__head">
+            <span className="sheet-peek__title">{peekTitle}</span>
+            <Button size="sm" variant="ghost" ariaLabel={t('table.peek.close')} onClick={peekClose}>×</Button>
+          </div>
+          <div className="sheet-peek__body"><SheetPeek room={room} sheet={peekSheet} /></div>
+        </aside>
+      ) : null}
+    </>
+  ) : null;
+
   const novel = isNovel(room);
   const mapped = isMap(room);
   const scene = (
@@ -214,6 +240,7 @@ function useParts(room: RoomState, aim: Aim, narrow: boolean): Parts {
           title={novel ? t('novel.title') : mapped ? t('table.map') : t('table.tokens')}
           actions={(
             <>
+              {peekSheet ? <Button size="sm" onClick={() => setPeeking(!peeking)}>{t('table.peek.open')}</Button> : null}
               <span className="faint">{t('table.show')}</span>
               <select
                 className="select tokens__pin"
@@ -294,6 +321,7 @@ function useParts(room: RoomState, aim: Aim, narrow: boolean): Parts {
 
   return {
     gm,
+    peek,
     scene,
     journal: <Journal log={log} />,
     members: (
@@ -475,6 +503,6 @@ function TableRules({ room }: { room: RoomState }) {
 export function settingFields(system: System): FieldModel[] {
   return fieldsFor(system, 'desk').filter(field => {
     const table = system.tables?.[field.home];
-    return table?.owner === 'desk' && table.columns?.some(column => column.key === field.tag && column.setting === true);
+    return table?.owner === 'desk' && tableColumnsOf(system, table)?.some(column => column.key === field.tag && column.setting === true);
   });
 }

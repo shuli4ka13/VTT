@@ -1,6 +1,6 @@
 import { create } from 'zustand';
-import { useWorld } from './world.ts';
-import { saveSystem, createSystem, saveCompendium, ApiError } from '../api/client.ts';
+import { useWorld, keepStaleDraft } from './world.ts';
+import { saveSystem, createSystem, saveCompendium, getSystem, getCompendium, ApiError } from '../api/client.ts';
 import { dataT, t } from '../i18n/author.ts';
 
 const PAUSE = 1500;
@@ -29,8 +29,23 @@ let sent = '';
 let timer: ReturnType<typeof setTimeout> | null = null;
 let pending: (() => Promise<void>) | null = null;
 
-export const rememberVersion = (patch: { system?: string; compendium?: string }): void => {
+let holding = false;
+
+const quietly = (change: () => void): void => {
+  holding = true;
+  try { change(); } finally { holding = false; }
+};
+
+const keepVersion = (patch: { system?: string; compendium?: string }): void => {
   versions = { ...versions, ...patch };
+  quietly(() => useWorld.getState().setOrigin({
+    ...('system' in patch ? { systemVersion: patch.system } : {}),
+    ...('compendium' in patch ? { compendiumVersion: patch.compendium } : {}),
+  }));
+};
+
+export const rememberVersion = (patch: { system?: string; compendium?: string }): void => {
+  keepVersion(patch);
   sent = '';
 };
 
@@ -42,8 +57,11 @@ async function flush(): Promise<void> {
   await job();
 }
 
+let ready: Promise<void> = Promise.resolve();
+
 export async function settle(): Promise<boolean> {
   if (typeof document !== 'undefined') (document.activeElement as HTMLElement | null)?.blur?.();
+  await ready;
   await flush();
   return useAutosave.getState().state.kind !== 'failed';
 }
@@ -73,6 +91,7 @@ export function markClean(): void {
 }
 
 function schedule(): void {
+  if (holding) return;
   if (timer) { clearTimeout(timer); timer = null; }
   pending = null;
 
@@ -99,13 +118,14 @@ function schedule(): void {
           useWorld.getState().setOrigin({ systemId: fresh.id, systemMine: true, publication: 'draft' });
           return fresh;
         });
-        versions.system = saved.updatedAt;
+        sent = snapshot;
+        keepVersion({ system: saved.updatedAt });
       } else {
         const book = await saveCompendium(
           target, title, systemId!, compendium, versions.compendium);
-        versions.compendium = book.updatedAt;
+        sent = snapshot;
+        keepVersion({ compendium: book.updatedAt });
       }
-      sent = snapshot;
       useAutosave.getState().set({ kind: 'saved', at: clock() });
     } catch (err) {
       useAutosave.getState().set({
@@ -123,9 +143,56 @@ function schedule(): void {
   timer = setTimeout(() => { void flush(); }, PAUSE);
 }
 
+const canonical = (value: unknown): unknown =>
+  (Array.isArray(value) ? value.map(canonical)
+    : value && typeof value === 'object'
+      ? Object.fromEntries(Object.keys(value as Record<string, unknown>).sort().map(key => [key, canonical((value as Record<string, unknown>)[key])]))
+      : value);
+
+const sameData = (a: unknown, b: unknown): boolean => JSON.stringify(canonical(a)) === JSON.stringify(canonical(b));
+
+async function reconcile(): Promise<void> {
+  const { origin, system, compendium, sheets } = useWorld.getState();
+  const system$ = origin.mode === 'system';
+  const id = system$ ? origin.systemId : origin.compendiumId;
+  if (!id || origin.lesson) { schedule(); return; }
+  let server: { updatedAt: string; body: unknown };
+  try {
+    if (system$) {
+      const found = await getSystem(id);
+      server = { updatedAt: found.updatedAt, body: found.system };
+    } else {
+      const found = await getCompendium(id);
+      server = { updatedAt: found.updatedAt, body: found.compendium };
+    }
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404) schedule();
+    return;
+  }
+  const patch = system$ ? { system: server.updatedAt } : { compendium: server.updatedAt };
+  const known = system$ ? origin.systemVersion : origin.compendiumVersion;
+  if (sameData(system$ ? system : compendium, server.body)) {
+    rememberVersion(patch);
+    markClean();
+    return;
+  }
+  if (known && known === server.updatedAt) {
+    rememberVersion(patch);
+    schedule();
+    return;
+  }
+  keepStaleDraft({ system, compendium, sheets, origin });
+  rememberVersion(patch);
+  quietly(() => {
+    if (system$) useWorld.getState().replaceWorld({ system: server.body as typeof system, compendium, sheets });
+    else useWorld.getState().replaceWorld({ system, compendium: server.body as typeof compendium, sheets });
+  });
+  markClean();
+}
+
 useWorld.subscribe(schedule);
-if (useWorld.persist.hasHydrated()) schedule();
-else useWorld.persist.onFinishHydration(() => schedule());
+if (useWorld.persist.hasHydrated()) ready = reconcile();
+else useWorld.persist.onFinishHydration(() => { ready = reconcile(); });
 
 if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => {

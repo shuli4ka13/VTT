@@ -103,6 +103,14 @@ export function ColumnCard({ column, kinds, tables, rowsOf, many, formulaHint, w
               onChange={next => onChange({ from: next || null })}
             />
           </Field>
+        ) : column.kind === 'table' ? (
+          <Field label={t('column.whichTables')}>
+            <Select
+              value={column.from ?? ''}
+              options={[['', t('column.anyTable')], ...Object.entries(system.tableForms ?? {}).map(([key, form]) => [key, t('column.fromForm', { name: form.label || key })] as const)] as never}
+              onChange={next => onChange({ from: next || null })}
+            />
+          </Field>
         ) : column.kind === 'column' ? (
           <Field label={t('column.columnsOf')}>
             <Select

@@ -1,6 +1,6 @@
 export type {
   SlotRef, Formula, ValueKind, Tag, Column, ColumnValue, CellView, TableShape, TableOwner, FieldOption, DiceTerm, DieConstant,
-  SystemConstant, Table, TableRow, TableKey, RollEditOp, RollEdit, Modifier, Param, Stage,
+  SystemConstant, Table, TableRow, TableKey, TableForm, RollEditOp, RollEdit, Modifier, Param, Stage,
   Step, Guard, Ask, Handler, Effect,
   Activation, DurationKind, Reapply, Binding, TagContract, SheetKind, TableUse, System,
   StoredValue, WornEffect, ItemGrant, Owned, Sheet, SheetLook, Archived, CompendiumRecord, Compendium, World,

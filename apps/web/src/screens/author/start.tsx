@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useWorld, emptySystem, publicationOf } from '../../store/world.ts';
-import { Button, DangerButton, Card, CardHead, Empty, Fold, Input, Segmented, Verdict } from '../../ui/primitives.tsx';
+import { Button, DangerButton, Card, CardHead, Empty, Input, Segmented, Verdict } from '../../ui/primitives.tsx';
 import { RowsTable } from '../../ui/layout.tsx';
+import { MineGroups } from '../../ui/mine-groups.tsx';
 import { stampOf } from '../../ui/stamp.ts';
 import { listSystems, getSystem, createSystem, deleteSystem, listCompendiums, listWorlds, copyCompendium } from '../../api/client.ts';
 import { writePlan } from '../../store/copy-plan.ts';
@@ -152,8 +153,6 @@ export function SystemStart() {
   };
 
   const shown = mode === 'edit' ? systems.filter(item => item.mine !== false) : systems;
-  const main = mode === 'copy' ? shown.filter(item => item.status === 'published') : shown;
-  const drafts = mode === 'copy' ? shown.filter(item => item.status !== 'published') : [];
 
   return (
     <div className="start__scroll"><div className="start">
@@ -245,15 +244,12 @@ export function SystemStart() {
                 </div>} />
               : <Empty title={t('list.emptyTitle')} hint={t('list.emptyHint')} />)
             : (
-              <>
-                <SystemList items={sortSystems(main, order)} busy={busy} act={mode === 'copy' ? t('act.copy') : t('act.open')} onOpen={item => void open(item)}
-                  onRemove={mode === 'edit' ? remove : undefined} />
-                {drafts.length ? (
-                  <Fold title={t('list.drafts')} count={drafts.length}>
-                    <SystemList items={sortSystems(drafts, order)} busy={busy} act={t('act.copy')} onOpen={item => void open(item)} />
-                  </Fold>
-                ) : null}
-              </>
+              <MineGroups items={shown} author={item => item.authorName} mine={item => item.mine === true}>
+                {part => (
+                  <SystemList items={sortSystems(part, order)} busy={busy} act={mode === 'copy' ? t('act.copy') : t('act.open')} onOpen={item => void open(item)}
+                    onRemove={mode === 'edit' ? remove : undefined} />
+                )}
+              </MineGroups>
             )}
         </Card>
       ) : null}

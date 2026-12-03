@@ -1,5 +1,5 @@
 import { fieldOf, fieldsOf, fieldLinkOf, hasField, rowKeyOf, manyText } from './sheet-columns.ts';
-import { linkOf, isRange, VALUE_COLUMN } from './tables.ts';
+import { linkOf, isRange, VALUE_COLUMN, columnsOf } from './tables.ts';
 import type { System, TableColumn } from './types.ts';
 import { typeColumn, typeColumns } from './inherit.ts';
 import { tr } from '../words/tongue.ts';
@@ -44,7 +44,7 @@ export function walkSheet(system: System, path: string): Walked | null {
   if (!head) return null;
   if (parts.length === 1) return system.effects?.[head] ? { ok: true, label: system.effects[head]!.label ?? head } : null;
   const table = system.tables?.[head];
-  if (table && !isRange(table) && !hasField(system, head)) {
+  if (table && !isRange(system, table) && !hasField(system, head)) {
     const row = (table.rows ?? []).find(one => rowKeyOf(one) === key);
     if (!row) return { ok: false, text: tr`в таблице «${table.label || head}» нет строки «${key}»` };
     const rowLabel = row.label || String(row.value ?? key);
@@ -56,7 +56,7 @@ export function walkSheet(system: System, path: string): Walked | null {
   if (!field) return null;
   const label = field.label ?? field.tag;
   const link = fieldLinkOf(system, field);
-  const viaSheet = Object.values(system.tables ?? {}).some(one => one.shape === 'single' && (one.columns ?? []).some(column => column.key === head && column.kind === 'sheet'));
+  const viaSheet = Object.values(system.tables ?? {}).some(one => one.shape === 'single' && columnsOf(system, one).some(column => column.key === head && column.kind === 'sheet'));
   if (viaSheet) {
     const rest = parts.slice(1).join('.');
     const target = fieldOf(system, parts[1]!);
@@ -75,7 +75,7 @@ export function columnChoices(system: System, tableId: string): ColumnChoice[] {
     for (const column of typeColumns(system, table)) {
       const at = `${path}.${column.key}`;
       const said = words ? `${words} → ${columnName(column)}` : columnName(column);
-      out.push({ path: at, label: said, kind: column.kind ?? 'number', ...(column.kind === 'choice' && column.from ? { from: column.from } : {}) });
+      out.push({ path: at, label: said, kind: column.kind ?? 'number', ...((column.kind === 'choice' || column.kind === 'table') && column.from ? { from: column.from } : {}) });
       const link = nextTable(column);
       if (link && depth < DEEPEST) step(link, at, said, depth + 1);
     }

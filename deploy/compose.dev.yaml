@@ -1,0 +1,17 @@
+name: vtt-dev
+
+services:
+  vtt:
+    image: vtt-dev:latest
+    container_name: vtt-dev
+    ports:
+      - "0.0.0.0:8101:8100"
+    volumes:
+      - vtt_dev_data:/data
+    environment:
+      VTT_AUTH: ${VTT_AUTH:-}
+    mem_limit: 300m
+    restart: unless-stopped
+
+volumes:
+  vtt_dev_data:

@@ -1,4 +1,4 @@
-import { rowsOf, tableOf } from '../model/tables.ts';
+import { rowsOf, tableOf, columnsOf } from '../model/tables.ts';
 import type { System, Param } from '../model/types.ts';
 import { NAMES } from '../words/names.ts';
 
@@ -27,7 +27,7 @@ export function distanceOf(system: System, places: Places | undefined, from: str
 }
 
 const boundColumn = (system: System, key: string, bound: 'from' | 'to'): string | undefined =>
-  tableOf(system, key)?.columns?.find(column => column.bound === bound)?.key;
+  columnsOf(system, tableOf(system, key))?.find(column => column.bound === bound)?.key;
 
 export const hasBands = (system: System, key: string | undefined): boolean =>
   Boolean(key && (boundColumn(system, key, 'from') || boundColumn(system, key, 'to')));

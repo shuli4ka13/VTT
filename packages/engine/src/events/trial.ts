@@ -20,6 +20,7 @@ import { namesAt } from '../model/names-at.ts';
 import { inSystemTongue } from '../model/localize.ts';
 import { HOOK_WORDS } from './lifecycle.ts';
 import type { Turn } from './lifecycle.ts';
+import { columnsOf } from '../model/tables.ts';
 
 export type DiceMode = 'min' | 'avg' | 'max' | 'random';
 
@@ -122,7 +123,7 @@ function trialIn({ system, compendium, effectId, from, to, args, dice = 'avg', r
     ...system,
     tables: {
       ...(system.tables ?? {}),
-      [TRIAL_KIND]: { shape: 'book', use: kind?.use ?? 'action', label: tr`Проба`, columns: kind?.columns ?? [], bindings: [{ label: effect.label ?? effectId, effect: effectId, args: filled }] },
+      [TRIAL_KIND]: { shape: 'book', use: kind?.use ?? 'action', label: tr`Проба`, columns: columnsOf(system, kind), bindings: [{ label: effect.label ?? effectId, effect: effectId, args: filled }] },
     },
   } as System;
   const book: Compendium = {

@@ -4,7 +4,7 @@ import { EngineError } from './errors.ts';
 import { diceTools } from '../core/roll.ts';
 import { applyValueModifiers } from './modifiers.ts';
 import { lookupCell, rowOf } from './tables.ts';
-import { VALUE_COLUMN, isRange } from '../model/tables.ts';
+import { VALUE_COLUMN, isRange, columnsOf } from '../model/tables.ts';
 import { addressOf, cellSource, hasField, isLive, withRow } from '../model/sheet-columns.ts';
 import type { System, Table } from '../model/types.ts';
 import type { Pass } from './calc.ts';
@@ -28,8 +28,8 @@ export function parseCellTag(tag: string): { table: string; row: string; column:
   return { table, row: parts.join('.'), column };
 }
 
-const rowKeyOf = (table: Table, input: unknown): string => {
-  if (isRange(table)) {
+const rowKeyOf = (system: System, table: Table, input: unknown): string => {
+  if (isRange(system, table)) {
     const row = (table.rows ?? []).find(r => Number(input) >= (r.from ?? -Infinity) && Number(input) <= (r.to ?? Infinity));
     return row ? `${row.from}-${row.to}` : String(input);
   }
@@ -47,7 +47,7 @@ export function readCell(
   system: System, pass: Pass, tableId: string, input: unknown, column = VALUE_COLUMN, forTag?: string, scope?: Scope,
 ): unknown {
   const table = system.tables?.[tableId];
-  const spec = (table?.columns ?? []).find(c => c.key === column);
+  const spec = columnsOf(system, table).find(c => c.key === column);
   const row = table && spec ? rowOf(system, tableId, input, forTag) : undefined;
   if (!table || !spec || !row) return lookupCell(system, tableId, input, column, forTag);
   if (isLive(table, spec, row)) return pass.resolve(addressOf(tableId, row, column));
@@ -55,11 +55,11 @@ export function readCell(
   if (source.kind === 'value') return source.value;
   if (source.kind === 'input') return fixedDefault(spec);
 
-  const tag = cellTagOf(tableId, rowKeyOf(table, input), column);
+  const tag = cellTagOf(tableId, rowKeyOf(system, table, input), column);
   const formula = compile(withRow(system, tableId, row, source.expr));
   if (!scope) return applyValueModifiers(formula.evaluate(pass.resolve, diceTools()), tag, pass, [columnTagOf(tableId, column)]);
   if (scope.seen.has(tag)) {
-    throw new EngineError(tr`клетка «${table.label || tableId}» → «${rowKeyOf(table, input)}» → «${spec.label ?? column}» читает сама себя по кругу`);
+    throw new EngineError(tr`клетка «${table.label || tableId}» → «${rowKeyOf(system, table, input)}» → «${spec.label ?? column}» читает сама себя по кругу`);
   }
   scope.seen.add(tag);
   try {

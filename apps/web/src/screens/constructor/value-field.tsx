@@ -4,7 +4,7 @@ import { FormulaField } from '../../ui/formula-field.tsx';
 import type { BarOption } from '../../store/formula-bar.ts';
 import { outputRefs, inputBadges } from './slots.tsx';
 import type { SlotContext, SlotKind } from './slots.tsx';
-import { writeTableCall, readableFields, rowTables, walkColumns, wordsOf } from '@vtt/engine';
+import { writeTableCall, readableFields, rowTables, walkColumns, wordsOf, tableColumnsOf, ownColumnsOf } from '@vtt/engine';
 import { useT, t } from '../../i18n/author.ts';
 
 export function asText(value: unknown): string | null {
@@ -38,7 +38,7 @@ export interface SlotOption {
 }
 
 const tableOptions = (ctx: SlotContext, table: string, column: string): (Pick<SlotOption, 'name' | 'formula'> & { label?: string })[] => {
-  const props = ctx.recordKind?.columns ?? [];
+  const props = ownColumnsOf(ctx.recordKind);
   const chosen = props.filter(p => (p as { kind?: string }).kind === 'choice' && (p as { from?: string }).from === table);
   if (chosen.length) {
     const said = walkColumns(ctx.system, table, [column]);
@@ -54,7 +54,7 @@ export function optionsFor(ctx: SlotContext, allow: SlotKind[] | undefined): Slo
   const ok = (kind: SlotKind) => !allow || allow.includes(kind);
   const out: SlotOption[] = [];
   if (ok('prop')) {
-    for (const p of ctx.recordKind?.columns ?? []) out.push({ group: t('fields:value.group.props'), label: p.label ?? p.key, name: p.key });
+    for (const p of ownColumnsOf(ctx.recordKind)) out.push({ group: t('fields:value.group.props'), label: p.label ?? p.key, name: p.key });
   }
   if (ok('param')) {
     for (const p of ctx.effect.params ?? []) out.push({ group: t('fields:value.group.params'), label: p.label ?? p.key, name: p.key });
@@ -62,7 +62,7 @@ export function optionsFor(ctx: SlotContext, allow: SlotKind[] | undefined): Slo
   if (ok('table')) {
     for (const [key, table] of rowTables(ctx.system)) {
       const name = table.label || key;
-      for (const column of table.columns ?? []) {
+      for (const column of tableColumnsOf(ctx.system, table)) {
         for (const found of tableOptions(ctx, key, column.key)) out.push({ group: t('fields:value.group.table'), ...found, label: found.label ?? `«${name}» → ${column.label || column.key}` });
       }
     }

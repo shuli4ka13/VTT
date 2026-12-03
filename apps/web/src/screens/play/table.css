@@ -395,3 +395,8 @@
 .modules__setting { display: flex; flex-direction: column; gap: var(--s-1); }
 .modules__swatch { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--border); padding: 0; cursor: pointer; }
 .modules__swatch--on { border-color: var(--text); box-shadow: 0 0 0 2px var(--accent); }
+
+.sheet-peek { position: fixed; top: 56px; right: 0; bottom: 0; width: min(440px, 92vw); z-index: 30; display: flex; flex-direction: column; background: var(--surface-1, var(--bg)); border-left: 1px solid var(--border); box-shadow: -8px 0 24px rgba(0, 0, 0, 0.12); }
+.sheet-peek__head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--border); }
+.sheet-peek__title { font-family: var(--serif, inherit); font-weight: 600; }
+.sheet-peek__body { flex: 1; min-height: 0; overflow-y: auto; padding: var(--s-3); }

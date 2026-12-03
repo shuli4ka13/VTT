@@ -2,6 +2,7 @@ import { EngineError } from './errors.ts';
 import type { System, Stage, Param } from '../model/types.ts';
 import { fieldOf, columnOfField } from '../model/sheet-columns.ts';
 import { tr } from '../words/tongue.ts';
+import { columnsOf } from '../model/tables.ts';
 
 export type Combine = 'last' | 'min' | 'max' | 'sum' | 'product';
 
@@ -75,6 +76,6 @@ export function targetStages(system: System, tag: string): Stage[] {
   if (field) return (columnOfField(system, field) as { stages?: Stage[] } | undefined)?.stages ?? [];
   const parts = tag.replace(/^cell:/, '').split('.');
   if (parts.length < 3) return [];
-  const column = (system.tables?.[parts[0]!]?.columns ?? []).find(c => c.key === parts[parts.length - 1]);
+  const column = columnsOf(system, system.tables?.[parts[0]!]).find(c => c.key === parts[parts.length - 1]);
   return (column as { stages?: Stage[] } | undefined)?.stages ?? [];
 }

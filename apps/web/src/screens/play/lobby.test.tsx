@@ -9,6 +9,7 @@ const edited: unknown[][] = [];
 
 vi.mock('../../api/client.ts', () => ({
   onTokenChange: () => () => {},
+  onSessionLost: () => () => {},
   listWorlds: async () => [{ id: 'м', title: 'Мир', systemId: 'с', systemName: 'Сис', compendiumIds: ['к1'], compendiumCount: 1, authorName: 'Я', sheetCount: 0, updatedAt: '2026-11-01T10:05:00.000Z', mine: true }],
   listSystems: async () => [{ id: 'с', title: 'с', systemName: 'Сис', authorName: 'Я', updatedAt: '', status: 'published' }],
   listWorldSheets: async () => ({ sheets: [{ id: 'arven', name: 'Арвен', kind: 'Герой' }], kinds: [{ key: 'geroy', label: 'Герой' }] }),
@@ -145,5 +146,17 @@ describe('лобби: одна вкладка и порядок', () => {
     expect(sortWorlds(worlds, 'time').map(w => w.id)).toEqual(['б', 'а']);
     expect(sortWorlds(worlds, 'world').map(w => w.id)).toEqual(['а', 'б']);
     expect(sortWorlds(worlds, 'system').map(w => w.id)).toEqual(['б', 'а']);
+  });
+});
+
+describe('лобби: продолжить последний стол', () => {
+  afterEach(() => { cleanup(); localStorage.removeItem('vtt.lastTable'); });
+
+  it('последний стол — с кнопкой «Продолжить»; без него везде «Войти»', async () => {
+    localStorage.setItem('vtt.lastTable', 'чужой');
+    render(<Lobby />);
+    await screen.findByText('Чужой стол');
+    expect(screen.getByRole('button', { name: 'Продолжить' })).toBeTruthy();
+    expect(screen.getAllByRole('button', { name: 'Войти' })).toHaveLength(1);
   });
 });

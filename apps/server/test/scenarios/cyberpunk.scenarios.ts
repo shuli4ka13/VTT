@@ -1,7 +1,7 @@
 import type { Scenario } from './run.ts';
 
-const shot = (from: string, to: string, distance: number, extra: { luck?: number; aim?: 'po_telu' | 'po_golove'; item?: string } = {}) => ({
-  act: `${extra.item ?? 'heavy-pistol'}:0`, from, to,
+const shot = (from: string, to: string, distance: number, extra: { luck?: number; aim?: 'po_telu' | 'po_golove' } = {}) => ({
+  act: 'heavy-pistol:0', from, to,
   inputs: { distance, spend_luck: extra.luck ?? 0, aim: extra.aim ?? 'po_telu' },
 });
 
@@ -17,17 +17,17 @@ export const scenarios: Scenario[] = [
     expect: { values: { raze: { hp: 36, sp_body: 10, sp_head: 11 }, silver: { luck_left: 6 } } },
   },
   {
-    name: 'таблица дистанций: границы 6/7, 12/13, ничья с сложностью — попадание',
-    rule: `${SRC}, таблица дистанций пистолета: 0–6 м — 13, 7–12 — 15, 13–25 — 20, 26–50 — 25, 51–100 — 30. Рейз: РЕФ 6 + Пистолеты 3 = 9. 6 м (13): кость 4 → 13, равно сложности — попал. 7 м (15): кость 5 → 14 — промах. 12 м (15): кость 6 → 15 — попал. 13 м (20): кость 9 + удача 2 → 20 — попал. Урон моноклинка 2к6 = 1+1 = 2 меньше брони 11 — хиты и броня Сильвера целы, удача Рейза 6 → 4.`,
+    name: 'таблица дистанций пистолета: границы 12/13, 25/26, ничья с сложностью — попадание',
+    rule: `${SRC}, таблица «Сложность одиночного выстрела в зависимости от дальности до цели», строка «Пистолет»: 7–12 м — 15, 13–25 — 20, 26–50 — 25, 51–100 — 30. Сильвер: РЕФ 8 + Пистолеты 6 = 14. 13 м (20): кость 5 → 19 — промах. 25 м (20): кость 6 → 20, равно сложности — попал. 26 м (25): кость 9 → 23 — промах. 50 м (25): кость 9 + удача 2 → 25 — попал. Урон 3к6 бросается при попадании: 1+1+1 = 3 меньше брони 11 — хиты и броня Рейза целы, удача Сильвера 6 → 4.`,
     world: 'cyberpunk',
-    dice: [4, 1, 1, 5, 6, 1, 1, 9, 1, 1],
+    dice: [5, 6, 1, 1, 1, 9, 9, 1, 1, 1],
     steps: [
-      shot('raze', 'silver', 6, { item: 'mono-knife' }),
-      shot('raze', 'silver', 7, { item: 'mono-knife' }),
-      shot('raze', 'silver', 12, { item: 'mono-knife' }),
-      shot('raze', 'silver', 13, { item: 'mono-knife', luck: 2 }),
+      shot('silver', 'raze', 13),
+      shot('silver', 'raze', 25),
+      shot('silver', 'raze', 26),
+      shot('silver', 'raze', 50, { luck: 2 }),
     ],
-    expect: { values: { silver: { hp: 45, sp_body: 11 }, raze: { luck_left: 4 } }, log: ['успех', 'провал'] },
+    expect: { values: { raze: { hp: 40, sp_body: 11 }, silver: { luck_left: 4 } }, log: ['успех', 'провал'] },
   },
   {
     name: 'урон меньше брони не наносит хитов и не стирает броню',

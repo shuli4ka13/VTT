@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useSession } from '../../store/session.ts';
+import { useRoom } from '../../store/room.ts';
 import { Button, Input, Verdict } from '../../ui/primitives.tsx';
 import { Trans, useT } from '../../i18n/index.ts';
 
@@ -10,6 +11,7 @@ export function GateScreen() {
   const enter = useSession(s => s.enter);
   const leave = useSession(s => s.leave);
   const navigate = useNavigate();
+  const leaveRoom = useRoom(s => s.leave);
   const t = useT('gate');
 
   const [draft, setDraft] = useState(name);
@@ -54,7 +56,7 @@ export function GateScreen() {
               <span className="role__hint">{t('role.book.hint')}</span>
             </button>
 
-            <button type="button" className="role" onClick={() => navigate('/play/table')}>
+            <button type="button" className="role" onClick={() => { leaveRoom(); navigate('/play/table'); }}>
               <span className="role__mark" />
               <span className="role__tag">{t('role.play.tag')}</span>
               <span className="role__name">{t('role.play.name')}</span>

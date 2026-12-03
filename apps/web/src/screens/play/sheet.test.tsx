@@ -73,17 +73,21 @@ describe('сумка: добавить вещь', () => {
   });
   afterEach(cleanup);
 
-  it('по блокам типа записи, поиск по названию оставляет только найденное', () => {
+  it('снаряжение листа — только свои вещи; выбор из книги открывается кнопкой, по типам, поиск по названию', () => {
     renderOpen(<SheetScreen />);
     const titles = () => [...document.querySelectorAll('.fold__title')].map(node => node.textContent);
-    expect(titles()).toEqual(expect.arrayContaining(['Снаряжение', 'Импланты']));
+    expect(titles().filter(one => one === 'Снаряжение')).toHaveLength(1);
+    expect(screen.queryByText('Киберглаза')).toBeNull();
+    expect(screen.queryByPlaceholderText('найти по названию')).toBeNull();
+
+    fireEvent.click(screen.getByText('Добавить вещь'));
+    expect(titles().filter(one => one === 'Снаряжение')).toHaveLength(1);
     expect(screen.getByText('Киберглаза')).toBeTruthy();
+    expect([...document.querySelectorAll('.sheet-section__title')].map(node => node.textContent)).toEqual(expect.arrayContaining(['Импланты']));
 
     fireEvent.change(screen.getByPlaceholderText('найти по названию'), { target: { value: 'глаз' } });
     expect(screen.getByText('Киберглаза')).toBeTruthy();
-    expect([...document.querySelectorAll('.fold .fold .chip')].map(node => node.textContent)).not.toContain('Лазер');
-    expect(titles().filter(one => one === 'Импланты')).toHaveLength(1);
-    expect((screen.getByText('Импланты').closest('details') as HTMLDetailsElement).open).toBe(true);
+    expect([...screen.getByPlaceholderText('найти по названию').parentElement!.querySelectorAll('.chip')].map(node => node.textContent)).not.toContain('Лазер');
 
     fireEvent.change(screen.getByPlaceholderText('найти по названию'), { target: { value: 'ничего такого' } });
     expect(screen.getByText('Ничего не нашлось.')).toBeTruthy();

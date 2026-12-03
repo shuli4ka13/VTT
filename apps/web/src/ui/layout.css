@@ -58,6 +58,9 @@
 .appbar { position: relative; z-index: 30; flex: none; background: var(--surface); border-bottom: 1px solid var(--border); }
 .appbar__row { display: flex; align-items: center; gap: var(--s-3); height: var(--header-h); padding: 0 var(--s-5); white-space: nowrap; }
 .appbar__row .spacer { flex: 1; min-width: var(--s-3); }
+.appbar:not(.appbar--narrow) .appbar__row { flex-wrap: wrap; height: auto; min-height: var(--header-h); row-gap: var(--s-2); }
+.appbar:not(.appbar--narrow) .worldbar__name { flex: 0 0 clamp(240px, 20vw, 320px); width: clamp(240px, 20vw, 320px); min-width: 240px; }
+.appbar:not(.appbar--narrow) .appbar__row > .muted { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .appbar__sep { align-self: stretch; width: 1px; margin: var(--s-2) var(--s-1); background: var(--border); }
 .appbar .tabs { height: 100%; padding: 0; background: transparent; border: 0; gap: 0; }
 .appbar .tabs { align-items: center; gap: 2px; }

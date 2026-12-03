@@ -4,7 +4,7 @@ import { useDragList } from '../../ui/drag-list.ts';
 import { PickOrder } from '../../ui/pick-order.tsx';
 import { Card, CardHead, Field, Select, Button, DangerButton, LabelInput, Verdict } from '../../ui/primitives.tsx';
 import { readyForSheet } from './table-field.tsx';
-import { blockNames, blockLabel, labelBlock, pageLabel, onSheet, rowKeyOf, fieldsOf, isSingle, recordKinds, pagesOf, topPage, pageOfBlock, cellHead, setWidth, setHeight, GRID, SHEET_LIST_KEYS, SHEET_LISTS, widthWords, splitWords, perRowWords, isRange } from '@vtt/engine';
+import { blockNames, blockLabel, labelBlock, pageLabel, onSheet, rowKeyOf, fieldsOf, isSingle, recordKinds, pagesOf, topPage, pageOfBlock, cellHead, setWidth, setHeight, GRID, SHEET_LIST_KEYS, SHEET_LISTS, widthWords, splitWords, perRowWords, isRange, tableColumnsOf } from '@vtt/engine';
 import type { System, SheetBlock, SheetPart, SheetList } from '@vtt/schema';
 import { useT, t } from '../../i18n/author.ts';
 
@@ -12,7 +12,7 @@ export const SHEET_TABLE = 'list';
 
 export const partTables = (system: System): [string, string][] =>
   Object.entries(system.tables ?? {})
-    .filter(([, table]) => !isRange(table) && table.shape !== 'book' && (onSheet(table) || (table.rows ?? []).length > 0))
+    .filter(([, table]) => !isRange(system, table) && table.shape !== 'book' && (onSheet(table) || (table.rows ?? []).length > 0))
     .map(([id, table]) => [id, onSheet(table) ? table.label || id : t('sheetTab:block.part.reference', { name: table.label || id })]);
 
 export const sheetBlockList = (system: System): SheetBlock[] => system.blocks ?? [];
@@ -151,7 +151,7 @@ function groupsOf(system: System, table: string, keys: string[], self: string, c
 }
 
 export function newPart(system: System, table: string): SheetPart {
-  const keys = (system.tables?.[table]?.columns ?? []).map(c => c.key);
+  const keys = tableColumnsOf(system, system.tables?.[table]).map(c => c.key);
   const shown = new Set(fieldsOf(system).filter(f => f.home === table).map(f => f.cell?.column ?? f.tag));
   const free = keys.filter(key => shown.has(key) && !homesOf(system, table, key).length);
   if (free.length) return { table, columns: free };
@@ -331,7 +331,7 @@ export function BlockPanel({ name, system }: { name: string; system: System }) {
       ) : null}
       {block.parts.map((part, index) => {
         const table = system.tables?.[part.table];
-        const columns = table?.columns ?? [];
+        const columns = tableColumnsOf(system, table);
         const rows = table?.rows ?? [];
         const single = table?.shape === 'single';
         const chosen = part.columns ?? columns.map(c => c.key);

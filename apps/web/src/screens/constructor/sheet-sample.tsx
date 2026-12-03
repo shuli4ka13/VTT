@@ -7,7 +7,7 @@ import { SheetView } from '../../sheet/sheet-view.tsx';
 import { Card, Chip, Field, Select, Button, Fold, Segmented } from '../../ui/primitives.tsx';
 import { recordDetails } from '../../sheet/record-view.tsx';
 import { ThingsList, ThingLine } from '../../sheet/things-list.tsx';
-import { shows, sheetKinds, shownOn, recordKinds, recordKindOf, availableActions, pageOfBlock, placeBlock, setWidth, setHeight, SHEET_LISTS, dice, fieldsOf, fieldOf, listOf, optionsOf, freshSheet } from '@vtt/engine';
+import { shows, sheetKinds, shownOn, recordKinds, recordKindOf, availableActions, pageOfBlock, placeBlock, setWidth, setHeight, SHEET_LISTS, dice, fieldsOf, fieldOf, listOf, optionsOf, freshSheet, tableColumnsOf } from '@vtt/engine';
 import { OPEN_PAGE } from './page-panel.tsx';
 import type { SheetList } from '@vtt/schema';
 import type { Sheet, StoredValue, System, CompendiumRecord, Column } from '@vtt/schema';
@@ -149,7 +149,7 @@ export function SheetSample({ system, picked, onPick, onPickBlock, onPickRow }: 
           return (
             <ThingLine label={record.label ?? record.id} details={recordDetails(record, system, book).map(line => `${line.label}: ${line.value}`).join(' · ')}
               actions={<>
-                <Button size="sm" variant="ghost" onClick={() => change(at, item => ({ ...item, cells: sampleCells(system, recordKindOf(system, item.table)?.columns ?? []) }))}>{t('sample.otherValues')}</Button>
+                <Button size="sm" variant="ghost" onClick={() => change(at, item => ({ ...item, cells: sampleCells(system, tableColumnsOf(system, recordKindOf(system, item.table))) }))}>{t('sample.otherValues')}</Button>
                 <Button size="sm" variant="ghost" onClick={() => setBag(bag.filter((_, other) => other !== at))}>{t('common:removeLower')}</Button>
               </>} />
           );
@@ -161,7 +161,7 @@ export function SheetSample({ system, picked, onPick, onPickBlock, onPickRow }: 
             if (!key) return;
             const kindOfKey = recordKindOf(system, key);
             const number = bag.filter(item => item.table === key).length + 1;
-            setBag([...bag, { table: key, label: `${kindOfKey?.label || key} ${number}`, cells: sampleCells(system, kindOfKey?.columns ?? []) }]);
+            setBag([...bag, { table: key, label: `${kindOfKey?.label || key} ${number}`, cells: sampleCells(system, tableColumnsOf(system, kindOfKey)) }]);
           }} />
       </>
     ),

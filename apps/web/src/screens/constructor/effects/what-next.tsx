@@ -9,6 +9,7 @@ import type { Segment } from '../readback.ts';
 import { formulaAsLabels } from '../../../ui/formula.tsx';
 import { tagsSaid } from '../tag-said.ts';
 import { useT, t as tt } from '../../../i18n/author.ts';
+import { tableColumnsOf } from '@vtt/engine';
 
 type Loose = Record<string, unknown>;
 
@@ -43,7 +44,7 @@ function whereText(system: System, raw: unknown): string | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
   const w = raw as { table?: string; column?: string; is?: unknown };
   const table = w.table ? system.tables?.[w.table] : undefined;
-  const column = (table?.columns ?? []).find(c => c.key === w.column);
+  const column = tableColumnsOf(system, table).find(c => c.key === w.column);
   return tt('effects:whatNext.where', { column: (column?.label || w.column || '').toLowerCase(), is: String(w.is ?? '') });
 }
 

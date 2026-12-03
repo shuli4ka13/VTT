@@ -1,5 +1,6 @@
 import { group, test, eq, ok, throws } from './harness.ts';
-import { lookupTable, lookupDegree, isCases } from '../src/engine/tables.ts';
+import { lookupTable, lookupDegree } from '../src/engine/tables.ts';
+import { isWordTable } from '../src/model/tables.ts';
 import { exchange } from './play.ts';
 import type { System } from '../src/model/types.ts';
 
@@ -30,13 +31,13 @@ group('таблица умеет и диапазоны, и соответств�
   test('диапазоны считаются как раньше', () => {
     eq(lookupTable(system, 'по_уровню', 3), 2);
     eq(lookupTable(system, 'по_уровню', 7), 3);
-    eq(isCases(system.tables!.по_уровню!), false);
+    eq(isWordTable(system, system.tables!.по_уровню!), false);
   });
 
   test('соответствие по слову даёт свою формулу', () => {
     eq(lookupTable(system, 'чем_бьёт', 'сила'), '@melee_attack');
     eq(lookupTable(system, 'чем_бьёт', 'ловкость'), '@ranged_attack');
-    ok(isCases(system.tables!.чем_бьёт!));
+    ok(isWordTable(system, system.tables!.чем_бьёт!));
   });
 
   test('число и строка считаются одним и тем же ключом', () => {

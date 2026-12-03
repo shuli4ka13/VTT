@@ -168,7 +168,7 @@ export function SystemBar() {
       <NavLink className="topbar__link" to="/play">{t('publish.build')}</NavLink>
     </span>
     : null);
-  const nameInput = <div className="worldbar__name"><Input value={system.name ?? ''} onChange={next => editSystem(draft => { draft.name = next; })} /></div>;
+  const nameInput = <div className="worldbar__name" title={system.name ?? ''}><Input value={system.name ?? ''} onChange={next => editSystem(draft => { draft.name = next; })} /></div>;
 
   if (narrow) {
     return <header className="appbar appbar--narrow">
@@ -196,7 +196,7 @@ export function SystemBar() {
     <div className="appbar__row">
       <NavLink className="topbar__brand" to="/" title={t('bar.brandTitle')}><Trans i18nKey="constructor:bar.brand" components={{ em: <em /> }} /></NavLink>
       <span className="appbar__sep" aria-hidden />
-      <div className="worldbar__name">
+      <div className="worldbar__name" title={system.name ?? ''}>
         <Input value={system.name ?? ''} onChange={next => editSystem(draft => { draft.name = next; })} />
       </div>
       <span className={`worldbar__state${saving.kind === 'failed' ? ' field__error' : ''}`} title={details}>{saved}</span>

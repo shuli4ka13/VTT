@@ -1,5 +1,5 @@
 import type { System } from '@vtt/schema';
-import { ROW, slugOf } from '@vtt/engine';
+import { ROW, slugOf, tableColumnsOf } from '@vtt/engine';
 import type { BarOption } from '../../store/formula-bar.ts';
 import type { Phrase } from './condition-field.tsx';
 import { rowNames } from './row-names.ts';
@@ -15,9 +15,9 @@ export function rowSources(system: System, tableId: string): (readonly [string, 
   const out: (readonly [string, string])[] = [];
   for (const table of Object.values(system.tables ?? {})) {
     if (table.shape !== 'single') continue;
-    for (const column of table.columns ?? []) {
+    for (const column of tableColumnsOf(system, table)) {
       if (column.kind !== 'choice' || !column.from || column.from === tableId) continue;
-      const keys = new Set((system.tables?.[column.from]?.columns ?? []).map(one => one.key));
+      const keys = new Set(tableColumnsOf(system, system.tables?.[column.from]).map(one => one.key));
       if (rows.every(row => keys.has(row))) out.push([column.key, column.label || column.key]);
     }
   }

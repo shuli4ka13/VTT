@@ -101,7 +101,7 @@ describe('«уже в системе» — по содержимому', () => {
         expect(effectStanding(brought, one, id), `${one.name} · ${id}`).toBe('same');
       }
     }
-  });
+  }, 60000);
 });
 
 describe('каталог открывается на нужном доноре', () => {

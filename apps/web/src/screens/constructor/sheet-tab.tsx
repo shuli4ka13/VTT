@@ -17,7 +17,7 @@ import { ThingPanel } from './thing-panel.tsx';
 import { RowPanel } from './row-panel.tsx';
 import { SheetSample } from './sheet-sample.tsx';
 import type { System } from '@vtt/schema';
-import { fieldOf, rowKeyOf, isSingle } from '@vtt/engine';
+import { fieldOf, rowKeyOf, isSingle, tableColumnsOf } from '@vtt/engine';
 import type { Field as FieldModel } from '@vtt/engine';
 import { instanceOf, columnAddress } from './instance.ts';
 import type { InstanceKind } from './instance.ts';
@@ -39,7 +39,7 @@ export function SheetTab() {
   const rowOpen = Boolean(activeRow && system.tables?.[activeRow.table]?.rows?.some(r => rowKeyOf(r) === activeRow.row));
   const active = activeTag ? fieldOf(system, activeTag) ?? null : null;
   const blockOpen = Boolean(activeBlock && system.blocks?.some(b => b.key === activeBlock));
-  const columnOpen = Boolean(activeColumn && system.tables?.[activeColumn.table]?.columns?.some(c => c.key === activeColumn.column));
+  const columnOpen = Boolean(activeColumn && tableColumnsOf(system, system.tables?.[activeColumn.table])?.some(c => c.key === activeColumn.column));
   const activeSheetTable = useWorld(s => s.activeSheetTable);
   const tableOpen = Boolean(activeSheetTable && system.tables?.[activeSheetTable]);
   const docked = Boolean(active) || blockOpen || pageOpen || thingOpen || rowOpen || columnOpen;
@@ -111,7 +111,7 @@ function ViewPanel({ field, system }: { field: FieldModel; system: System }) {
   const pick = useWorld(s => s.pick);
   const activeIn = useWorld(s => s.activeIn);
   const table = system.tables?.[field.home];
-  const column = table?.columns?.find(c => c.key === (field.cell?.column ?? field.tag));
+  const column = tableColumnsOf(system, table)?.find(c => c.key === (field.cell?.column ?? field.tag));
   if (!table || !column) return null;
   const homes = (field.placements ?? []).map(place => place.group);
   const block = activeIn && homes.includes(activeIn) ? activeIn : homes[0];
@@ -156,7 +156,7 @@ function ColumnPanel({ table: id, column: key, system }: { table: string; column
   const pick = useWorld(s => s.pick);
   const activeIn = useWorld(s => s.activeIn);
   const table = system.tables![id]!;
-  const column = table.columns!.find(c => c.key === key)!;
+  const column = tableColumnsOf(system, table).find(c => c.key === key)!;
   const placed = activeIn !== null && (system.blocks ?? []).some(b => b.key === activeIn && b.parts.some(p => holds(p, id, key)));
   return (
     <>

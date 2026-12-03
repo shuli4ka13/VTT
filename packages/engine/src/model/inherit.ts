@@ -3,6 +3,7 @@ import { mergeGrants } from './grants.ts';
 import type { System, Effect, Table, SheetKind, Param, Binding, Modifier, TableColumn } from './types.ts';
 import { recordKinds, kindsOf } from './owned.ts';
 import { tr } from '../words/tongue.ts';
+import { columnsOf, ownColumnsOf } from './tables.ts';
 
 type AnyKind = Table & SheetKind;
 
@@ -76,7 +77,7 @@ function mergeKind<K extends Table | SheetKind>(base: K, own: K): K {
   const b = base as AnyKind;
   const o = own as AnyKind;
   const merged: Loose = { ...base, ...own };
-  merged.columns = byKey(b.columns ?? [], o.columns ?? []);
+  merged.columns = byKey(ownColumnsOf(b), ownColumnsOf(o));
   merged.bindings = byEffect(b.bindings ?? [], o.bindings ?? []);
   merged.modifiers = [...(b.modifiers ?? []), ...(o.modifiers ?? [])] as Modifier[];
   merged.grants = mergeGrants(b.grants, o.grants);
@@ -103,10 +104,14 @@ export function hasBases(system: System): boolean {
 const flattened = new WeakSet<System>();
 const made = { strict: new WeakMap<System, System>(), lenient: new WeakMap<System, System>() };
 
-export const typeColumns = (system: System, id: string | undefined): TableColumn[] =>
-  (id ? flattenSystem(system, true).tables?.[id]?.columns ?? [] : []);
+export const typeColumns = (system: System, id: string | undefined): TableColumn[] => {
+  if (!id) return [];
+  const flat = flattenSystem(system, true);
+  return columnsOf(flat, flat.tables?.[id]);
+};
 
 export function familyColumnKeys(system: System, id: string): string[] {
+  if (system.tables?.[id]?.form) return columnsOf(system, system.tables[id]).map(column => column.key);
   const tables = (system.tables ?? {}) as Record<string, { columns?: { key: string }[] } | undefined>;
   const lineOfType = (from: string): string[] => {
     const out: string[] = [];

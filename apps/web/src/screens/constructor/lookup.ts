@@ -1,4 +1,4 @@
-import { emittedChoices, tagWords, splitPath, choiceTableOf, recordsOf, argsWithProps, propKeysOf, recordKinds, isUnder, kindWord, fieldOf, rowSteps, ROW, NAMES, nameLabel } from '@vtt/engine';
+import { emittedChoices, tagWords, splitPath, choiceTableOf, recordsOf, argsWithProps, propKeysOf, recordKinds, isUnder, kindWord, fieldOf, rowSteps, ROW, NAMES, nameLabel, tableColumnsOf } from '@vtt/engine';
 import type { RefKind } from '@vtt/engine';
 import { TABS } from '../../words.ts';
 import type { System, Compendium, Effect } from '@vtt/schema';
@@ -152,7 +152,7 @@ export function explainName(
       let at = table;
       let column: { label?: string; expr?: unknown; from?: string } | undefined;
       for (const key of columnKey.split('.')) {
-        column = at?.columns?.find(c => c.key === key) as typeof column;
+        column = tableColumnsOf(system, at)?.find(c => c.key === key) as typeof column;
         chain.push(column?.label ?? key);
         at = column?.from ? system.tables?.[column.from] : undefined;
       }
@@ -255,7 +255,7 @@ export function explainName(
   if (table) {
     const [tableKey, spec] = Object.entries(system.tables ?? {}).find(([, t]) => (t.rows ?? []).some(r => r.value === rest))!;
     const row = (spec.rows ?? []).find(r => r.value === rest);
-    const cells = (spec.columns ?? []).map(c => [c.label ?? c.key, String((row?.cells ?? {})[c.key] ?? '—')] as [string, string]);
+    const cells = tableColumnsOf(system, spec).map(c => [c.label ?? c.key, String((row?.cells ?? {})[c.key] ?? '—')] as [string, string]);
     return {
       kind: t('phrases:lookup.kind.rollTag'),
       title: rest,
@@ -267,7 +267,7 @@ export function explainName(
   }
 
   for (const [kindKey, kind] of recordKinds(system)) {
-    const prop = (kind.columns ?? []).find(p => p.key === head);
+    const prop = tableColumnsOf(system, kind).find(p => p.key === head);
     if (!prop) continue;
     const records = recordsOf(compendium).filter(r => isUnder(system, r.table, kindKey));
     return {

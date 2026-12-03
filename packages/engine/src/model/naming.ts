@@ -1,6 +1,7 @@
 import type { Where } from './references.ts';
 import type { System, Compendium } from './types.ts';
 import { tr } from '../words/tongue.ts';
+import { columnsOf } from './tables.ts';
 
 export interface NamingProblem {
   where: Where;
@@ -28,7 +29,7 @@ export function namingProblems(system: System, compendium?: Compendium): NamingP
   for (const [key, table] of Object.entries(system.tables ?? {})) {
     const where: Where = { tab: 'rules', section: 'tables', key };
     if (table.shape !== 'single') check(tr`таблицы`, key, table.label, where);
-    for (const column of table.columns ?? []) check(tr`колонки`, `${key}.${column.key}`, column.label, where);
+    for (const column of columnsOf(system, table)) check(tr`колонки`, `${key}.${column.key}`, column.label, where);
   }
   for (const [key, effect] of Object.entries(system.effects ?? {})) {
     const where: Where = { tab: 'effects', effect: key };
@@ -46,7 +47,7 @@ export function namingProblems(system: System, compendium?: Compendium): NamingP
 
   const ids = new Set(records.map(record => record.id));
   for (const [key, table] of Object.entries(system.tables ?? {})) {
-    for (const column of table.columns ?? []) {
+    for (const column of columnsOf(system, table)) {
       if ((column.kind ?? 'text') !== 'text') continue;
       const values = (table.rows ?? []).map(row => row.cells?.[column.key]).filter((value): value is string => typeof value === 'string' && value !== '');
       if (values.length >= 2 && values.every(value => ids.has(value))) {

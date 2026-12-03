@@ -1,5 +1,6 @@
 import { OUTCOME_COLUMNS, OUTCOME_WORDS } from '../words/glossary.ts';
 import type { System } from '../model/types.ts';
+import { columnsOf } from '../model/tables.ts';
 
 const WORD = /^[\p{L}_](?:[\p{L}\p{N}_ ]*[\p{L}\p{N}_])?$/u;
 
@@ -23,7 +24,7 @@ export function outcomeWords(system: System, tags: readonly string[]): { success
       const row = (table.rows ?? []).find(r => r.value === tag);
       if (!row) continue;
       for (const side of ['success', 'fail'] as const) {
-        const column = (table.columns ?? []).find(c => OUTCOME_COLUMNS[side].includes(c.key));
+        const column = columnsOf(system, table).find(c => OUTCOME_COLUMNS[side].includes(c.key));
         const cell = column ? (row.cells ?? {})[column.key] : undefined;
         if (!found[side] && typeof cell === 'string' && cell.trim()) found[side] = cell.trim();
       }
@@ -58,7 +59,7 @@ export const rowSaid = (system: System | undefined, table: string, value: unknow
 };
 
 export function cellSaid(system: System | undefined, table: string, column: string, value: unknown): string {
-  const spec = (system?.tables?.[table]?.columns ?? []).find(one => one.key === column);
+  const spec = system ? columnsOf(system, system.tables?.[table]).find(one => one.key === column) : undefined;
   return spec?.kind === 'choice' && typeof spec.from === 'string' ? rowSaid(system, spec.from, value) : String(value);
 }
 
