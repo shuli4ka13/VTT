@@ -1,6 +1,6 @@
 import { SheetKindEditor } from '../records-tab.tsx';
 import { newGroup } from '../groups.ts';
-import { noBlockLabel, blockLabel, labelBlock, sheetKinds, hasDesk, DESK_ID, fieldsOf, withColumn, singleTableOf, isSingle, tableColumnsOf } from '@vtt/engine';
+import { noBlockLabel, blockLabel, labelBlock, sheetKinds, hasDesk, DESK_ID, fieldsOf, withColumn, singleTableOf, isSingle, tableColumnsOf, pageOfBlock } from '@vtt/engine';
 import type { Field as FieldModel, Holder } from '@vtt/engine';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
@@ -44,9 +44,13 @@ type Picked = { table: string; column: string } | null;
 export function addSheetBlock(system: System, editSystem: WorldState['editSystem'], pick: WorldState['pick'], parent?: string): void {
   focusNew(tPlain('common:name.block'));
   const { key, title: shown } = newGroup(system);
+  const { activeBlock, activePage } = useWorld.getState();
+  const open = parent ? undefined : (activeBlock ? pageOfBlock(system, activeBlock) : undefined) ?? activePage ?? undefined;
   editSystem(draft => {
-    (draft.blocks ??= []).push({ key, ...(parent ? { parent } : {}), parts: [] });
+    const block: SheetBlock = { key, ...(parent ? { parent } : {}), parts: [] };
+    (draft.blocks ??= []).push(block);
     labelBlock(draft, key, shown);
+    if (open && draft.pages?.some(page => page.key === open) && pageOfBlock(draft, key) !== open) block.page = open;
   });
   pick({ activeBlock: key, activeFieldTag: null, activeColumn: null, activeRow: null });
 }
