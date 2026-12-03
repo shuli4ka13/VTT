@@ -8,6 +8,7 @@ import { rulesOf, tidyRules, RULE_DEFAULTS } from '../src/model/table-rules.ts';
 import { faceOf } from '../src/model/looks.ts';
 import { healthOf } from '../src/model/health.ts';
 import { lintSystem } from '../src/model/lint.ts';
+import { renameRow } from '../src/model/integrity.ts';
 import type { System, Sheet, Compendium } from '../src/model/types.ts';
 
 const dnd = (SAMPLE_WORLDS as { system: System; compendium: Compendium; sheets: Sheet[] }[])[0]!;
@@ -105,5 +106,13 @@ describe('проверка системы: настройка стола и об
     expect(texts({ ...system, tableRules: { looks: { net_takoy: 'Раненый' } } } as System).some(text => text.includes('ступени «net_takoy»'))).toBe(true);
     const { health: _health, ...bare } = system;
     expect(texts({ ...bare, tableRules: { looks: { ranen: 'Раненый' } } } as System).some(text => text.includes('нет ступеней здоровья'))).toBe(true);
+  });
+
+  it('переименование строки ступени ведёт за собой облик по здоровью', () => {
+    const own = structuredClone({ ...system, tableRules: { looks: { ranen: 'Раненый' } } }) as System;
+    const row = (own.tables![own.health!.steps!.table]!.rows ?? []).find(one => one.value === 'ranen')!;
+    renameRow(own, own.health!.steps!.table, row.value, 'zadet');
+    expect(own.tableRules!.looks).toEqual({ zadet: 'Раненый' });
+    expect(texts(own).filter(text => text.includes('облик по здоровью'))).toEqual([]);
   });
 });
