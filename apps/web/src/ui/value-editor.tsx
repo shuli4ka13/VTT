@@ -1,5 +1,5 @@
 import type { System, Compendium, ValueKind } from '@vtt/schema';
-import { listOf, rowTables, recordsOf } from '@vtt/engine';
+import { listOf, rowTables, recordsOf, tableColumnsOf } from '@vtt/engine';
 import { Input, Select } from './primitives.tsx';
 import { MultiChoice } from './multi-choice.tsx';
 import { DiceProp } from './dice-prop.tsx';
@@ -104,7 +104,7 @@ export function ValueEditor({ type, value, system, compendium, onlyWorn, except,
       <Select
         value={String(value ?? '')}
         options={[['', target ? t('value.column') : t('value.noTable')],
-          ...(target?.columns ?? []).map(c => [c.key, c.label || c.key] as const)] as never}
+          ...tableColumnsOf(system, target).map(c => [c.key, c.label || c.key] as const)] as never}
         onChange={next => onChange(next)}
       />
     );

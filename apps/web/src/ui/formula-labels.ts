@@ -1,6 +1,6 @@
 import type { System } from '@vtt/schema';
 import { sheetPathLabel } from './paths.ts';
-import { fieldOf, fieldLinkOf, ROW, typeColumn, nameLabel, saidName, listOf } from '@vtt/engine';
+import { fieldOf, fieldLinkOf, ROW, typeColumn, nameLabel, saidName, listOf, tableColumnsOf } from '@vtt/engine';
 import { shownFormula, everyFunction } from './formula-lang.ts';
 import { t } from '../i18n/index.ts';
 
@@ -57,7 +57,7 @@ function saidIndex(system: System): Map<string, string> {
   };
   for (const [id, table] of Object.entries(system.tables ?? {})) {
     put(id, table.label);
-    for (const column of table.columns ?? []) {
+    for (const column of tableColumnsOf(system, table)) {
       put(column.key, column.label);
       for (const stage of column.stages ?? []) put(stage.key, stage.label);
     }
@@ -100,7 +100,7 @@ function byAddress(system: System, segments: readonly string[]): (string | undef
     if (!table) { out.push(undefined); continue; }
     const row = stage === 'row' ? (table.rows ?? []).find(one => slugOfRow(one.value) === segment) : undefined;
     if (row) { out.push(row.label || undefined); stage = 'column'; continue; }
-    const column = (table.columns ?? []).find(one => one.key === segment);
+    const column = tableColumnsOf(system, table).find(one => one.key === segment);
     if (!column) { out.push(undefined); stage = 'column'; continue; }
     out.push(column.label || undefined);
     const linked = column.kind === 'choice' && typeof column.from === 'string' ? system.tables?.[column.from] : undefined;

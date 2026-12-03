@@ -224,7 +224,7 @@ function SplitStrip({ step, position, system, effect, earlier, edit, actions }: 
 }) {
   const t = useT('stepCards');
   const lists = (effect.params ?? []).filter(p => p.kind === 'sheet' && p.many).map(p => [p.key, p.label || p.key] as const);
-  const tables = rowTables(system).filter(([, table]) => !isRange(table) && (table.rows ?? []).length).map(([id, table]) => [`${TABLE_ROWS}${id}`, t('split.rowsOf', { name: table.label || id })] as const);
+  const tables = rowTables(system).filter(([, table]) => !isRange(system, table) && (table.rows ?? []).length).map(([id, table]) => [`${TABLE_ROWS}${id}`, t('split.rowsOf', { name: table.label || id })] as const);
   const rows = typeof step.rows === 'string' ? step.rows : '';
   const value = rows ? `${TABLE_ROWS}${rows}` : String(step.of ?? '');
   const known = [...lists, ...tables].some(([key]) => key === value);

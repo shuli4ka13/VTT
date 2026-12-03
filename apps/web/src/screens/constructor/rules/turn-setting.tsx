@@ -1,5 +1,5 @@
 import type { System, Table } from '@vtt/schema';
-import { holderOf, isSingle, isBook, rowKeyOf } from '@vtt/engine';
+import { holderOf, isSingle, isBook, rowKeyOf, ownColumnsOf } from '@vtt/engine';
 import { Field, Select } from '../../../ui/primitives.tsx';
 import { useT } from '../../../i18n/author.ts';
 import type { WorldState } from '../../../store/world.ts';
@@ -10,7 +10,7 @@ export const turnEligible = (table: Table): boolean =>
   holderOf(table) === 'sheet' && !isSingle(table) && !isBook(table) && (table.rows ?? []).length > 0 && numberColumns(table).length > 0;
 
 export const numberColumns = (table: Table): { key: string; label: string }[] =>
-  (table.columns ?? []).filter(column => (column.kind ?? 'number') === 'number').map(column => ({ key: column.key, label: column.label || column.key }));
+  ownColumnsOf(table).filter(column => (column.kind ?? 'number') === 'number').map(column => ({ key: column.key, label: column.label || column.key }));
 
 export function turnOn(draft: System, id: string): void {
   const table = draft.tables?.[id];

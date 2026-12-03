@@ -1,5 +1,5 @@
 import type { System, Effect, Table, Column, Step as EffectStep } from '@vtt/schema';
-import { lintSystem, flattenSystem, armsOf, flowOf, fieldsOf, compile, blockLabel, STEP_WORDS } from '@vtt/engine';
+import { lintSystem, flattenSystem, armsOf, flowOf, fieldsOf, compile, blockLabel, STEP_WORDS, ownColumnsOf, tableColumnsOf } from '@vtt/engine';
 import type { Field } from '@vtt/engine';
 import type { Anchor, View } from './types.ts';
 import { t } from '../i18n/author.ts';
@@ -14,7 +14,7 @@ export const inBlock = (system: System, field: Field | undefined, title: string)
   Boolean(field?.placements?.some(place => same(blockLabel(system, place.group), title)));
 
 export const columnOf = (system: System, field: Field | undefined): Column | undefined =>
-  field ? system.tables?.[field.home]?.columns?.find(column => column.key === field.tag) : undefined;
+  field ? tableColumnsOf(system, system.tables?.[field.home])?.find(column => column.key === field.tag) : undefined;
 
 export const effectBy = (system: System, label: string): [string, Effect] | undefined =>
   Object.entries(system.effects ?? {}).find(([, effect]) => same(effect.label, label));
@@ -26,7 +26,7 @@ export const rowIs = (row: { value?: unknown; label?: unknown } | undefined, wor
   same(row?.label, word) || same(row?.value, word);
 
 export const columnBy = (table: Table | undefined, label: string): Column | undefined =>
-  (table?.columns ?? []).find(column => same(column.label, label));
+  ownColumnsOf(table).find(column => same(column.label, label));
 
 export const actorKey = (effect: Effect | undefined): string =>
   effect?.params?.find(param => param.kind === 'sheet' && !param.many)?.key ?? 'deystvuyuschiy';

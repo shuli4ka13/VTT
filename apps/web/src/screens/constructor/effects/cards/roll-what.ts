@@ -1,4 +1,4 @@
-import { isSingle, columnChoices } from '@vtt/engine';
+import { isSingle, columnChoices, tableColumnsOf } from '@vtt/engine';
 import type { Effect, System } from '@vtt/schema';
 import { t } from '../../../../i18n/author.ts';
 
@@ -16,7 +16,7 @@ export function rollableFields(system: System, effect: Effect): Rollable[] {
     for (const one of roll.fields) {
       const table = system.tables?.[one.table];
       if (!table) continue;
-      const name = table.columns?.find(column => column.key === one.column)?.label || one.column;
+      const name = tableColumnsOf(system, table)?.find(column => column.key === one.column)?.label || one.column;
       if (isSingle(table)) { singles.push({ tail: one.column, label: name, group: onSheet(), rule, roll: key }); continue; }
       for (const param of effect.params ?? []) {
         if (param.kind === 'choice' && param.from === one.table) inputs.push({ tail: `${param.key}.${one.column}`, label: `${param.label || param.key} → ${name}`, group: byInput(), rule, roll: key });

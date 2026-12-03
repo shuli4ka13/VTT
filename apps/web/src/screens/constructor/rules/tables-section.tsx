@@ -4,7 +4,7 @@ import { WidgetFields } from './widget-fields.tsx';
 import { IconPick } from '../../../ui/icon-pick.tsx';
 import type { CellValue } from '@vtt/schema';
 import { rowNames } from '../row-names.ts';
-import { blockLabel, familyColumnKeys, renameLayoutColumn, renameLayoutTable, retagFields, kindsFor, kindWord, isFormulaCell, onSheet, isSingle, holderOf, fieldsOf, withColumn, forgetFields, rowPieces, listUsers, isRange, tableKeyOf as keyOf, choiceTables, rowTables, numberTables, rowUsers, renameRow, renameRowInBook, asDice, toDice } from '@vtt/engine';
+import { blockLabel, familyColumnKeys, renameLayoutColumn, renameLayoutTable, retagFields, kindsFor, kindWord, isFormulaCell, onSheet, isSingle, holderOf, fieldsOf, withColumn, forgetFields, rowPieces, listUsers, isRange, tableKeyOf as keyOf, choiceTables, rowTables, numberTables, rowUsers, renameRow, renameRowInBook, asDice, toDice, tableColumnsOf } from '@vtt/engine';
 import type { RowPiece, TableColumn, Holder } from '@vtt/engine';
 export { rowNames } from '../row-names.ts';
 import { Card, CardHead, Input, NumInput, Button, DangerButton, Fold, Select, Verdict, Empty, Field, Chip, TextArea } from '../../../ui/primitives.tsx';
@@ -173,9 +173,9 @@ export function TablesSection({ system, editSystem, usage }: Props) {
 
 export function TableCard({ id, table, system, editSystem, usage, opened, onRekey, onClose }: Props & { id: string; table: Table; opened?: boolean; onRekey?: (key: string) => void; onClose?: () => void }) {
   const t = useT('tables');
-  const byRange = isRange(table);
+  const byRange = isRange(system, table);
   const rows = table.rows ?? [];
-  const columns = table.columns ?? [];
+  const columns = tableColumnsOf(system, table);
   const blocks = (system.blocks ?? []).filter(block => block.parts.some(part => part.table === id)).map(block => t('card.block', { name: blockLabel(system, block.key) }));
   const users = [...new Set([...listUsers(system, id), ...usersOf(usage, 'table', id, system, insideTable(id)), ...blocks])];
   const wanted = useWorld(s => s.activeTableId) === id;
@@ -193,7 +193,7 @@ export function TableCard({ id, table, system, editSystem, usage, opened, onReke
   const [rekey, setRekey] = useState<TableKey | null>(null);
   const broken = byRange && rangesBroken(rows);
   const applyKey = (next: TableKey) => edit(draft => {
-    const was = keyOf(draft);
+    const was = keyOf(system, draft);
     draft.key = next;
     if ((was === 'range') !== (next === 'range')) draft.rows = [blankRow(next, [])];
     if (next === 'number') {
@@ -251,10 +251,10 @@ export function TableCard({ id, table, system, editSystem, usage, opened, onReke
             key: 'key', label: t('card.rowKey'), width: 150,
             node: (
               <Select
-                value={keyOf(table)}
+                value={keyOf(system, table)}
                 options={[['word', t('rowKey.word')], ['number', t('rowKey.number')], ['range', t('rowKey.range')]] as const}
                 onChange={next => {
-                  const wipes = (keyOf(table) === 'range') !== (next === 'range') && rows.some(row => row.value !== undefined && row.value !== '' || Object.keys(row.cells ?? {}).length);
+                  const wipes = (keyOf(system, table) === 'range') !== (next === 'range') && rows.some(row => row.value !== undefined && row.value !== '' || Object.keys(row.cells ?? {}).length);
                   if (wipes) setRekey(next); else applyKey(next);
                 }}
               />
@@ -348,7 +348,7 @@ const holders = () => [
 ] as const;
 
 export function renameColumn(draft: System, tableId: string, key: string, label: string, fresh: string): void {
-  const column = draft.tables?.[tableId]?.columns?.find(c => c.key === key);
+  const column = tableColumnsOf(draft, draft.tables?.[tableId]).find(c => c.key === key);
   if (!column) return;
   column.label = label;
   if (fresh !== key) {
@@ -365,9 +365,9 @@ export function renameColumn(draft: System, tableId: string, key: string, label:
 
 export function moveColumn(draft: System, tableId: string, key: string, holder: Holder): void {
   const from = draft.tables?.[tableId];
-  const column = from?.columns?.find(c => c.key === key);
+  const column = tableColumnsOf(draft, from).find(c => c.key === key);
   if (!from || !column) return;
-  from.columns = from.columns!.filter(c => c.key !== key);
+  from.columns = tableColumnsOf(draft, from).filter(c => c.key !== key);
   if (holder !== 'desk') delete column.setting;
   if (holder === 'sheet') delete column.widget;
   forgetFields(draft);
@@ -408,7 +408,7 @@ export function TableColumnCard({ id, table, column, system, edit, onClose, onRe
   const editSystem = useWorld(state => state.editSystem);
   const pick = useWorld(state => state.pick);
   const set = (change: (c: TableColumn) => void) => edit(draft => {
-    const c = draft.columns?.find(x => x.key === column.key);
+    const c = tableColumnsOf(system, draft)?.find(x => x.key === column.key);
     if (c) change(c);
   });
   const others = (single || book ? choiceTables(system) : rowTables(system).filter(([key]) => key !== id))
@@ -453,7 +453,7 @@ export function TableColumnCard({ id, table, column, system, edit, onClose, onRe
       onChange={patch => (patch.label !== undefined ? rename(patch.label) : set(c => applyPatch(c, patch)))}
       onDelete={users.length ? null : () => {
         edit(draft => {
-          draft.columns = (draft.columns ?? []).filter(c => c.key !== column.key);
+          draft.columns = tableColumnsOf(system, draft).filter(c => c.key !== column.key);
           for (const row of draft.rows ?? []) { delete row.cells?.[column.key]; delete row.view?.[column.key]; }
         });
         onClose();
@@ -573,10 +573,10 @@ function Rows({ id, table, system, edit, editSystem, picked, onPick }: {
   };
   const taken = (next: unknown, self: number) =>
     (table.rows ?? []).some((row, at) => at !== self && String(row.value) === String(next));
-  const key = keyOf(table);
+  const key = keyOf(system, table);
   const byRange = key === 'range';
   const rows = table.rows ?? [];
-  const columns = table.columns ?? [];
+  const columns = tableColumnsOf(system, table);
 
   const setCell = (i: number, column: string, value: unknown) => edit(draft => {
     const row = draft.rows?.[i];

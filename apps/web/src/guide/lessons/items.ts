@@ -4,6 +4,7 @@ import { effectBy, tableBy, fieldBy, stepsOf, is, numberOf, same, errorsOf, FORM
 import { visible } from '../anchor.ts';
 import { lazyLesson, seedIn } from '../lazy.ts';
 import base from '../seeds/base.json' with { type: 'json' };
+import { ownColumnsOf } from '@vtt/engine';
 
 export const items: Lesson = lazyLesson('items', words => {
   const { t } = words;
@@ -140,7 +141,7 @@ export const items: Lesson = lazyLesson('items', words => {
           const kind = weapon(view)?.[1];
           return Boolean(found && param && kind
             && (kind.bindings ?? []).some(binding => binding.effect === found[0])
-            && (kind.columns ?? []).some(column => column.key === param.key));
+            && ownColumnsOf(kind).some(column => column.key === param.key));
         },
         result: () => t('lessonItems:button.result'),
       },

@@ -2,7 +2,7 @@ import type { System, Binding, Table } from '@vtt/schema';
 import type { Lesson, View } from '../types.ts';
 import { effectBy, tableBy, columnBy, rowIs, is, errorsOf, FORMULA_DONE, barOpen, barText, problemsClean } from '../find.ts';
 import { visible } from '../anchor.ts';
-import { bindingHolds } from '@vtt/engine';
+import { bindingHolds, tableColumnsOf } from '@vtt/engine';
 import type { System as EngineSystem, CompendiumRecord } from '@vtt/engine';
 import { lazyLesson, seedIn } from '../lazy.ts';
 import seed from '../seeds/spells.json' with { type: 'json' };
@@ -52,7 +52,7 @@ export const spells: Lesson = lazyLesson('spells', words => {
   };
   const castEffect = (view: View) => effectBy(view.system, CAST)?.[1];
 
-  const termColumn = (view: View): string | undefined => (spell(view)?.[1].columns ?? []).find(column => column.kind === 'choice' && column.from === terms(view)?.[0])?.key;
+  const termColumn = (view: View): string | undefined => tableColumnsOf(view.system, spell(view)?.[1]).find(column => column.kind === 'choice' && column.from === terms(view)?.[0])?.key;
   const holdsColumn = (view: View): string | undefined => columnBy(terms(view)?.[1], HOLDS)?.key;
 
   const holdsFor = (view: View, term: unknown): boolean | null => stopHolds(view, spell, stop, termColumn, term);

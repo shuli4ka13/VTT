@@ -1,5 +1,5 @@
 import type { System } from '@vtt/schema';
-import { rowTables } from '@vtt/engine';
+import { rowTables, tableColumnsOf } from '@vtt/engine';
 import { useState } from 'react';
 import { Field, Select, Input } from '../../../../ui/primitives.tsx';
 import { normalizeDice } from '../../value-field.tsx';
@@ -45,7 +45,7 @@ export function TableBody({ step, context, edit, system }: { step: Record<string
       <Field label={t('table.column.label')} hint={t('table.column.hint')}>
         <Select<string>
           value={typeof step.column === 'string' ? step.column : ''}
-          options={[['', t('table.column.blank')], ...(((typeof step.table === 'string' ? system.tables?.[step.table]?.columns : undefined) ?? [])
+          options={[['', t('table.column.blank')], ...(((typeof step.table === 'string' ? tableColumnsOf(system, system.tables?.[step.table]) : undefined) ?? [])
             .filter(column => column.key !== 'value')
             .map(column => [column.key, column.label || column.key] as const))]}
           onChange={next => edit(0, draft => { if (next) loose(draft).column = next; else delete loose(draft).column; })}

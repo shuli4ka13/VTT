@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import type { CellValue } from '@vtt/schema';
 import { ButtonEditor } from '../constructor/button-editor.tsx';
 import { newBinding } from '../constructor/factory.ts';
-import { chainOf, bindingsOf, recordsOf, isItem, propsNeeded, recordKindOf, recordKinds, flattenSystem } from '@vtt/engine';
+import { chainOf, bindingsOf, recordsOf, isItem, propsNeeded, recordKindOf, recordKinds, flattenSystem, tableColumnsOf } from '@vtt/engine';
 import type { RecordKind } from '@vtt/engine';
 import { GrantsEditor } from '../constructor/grants-editor.tsx';
 import { CallSummary } from '../constructor/call-editor.tsx';
@@ -94,7 +94,7 @@ export function CompendiumScreen() {
               {kinds.map(([rk, kind]) => (
                 <button key={rk} type="button" className="card card--pick" onClick={() => add(rk, kind)}>
                   <span className="card__title" style={{ fontSize: 'var(--fs-4)' }}>{kind.label ?? rk}</span>
-                  <span className="card__sub">{kind.hint ?? t('add.asks', { n: kind.columns?.length ?? 0 })}</span>
+                  <span className="card__sub">{kind.hint ?? t('add.asks', { n: tableColumnsOf(system, kind)?.length ?? 0 })}</span>
                 </button>
               ))}
             </div>
@@ -170,11 +170,11 @@ function RecordEditor({ record, system, compendium }: { record: CompendiumRecord
         </span>
       ) : null}
 
-      {kind?.columns?.length ? (
+      {tableColumnsOf(system, kind)?.length ? (
         <Card>
           <CardHead title={t('record.props')} />
           <div className="row">
-            {kind.columns.map(prop => (
+            {tableColumnsOf(system, kind).map(prop => (
               <Field
                 key={prop.key}
                 label={prop.label ?? prop.key}
@@ -200,7 +200,7 @@ function RecordEditor({ record, system, compendium }: { record: CompendiumRecord
           </div>
           {bindings.map((binding, index) => (
             <CallSummary key={index} system={system} effect={binding.effect} args={binding.args as Record<string, unknown> | undefined}
-              props={new Set((kind.columns ?? []).map(prop => prop.key))} names={namesOf(system, record.table)} label={binding.label ?? apply} />
+              props={new Set(tableColumnsOf(system, kind).map(prop => prop.key))} names={namesOf(system, record.table)} label={binding.label ?? apply} />
           ))}
         </Card>
       ) : null}

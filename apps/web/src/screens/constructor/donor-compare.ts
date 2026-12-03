@@ -1,5 +1,5 @@
 import type { System } from '@vtt/schema';
-import { fieldOf, kindOf } from '@vtt/engine';
+import { fieldOf, kindOf, tableColumnsOf } from '@vtt/engine';
 import type { Field, Part } from '@vtt/engine';
 import { t } from '../../i18n/author.ts';
 
@@ -24,7 +24,7 @@ const fieldSign = (system: System, field: Field): unknown => {
     tag: field.tag,
     home: field.home,
     cell: field.cell,
-    column: system.tables?.[field.home]?.columns?.find(one => one.key === column),
+    column: tableColumnsOf(system, system.tables?.[field.home])?.find(one => one.key === column),
   };
 }
 

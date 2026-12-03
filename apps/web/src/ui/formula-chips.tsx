@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import type { System } from '@vtt/schema';
 import { matchTagQuery } from './tag-suggest.tsx';
 import { fieldPaths, sheetPathLabel } from './paths.ts';
-import { DESK_ID, NAME_LABELS, fieldsOf, readableFields, hasField, fieldLinkOf, ROW, tagWords, typeColumns, callAt, partAt, FUNCTION_SPECS, NEUTRAL_WORDS } from '@vtt/engine';
+import { DESK_ID, NAME_LABELS, fieldsOf, readableFields, hasField, fieldLinkOf, ROW, tagWords, typeColumns, callAt, partAt, FUNCTION_SPECS, NEUTRAL_WORDS, tableColumnsOf } from '@vtt/engine';
 import type { FunctionSpec } from '@vtt/engine';
 import { plainLabel, pickTail, literalSaid, pathSaid } from './formula-labels.ts';
 import { formulaWords, useFormulaWords, shownFormula, storedFormula, functionIdOf, localName, localSpec, everyFunction } from './formula-lang.ts';
@@ -95,14 +95,14 @@ export function pickWords(system: System, part: { tag: string; by?: string; rest
   const lone = LONE_REF.exec(part.by ?? '');
   const inner = lone?.[1];
   const own = inner?.startsWith(`${ROW}.`) && table
-    ? (system.tables?.[table]?.columns ?? []).find(c => c.key === inner.slice(ROW.length + 1))
+    ? tableColumnsOf(system, system.tables?.[table]).find(c => c.key === inner.slice(ROW.length + 1))
     : undefined;
   const by = own ? own.label || own.key : inner ? shortLabel(labelOfTag(system, inner, extra, sheets)) : (part.by ?? '').trim();
   return `${t('ui:chips.pickBy', { name: shortLabel(labelOfTag(system, part.tag, extra, sheets)), by })}${part.rest ? ` · ${pickTail(system, part.tag, part.rest)}` : ''}`;
 }
 
 export function pickOptions(system: System, table: string | undefined): { tag: string; label: string; group: string }[] {
-  const own = table ? system.tables?.[table]?.columns ?? [] : [];
+  const own = table ? tableColumnsOf(system, system.tables?.[table]) : [];
   return own.filter(c => c.kind === 'column' && c.from).flatMap(column => fieldsOf(system)
     .filter(field => fieldLinkOf(system, field) === column.from)
     .map(field => ({

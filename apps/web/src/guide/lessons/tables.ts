@@ -1,4 +1,4 @@
-import { ROW, compile, blockLabel } from '@vtt/engine';
+import { ROW, compile, blockLabel, tableColumnsOf } from '@vtt/engine';
 import type { System } from '@vtt/schema';
 import type { Lesson, View, Move } from '../types.ts';
 import { tableBy, columnBy, rowIs, fieldBy, columnOf, figure, same, exprOf, errorsOf, FORMULA_DONE, barOpen, barText, problemsClean } from '../find.ts';
@@ -207,7 +207,7 @@ export const tables: Lesson = lazyLesson('tables', words => {
         say: t('lessonTables:modifier.say'),
         at: [
           tableOpened(STATS),
-          { at: { guide: 'add-column' }, say: t('lessonTables:modifier.plus'), done: view => (stats(view)?.[1].columns ?? []).length > 1 },
+          { at: { guide: 'add-column' }, say: t('lessonTables:modifier.plus'), done: view => tableColumnsOf(view.system, stats(view)?.[1]).length > 1 },
           { at: { input: NAME_COLUMN }, say: t('lessonTables:modifier.name'), done: view => Boolean(columnBy(stats(view)?.[1], MODIFIER)) },
           {
             at: { text: FOR_ROWS },
@@ -301,7 +301,7 @@ export const tables: Lesson = lazyLesson('tables', words => {
         say: t('lessonTables:link.say'),
         at: [
           tableOpened(SKILLS),
-          { at: { guide: 'add-column' }, say: t('lessonTables:link.plus'), done: view => (skills(view)?.[1].columns ?? []).length > 1 },
+          { at: { guide: 'add-column' }, say: t('lessonTables:link.plus'), done: view => tableColumnsOf(view.system, skills(view)?.[1]).length > 1 },
           { at: { input: NAME_COLUMN }, say: t('lessonTables:link.name'), done: view => Boolean(columnBy(skills(view)?.[1], ABILITY)) },
           { at: { text: TYPE }, say: t('lessonTables:link.type'), done: view => columnBy(skills(view)?.[1], ABILITY)?.kind === 'choice' },
           { at: { text: FROM_TABLE }, say: t('lessonTables:link.from') },
@@ -344,7 +344,7 @@ export const tables: Lesson = lazyLesson('tables', words => {
         hint: FORMULA_HINT,
         at: [
           tableOpened(SKILLS),
-          { at: { guide: 'add-column' }, say: t('lessonTables:link.plus'), done: view => (skills(view)?.[1].columns ?? []).length > 2 },
+          { at: { guide: 'add-column' }, say: t('lessonTables:link.plus'), done: view => tableColumnsOf(view.system, skills(view)?.[1]).length > 2 },
           { at: { input: NAME_COLUMN }, say: t('lessonTables:through.name'), done: view => Boolean(columnBy(skills(view)?.[1], TOTAL)) },
           { at: { text: FOR_ROWS }, say: t('lessonTables:through.start'), done: view => barOpen(view) || throughRight(view, columnBy(skills(view)?.[1], TOTAL)?.expr) },
           {
