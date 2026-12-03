@@ -69,11 +69,13 @@ const rangesBroken = (rows: TableRow[]): boolean => {
 const addForm = (editSystem: EditSystem) => {
   const base = tg('tables:form.newName');
   let key = '';
+  focusNew(tg('tables:form.namePlaceholder'));
   editSystem(draft => {
     key = freeId(takenKeys(draft), base);
     const column = tg('tables:form.valueColumn');
     (draft.tableForms ??= {})[key] = { label: base, columns: [{ key: slugOf(column) || KEYS.column, label: column, kind: 'number' }] };
   });
+  if (key) useWorld.getState().pick({ activeTableId: key });
 };
 
 const addFormMember = (editSystem: EditSystem, form: string) => {
@@ -271,6 +273,7 @@ function FormCard({ id, form, system, editSystem, members }: { id: string; form:
   const t = useT('tables');
   const [picked, setPicked] = useState<string | null>(null);
   const [rekey, setRekey] = useState<TableKey | null>(null);
+  const [openAtStart] = useState(useWorld(s => s.activeTableId) === id);
   const shell = { label: form.label, ...(form.key ? { key: form.key } : {}), columns: form.columns } as Table;
   const was: TableKey = form.key ?? 'word';
   const tables = formTables(system, id);
@@ -299,32 +302,27 @@ function FormCard({ id, form, system, editSystem, members }: { id: string; form:
 
   return (
     <Fold
-      title={t('form.columns')} count={form.columns.length}
+      title={t('form.columns')} count={form.columns.length} open={openAtStart || undefined}
       actions={members ? (
         <DangerButton size="sm" title={t('form.takeAllTitle')} onConfirm={() => editSystem(draft => { for (const [key] of formTables(draft, id)) takeOutOfForm(draft, key); })}>{t('form.takeAll')}</DangerButton>
       ) : (
         <DangerButton size="sm" title={t('form.deleteTitle')} onConfirm={() => editSystem(draft => { dropForm(draft, id); })}>{t('common:delete')}</DangerButton>
       )}
     >
-      <FieldRow
-        id="form-head"
-        fields={[
-          {
-            key: 'name', label: t('form.name'), width: 220,
-            node: <Input value={form.label ?? ''} placeholder={t('form.namePlaceholder')} onChange={next => edit(draft => { if (next.trim()) draft.label = next; else delete draft.label; })} />,
-          },
-          {
-            key: 'key', label: t('card.rowKey'), width: 150,
-            node: (
-              <Select
-                value={was}
-                options={rowKeyOptions()}
-                onChange={next => { if ((was === 'range') !== (next === 'range') && filled) setRekey(next); else applyKey(next); }}
-              />
-            ),
-          },
-        ]}
-      />
+      <div className="form-head">
+        <div className="form-head__name">
+          <span className="field__label">{t('form.name')}</span>
+          <Input value={form.label ?? ''} placeholder={t('form.namePlaceholder')} onChange={next => edit(draft => { if (next.trim()) draft.label = next; else delete draft.label; })} />
+        </div>
+        <div className="form-head__kind">
+          <span className="field__label">{t('form.rowKind')}</span>
+          <Select
+            value={was}
+            options={rowKeyOptions()}
+            onChange={next => { if ((was === 'range') !== (next === 'range') && filled) setRekey(next); else applyKey(next); }}
+          />
+        </div>
+      </div>
       {rekey ? (
         <Verdict tone="warn" action={(
           <>

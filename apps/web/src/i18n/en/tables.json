@@ -42,6 +42,7 @@
     "valueColumn": "Value",
     "columns": "Set columns",
     "name": "Set name",
+    "rowKind": "Row kind",
     "namePlaceholder": "what the set is called",
     "addTable": "+ table in the set",
     "shared": "Columns are shared by the set “{{name}}”",
