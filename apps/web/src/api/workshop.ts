@@ -66,7 +66,7 @@ async function send<S extends ZodType>(path: string, schema: S, init?: RequestIn
   }).catch(() => { throw new ApiError(t('app:net.offline'), 0); });
   const body = await response.json().catch(() => null);
   if (!response.ok) {
-    if (response.status === 401) setToken(null);
+    if (response.status === 401 && currentToken() === token) setToken(null);
     const message = typeof body?.message === 'string' ? body.message : t('app:net.failed', { status: response.status });
     throw new ApiError(message, response.status, Array.isArray(body?.issues) ? body.issues : [], typeof body?.code === 'string' ? body.code : null);
   }

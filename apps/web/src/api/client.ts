@@ -38,12 +38,13 @@ export class ApiError extends Error {
 }
 
 async function call<S extends ZodType>(path: string, schema: S, init?: RequestInit): Promise<z.infer<S>> {
+  const sent = token;
   const response = await fetch(BASE + path, {
     ...init,
     headers: {
       'content-type': 'application/json',
       'accept-language': useLocale.getState().lang,
-      ...(token ? { authorization: `Bearer ${token}` } : {}),
+      ...(sent ? { authorization: `Bearer ${sent}` } : {}),
       ...init?.headers,
     },
   }).catch(() => { throw new ApiError(t('app:net.offline'), 0); });
@@ -52,7 +53,7 @@ async function call<S extends ZodType>(path: string, schema: S, init?: RequestIn
 
   if (!response.ok) {
 
-    if (response.status === 401) { setToken(null); lost?.(); }
+    if (response.status === 401 && token === sent) { setToken(null); lost?.(); }
     const message = typeof body?.message === 'string' ? body.message : t('app:net.failed', { status: response.status });
     throw new ApiError(message, response.status, body?.issues ?? [], typeof body?.code === 'string' ? body.code : null);
   }
@@ -94,8 +95,8 @@ export const saveSystem = (
   id: string, title: string, system: System, since?: string,
 ): Promise<SavedRef> => put(`/systems/${id}`, api.savedRef, { title, system, since });
 
-export const publishSystem = (id: string): Promise<SavedRef & { version?: number }> =>
-  post(`/systems/${id}/publish`, api.savedRef.extend({ version: z.number().int().positive().optional() }), {});
+export const publishSystem = (id: string, since?: string): Promise<SavedRef & { version?: number }> =>
+  post(`/systems/${id}/publish`, api.savedRef.extend({ version: z.number().int().positive().optional() }), { since });
 
 export const misfitBooks = (systemId: string): Promise<BookMisfit[]> =>
   call(`/systems/${systemId}/books`, api.bookMisfit.array());
@@ -122,8 +123,8 @@ export const saveCompendium = (
 ): Promise<SavedRef> =>
   put(`/compendiums/${id}`, api.savedRef, { title, systemId, compendium, since });
 
-export const publishCompendium = (id: string): Promise<SavedRef> =>
-  post(`/compendiums/${id}/publish`, api.savedRef, {});
+export const publishCompendium = (id: string, since?: string): Promise<SavedRef> =>
+  post(`/compendiums/${id}/publish`, api.savedRef, { since });
 
 export const copyCompendium = (id: string, title: string, systemId: string): Promise<SavedRef> =>
   post(`/compendiums/${id}/copy`, api.savedRef, { title, systemId });

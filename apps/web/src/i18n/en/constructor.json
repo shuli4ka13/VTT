@@ -15,7 +15,8 @@
     "lead": "Compendiums will stop fitting this version: {{books}}",
     "mine": "“{{title}}” — {{problem}}",
     "other": "“{{title}}” (by {{author}})",
-    "anyway": "Publish anyway"
+    "anyway": "Publish anyway",
+    "unchecked": "Couldn’t check whether compendiums still fit this version"
   },
   "copyPlan": {
     "short": "The copy is waiting ({{n}})",

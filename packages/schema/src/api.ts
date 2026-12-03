@@ -22,6 +22,8 @@ export const publishSystemRequest = z.object({
   since: z.string().optional(),
 });
 
+export const publishDraftRequest = z.object({ since: z.string().optional() }).default({});
+
 export const publishState = z.enum(['draft', 'published']);
 
 export const systemSummary = z.object({
@@ -404,6 +406,7 @@ export type PublishedSystem = z.infer<typeof publishedSystem>;
 export type PublishCompendiumRequest = z.infer<typeof publishCompendiumRequest>;
 export type CompendiumSummary = z.infer<typeof compendiumSummary>;
 export type PublishState = z.infer<typeof publishState>;
+export type PublishDraftRequest = z.infer<typeof publishDraftRequest>;
 export type SavedRef = z.infer<typeof savedRef>;
 export type PublishedCompendium = z.infer<typeof publishedCompendium>;
 export type PublishRequest = z.infer<typeof publishRequest>;

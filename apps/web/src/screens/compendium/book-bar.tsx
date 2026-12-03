@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { NavLink } from 'react-router';
 import { useWorld } from '../../store/world.ts';
 import { useSession } from '../../store/session.ts';
-import { useAutosave, rememberVersion, settle, saveLabel } from '../../store/autosave.ts';
+import { useAutosave, rememberVersion, settle, saveLabel, knownVersion } from '../../store/autosave.ts';
 import { Button, Input } from '../../ui/primitives.tsx';
 import { ApiError, publishCompendium } from '../../api/client.ts';
 import { useT } from '../../i18n/author.ts';
@@ -23,7 +23,7 @@ export function BookBar() {
       return;
     }
     try {
-      const saved = await publishCompendium(origin.compendiumId);
+      const saved = await publishCompendium(origin.compendiumId, knownVersion().compendium);
       rememberVersion({ compendium: saved.updatedAt });
       setNote({ text: t('bar.published'), bad: false });
     } catch (err) {
