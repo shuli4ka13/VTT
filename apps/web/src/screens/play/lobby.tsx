@@ -186,6 +186,7 @@ export function Lobby() {
               ? <Empty
                   title={t('lobby.rooms.none')}
                   hint={t('lobby.rooms.noneHint')}
+                  action={<Button size="sm" onClick={() => setTab('worlds')}>{t('lobby.tab.worlds')}</Button>}
                 />
               : (
                 <>
@@ -243,9 +244,10 @@ export function Lobby() {
               actions={<Segmented value={worldOrder} options={orders()} onChange={setWorldOrder} />}
             />
             {worlds.length === 0
-              ? <span className="faint">
-                  {t('lobby.worlds.none')}
-                </span>
+              ? <Empty
+                  title={t('lobby.worlds.none')}
+                  action={<Button size="sm" onClick={() => setTab('build')}>{t('lobby.tab.build')}</Button>}
+                />
               : (
                 <MineGroups items={worlds} author={world => world.authorName} mine={world => world.mine === true}>
                   {part => (
