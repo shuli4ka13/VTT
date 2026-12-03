@@ -42,7 +42,10 @@ export function keysOf(system: System): string[] {
   }
   for (const [key, form] of Object.entries(any.tableForms ?? {}) as [string, any][]) {
     out.add(key);
-    for (const column of form.columns ?? []) out.add(column.key);
+    for (const column of form.columns ?? []) {
+      out.add(column.key);
+      for (const stage of column.stages ?? []) out.add(stage.key);
+    }
   }
   for (const [key, effect] of Object.entries(any.effects ?? {}) as [string, any][]) {
     out.add(key);

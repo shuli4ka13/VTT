@@ -7,6 +7,7 @@ import { columnsOf, columnOf, isRange, keyOf, formOf, linkOf, saidColumns, VALUE
 import { chains, sitesOf, exprsOf, astOf } from './variants.ts';
 import { isBlank } from './blank.ts';
 import { basedOn } from './inherit.ts';
+import { renameLayoutColumn, retagFields } from './layout.ts';
 import { tr } from '../words/tongue.ts';
 
 export type TableRead =
@@ -169,11 +170,25 @@ function readsOf(system: System): Read[] {
     }
   }
   for (const [id, table] of Object.entries(system.tables ?? {})) {
-    const exprs = [...columnsOf(system, table).flatMap(column => exprsOf(column.expr)), ...(table.rows ?? []).flatMap(row => exprsOf(row.cells))];
+    const exprs = [...(table.form ? [] : columnsOf(system, table).flatMap(column => exprsOf(column.expr))), ...(table.rows ?? []).flatMap(row => exprsOf(row.cells))];
     fromExprs(exprs, () => [], tableWhere(id));
   }
+  for (const [key, form] of Object.entries(system.tableForms ?? {})) {
+    fromExprs(form.columns.flatMap(column => exprsOf(column.expr)), () => [], tableWhere(formTables(system, key)[0]?.[0] ?? key));
+  }
+  for (const [id, effect] of Object.entries(system.effects ?? {})) {
+    fromExprs(exprsOf(outsideChains(effect as Effect)), () => [], { tab: 'effects', effect: id }, id);
+  }
+  fromExprs(exprsOf(restOf(system)), () => [], { tab: 'rules' });
   return out;
 }
+
+const outsideChains = (effect: Effect): unknown[] => [effect.modifiers, effect.params];
+
+const restOf = (system: System): Record<string, unknown> => {
+  const { effects: _effects, tables: _tables, tableForms: _forms, ...rest } = system;
+  return rest;
+};
 
 function readProblems(system: System): Problem[] {
   const out: Problem[] = [];
@@ -281,26 +296,41 @@ export function renameColumnReads(system: System, owner: ColumnOwner, map: Reado
       renameDeep(system, target, () => namesAt(system, id, site.place), owner, map);
     }
   }
+  for (const effect of Object.values(system.effects ?? {})) renameDeep(system, outsideChains(effect as Effect), () => [], owner, map);
   for (const table of Object.values(system.tables ?? {})) {
     if (!table.form) for (const column of columnsOf(system, table)) renameDeep(system, column.expr, () => [], owner, map);
     for (const row of table.rows ?? []) renameDeep(system, row.cells, () => [], owner, map);
   }
+  for (const form of Object.values(system.tableForms ?? {})) for (const column of form.columns) renameDeep(system, column.expr, () => [], owner, map);
+  renameDeep(system, restOf(system), () => [], owner, map);
 }
 
-const rekeyCells = (table: Table, map: ReadonlyMap<string, string>): void => {
-  for (const row of table.rows ?? []) {
-    if (!row.cells) continue;
-    row.cells = Object.fromEntries(Object.entries(row.cells).map(([key, cell]) => [map.get(key) ?? key, cell]));
-  }
-};
+const rekey = <T>(record: Record<string, T>, map: ReadonlyMap<string, string>): Record<string, T> =>
+  Object.fromEntries(Object.entries(record).map(([key, value]) => [map.get(key) ?? key, value]));
 
-export function renameFormColumn(system: System, form: string, from: string, to: string): void {
-  const spec = system.tableForms?.[form]?.columns.find(column => column.key === from);
-  if (!spec || from === to) return;
+function rekeyTable(system: System, id: string, map: ReadonlyMap<string, string>): void {
+  if (!map.size) return;
+  const table = system.tables?.[id];
+  for (const row of table?.rows ?? []) {
+    if (row.cells) row.cells = rekey(row.cells, map);
+    if (row.view) row.view = rekey(row.view, map);
+  }
+  for (const [from, to] of map) renameLayoutColumn(system, id, from, to);
+  retagFields(system, tag => {
+    const [head, row, own, ...rest] = tag.split('.');
+    return head === id && row && own && map.has(own) && !rest.length ? `${head}.${row}.${map.get(own)}` : tag;
+  });
+}
+
+export function renameFormColumn(system: System, form: string, from: string, to: string): boolean {
+  const columns = system.tableForms?.[form]?.columns ?? [];
+  const spec = columns.find(column => column.key === from);
+  if (!spec || from === to || !to || columns.some(column => column.key === to)) return false;
   const map = new Map([[from, to]]);
   renameColumnReads(system, { form }, map);
-  for (const [, table] of formTables(system, form)) rekeyCells(table, map);
+  for (const [id] of formTables(system, form)) rekeyTable(system, id, map);
   spec.key = to;
+  return true;
 }
 
 const KEY_WORDS = (): Record<string, string> => ({ word: tr`слова`, number: tr`числа`, range: tr`промежутки от – до` });
@@ -309,6 +339,11 @@ const sameLabel = (a: Column, b: Column): boolean =>
   (a.label || a.key).trim().toLowerCase() === (b.label || b.key).trim().toLowerCase();
 
 const sameKind = (a: Column, b: Column): boolean => (a.kind ?? 'number') === (b.kind ?? 'number');
+
+const LOOKS = new Set(['key', 'label', 'hint', 'i18n']);
+
+const meaning = (column: Column): string =>
+  JSON.stringify(Object.entries({ ...column, kind: column.kind ?? 'number' }).filter(([key]) => !LOOKS.has(key)).sort(([a], [b]) => a.localeCompare(b)));
 
 export const isPlainRows = (table: Table | undefined): boolean =>
   Boolean(table) && !table!.owner && table!.shape !== 'single' && table!.shape !== 'book' && !basedOn(table);
@@ -327,6 +362,7 @@ export function formFit(system: System, tableId: string, form: string): FormFit 
   for (const column of columnsOf(system, table)) {
     const found = target.columns.find(one => sameLabel(one, column) && sameKind(one, column));
     if (!found) return { ok: false, why: tr`в наборе нет колонки «${column.label || column.key}»` };
+    if (meaning(found) !== meaning(column)) return { ok: false, why: tr`колонка «${column.label || column.key}» в наборе устроена иначе — сверьте формулу, выбор, границы и умолчание` };
     if (found.key !== column.key) map.set(column.key, found.key);
   }
   return { ok: true, map };
@@ -337,7 +373,7 @@ export function moveIntoForm(system: System, tableId: string, form: string): For
   if (!fit.ok) return fit;
   const table = system.tables![tableId]!;
   renameColumnReads(system, { table: tableId }, fit.map);
-  rekeyCells(table, fit.map);
+  rekeyTable(system, tableId, fit.map);
   delete table.columns;
   delete table.key;
   delete table.group;

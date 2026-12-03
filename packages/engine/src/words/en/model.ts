@@ -172,6 +172,7 @@ export const MODEL: Record<string, string> = {
   "у таблиц набора нет «во всех остальных случаях» — уберите его или покройте строками": "tables of a set have no “in all other cases” — remove it or cover it with rows",
   "строки — {0}, а в наборе — {1}": "the rows are {0}, but in the set they are {1}",
   "в наборе нет колонки «{0}»": "the set has no column “{0}”",
+  "колонка «{0}» в наборе устроена иначе — сверьте формулу, выбор, границы и умолчание": "column “{0}” is set up differently in the set — compare the formula, choice, bounds and default",
   "у таблицы «{0}» несколько колонок — не сказано, какую взять: {1}": "the table “{0}” has several columns — it is not said which one to take: {1}",
   "Крит": "Critical hit",
   "Критическое попадание: кости урона бросаются вдвое, прибавки — один раз.": "Critical hit: damage dice are rolled twice, bonuses are added once.",

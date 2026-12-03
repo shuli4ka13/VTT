@@ -4,6 +4,7 @@ import { lintSystem, errorsOf } from '../src/model/lint.ts';
 import { columnsOf, keyOf, isRange } from '../src/model/tables.ts';
 import { formOfRef, makeForm, moveIntoForm, formFit, takeOutOfForm, renameFormColumn, addFormTable, dropForm } from '../src/model/table-forms.ts';
 import { namesAt } from '../src/model/names-at.ts';
+import { bringIn } from '../src/model/bring.ts';
 import type { System, Sheet, Compendium } from '../src/model/types.ts';
 
 const ranges = (values: number[]) => [[0, 6], [7, 12], [13, 25]].map(([from, to], at) => ({ from, to, cells: { znachenie: values[at] } }));
@@ -209,6 +210,12 @@ describe('набор собирается из таблиц: сделать, п�
     expect(formFit(system, 'drugaya', 'slozhnost_po_distancii').ok).toBe(false);
   });
 
+  it('колонка с той же подписью, но другой формулой, в набор не переносится — значения не меняются молча', () => {
+    const system = lesha(true);
+    system.tables!.drugaya = { label: 'Другая', key: 'range', columns: [{ key: 'znachenie', label: 'Значение', kind: 'number', expr: { expr: '5' } }], rows: [] } as never;
+    expect(formFit(system, 'drugaya', 'slozhnost_po_distancii')).toEqual({ ok: false, why: 'колонка «Значение» в наборе устроена иначе — сверьте формулу, выбор, границы и умолчание' });
+  });
+
   it('вынутая таблица получает свою копию колонок и вида ключа', () => {
     const system = lesha(true);
     takeOutOfForm(system, 'slozhnost_luk');
@@ -225,6 +232,32 @@ describe('набор собирается из таблиц: сделать, п�
     expect(system.tables!.slozhnost_luk!.rows![0]!.cells).toEqual({ sl: 15 });
     expect((system.effects.vystrel!.steps![0] as { column?: string }).column).toBe('sl');
     expect(fire(system, 'luk')).toBe(13);
+  });
+
+  it('переименование колонки набора: занятый ключ — отказ; вид клетки, формулы набора и прочих мест идут следом', () => {
+    const system = lesha(true);
+    const form = system.tableForms!.slozhnost_po_distancii!;
+    form.columns.push({ key: 'mod', label: 'Модификатор', kind: 'number', expr: { expr: 'table("slozhnost_luk", 0, "znachenie")' } } as never);
+    system.tables!.slozhnost_luk!.rows![0]!.view = { znachenie: 'big' } as never;
+    (system.effects.vystrel as { modifiers?: unknown }).modifiers = [{ kind: 'value', target: { expr: '@holder.slozhnost' }, value: { expr: 'table("slozhnost_pp", 1, "znachenie")' } }];
+    expect(renameFormColumn(system, 'slozhnost_po_distancii', 'znachenie', 'mod')).toBe(false);
+    expect(renameFormColumn(system, 'slozhnost_po_distancii', 'znachenie', 'sl')).toBe(true);
+    expect(system.tables!.slozhnost_luk!.rows![0]!.view).toEqual({ sl: 'big' });
+    expect((form.columns[1]!.expr as { expr: string }).expr).toBe('table("slozhnost_luk", 0, "sl")');
+    expect(((system.effects.vystrel as { modifiers: { value: { expr: string } }[] }).modifiers[0]!.value.expr)).toBe('table("slozhnost_pp", 1, "sl")');
+  });
+
+  it('чтение колонки, которой нет, ловится и в формуле колонки набора — одной находкой', () => {
+    const system = lesha(true);
+    system.tableForms!.slozhnost_po_distancii!.columns.push({ key: 'mod', label: 'Модификатор', kind: 'number', expr: { expr: 'table("slozhnost_luk", 0, "net")' } } as never);
+    expect(texts(system).filter(text => text.includes('«net»'))).toHaveLength(1);
+  });
+
+  it('перенос куска: набор не ложится на таблицу с тем же ключом', () => {
+    const target = { id: 't', name: 'Цель', tables: { slozhnost_po_distancii: { label: 'Чужая', rows: [] } }, effects: {} } as unknown as System;
+    const { system, kept } = bringIn(target, lesha(true), [{ kind: 'tableForm', key: 'slozhnost_po_distancii' }]);
+    expect(system.tableForms?.slozhnost_po_distancii).toBeUndefined();
+    expect(kept).toContainEqual({ kind: 'tableForm', key: 'slozhnost_po_distancii' });
   });
 
   it('новая таблица в набор и удаление пустого набора', () => {

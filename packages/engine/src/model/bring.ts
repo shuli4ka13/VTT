@@ -180,8 +180,8 @@ const exists = (system: System, part: Part): boolean => {
     case 'group': return Boolean(system.groups?.[part.key]);
     case 'block': return (system.blocks ?? []).some(block => block.key === part.key);
     case 'effect': return Boolean(system.effects?.[part.key]);
-    case 'table': return Boolean(system.tables?.[part.key]);
-    case 'tableForm': return Boolean(system.tableForms?.[part.key]);
+    case 'table':
+    case 'tableForm': return Boolean(system.tables?.[part.key] || system.tableForms?.[part.key]);
     case 'constant': return Boolean(system.constants?.[part.key]);
     case 'rollEdit': return Boolean(system.roll_edits?.[part.key]);
     case 'roll': return Boolean(system.rolls?.[part.key]);
