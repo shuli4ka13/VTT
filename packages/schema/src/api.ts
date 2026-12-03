@@ -62,6 +62,22 @@ export const publishRequest = z.object({
   sheets: z.array(sheet),
 });
 
+export const copyCompendiumRequest = z.object({
+  title: z.string().min(1).max(120),
+  systemId: z.string().min(1),
+});
+
+export const bookMisfit = z.object({
+  id: z.string(), title: z.string(), authorName: z.string(), mine: z.boolean(),
+  problems: z.array(z.object({ where: z.string(), text: z.string() })),
+});
+
+export const copyWorldRequest = z.object({
+  title: z.string().min(1).max(120),
+  systemId: z.string().min(1),
+  compendiumIds: z.array(z.string().min(1)),
+});
+
 export const editWorldRequest = z.object({
   title: z.string().min(1).max(120),
   compendiumIds: z.array(z.string().min(1)),
@@ -284,6 +300,9 @@ export type PublishedCompendium = z.infer<typeof publishedCompendium>;
 export type PublishRequest = z.infer<typeof publishRequest>;
 export type WorldSummary = z.infer<typeof worldSummary>;
 export type EditWorldRequest = z.infer<typeof editWorldRequest>;
+export type CopyCompendiumRequest = z.infer<typeof copyCompendiumRequest>;
+export type BookMisfit = z.infer<typeof bookMisfit>;
+export type CopyWorldRequest = z.infer<typeof copyWorldRequest>;
 export type CreateRoomRequest = z.infer<typeof createRoomRequest>;
 export type RoomSummary = z.infer<typeof roomSummary>;
 export type RoomState = z.infer<typeof roomState>;

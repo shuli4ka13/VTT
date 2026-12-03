@@ -99,6 +99,8 @@ export class RoomsService {
   }
 
   async create(userId: string, worldId: string, title: string): Promise<RoomSummary> {
+    const misfits = await this.worldsService.misfitsOf(worldId);
+    if (misfits.length) throw new BadRequestException(say`стол не заводится — ${misfits.join('; ')}`);
     const world = await this.worldsService.get(worldId);
     const id = this.newId();
     const createdAt = this.now();

@@ -12,7 +12,7 @@ export type {
 export type {
   LoginRequest, Session, PublishSystemRequest, SystemSummary, PublishedSystem,
   PublishCompendiumRequest, CompendiumSummary, PublishedCompendium,
-  PublishRequest, EditWorldRequest, WorldSummary, CreateRoomRequest,
+  PublishRequest, EditWorldRequest, CopyCompendiumRequest, BookMisfit, CopyWorldRequest, WorldSummary, CreateRoomRequest,
   RoomSummary, RoomState, ActIntent, TurnIntent, ClockState, PendingState, AnswerIntent, CancelIntent,
   RoomDelta, LogEntry, Place, Places, TableRules, JournalEntry, ServerMessage, ClientMessage,
   PublishState, SavedRef,

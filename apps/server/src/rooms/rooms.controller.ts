@@ -6,7 +6,7 @@ import { AuthService } from '../auth/auth.service.ts';
 import { bearer } from '../auth/auth.controller.ts';
 import { ZodValidationPipe } from '../common/zod.pipe.ts';
 import { api } from '@vtt/schema';
-import type { CreateRoomRequest, PublishRequest, EditWorldRequest, ActIntent, TurnIntent, AnswerIntent, CancelIntent, TableRules } from '@vtt/schema';
+import type { CreateRoomRequest, PublishRequest, EditWorldRequest, CopyWorldRequest, ActIntent, TurnIntent, AnswerIntent, CancelIntent, TableRules } from '@vtt/schema';
 
 @Controller()
 export class RoomsController {
@@ -56,6 +56,16 @@ export class RoomsController {
   ) {
     const { userId } = await this.auth.whoIs(bearer(header));
     return this.worldsService.edit(userId, id, body.title, body.compendiumIds);
+  }
+
+  @Post('worlds/:id/copy')
+  async copyWorld(
+    @Param('id') id: string,
+    @Body(new ZodValidationPipe(api.copyWorldRequest)) body: CopyWorldRequest,
+    @Headers('authorization') header?: string,
+  ) {
+    const { userId } = await this.auth.whoIs(bearer(header));
+    return this.worldsService.copy(userId, id, body.title, body.systemId, body.compendiumIds);
   }
 
   @Get('rooms')
