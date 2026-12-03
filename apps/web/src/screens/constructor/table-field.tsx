@@ -7,7 +7,7 @@ import { BoundFormula } from './bound-field.tsx';
 import { rowNames } from './row-names.ts';
 import { Field, Input, Select, Chip, Button, NumInput, Segmented, Verdict, TextArea } from '../../ui/primitives.tsx';
 import { useState } from 'react';
-import { ROW, NOTE_LIMIT, cellSource, onSheet, isSingle, fieldsOf, rowKeyOf, isFormulaCell } from '@vtt/engine';
+import { ROW, NOTE_LIMIT, cellSource, onSheet, isSingle, fieldsOf, rowKeyOf, isFormulaCell, tableColumnsOf } from '@vtt/engine';
 import type { System, Column, Control, SheetPart } from '@vtt/schema';
 import { useT, t as tr, dataT } from '../../i18n/author.ts';
 
@@ -165,7 +165,7 @@ export function BlockViewField({ tableId, column, system, block, row, cell = row
     views[key] = next as Control;
   });
   const addTop = () => {
-    const taken = [...fieldsOf(system).map(f => f.tag), ...(table.columns ?? []).map(c => c.key), ...Object.keys(system.tables ?? {})];
+    const taken = [...fieldsOf(system).map(f => f.tag), ...tableColumnsOf(system, table).map(c => c.key), ...Object.keys(system.tables ?? {})];
     const key = freeId(taken, `${column.key}_max`);
     const name = column.label || column.key;
     editSystem(draft => {

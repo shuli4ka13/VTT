@@ -1,5 +1,5 @@
 import type { System } from '@vtt/schema';
-import { fieldsOf, rowTables, onSheet } from '@vtt/engine';
+import { fieldsOf, rowTables, onSheet, tableColumnsOf } from '@vtt/engine';
 import type { Field as FieldModel } from '@vtt/engine';
 import { Card, CardHead, Field, Select, Button } from '../../../ui/primitives.tsx';
 import { FieldPick } from '../../../ui/field-pick.tsx';
@@ -40,7 +40,7 @@ export function HealthSection({ system, editSystem }: { system: System; editSyst
   const numbers = healthNumbers(system);
   const tables = stepTables(system);
   const steps = health?.steps;
-  const columns = steps ? system.tables?.[steps.table]?.columns ?? [] : [];
+  const columns = steps ? tableColumnsOf(system, system.tables?.[steps.table]) : [];
   const pick = (kind: string) => columns.filter(column => (column.kind ?? 'number') === kind).map(column => [column.key, column.label || column.key] as const);
   return (
     <Card>
@@ -73,7 +73,7 @@ export function HealthSection({ system, editSystem }: { system: System; editSyst
                 onChange={next => editSystem(draft => {
                   if (!draft.health) return;
                   if (!next) { delete draft.health.steps; return; }
-                  const own = draft.tables?.[next]?.columns ?? [];
+                  const own = tableColumnsOf(system, draft.tables?.[next]);
                   const from = own.find(column => (column.kind ?? 'number') === 'number')?.key ?? '';
                   const state = own.find(column => column.kind === 'effect')?.key;
                   draft.health.steps = { table: next, from, ...(state ? { state } : {}) };

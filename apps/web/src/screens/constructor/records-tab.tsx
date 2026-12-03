@@ -8,7 +8,7 @@ import {
   Card, CardHead, Field, Input, Select, Button, Empty, Verdict, Chip, DangerButton, LabelInput, Fold,
 } from '../../ui/primitives.tsx';
 import type { System, SheetKind, Table } from '@vtt/schema';
-import { argsWithProps, propKeysOf, recordKinds, sheetKinds, recordsOf, DESK_ID, kindWord, blockOf, labelBlock, GEAR_BLOCK, gearBlockLabel, blockLabel, flattenSystem } from '@vtt/engine';
+import { argsWithProps, propKeysOf, recordKinds, sheetKinds, recordsOf, DESK_ID, kindWord, blockOf, labelBlock, GEAR_BLOCK, gearBlockLabel, blockLabel, flattenSystem, tableColumnsOf } from '@vtt/engine';
 import type { RecordKind, AnyKind } from '@vtt/engine';
 import { TableColumnCard } from './rules/tables-section.tsx';
 import { useState } from 'react';
@@ -131,10 +131,10 @@ export function RecordsTab() {
   const tree = blockTree<[string, AnyKind]>(system, kinds, ([, kind]) => blockOf(system, kind));
   const flat = flattenSystem(system, true);
   const metaOf = (key: string, kind: AnyKind): string => {
-    const ownProps = kind.columns?.length ?? 0;
+    const ownProps = tableColumnsOf(system, kind)?.length ?? 0;
     const ownButtons = (kind as RecordKind).bindings?.length ?? 0;
     const whole = flat.tables?.[key] as RecordKind | undefined;
-    const baseProps = Math.max(0, (whole?.columns?.length ?? ownProps) - ownProps);
+    const baseProps = Math.max(0, (tableColumnsOf(system, whole)?.length ?? ownProps) - ownProps);
     const baseButtons = Math.max(0, (whole?.bindings?.length ?? ownButtons) - ownButtons);
     if (!kind.extends || (!baseProps && !baseButtons)) return t('list.meta', { props: ownProps, buttons: ownButtons });
     const props = baseProps ? t('list.propsBased', { own: ownProps, base: baseProps }) : t('list.props', { own: ownProps });
@@ -244,7 +244,7 @@ function KindEditor({ id, kind, system }: { id: string; kind: AnyKind; system: S
     });
   };
 
-  const props = kind.columns ?? [];
+  const props = tableColumnsOf(system, kind);
   const bindings = kind.bindings ?? [];
   const peers = recordKinds(system) as [string, { label?: string }][];
   const open = picked ? props.find(prop => prop.key === picked) : undefined;
@@ -337,7 +337,7 @@ function KindEditor({ id, kind, system }: { id: string; kind: AnyKind; system: S
                   value={open.onSheet === false ? 'service' : 'sheet'}
                   options={onSheet()}
                   onChange={next => edit(draft => {
-                    const target = draft.columns?.find(p => p.key === open.key);
+                    const target = tableColumnsOf(system, draft)?.find(p => p.key === open.key);
                     if (!target) return;
                     if (next === 'service') target.onSheet = false; else delete target.onSheet;
                   })}
@@ -384,7 +384,7 @@ function KindEditor({ id, kind, system }: { id: string; kind: AnyKind; system: S
                 const target = draft.bindings![index]!;
                 for (const param of list) {
                   const label = param.label ?? param.key;
-                  const taken = draft.columns.map(p => p.key);
+                  const taken = tableColumnsOf(system, draft).map(p => p.key);
                   const newKey = taken.includes(param.key) ? freeId(taken, label) : param.key;
                   draft.columns.push({
                     key: newKey, label, kind: param.kind ?? 'number',

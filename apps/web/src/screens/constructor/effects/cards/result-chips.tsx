@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { System } from '@vtt/schema';
-import { listOf } from '@vtt/engine';
+import { listOf, tableColumnsOf } from '@vtt/engine';
 import { formulaWords } from '../../../../ui/formula-words.ts';
 import { t as tg, useT } from '../../../../i18n/author.ts';
 
@@ -34,7 +34,7 @@ function Card({ system, one, branch, active, forked, branches, onClose }: { syst
   const label = one.label ?? one.key;
   const no = one.no ?? t('result.not', { label });
   const table = kind === 'choice' && one.from ? system.tables?.[one.from] : undefined;
-  const columns = (table?.columns ?? []).filter(column => column.key !== 'text');
+  const columns = tableColumnsOf(system, table).filter(column => column.key !== 'text');
   const rows = kind === 'choice' && one.from ? listOf(system, one.from) ?? [] : [];
   const raw = new Map((table?.rows ?? []).map(row => [String(row.value), (row.cells ?? {}) as Record<string, unknown>]));
   return (
@@ -124,7 +124,7 @@ function forkedLabel(system: System, outputs: readonly ResultOutput[], active: s
   const one = outputs.find(other => other.key === head);
   const label = one?.label ?? head ?? active;
   if (!flag || !one?.from) return label;
-  const column = (system.tables?.[one.from]?.columns ?? []).find(other => other.key === flag);
+  const column = tableColumnsOf(system, system.tables?.[one.from]).find(other => other.key === flag);
   return `${label} → ${column?.label ?? flag}`;
 }
 

@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { lintSystem, describeWhere, flattenSystem, foreignKeysText, isSingle, isBook } from '@vtt/engine';
+import { lintSystem, describeWhere, flattenSystem, foreignKeysText, isSingle, isBook, tableColumnsOf } from '@vtt/engine';
 import type { Problem, Where } from '@vtt/engine';
 import type { System } from '@vtt/schema';
 import { useWorld, useBook } from '../../store/world.ts';
@@ -69,7 +69,7 @@ export function pathWords(issue: string, system: System): string {
     if (key === 'tables' && named) {
       const table = system.tables?.[named];
       const at = path[i + 2] === 'columns' && /^\d+$/.test(path[i + 3] ?? '') ? Number(path[i + 3]) : null;
-      const column = at === null ? undefined : table?.columns?.[at];
+      const column = at === null ? undefined : tableColumnsOf(system, table)?.[at];
       if (!isSingle(table)) words.push(t(isBook(table) ? 'phrases:problems.path.recordType' : 'phrases:problems.path.table', { name: labelOf(system.tables, named) }));
       i++;
       if (at !== null) { words.push(t(isSingle(table) ? 'phrases:problems.path.field' : isBook(table) ? 'phrases:problems.path.property' : 'phrases:problems.path.column', { name: column?.label || column?.key || at + 1 })); i += 2; }

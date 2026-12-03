@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Card, CardHead, Button, DangerButton, Input, Select, Empty } from '../../../ui/primitives.tsx';
 import { MultiCombo } from '../../../ui/combo.tsx';
-import { blockLabel, NAMES, NAME_LABELS, NO_BLOCK, resultsOf, fieldsOf, onSheet, isSingle, STEP_WORDS, ROLL_NUMBER_WORDS, rollNumberWord, numbersOf, shapeOf, withoutYesNo } from '@vtt/engine';
+import { blockLabel, NAMES, NAME_LABELS, NO_BLOCK, resultsOf, fieldsOf, onSheet, isSingle, STEP_WORDS, ROLL_NUMBER_WORDS, rollNumberWord, numbersOf, shapeOf, withoutYesNo, tableColumnsOf } from '@vtt/engine';
 import type { DieConstant } from '@vtt/engine';
 import { TagsField } from '../tags-field.tsx';
 import { FormulaField } from '../../../ui/formula-field.tsx';
@@ -59,7 +59,7 @@ function columnsOf(system: System): Grouped[] {
   const blockOf = blockOfColumn(system);
   for (const [id, table] of Object.entries(system.tables ?? {})) {
     if (!onSheet(table)) continue;
-    for (const column of table.columns ?? []) {
+    for (const column of tableColumnsOf(system, table)) {
       if ((column.kind ?? 'number') !== 'number') continue;
       const name = column.label || column.key;
       out.push([`${id}\u0000${column.key}`, isSingle(table) ? name : `${table.label || id} → ${name}`, blockOf(id, column.key)]);

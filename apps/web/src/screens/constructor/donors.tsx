@@ -54,13 +54,14 @@ export function copyDonorBlock(donor: System, group: string): void {
 
 const partWord = (kind: PartKind): string => tr(`records:donors.part.${kind}`);
 
-const PART_ORDER: PartKind[] = ['field', 'block', 'effect', 'record', 'recordKind', 'table', 'roll', 'rollEdit', 'constant', 'group', 'tag'];
+const PART_ORDER: PartKind[] = ['field', 'block', 'effect', 'record', 'recordKind', 'table', 'tableForm', 'roll', 'rollEdit', 'constant', 'group', 'tag'];
 
 function partLabel(system: System, part: Part): string {
   switch (part.kind) {
     case 'field': return fieldOf(system, part.key)?.label ?? part.key;
     case 'effect': return system.effects[part.key]?.label ?? part.key;
     case 'table': return system.tables?.[part.key]?.label ?? part.key;
+    case 'tableForm': return system.tableForms?.[part.key]?.label ?? part.key;
     case 'constant': return system.constants?.[part.key]?.label ?? part.key;
     case 'rollEdit': return system.roll_edits?.[part.key]?.label ?? part.key;
     case 'recordKind': return kindOf(system, part.key)?.label ?? part.key;

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useWorld, useBook } from '../../store/world.ts';
 import type { System, Effect, Param, Binding, SlotRef } from '@vtt/schema';
-import { isUnder, propsOf as propsOfRecord, paramsOf, typeColumns, columnChoices, ITEM_NAME, listOf, asDice, paymentsOf, NAMES, NAME_LABELS } from '@vtt/engine';
+import { isUnder, propsOf as propsOfRecord, paramsOf, typeColumns, columnChoices, ITEM_NAME, listOf, asDice, paymentsOf, NAMES, NAME_LABELS, tableColumnsOf } from '@vtt/engine';
 import type { RecordKind, ColumnChoice } from '@vtt/engine';
 import { Card, Field, Select, LabelInput, Button, DangerButton } from '../../ui/primitives.tsx';
 import { ValueField, asText, type SlotOption } from './value-field.tsx';
@@ -55,7 +55,7 @@ export function ButtonEditor({ binding, system, recordKind: ownKind, kindId, onE
             options={[['', t('button.effectEmpty')], ...byRole(system, buttons).map(([id, e, group]) => [id, e.label || id, group] as const)] as never}
             onChange={next => {
               const chosen = system.effects[next];
-              const columns = new Set((recordKind.columns ?? []).map(prop => prop.key));
+              const columns = new Set(tableColumnsOf(system, recordKind).map(prop => prop.key));
               const itself = (param: Param): boolean => param.kind === 'record' && Boolean(param.from && kindId && isUnder(system, kindId, param.from));
               onEdit(draft => {
                 draft.effect = next;
@@ -183,7 +183,7 @@ interface Source { key: string; label: string; group: string }
 
 function pickSources(param: Param, kind: RecordKind, system: System, effectId: string): Source[] {
   const choice = param.kind === 'choice';
-  const own = (kind.columns ?? [])
+  const own = tableColumnsOf(system, kind)
     .filter(prop => prop.key === param.key || (choice ? prop.kind === 'choice' && prop.from === param.from : prop.kind === 'effect'))
     .map(prop => ({ key: `@${prop.key}`, label: tr('records:button.prop', { name: prop.label ?? prop.key }), group: ownGroup() }));
   if (choice) {
@@ -238,7 +238,7 @@ function ArgRow({ param, args, params, system, recordKind, props, propNames, kin
   const kind = String(param.kind ?? 'number');
   const free = freeParam(param);
 
-  const byName = (recordKind.columns ?? []).some(prop => prop.key === param.key);
+  const byName = tableColumnsOf(system, recordKind).some(prop => prop.key === param.key);
   const arg = args?.[param.key];
   const empty = arg === undefined || arg === null;
   const text = empty ? '' : asText(arg)?.trim() ?? '';
@@ -267,7 +267,7 @@ function ArgRow({ param, args, params, system, recordKind, props, propNames, kin
               onArg(next === EMPTY ? null : { expr: next });
             }}
           />
-          {kindId && text.startsWith('@') && (recordKind.columns ?? []).some(prop => `@${prop.key}` === text)
+          {kindId && text.startsWith('@') && tableColumnsOf(system, recordKind).some(prop => `@${prop.key}` === text)
             ? <Examples system={system} kind={recordKind} kindId={kindId} prop={text.slice(1)} /> : null}
         </div>
       </div>
@@ -300,7 +300,7 @@ function ArgRow({ param, args, params, system, recordKind, props, propNames, kin
         ) : null}
         </div>
         {problem ? <span className="args-row__err">{problem}</span> : null}
-        {lone && kindId && (recordKind.columns ?? []).some(prop => prop.key === lone)
+        {lone && kindId && tableColumnsOf(system, recordKind).some(prop => prop.key === lone)
           ? <Examples system={system} kind={recordKind} kindId={kindId} prop={lone} /> : null}
       </div>
     </div>
@@ -345,7 +345,7 @@ function cellWords(system: System, column: { kind?: string; from?: string }, val
 function Examples({ system, kind, kindId, prop }: { system: System; kind: RecordKind; kindId: string; prop: string }) {
   const t = useT('records');
   const book = useBook();
-  const column = (kind.columns ?? []).find(one => one.key === prop);
+  const column = tableColumnsOf(system, kind).find(one => one.key === prop);
   if (!column) return null;
   const records = (book.records ?? []).filter(record => isUnder(system, record.table, kindId));
   if (!records.length) return null;

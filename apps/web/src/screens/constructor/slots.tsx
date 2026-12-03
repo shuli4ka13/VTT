@@ -1,7 +1,7 @@
 import { rolesOf } from './effects/roles.ts';
 import type { SheetNames } from '../../ui/formula-chips.tsx';
 import type { System, Effect, SlotRef, Param } from '@vtt/schema';
-import { givesOf, stepModule, loopsAt, calledOf, amountParamOf, hasField, stepSaid, NAMES, withoutYesNo } from '@vtt/engine';
+import { givesOf, stepModule, loopsAt, calledOf, amountParamOf, hasField, stepSaid, NAMES, withoutYesNo, ownColumnsOf } from '@vtt/engine';
 import type { Graded, RecordKind, NameAt } from '@vtt/engine';
 import { columnPaths } from '../../ui/formula.tsx';
 import { STEP } from '../../words.ts';
@@ -157,7 +157,7 @@ export function refForName(ctx: SlotContext, name: string): SlotRef | null {
 function propsFor(ctx: SlotContext): Map<string, string> {
   if (!ctx.recordKind) return new Map();
   const out = new Map<string, string>();
-  for (const prop of ctx.recordKind.columns ?? []) {
+  for (const prop of ownColumnsOf(ctx.recordKind)) {
     out.set(prop.key, prop.label ?? prop.key);
   }
   return out;

@@ -1,5 +1,5 @@
 import type { System, Modifier, Stage } from '@vtt/schema';
-import { paramStages, targetStages, targets, installMethod, recipesToInstall, tagsOf, tagTablesOf, listOf as rowsFrom, amountParamOf, calledOf, ROLL_CALL, CALL_WORDS, placesMatching, wordFits, cancels, callNamesOf, holderConditionOf, NAMES } from '@vtt/engine';
+import { paramStages, targetStages, targets, installMethod, recipesToInstall, tagsOf, tagTablesOf, listOf as rowsFrom, amountParamOf, calledOf, ROLL_CALL, CALL_WORDS, placesMatching, wordFits, cancels, callNamesOf, holderConditionOf, NAMES, tableColumnsOf } from '@vtt/engine';
 import { pathSaid } from '../../ui/formula-labels.ts';
 import { modifierSentence, rowNamesOf, inputNamesOf, targetLabel } from './modifier-words.ts';
 import { useState } from 'react';
@@ -408,7 +408,7 @@ function EventCondition({ system, effect, modifier, onChange }: {
   const m = modifier as Loose;
   const known = effect ? tagsOf(system, effect) : [];
   const tagTables = tagTablesOf(effect);
-  const columns = tagTables.flatMap(table => (system.tables?.[table]?.columns ?? [])
+  const columns = tagTables.flatMap(table => tableColumnsOf(system, system.tables?.[table])
     .map(c => ({ ...c, table, pick: `${table}\u0000${c.key}`, name: tagTables.length > 1 ? `${system.tables?.[table]?.label || table} → ${c.label || c.key}` : (c.label || c.key) })));
   const where = m.where as { table: string; column: string; is: unknown } | undefined;
   const column = columns.find(c => c.table === where?.table && c.key === where?.column);

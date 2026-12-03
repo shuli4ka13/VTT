@@ -2,7 +2,7 @@ import { useWorld } from '../../store/world.ts';
 import { Card, CardHead, Field, Button, LabelInput } from '../../ui/primitives.tsx';
 import { CellEditor, spoken } from './rules/tables-section.tsx';
 import { rowNames } from './row-names.ts';
-import { onSheet, rowKeyOf } from '@vtt/engine';
+import { onSheet, rowKeyOf, tableColumnsOf } from '@vtt/engine';
 import type { System } from '@vtt/schema';
 import { useT } from '../../i18n/author.ts';
 
@@ -27,7 +27,7 @@ export function RowPanel({ table: id, row: key, system }: { table: string; row: 
         <LabelInput value={row.label ?? ''} placeholder={String(row.value)}
           onCommit={next => change(target => { if (next.trim()) target.label = next.trim(); else delete target.label; })} />
       </Field>
-      {(table.columns ?? []).map(column => (
+      {tableColumnsOf(system, table).map(column => (
         <Field key={column.key} label={column.label || column.key}>
           <CellEditor
             column={column}

@@ -1,4 +1,4 @@
-import { compile, printFormula, operandText, NOT, degreeWords as tableWords, listOf, choiceTableOf, fieldOf, activationOf, loopOf, loopParam, loopsAt, splitsTargets, armsOf, sees, endOf, outcomeWords, namesAt, blockLabel, stepSaid, labelBlock, COST_BLOCK, costBlockLabel } from '@vtt/engine';
+import { compile, printFormula, operandText, NOT, degreeWords as tableWords, listOf, choiceTableOf, fieldOf, activationOf, loopOf, loopParam, loopsAt, splitsTargets, armsOf, sees, endOf, outcomeWords, namesAt, blockLabel, stepSaid, labelBlock, COST_BLOCK, costBlockLabel, tableColumnsOf } from '@vtt/engine';
 import type { NamePlace as Place } from '@vtt/engine';
 import { withRole } from './roles.ts';
 import type { ReactNode } from 'react';
@@ -265,7 +265,7 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
     const byOutput: Record<string, () => void> = fused ? {} : Object.fromEntries(returns.flatMap((one): [string, () => void][] => {
       if (one.kind === 'boolean') return [[one.key, after(String(calledKey), id => [branch(`@${id}.${one.key}`)])]];
       const options = one.kind === 'choice' && one.from && !one.many ? tableOptions(one.from) : [];
-      const flags = options.length ? (system.tables?.[one.from!]?.columns ?? []).filter(column => column.kind === 'boolean') : [];
+      const flags = options.length ? tableColumnsOf(system, system.tables?.[one.from!]).filter(column => column.kind === 'boolean') : [];
       return [
         ...(options.length ? [[one.key, after(String(calledKey), id => arms(`${id}.${one.key}`, options.map(option => option.value)))] as [string, () => void]] : []),
         ...flags.map(column => [`${one.key}.${column.key}`, after(String(calledKey), id => [branch(`@${id}.${one.key}.${column.key}`)])] as [string, () => void]),
@@ -381,7 +381,7 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
       const [head, flag] = key.split('.');
       const choice = flag ? (system.effects?.[called]?.returns ?? []).find(one => one.key === head && one.kind === 'choice' && one.from && !one.many) : undefined;
       const table = choice?.from ? system.tables?.[choice.from] : undefined;
-      if (table && (table.columns ?? []).some(one => one.key === flag && one.kind === 'boolean')) {
+      if (table && tableColumnsOf(system, table).some(one => one.key === flag && one.kind === 'boolean')) {
         const side = (wanted: boolean) => (table.rows ?? []).filter(row => Boolean((row.cells as Record<string, unknown> | undefined)?.[flag!]) === wanted).map(row => row.label || String(row.value)).join(' · ');
         return { yes: side(true), no: side(false), negated };
       }

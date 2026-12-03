@@ -116,7 +116,7 @@
     "card": {
       "label": "step «{{name}}»"
     },
-    "tableRow": "Table row {{name}} by {{by}}.",
+    "tableRow": "Table row {{name}}, number: {{by}}.",
     "tableNamed": "«{{name}}»",
     "tableWhich": "which table?",
     "tableByDice": "roll «{{name}}»"
@@ -184,7 +184,9 @@
     "column": {
       "label": "Which column",
       "hint": "What to take from the found row. Empty — the «value» column.",
-      "blank": "— value —"
+      "blank": "— value —",
+      "single": "only one: {{name}}",
+      "anyHint": "The table is picked at the table — name the column if the tables have several."
     },
     "die": {
       "label": "Which die",

@@ -1,4 +1,4 @@
-import { findRecord, recordKindOf, propsOf, entryKeyOf as keyOf, isFormulaCell, itemExpr, ITEM_NAME, compile, listOf, fieldOf, grantIds } from '@vtt/engine';
+import { findRecord, recordKindOf, propsOf, entryKeyOf as keyOf, isFormulaCell, itemExpr, ITEM_NAME, compile, listOf, fieldOf, grantIds, tableColumnsOf } from '@vtt/engine';
 import { Card, Chip } from '../ui/primitives.tsx';
 import { t, useT } from '../i18n/index.ts';
 import { asDice } from '../words.ts';
@@ -41,7 +41,7 @@ export function recordDetails(record: CompendiumRecord, system: System, compendi
   count?: (expr: string) => Computed;
 }): RecordLine[] {
   const kind = recordKindOf(system, record.table);
-  const columns = kind?.columns ?? [];
+  const columns = tableColumnsOf(system, kind);
   const entry = at?.entry;
   const cells = propsOf(record, system, entry) ?? {};
   const shown = (key: string) => {

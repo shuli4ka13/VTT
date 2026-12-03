@@ -5,7 +5,7 @@ import { FieldCell } from './field-cell.tsx';
 import type { Reader } from '../engine/use-calc.ts';
 import { Tabs } from '../ui/layout.tsx';
 import type { Sheet, System, StoredValue, SheetList } from '@vtt/schema';
-import { fieldsOf, rowKeyOf, fieldOf, optionsOf, fieldsByBlock, blockShown, pagesOf, topPage, tabPages, pageOfBlock, isNoteField, blockLabel, pageLabel } from '@vtt/engine';
+import { fieldsOf, rowKeyOf, fieldOf, optionsOf, fieldsByBlock, blockShown, pagesOf, topPage, tabPages, pageOfBlock, isNoteField, blockLabel, pageLabel, tableColumnsOf } from '@vtt/engine';
 import type { Field as FieldModel } from '@vtt/engine';
 import { SheetGrid } from './sheet-grid.tsx';
 import { t as say, useT } from '../i18n/index.ts';
@@ -203,7 +203,7 @@ function TableBlock({ system, tableId, sections, cell, onPickRow, split }: {
     return row?.label ?? String(row?.value ?? key);
   };
   const columnLabel = (key: string) => {
-    const column = (table?.columns ?? []).find(c => c.key === key);
+    const column = tableColumnsOf(system, table).find(c => c.key === key);
     return column?.label || key;
   };
   const at = new Map(fields.map(f => [`${f.cell!.row}.${f.cell!.column}`, f]));
