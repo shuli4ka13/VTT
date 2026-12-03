@@ -28,6 +28,8 @@ export interface Origin {
   compendiumId?: string;
   compendiumTitle?: string;
   lesson?: string;
+  systemVersion?: string;
+  compendiumVersion?: string;
 }
 
 export type ConstructorTab = 'sheet' | 'dictionaries' | 'effects' | 'records';
@@ -218,6 +220,17 @@ export const useWorld = create<WorldState>()(persist(set => ({
 export const brokenDraft = (): string | null => localStorage.getItem(BROKEN_KEY);
 
 export const forgetBrokenDraft = (): void => { localStorage.removeItem(BROKEN_KEY); };
+
+export const useStaleDraft = create<{ stale: boolean; set: (stale: boolean) => void }>()(set => ({
+  stale: false,
+  set: stale => set({ stale }),
+}));
+
+export function keepStaleDraft(saved: unknown): boolean {
+  try { localStorage.setItem(BROKEN_KEY, JSON.stringify(saved)); } catch { return false; }
+  useStaleDraft.getState().set(true);
+  return true;
+}
 
 export const takeRestoreProblem = (): string | null => {
   const problem = restoreProblem;

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { takeRestoreProblem, brokenDraft, forgetBrokenDraft } from '../store/world.ts';
+import { takeRestoreProblem, brokenDraft, forgetBrokenDraft, useStaleDraft } from '../store/world.ts';
 import { Verdict, Button } from './primitives.tsx';
 import { t, useT } from '../i18n/index.ts';
 
@@ -14,7 +14,9 @@ function download(text: string): void {
 export function RestoreNotice() {
   const t = useT('ui');
   const [problem, setProblem] = useState<string | null>(() => takeRestoreProblem() ?? (brokenDraft() ? t('restore.kept') : null));
-  if (!problem) return null;
+  const stale = useStaleDraft(s => s.stale);
+  const clearStale = useStaleDraft(s => s.set);
+  if (!problem && !stale) return null;
   const kept = brokenDraft();
 
   return (
@@ -23,12 +25,12 @@ export function RestoreNotice() {
       action={
         <span className="inline inline--tight">
           {kept ? <Button size="sm" onClick={() => download(kept)}>{t('restore.download')}</Button> : null}
-          <Button size="sm" variant="ghost" onClick={() => { forgetBrokenDraft(); setProblem(null); }}>{t('restore.ok')}</Button>
+          <Button size="sm" variant="ghost" onClick={() => { forgetBrokenDraft(); setProblem(null); clearStale(false); }}>{t('restore.ok')}</Button>
         </span>
       }
     >
-      <span title={problem}>
-        {t('restore.text')}
+      <span title={problem ?? undefined}>
+        {stale ? t('restore.stale') : t('restore.text')}
       </span>
     </Verdict>
   );
