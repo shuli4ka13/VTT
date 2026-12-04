@@ -48,6 +48,11 @@ const base = (role: 'gm' | 'player', extra: object = {}): RoomState => ({
   ...extra,
 } as unknown as RoomState);
 
+const unfold = (name: string) => {
+  const opener = screen.getByLabelText(`Подробности: ${name}`);
+  if (opener.getAttribute('aria-expanded') !== 'true') fireEvent.click(opener);
+};
+
 const scene: SceneState = { cast: [{ sheet: 'о', as: 'foe' }, { sheet: 'г', as: 'npc' }] };
 
 describe('сцена: чистые правки состава', () => {
@@ -111,10 +116,13 @@ describe('сцена: раздел ведущего и правила здоро
     expect(screen.getByText('В запасе')).toBeTruthy();
     pickCombo(screen.getByLabelText('Кто это: Огр'), 'pc');
     expect(sentScene.at(-1)).toEqual({ roomId: 'к', scene: { cast: [{ sheet: 'о', as: 'pc' }, { sheet: 'г', as: 'npc' }] } });
+    unfold('Гоблин');
     fireEvent.click(screen.getByLabelText('Скрыт от игроков: Гоблин'));
     expect(sentScene.at(-1)).toEqual({ roomId: 'к', scene: { cast: [{ sheet: 'о', as: 'pc' }, { sheet: 'г', as: 'npc', hidden: true }] } });
+    unfold('Гоблин');
     fireEvent.click(screen.getByLabelText('Выше: Гоблин'));
     expect(sentScene.at(-1)).toEqual({ roomId: 'к', scene: { cast: [{ sheet: 'г', as: 'npc', hidden: true }, { sheet: 'о', as: 'pc' }] } });
+    unfold('Огр');
     fireEvent.click(screen.getByLabelText('Убрать со сцены: Огр'));
     expect(sentScene.at(-1)).toEqual({ roomId: 'к', scene: { cast: [{ sheet: 'г', as: 'npc', hidden: true }] } });
     fireEvent.click(screen.getByLabelText('На сцену: Резерв'));

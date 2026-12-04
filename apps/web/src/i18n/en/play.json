@@ -292,7 +292,8 @@
       "where": "Where to put {{name}}? Click a cell",
       "move": "Move {{name}}",
       "remove": "Take off the field",
-      "label": "Field"
+      "label": "Field",
+      "zoom": "Zoom — pinch on the trackpad or Ctrl/⌘ + wheel"
     },
     "newSheet": {
       "name": "name",
@@ -381,6 +382,9 @@
     "side": { "foe": "enemy", "npc": "NPC", "pc": "for a player" },
     "sideOf": "Who is this: {{name}}",
     "hidden": "hidden from players",
+    "cast": "Tokens",
+    "hiddenMark": "hidden",
+    "moreOf": "Details: {{name}}",
     "hiddenOf": "Hidden from players: {{name}}",
     "up": "Move up: {{name}}",
     "down": "Move down: {{name}}",

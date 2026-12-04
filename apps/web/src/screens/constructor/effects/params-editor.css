@@ -1,0 +1,10 @@
+.param-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--s-3); align-items: start; }
+.param-grid > .field { min-width: 0; }
+.param-grid--wide { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+.param-grid .param-form__pair > * { flex: 1 1 0; min-width: 0; }
+.param-grid .cond--bare { display: block; }
+.param-ticks { display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-4); align-items: center; }
+.param-tick { flex-direction: row; align-items: center; gap: var(--s-2); cursor: pointer; }
+.param-tick input { width: 16px; height: 16px; margin: 0; flex: none; }
+.param-tick .field__label { font-size: var(--fs-3); font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--text); }
+@media (max-width: 720px) { .param-grid { grid-template-columns: 1fr; } }

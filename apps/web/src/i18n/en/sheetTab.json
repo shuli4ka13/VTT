@@ -4,13 +4,7 @@
       "reference": "{{name}} · reference"
     },
     "group": {
-      "here": "in this block",
-      "none": "in no block",
       "elsewhere": "already in “{{name}}”"
-    },
-    "pick": {
-      "shown": "shown",
-      "reorder": " · drag to change the order"
     },
     "parent": {
       "label": "Inside block",
@@ -87,7 +81,10 @@
       "show": "show",
       "fold": "fold",
       "hide": "hide"
-    }
+    },
+    "more": "more",
+    "minorShort": "on tap",
+    "pinShort": "in view"
   },
   "blockPick": {
     "placeholder": "name the block",

@@ -364,6 +364,7 @@ describe('как открыть ещё', () => {
     const state = world({ scene: { cast: [{ sheet: 'б', as: 'foe' }] } });
     setup(state);
     mount();
+    fireEvent.click(screen.getByLabelText('Подробности: Мирра'));
     fireEvent.click(screen.getByRole('button', { name: 'Состояния: Мирра' }));
     expect(dialog().textContent).toContain('Мирра');
   });
@@ -504,6 +505,7 @@ describe('права и срок', () => {
   it('в «Сцене» кнопка есть и у листа партии', () => {
     setup(world({ scene: { cast: [{ sheet: 'б', as: 'foe' }] } }));
     mount();
+    fireEvent.click(screen.getByLabelText('Подробности: Арвен'));
     fireEvent.click(screen.getByRole('button', { name: 'Состояния: Арвен' }));
     expect(dialog().textContent).toContain('Арвен');
   });

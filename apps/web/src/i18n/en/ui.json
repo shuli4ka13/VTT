@@ -43,7 +43,12 @@
     "shown": "shown",
     "reorder": " · drag to change the order",
     "nothing": "nothing",
-    "hidden": "not shown"
+    "hidden": "not shown",
+    "search": "find",
+    "all": "select all",
+    "none": "clear all",
+    "group": "select group…",
+    "groupAria": "select group"
   },
   "restore": {
     "file": "vtt-draft.json",

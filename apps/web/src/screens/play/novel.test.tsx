@@ -40,6 +40,11 @@ const world = (scene: SceneState | undefined, sheets: object[], extra: object = 
 const cast = (...entries: SceneState['cast']): SceneState => ({ cast: entries, mode: 'novel' });
 const basic = [sheet('а', 'Арвен'), sheet('о', 'Огр'), sheet('г', 'Гоблин')];
 
+const unfold = (name: string) => {
+  const opener = screen.getByLabelText(`Подробности: ${name}`);
+  if (opener.getAttribute('aria-expanded') !== 'true') fireEvent.click(opener);
+};
+
 const mount = (room: RoomState, user: string, log: LogEntry[] = [], path = '/') => {
   useSession.setState(s => ({ ...s, userId: user }));
   useRoom.setState(s => ({ ...s, room, log, error: null, closedAsk: null, sentAt: null, mySheetId: 'а' }));
@@ -307,7 +312,7 @@ describe('новелла: раздел ведущего', () => {
   it('без сцены переключатель выключен с подсказкой', () => {
     mount(world(undefined, basic), 'g');
     const novel = screen.getByRole('button', { name: 'новелла' }) as HTMLButtonElement;
-    expect(novel.disabled).toBe(true);
+    expect(novel.title).toBe('сначала соберите сцену');
     expect(screen.getAllByText('сначала соберите сцену').length).toBeGreaterThan(0);
     expect(screen.getByText(/карта откроется, когда автор задаст сетку поля/), 'вторая причина видна сразу, а не после сборки сцены').toBeTruthy();
     expect((screen.getByRole('button', { name: 'карта' }) as HTMLButtonElement).title).toBe('в правилах нет сетки поля');
@@ -342,7 +347,6 @@ describe('новелла: раздел ведущего', () => {
     sentScene.length = 0;
     mount(world(plain, basic), 'g');
     const closed = screen.getByRole('button', { name: 'карта' }) as HTMLButtonElement;
-    expect(closed.disabled).toBe(true);
     expect(closed.title).toBe('в правилах нет сетки поля');
     fireEvent.click(closed);
     expect(sentScene).toEqual([]);
@@ -356,18 +360,22 @@ describe('новелла: раздел ведущего', () => {
     mount(world(novel, basic), 'g');
     expect(screen.queryByLabelText('Сторона кадра: Огр')).toBeNull();
     expect(screen.queryByLabelText('В кадре: Гоблин')).toBeNull();
+    unfold('Огр');
     pickCombo(screen.getByLabelText('Кадр: Огр'), 'left');
     expect(sentScene.at(-1)!.scene).toEqual({ mode: 'novel', cast: [{ sheet: 'о', as: 'foe', at: 'left' }, plain.cast[1]] });
+    unfold('Гоблин');
     pickCombo(screen.getByLabelText('Кадр: Гоблин'), 'out');
     expect(sentScene.at(-1)!.scene).toEqual({ mode: 'novel', cast: [{ sheet: 'о', as: 'foe', at: 'left' }, { sheet: 'г', as: 'npc', aside: true }] });
+    unfold('Арвен');
     pickCombo(screen.getByLabelText('Кадр: Арвен'), 'out');
     expect(sentScene.at(-1)!.scene!.cast.at(-1)).toEqual({ sheet: 'а', as: 'pc', aside: true });
+    unfold('Арвен');
     pickCombo(screen.getByLabelText('Кадр: Арвен'), 'right');
     expect(sentScene.at(-1)!.scene!.cast.at(-1)).toEqual({ sheet: 'а', as: 'pc', at: 'right' });
-    fireEvent.click(screen.getByText('Партия слева, остальные справа'));
+    pickCombo(screen.getByLabelText('Расстановка кадра'), 'party');
     expect(sentScene.at(-1)!.scene!.cast).toEqual([{ sheet: 'о', as: 'foe', at: 'right' }, { sheet: 'г', as: 'npc', at: 'right', aside: true }, { sheet: 'а', as: 'pc', at: 'left' }]);
     const before = sentScene.length;
-    fireEvent.click(screen.getByText('Только выбранные…'));
+    pickCombo(screen.getByLabelText('Расстановка кадра'), 'chosen');
     expect(sentScene).toHaveLength(before);
     expect((screen.getByLabelText('В кадре: Огр') as HTMLInputElement).checked).toBe(true);
     expect((screen.getByLabelText('В кадре: Гоблин') as HTMLInputElement).checked).toBe(false);
@@ -379,12 +387,12 @@ describe('новелла: раздел ведущего', () => {
 
   it('«только выбранные»: отметили двоих — одна отправка, в кадре двое; «Отмена» ничего не шлёт', () => {
     mount(world({ ...plain, mode: 'novel' }, basic), 'g');
-    fireEvent.click(screen.getByText('Только выбранные…'));
+    pickCombo(screen.getByLabelText('Расстановка кадра'), 'chosen');
     fireEvent.click(screen.getByLabelText('В кадре: Гоблин'));
     fireEvent.click(screen.getByText('Отмена'));
     expect(sentScene).toEqual([]);
     expect(screen.queryByText('Показать выбранных')).toBeNull();
-    fireEvent.click(screen.getByText('Только выбранные…'));
+    pickCombo(screen.getByLabelText('Расстановка кадра'), 'chosen');
     fireEvent.click(screen.getByLabelText('В кадре: Гоблин'));
     fireEvent.click(screen.getByText('Показать выбранных'));
     expect(sentScene).toHaveLength(1);
@@ -396,6 +404,7 @@ describe('новелла: раздел ведущего', () => {
   it('«выше / ниже» меняют местами с видимым соседом, когда между ними невидимая строка игрока', () => {
     const between: SceneState = { mode: 'novel', cast: [{ sheet: 'о', as: 'foe' }, { sheet: 'а', as: 'pc', aside: true }, { sheet: 'г', as: 'npc' }] };
     mount(world(between, basic), 'g');
+    unfold('Гоблин');
     fireEvent.click(screen.getByLabelText('Выше: Гоблин'));
     expect(sentScene.at(-1)!.scene!.cast.map(entry => entry.sheet)).toEqual(['г', 'а', 'о']);
   });
@@ -403,17 +412,18 @@ describe('новелла: раздел ведущего', () => {
   it('игрок с листом-группой: управления кадром нет, пресет строки группы не заводит', () => {
     const sheets = [sheet('а', 'Арвен'), sheet('з', 'Зверёк', { group: 'а' }), sheet('о', 'Огр')];
     mount(world({ mode: 'novel', cast: [{ sheet: 'о', as: 'foe' }] }, sheets), 'g');
+    unfold('Арвен');
     expect(screen.queryByLabelText('Кадр: Арвен')).toBeNull();
-    fireEvent.click(screen.getByText('Партия слева, остальные справа'));
+    pickCombo(screen.getByLabelText('Расстановка кадра'), 'party');
     expect(sentScene.at(-1)!.scene!.cast).toEqual([{ sheet: 'о', as: 'foe', at: 'right' }]);
-    fireEvent.click(screen.getByText('Только выбранные…'));
+    pickCombo(screen.getByLabelText('Расстановка кадра'), 'chosen');
     expect(screen.queryByLabelText('В кадре: Арвен')).toBeNull();
     expect(screen.getByLabelText('В кадре: Огр')).toBeTruthy();
   });
 
   it('«вперемешку» снимает стороны', () => {
     mount(world({ mode: 'novel', cast: [{ sheet: 'о', as: 'foe', at: 'left' }] }, basic), 'g');
-    fireEvent.click(screen.getByText('Вперемешку'));
+    pickCombo(screen.getByLabelText('Расстановка кадра'), 'mixed');
     expect(sentScene.at(-1)!.scene).toEqual({ mode: 'novel', cast: [{ sheet: 'о', as: 'foe' }] });
   });
 });

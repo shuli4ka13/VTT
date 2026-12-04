@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { newPart, homesOf, moveBlockTo, moveColumnTo, setPhone, phoneApplies, setMinor, dropMinor, neighbourOf, stepBlock } from './block-panel.tsx';
+import { newPart, homesOf, moveBlockTo, moveColumnTo, setPhone, phoneApplies, setMinor, dropMinor, neighbourOf, stepBlock, rowGroups } from './block-panel.tsx';
 import { fieldsByBlock } from '@vtt/engine';
 import type { System } from '@vtt/schema';
 
@@ -111,5 +111,25 @@ describe('телефон и порядок кнопками', () => {
     expect(s.blocks!.map(b => b.key)).toEqual(['Имя', 'Б', 'Б1', 'А', 'В', 'Г']);
     stepBlock(s, 'В', -1);
     expect(s.blocks!.filter(b => b.page === 'Бой').map(b => b.key)).toEqual(['Б', 'В', 'А']);
+  });
+});
+
+describe('группы строк таблицы', () => {
+  it('строки собираются по колонке-выбору: название группы — подпись строки справочника', () => {
+    const system = {
+      tables: {
+        abilities: { shape: 'rows', key: 'word', columns: [], rows: [{ value: 'sila', label: 'Сила' }, { value: 'lovkost', label: 'Ловкость' }] },
+        skills: {
+          owner: 'sheet', key: 'word', label: 'Навыки',
+          columns: [{ key: 'ability', label: 'Характеристика', kind: 'choice', from: 'abilities' }],
+          rows: [
+            { value: 'a', label: 'А', cells: { ability: 'sila' } },
+            { value: 'b', label: 'Б', cells: { ability: 'sila' } },
+            { value: 'c', label: 'В', cells: { ability: 'lovkost' } },
+          ],
+        },
+      },
+    } as unknown as System;
+    expect(rowGroups(system, 'skills')).toEqual([{ title: 'Сила', keys: ['a', 'b'] }, { title: 'Ловкость', keys: ['c'] }]);
   });
 });
