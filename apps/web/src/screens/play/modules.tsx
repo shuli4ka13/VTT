@@ -3,8 +3,8 @@ import { fieldsOf, fitsSetting } from '@vtt/engine';
 import type { RoomState, System } from '@vtt/schema';
 import type { module as schemaModule } from '@vtt/schema';
 import { tableSocket } from '../../api/socket.ts';
-import { listModules, loadModule, getPage } from '../../api/modules.ts';
-import type { ModuleCard, Loaded, Manifest } from '../../api/modules.ts';
+import { listModules, loadModule, getPage, getReset } from '../../api/modules.ts';
+import type { ModuleCard, Loaded, Manifest, ResetRow } from '../../api/modules.ts';
 import { useModules, usesOf, useSound } from '../../store/modules.ts';
 import type { Use } from '../../store/modules.ts';
 import { useRoom } from '../../store/room.ts';
@@ -136,7 +136,37 @@ function Warnings({ loaded, manifest, room }: { loaded: Loaded | undefined; mani
   return null;
 }
 
-function Enabled({ use, room, scope, readOnly, keep }: { use: Use; room: RoomState; scope: Scope; readOnly?: boolean; keep?: boolean }) {
+function useNewer(id: string, version: string, on: boolean): string | null {
+  const [newer, setNewer] = useState<string | null>(null);
+  useEffect(() => {
+    if (!on) return;
+    let dead = false;
+    getPage(id).then(page => {
+      if (dead) return;
+      const list = page.versions.filter(one => one.status === 'published').map(one => one.version);
+      const latest = page.card?.version ?? list[0] ?? null;
+      setNewer(latest && latest !== version && list.indexOf(version) !== 0 ? latest : null);
+    }).catch(() => { if (!dead) setNewer(null); });
+    return () => { dead = true; };
+  }, [id, version, on]);
+  return newer;
+}
+
+function Dropped({ rows, manifest }: { rows: ResetRow[]; manifest: Manifest | null }) {
+  const t = useT('play');
+  const lang = useLocale(s => s.lang);
+  return (
+    <>
+      {rows.map(one => {
+        const own = manifest?.settings?.find(setting => setting.key === one.key)?.label;
+        const label = one.label.ru === one.key && one.label.en === one.key ? own : one.label;
+        return <Verdict key={`${one.level}:${one.by ?? ''}:${one.key}`} tone="warn">{label ? t('modules.resetOne', { name: said(label, lang, '') }) : t('modules.resetAny')}</Verdict>;
+      })}
+    </>
+  );
+}
+
+function Enabled({ use, room, scope, readOnly, keep, dropped }: { use: Use; room: RoomState; scope: Scope; readOnly?: boolean; keep?: boolean; dropped?: ResetRow[] }) {
   const t = useT('play');
   const lang = useLocale(s => s.lang);
   const loaded = useModules(s => s.loaded[`${use.id}@${use.version}`]);
@@ -146,6 +176,7 @@ function Enabled({ use, room, scope, readOnly, keep }: { use: Use; room: RoomSta
   const [bad, setBad] = useState<string[]>([]);
   const [sent, setSent] = useState(false);
   const name = manifest ? said(manifest.name, lang, use.id) : use.id;
+  const newer = useNewer(use.id, use.version, !readOnly && !keep && use.level !== 'system');
   const save = () => {
     if (!manifest) return;
     const wrong = problemsOf(manifest, draft, scope);
@@ -162,11 +193,13 @@ function Enabled({ use, room, scope, readOnly, keep }: { use: Use; room: RoomSta
         {use.level === 'system' ? <Chip>{t('modules.systemTag')}</Chip> : null}
       </div>
       <Warnings loaded={loaded} manifest={manifest} room={room} />
+      {dropped?.length ? <Dropped rows={dropped} manifest={manifest} /> : null}
       {manifest && !readOnly ? <SettingsForm manifest={manifest} room={room} scope={scope} draft={draft} setDraft={next => { setDraft(next); setBad([]); }} bad={bad} /> : null}
       {!readOnly ? (
         <div className="inline inline--tight">
           {manifest && scoped(manifest, scope).length ? <Button size="sm" onClick={save}>{t('modules.save')}</Button> : null}
-          {keep ? null : <Button size="sm" variant="ghost" onClick={() => tableSocket.setModule(room.id, use.id, null, scope)}>{t('modules.remove')}</Button>}
+          {newer ? <Button size="sm" variant="primary" onClick={() => { setSent(true); tableSocket.setModule(room.id, use.id, newer, scope); }}>{t('modules.update', { version: newer })}</Button> : null}
+          {keep ? null : <Button size="sm" variant="ghost" onClick={() => { setSent(true); tableSocket.setModule(room.id, use.id, null, scope); }}>{t('modules.remove')}</Button>}
         </div>
       ) : null}
       {sent && error ? <Verdict tone="bad">{error}</Verdict> : null}
@@ -289,6 +322,14 @@ export function SoundSwitch() {
 export function ModulesPanel({ room, gm }: { room: RoomState; gm: boolean }) {
   const t = useT('play');
   const me = useSession(s => s.userId);
+  const [reset, setReset] = useState<ResetRow[]>([]);
+  const used = JSON.stringify(room.modules ?? []);
+  useEffect(() => {
+    let dead = false;
+    getReset(room.id).then(list => { if (!dead) setReset(list); }).catch(() => { if (!dead) setReset([]); });
+    return () => { dead = true; };
+  }, [room.id, used]);
+  const droppedOf = (id: string, level: Scope): ResetRow[] => reset.filter(one => one.id === id && one.level === level && (level === 'room' || one.by === undefined || one.by === me));
   const [wanted] = useState(() => new URLSearchParams(window.location.search).get('module'));
   const [adding, setAdding] = useState<Scope | null>(wanted ? (gm ? 'room' : 'personal') : null);
   const uses = usesOf(room);
@@ -324,13 +365,13 @@ export function ModulesPanel({ room, gm }: { room: RoomState; gm: boolean }) {
         {gm ? (
           <>
             <span className="faint">{t('modules.inRoom')}</span>
-            {inRoom.length ? inRoom.map(one => <Enabled key={`r:${one.id}@${one.version}`} use={one} room={room} scope="room" />) : <span className="faint">{t('modules.none')}</span>}
+            {inRoom.length ? inRoom.map(one => <Enabled key={`r:${one.id}@${one.version}`} use={one} room={room} scope="room" dropped={droppedOf(one.id, 'room')} />) : <span className="faint">{t('modules.none')}</span>}
             {adding === 'room' ? <Picker room={room} scope="room" first={wanted} onClose={close} /> : <Button size="sm" onClick={() => setAdding('room')}>{t('modules.add')}</Button>}
           </>
         ) : null}
         <span className="faint">{t('modules.mine')}</span>
-        {mine.length ? mine.map(one => <Enabled key={`p:${one.id}@${one.version}`} use={one} room={room} scope="personal" />) : <span className="faint">{t('modules.noneMine')}</span>}
-        {tweakable.map(one => <Enabled key={`t:${one.id}`} use={{ id: one.id, version: one.version, level: 'personal', values: ownValues(one.id) }} room={room} scope="personal" keep />)}
+        {mine.length ? mine.map(one => <Enabled key={`p:${one.id}@${one.version}`} use={one} room={room} scope="personal" dropped={droppedOf(one.id, 'personal')} />) : <span className="faint">{t('modules.noneMine')}</span>}
+        {tweakable.map(one => <Enabled key={`t:${one.id}`} use={{ id: one.id, version: one.version, level: 'personal', values: ownValues(one.id) }} room={room} scope="personal" keep dropped={droppedOf(one.id, 'personal')} />)}
         {adding === 'personal' ? <Picker room={room} scope="personal" first={wanted} onClose={close} /> : <Button size="sm" onClick={() => setAdding('personal')}>{t('modules.add')}</Button>}
         <SoundSwitch />
       </div>

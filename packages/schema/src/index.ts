@@ -19,4 +19,4 @@ export type {
   PublishState, SavedRef, RoomModule, ModuleDraftRequest, ModuleAssetRequest,
 } from './api.ts';
 
-export type { ModuleManifest, ModuleSetting, ModuleAsset, ModuleLevel, AssetType, ModuleProblem, ModuleProblemCode, PointSpec } from './module.ts';
+export type { ModuleManifest, ModuleSetting, ModuleAsset, ModuleLevel, AssetType, ModuleProblem, ModuleProblemCode, PointSpec, ModuleReset } from './module.ts';

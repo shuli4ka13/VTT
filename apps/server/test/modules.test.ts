@@ -63,7 +63,7 @@ async function stand() {
     for (const path of ['full.svg', 'empty.svg']) await author.ok(http().post('/modules/ashwood/skull-fear/assets').send({ path, type: 'image/svg+xml', data: b64(SKULL) }));
     return author.ok(http().post('/modules/ashwood/skull-fear/publish').send({}));
   };
-  return { http, author, gm, player, rooms, roomId, state, publish, close: async () => { await app.close(); db.close(); } };
+  return { db, http, author, gm, player, rooms, roomId, state, publish, close: async () => { await app.close(); db.close(); } };
 }
 
 describe('модули на сервере', () => {
@@ -213,6 +213,67 @@ describe('модули на сервере', () => {
     await expect(use('nothing.svg')).rejects.toThrow('не годится');
     await expect(use('x'.repeat(5000))).rejects.toThrow('не годится');
     await use('full.svg');
+    await s.close();
+  });
+
+  it('у стола без номера версии правил модуль «для системы» не включается: сервер не полагается на клиента', async () => {
+    const s = await stand();
+    await s.author.ok(s.http().put('/modules').send({ manifest: { ...skulls(), id: 'ashwood/for-dnd', system: { id: 'dnd5e', range: '>=1' } } }));
+    for (const path of ['full.svg', 'empty.svg']) await s.author.ok(s.http().post('/modules/ashwood/for-dnd/assets').send({ path, type: 'image/svg+xml', data: b64(SKULL) }));
+    await s.author.ok(s.http().post('/modules/ashwood/for-dnd/publish').send({}));
+    s.db.raw.prepare('UPDATE rooms SET system_n = NULL WHERE id = ?').run(s.roomId);
+    await expect(s.rooms.useModule(s.gm.id, s.roomId, { id: 'ashwood/for-dnd', version: '1.0.0', level: 'room' })).rejects.toThrow('другой системы');
+    await s.close();
+  });
+
+  it('зависимости: без нужного модуля не включить, нужный не убрать, пока на нём стоит другой; отказ называет модуль', async () => {
+    const s = await stand();
+    const make = async (name: string, version: string, extra: object = {}) => {
+      const manifest = { id: `ashwood/${name}`, version, name: { ru: `Имя ${name}`, en: `Name ${name}` }, description: { ru: 'м', en: 'm' }, core: '>=0.1 <2.0', levels: ['room'], license: 'CC-BY-4.0', provides: {}, ...extra };
+      await s.author.ok(s.http().put('/modules').send({ manifest }));
+      await s.author.ok(s.http().post(`/modules/ashwood/${name}/publish`).send({}));
+    };
+    await make('base', '1.0.0');
+    await make('base', '2.0.0');
+    await make('addon', '1.0.0', { requires: [{ id: 'ashwood/base', range: '>=1 <2' }] });
+    const use = (id: string, version: string | null) => s.rooms.useModule(s.gm.id, s.roomId, { id, version, level: 'room' });
+    await expect(use('ashwood/addon', '1.0.0')).rejects.toThrow('Имя base');
+    await use('ashwood/base', '2.0.0');
+    await expect(use('ashwood/addon', '1.0.0'), 'версия нужного модуля не из диапазона').rejects.toThrow('Имя base');
+    await use('ashwood/base', '1.0.0');
+    await use('ashwood/addon', '1.0.0');
+    await expect(use('ashwood/base', null)).rejects.toThrow('Имя addon');
+    await expect(use('ashwood/base', '2.0.0')).rejects.toThrow('Имя addon');
+    await use('ashwood/addon', null);
+    await use('ashwood/base', null);
+    expect((await s.state(s.gm)).modules ?? []).toEqual([]);
+    await s.close();
+  });
+
+  it('при смене версии не подошедшее новому типу значение сбрасывается и попадает в список сброшенных, пока ведущий не задаст заново; ключ, убранный из манифеста, из базы не стирается', async () => {
+    const s = await stand();
+    const make = async (version: string, settings: object[]) => {
+      const manifest = { id: 'ashwood/dial', version, name: { ru: 'Циферблат', en: 'Dial' }, description: { ru: 'м', en: 'm' }, core: '>=0.1 <2.0', levels: ['room'], license: 'CC-BY-4.0', provides: {}, settings };
+      await s.author.ok(s.http().put('/modules').send({ manifest }));
+      await s.author.ok(s.http().post('/modules/ashwood/dial/publish').send({}));
+    };
+    await make('1.0.0', [
+      { key: 'size', type: 'number', label: { ru: 'Размер', en: 'Size' }, level: 'room' },
+      { key: 'old', type: 'text', level: 'room' },
+    ]);
+    await s.rooms.useModule(s.gm.id, s.roomId, { id: 'ashwood/dial', version: '1.0.0', level: 'room', values: { size: 3, old: 'x' } });
+    await make('2.0.0', [{ key: 'size', type: 'text', label: { ru: 'Размер', en: 'Size' }, level: 'room' }]);
+    await s.rooms.useModule(s.gm.id, s.roomId, { id: 'ashwood/dial', version: '2.0.0', level: 'room' });
+    expect((await s.state(s.gm)).modules).toEqual([{ id: 'ashwood/dial', version: '2.0.0', level: 'room' }]);
+    const stored = () => JSON.parse((s.db.raw.prepare('SELECT vals FROM module_uses WHERE room_id = ?').get(s.roomId) as { vals: string }).vals);
+    expect(stored()).toEqual({ size: 3, old: 'x' });
+    const reset = await s.gm.ok(s.http().get(`/rooms/${s.roomId}/modules/reset`));
+    expect(reset.reset).toEqual([{ id: 'ashwood/dial', name: { ru: 'Циферблат', en: 'Dial' }, key: 'size', label: { ru: 'Размер', en: 'Size' }, level: 'room' }]);
+    await s.rooms.useModule(s.gm.id, s.roomId, { id: 'ashwood/dial', version: '2.0.0', level: 'room', values: { size: 'big' } });
+    expect((await s.gm.ok(s.http().get(`/rooms/${s.roomId}/modules/reset`))).reset).toEqual([]);
+    expect(stored()).toEqual({ size: 'big', old: 'x' });
+    await s.rooms.useModule(s.gm.id, s.roomId, { id: 'ashwood/dial', version: '2.0.0', level: 'room' });
+    expect(stored(), 'повторное включение без значений настройки не стирает').toEqual({ size: 'big', old: 'x' });
     await s.close();
   });
 });

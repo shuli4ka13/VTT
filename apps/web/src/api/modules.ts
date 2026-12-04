@@ -44,6 +44,20 @@ const page = z.object({
   card: moduleCard.optional(),
 });
 
+const resetRow = z.object({
+  id: z.string(),
+  name: said,
+  key: z.string(),
+  label: said,
+  level: z.enum(['room', 'personal']),
+  by: z.string().optional(),
+});
+
+export type ResetRow = z.infer<typeof resetRow>;
+
+export const getReset = (roomId: string): Promise<ResetRow[]> =>
+  getJson(`/rooms/${roomId}/modules/reset`, z.object({ reset: resetRow.array() })).then(one => one.reset);
+
 export const getPage = (id: string) => getJson(`/modules/${id}`, page);
 
 export const listModules = (point?: string, system?: string): Promise<ModuleCard[]> => {

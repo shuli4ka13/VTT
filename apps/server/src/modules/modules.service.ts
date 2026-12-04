@@ -191,6 +191,13 @@ export class ModulesService {
     try { return this.manifest(id, version); } catch { return null; }
   }
 
+  title(id: string): string {
+    const latest = this.versions(id).find(one => one.status === 'published');
+    if (!latest) return id;
+    const name = (JSON.parse(latest.manifest) as ModuleManifest).name;
+    return langNow() === 'ru' ? name.ru : name.en;
+  }
+
   asset(hash: string): { type: string; bytes: Uint8Array } {
     if (!/^[a-f0-9]{64}$/u.test(hash)) throw new NotFoundException(say`файла нет`);
     const found = this.raw.prepare('SELECT type, bytes FROM module_assets WHERE hash = ?').get(hash) as { type: string; bytes: Uint8Array } | undefined;
@@ -198,8 +205,9 @@ export class ModulesService {
     return found;
   }
 
-  private inRange(manifest: ModuleManifest, systemN: number | null | undefined): boolean {
-    if (!manifest.system || systemN === null || systemN === undefined) return true;
+  private inRange(manifest: ModuleManifest, systemN: number | null | undefined, strict = false): boolean {
+    if (!manifest.system) return true;
+    if (systemN === null || systemN === undefined) return !strict;
     return M.satisfies(`${systemN}.0.0`, manifest.system.range);
   }
 
@@ -207,7 +215,7 @@ export class ModulesService {
     const manifest = this.manifest(use.id, use.version);
     if (!manifest.levels.includes(level) && !settingsOnly) throw new BadRequestException(say`модуль «${use.id}» на этом уровне не включают`);
     if (!M.satisfies(ENGINE_VERSION, manifest.core)) throw new BadRequestException(say`модуль «${use.id}» не подходит к этой версии программы`);
-    if (manifest.system && (!systemId || manifest.system.id !== systemId || !this.inRange(manifest, systemN))) throw new BadRequestException(say`модуль «${use.id}» сделан для другой системы`);
+    if (manifest.system && (!systemId || manifest.system.id !== systemId || !this.inRange(manifest, systemN, true))) throw new BadRequestException(say`модуль «${use.id}» сделан для другой системы`);
     const values: Record<string, string | number | boolean> = {};
     for (const [key, value] of Object.entries(use.values ?? {})) {
       const setting = (manifest.settings ?? []).find(one => one.key === key);

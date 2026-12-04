@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, cleanup, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, cleanup, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { tableSocket } from '../../api/socket.ts';
 import { forgetModules } from '../../api/modules.ts';
 import { useModules } from '../../store/modules.ts';
@@ -17,7 +17,10 @@ const pack = manifestOf('ab/pack', { fx: [{ key: 'boom', file: 'b.json', kind: '
 
 const card = { id: 'ab/pack', version: '1.1.0', name: pack.name, description: pack.description, points: ['fx', 'token-style'], levels: ['room', 'personal'], author: 'Ав' };
 
+let resetRows: unknown[] = [];
+
 const answers = (url: string): unknown => {
+  if (url === '/api/rooms/k/modules/reset') return { reset: resetRows };
   if (url.startsWith('/api/modules?')) return [card];
   if (url === '/api/modules/ab/pack') return { id: 'ab/pack', author: 'Ав', versions: [{ version: '1.1.0', status: 'published' }, { version: '1.0.0', status: 'published' }], card };
   if (url === '/api/modules/ab/pack/1.1.0') return pack;
@@ -32,6 +35,7 @@ describe('«Стол → Модули»', () => {
     cleanup();
     localStorage.clear();
     forgetModules();
+    resetRows = [];
     useModules.setState({ loaded: {} });
     useRoom.setState({ error: null });
     useSession.setState(state => ({ ...state, userId: 'u' }));
@@ -95,5 +99,44 @@ describe('«Стол → Модули»', () => {
     render(<ModulesPanel room={roomWith({ members: members('player'), modules: [{ id: 'ab/pack', version: '1.1.0', level: 'personal', by: 'u' }] })} gm={false} />);
     fireEvent.click(screen.getByText('Убрать'));
     expect(send).toHaveBeenCalledWith('k', 'ab/pack', null, 'personal');
+  });
+
+  it('у включённой старой версии есть «Обновить до …»: уходит новая версия без значений', async () => {
+    loadInto(pack);
+    render(<ModulesPanel room={roomWith({ members: members('gm'), modules: [{ id: 'ab/pack', version: '1.0.0', level: 'room' }] })} gm />);
+    fireEvent.click(await screen.findByText('Обновить до 1.1.0'));
+    expect(send).toHaveBeenCalledWith('k', 'ab/pack', '1.1.0', 'room');
+  });
+
+  it('у модуля на последней версии кнопки обновления нет', async () => {
+    loadInto(pack);
+    render(<ModulesPanel room={roomWith({ members: members('gm'), modules: [{ id: 'ab/pack', version: '1.1.0', level: 'room' }] })} gm />);
+    await waitFor(() => expect(vi.mocked(fetch)).toHaveBeenCalled());
+    await new Promise(resolve => setTimeout(resolve, 20));
+    expect(screen.queryByText(/Обновить до/u)).toBeNull();
+  });
+
+  it('отказ сервера по зависимости показан словами у модуля после «Убрать»', () => {
+    loadInto(pack);
+    render(<ModulesPanel room={roomWith({ members: members('gm'), modules: [{ id: 'ab/pack', version: '1.1.0', level: 'room' }] })} gm />);
+    fireEvent.click(screen.getByText('Убрать'));
+    act(() => { useRoom.setState({ error: 'модуль «Пакет эффектов» нужен модулю «Другой» — сначала уберите его' }); });
+    expect(screen.getByText(/сначала уберите его/u)).toBeTruthy();
+  });
+
+  it('сброшенная настройка показана предупреждением с подписью настройки', async () => {
+    loadInto(pack);
+    resetRows = [{ id: 'ab/pack', name: pack.name, key: 'size', label: { ru: 'Размер', en: 'Size' }, level: 'room' }];
+    render(<ModulesPanel room={roomWith({ members: members('gm'), modules: [{ id: 'ab/pack', version: '1.1.0', level: 'room' }] })} gm />);
+    expect((await screen.findByText(/Настройка «Размер» сброшена/u)).textContent).toContain('Задайте её заново');
+  });
+
+  it('вместо подписи пришёл сам ключ: берётся подпись из манифеста, ключ не показывается', async () => {
+    loadInto(pack);
+    resetRows = [{ id: 'ab/pack', name: pack.name, key: 'size', label: { ru: 'size', en: 'size' }, level: 'room' }];
+    render(<ModulesPanel room={roomWith({ members: members('gm'), modules: [{ id: 'ab/pack', version: '1.1.0', level: 'room' }] })} gm />);
+    const warning = await screen.findByText(/сброшена/u);
+    expect(warning.textContent).toContain('«Размер»');
+    expect(warning.textContent).not.toContain('size');
   });
 });
