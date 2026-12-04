@@ -9,7 +9,11 @@
     "langButton": "language: {{name}}",
     "langTitle": "interface language: formula writing and sheet display follow it — the data does not change",
     "more": "more",
-    "publishSure": "Sure: everyone will see it"
+    "publishSure": "Sure: everyone will see it",
+    "undo": "Undo",
+    "redo": "Redo",
+    "undoTitle": "Undo the last change · Ctrl/Cmd+Z",
+    "redoTitle": "Redo the undone change · Shift+Ctrl/Cmd+Z"
   },
   "misfit": {
     "lead": "Compendiums will stop fitting this version: {{books}}",

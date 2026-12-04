@@ -21,7 +21,8 @@ vi.mock('../../api/client.ts', async () => {
 });
 
 const { ApiError } = await import('../../api/client.ts');
-const { useWorld, publicationOf } = await import('../../store/world.ts');
+const { useWorld, publicationOf, setHistoryClock } = await import('../../store/world.ts');
+const { useHistory } = await import('../../store/history.ts');
 const { useAutosave, rememberVersion, markClean } = await import('../../store/autosave.ts');
 const { useProblemsPanel } = await import('./problems-panel.tsx');
 const { useLocale } = await import('../../store/locale.ts');
@@ -255,5 +256,36 @@ describe('публикация: компендиумы, которым прав�
     expect(publishCompendium).toHaveBeenCalledWith('c1');
     expect(localStorage.getItem('vtt.copyPlan.sys-1')).toBeNull();
     expect(screen.queryByRole('button', { name: /Копия ждёт/ })).toBeNull();
+  });
+});
+
+describe('шапка системы: отмена правки', () => {
+  beforeEach(() => {
+    useWorld.setState(state => ({ ...state, origin: { mode: 'system', systemId: 'sys-1', publication: 'draft' } }));
+    markClean();
+  });
+  afterEach(() => { cleanup(); });
+
+  it('кнопки «Отменить» и «Вернуть» и клавиши Ctrl+Z / Shift+Ctrl+Z; в поле ввода клавиши не перехватываются', () => {
+    let time = 0;
+    setHistoryClock(() => (time += 5_000));
+    useHistory.getState().clear();
+    useWorld.getState().editSystem(draft => { draft.name = 'До'; });
+    bar();
+    const undo = screen.getByRole('button', { name: 'Отменить' });
+    const redo = screen.getByRole('button', { name: 'Вернуть' });
+    act(() => { useWorld.getState().editSystem(draft => { draft.name = 'После'; }); });
+    expect(undo).toHaveProperty('disabled', false);
+    expect(redo).toHaveProperty('disabled', true);
+    fireEvent.click(undo);
+    expect(useWorld.getState().system.name).toBe('До');
+    expect(redo).toHaveProperty('disabled', false);
+    fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true, shiftKey: true });
+    expect(useWorld.getState().system.name).toBe('После');
+    const field = document.querySelector('input')!;
+    fireEvent.keyDown(field, { key: 'z', ctrlKey: true });
+    expect(useWorld.getState().system.name).toBe('После');
+    fireEvent.keyDown(document.body, { key: 'z', metaKey: true });
+    expect(useWorld.getState().system.name).toBe('До');
   });
 });

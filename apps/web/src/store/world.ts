@@ -10,8 +10,26 @@ import { useLookup } from './lookup.ts';
 import { useLocale } from './locale.ts';
 import { dataT, t } from '../i18n/author.ts';
 import { onOtherUser } from './session.ts';
+import { useHistory } from './history.ts';
 
 const fresh = (system: System): System => { forgetFields(system); return system; };
+
+let clock: () => number = () => Date.now();
+export const setHistoryClock = (now: () => number): void => { clock = now; };
+
+const alike = (a: unknown, b: unknown): boolean => a === b || JSON.stringify(a) === JSON.stringify(b);
+
+const noted = (state: { system: System; compendium: Compendium }, patch: { system?: System; compendium?: Compendium }, unchanged?: boolean): void => {
+  const system = patch.system ?? state.system;
+  const compendium = patch.compendium ?? state.compendium;
+  if (system === state.system && compendium === state.compendium) return;
+  if (unchanged ?? (alike(system, state.system) && alike(compendium, state.compendium))) return;
+  useHistory.getState().record(
+    { system: state.system, compendium: state.compendium },
+    { system, compendium },
+    clock(),
+  );
+};
 
 export type WorkMode = 'system' | 'compendium';
 
@@ -139,7 +157,9 @@ export const useWorld = create<WorldState>()(persist(set => ({
     const draft = structuredClone(state.system);
     inSystemTongue(draft, () => edit(draft));
     tidyLayout(draft);
-    return { system: fresh(draft) };
+    const patch = { system: fresh(draft) };
+    noted(state, patch);
+    return patch;
   }),
 
   editEffect: (id, edit) => {
@@ -149,7 +169,9 @@ export const useWorld = create<WorldState>()(persist(set => ({
       if (!current) return {};
       const draft = structuredClone(current);
       inSystemTongue(state.system, () => edit(draft));
-      return { system: { ...state.system, effects: { ...state.system.effects, [id]: draft } } };
+      const patch = { system: { ...state.system, effects: { ...state.system.effects, [id]: draft } } };
+      noted(state, patch, JSON.stringify(draft) === JSON.stringify(current));
+      return patch;
     });
   },
 
@@ -161,7 +183,9 @@ export const useWorld = create<WorldState>()(persist(set => ({
     inSystemTongue(state.system, () => edit(draft));
     const columns = [...tableColumnsOf(state.system, home)];
     columns[at] = draft;
-    return { system: { ...state.system, tables: { ...state.system.tables, [table]: { ...home, columns } } } };
+    const patch = { system: { ...state.system, tables: { ...state.system.tables, [table]: { ...home, columns } } } };
+    noted(state, patch, JSON.stringify(draft) === JSON.stringify(tableColumnsOf(state.system, home)[at]));
+    return patch;
   }),
 
   editRules: edit => set(state => {
@@ -171,13 +195,17 @@ export const useWorld = create<WorldState>()(persist(set => ({
     if (draft.effects !== effects) {
       throw new Error('editRules edits dictionaries and tables; effects are edited by editEffect');
     }
-    return { system: fresh(draft) };
+    const patch = { system: fresh(draft) };
+    noted(state, patch);
+    return patch;
   }),
 
   editCompendium: edit => set(state => {
     const draft = structuredClone(state.compendium);
     inSystemTongue(state.system, () => edit(draft));
-    return { compendium: draft };
+    const patch = { compendium: draft };
+    noted(state, patch);
+    return patch;
   }),
 
   editSheets: edit => set(state => {
@@ -190,6 +218,7 @@ export const useWorld = create<WorldState>()(persist(set => ({
 
   replaceWorld: world => {
     useLookup.getState().close();
+    useHistory.getState().clear();
     set({
       ...world,
       activeFieldTag: null,
@@ -232,6 +261,34 @@ export const useWorld = create<WorldState>()(persist(set => ({
     return current;
   },
 }));
+
+export function undoEdit(): boolean {
+  useFormulaBar.getState().flush();
+  const { system, compendium } = useWorld.getState();
+  const step = useHistory.getState().back({ system, compendium });
+  if (!step) return false;
+  useFormulaBar.getState().dismiss();
+  useWorld.setState({ system: step.system, compendium: step.compendium });
+  return true;
+}
+
+export function redoEdit(): boolean {
+  useFormulaBar.getState().flush();
+  const { system, compendium } = useWorld.getState();
+  const step = useHistory.getState().forward({ system, compendium });
+  if (!step) return false;
+  useFormulaBar.getState().dismiss();
+  useWorld.setState({ system: step.system, compendium: step.compendium });
+  return true;
+}
+
+export function useEditHistory(): { canUndo: boolean; canRedo: boolean } {
+  const system = useWorld(s => s.system);
+  const compendium = useWorld(s => s.compendium);
+  const history = useHistory();
+  const current = { system, compendium };
+  return { canUndo: history.canBack(current), canRedo: history.canForward(current) };
+}
 
 export const brokenDraft = (): string | null => localStorage.getItem(BROKEN_KEY);
 

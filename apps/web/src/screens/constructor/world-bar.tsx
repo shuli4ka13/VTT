@@ -18,6 +18,7 @@ import { useFormulaBar } from '../../store/formula-bar.ts';
 import { TABS } from '../../words.ts';
 import { Trans, langName, useT } from '../../i18n/author.ts';
 import { useNarrow } from '../../ui/narrow.ts';
+import { UndoButtons, useUndoKeys } from './undo-buttons.tsx';
 
 const NOT_READY = 'not-ready';
 
@@ -72,6 +73,7 @@ export function SystemBar() {
   const setOrigin = useWorld(s => s.setOrigin);
   const t = useT('constructor');
   const narrow = useNarrow();
+  useUndoKeys();
 
   const [version, setVersion] = useState<number | null>(null);
   const [note, setNote] = useState<{ text: string; bad: boolean } | null>(null);
@@ -182,6 +184,7 @@ export function SystemBar() {
         <span data-guide="problems"><ProblemsButton /></span>
         {publishButton}
         <PhoneMenu>
+          <div className="bar-menu__item" data-keep-menu><UndoButtons /></div>
           <NavLink className="bar-menu__item" role="menuitem" to="/" title={t('bar.brandTitle')}><Trans i18nKey="constructor:bar.brand" components={{ em: <em /> }} /></NavLink>
           <NavLink className="bar-menu__item" role="menuitem" to="/author/start">{t('bar.switch')}</NavLink>
           <button type="button" className="bar-menu__item" role="menuitem" title={t('bar.langTitle')} onClick={switchLang}>{t('bar.langButton', { name: langName(lang) })}</button>
@@ -205,6 +208,7 @@ export function SystemBar() {
         <Input value={system.name ?? ''} onChange={next => editSystem(draft => { draft.name = next; })} />
       </div>
       <span className={`worldbar__state${saving.kind === 'failed' ? ' field__error' : ''}`} title={details}>{saved}</span>
+      <UndoButtons />
       <NavLink className="topbar__link" to="/author/start">{t('bar.switch')}</NavLink>
       <span className="appbar__sep" aria-hidden />
       <Tabs value={tab} options={TAB_LIST} onChange={next => { useFormulaBar.getState().commit(); pick({ activeTab: next }); }} />

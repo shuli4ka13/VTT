@@ -6,6 +6,7 @@ import { useAutosave, rememberVersion, settle, saveLabel, knownVersion } from '.
 import { Button, Input } from '../../ui/primitives.tsx';
 import { ApiError, publishCompendium } from '../../api/client.ts';
 import { useT } from '../../i18n/author.ts';
+import { UndoButtons, useUndoKeys } from '../constructor/undo-buttons.tsx';
 
 export function BookBar() {
   const t = useT('book');
@@ -13,6 +14,7 @@ export function BookBar() {
   const setOrigin = useWorld(s => s.setOrigin);
   const name = useSession(s => s.name);
   const saving = useAutosave(s => s.state);
+  useUndoKeys();
 
   const [note, setNote] = useState<{ text: string; bad: boolean } | null>(null);
 
@@ -42,6 +44,7 @@ export function BookBar() {
         onChange={next => setOrigin({ compendiumTitle: next })} />
     </div>
     <span className={`worldbar__state${saving.kind === 'failed' ? ' field__error' : ''}`} title={details}>{saved}</span>
+    <UndoButtons />
     <span className="worldbar__state">{t('bar.forSystem', { name: origin.systemTitle ?? '—' })}</span>
     <NavLink className="topbar__link" to="/book/start">{t('bar.change')}</NavLink>
 
