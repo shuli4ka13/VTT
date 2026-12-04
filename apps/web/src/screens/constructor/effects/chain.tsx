@@ -1,4 +1,4 @@
-import { compile, printFormula, operandText, NOT, degreeWords as tableWords, listOf, choiceTableOf, fieldOf, activationOf, loopOf, loopParam, loopsAt, splitsTargets, armsOf, sees, endOf, outcomeWords, namesAt, blockLabel, stepSaid, labelBlock, COST_BLOCK, costBlockLabel, tableColumnsOf } from '@vtt/engine';
+import { compile, printFormula, operandText, NOT, degreeWords as tableWords, listOf, choiceTableOf, fieldOf, activationOf, loopOf, loopParam, loopsAt, splitsTargets, armsOf, sees, endOf, outcomeWords, namesAt, resultsOf, blockLabel, stepSaid, labelBlock, COST_BLOCK, costBlockLabel, tableColumnsOf } from '@vtt/engine';
 import type { NamePlace as Place } from '@vtt/engine';
 import { withRole } from './roles.ts';
 import type { ReactNode } from 'react';
@@ -10,7 +10,7 @@ import { cardTitle, titleOf } from './words.ts';
 import { Button, CardHead, Select, Verdict } from '../../../ui/primitives.tsx';
 import { problemOf } from '../step-card.tsx';
 import type { StepOutput } from '../slots.tsx';
-import { outcomeRefs, fieldedOf } from '../slots.tsx';
+import { outcomeRefs, factsOf } from '../slots.tsx';
 import { groupSteps, moveGroup, moveSpan, blockSpan, removeSteps, armEnd, addArm, unwrapBlock, BRICKS, SEEN_BRICKS } from '../cards.ts';
 import type { Removal } from '../cards.ts';
 import { FlowHead, FlowActions, ArmLabel, OutcomePick, HeadFrame } from './cards/flow-parts.tsx';
@@ -110,7 +110,7 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
         const loop = loopsAt(step) ? loopOf(effect.params, step as { of?: unknown }) : null;
         const called = loopsAt(step) ? row?.label ?? loop?.label : cardTitle(cards, at, system, effect);
         return {
-          id: String(loopsAt(step) ? row?.key ?? loop?.key : step.id), ...(!loopsAt(step) && step.label ? { label: step.label } : {}), type: step.type, ...fieldedOf(system, effect.params ?? [], step),
+          id: String(loopsAt(step) ? row?.key ?? loop?.key : step.id), ...(!loopsAt(step) && step.label ? { label: step.label } : {}), type: step.type, ...factsOf(system, effect.params ?? [], step, steps),
           ...(splitsTargets(step) ? { splits: true } : {}),
           ...(called ? { title: called } : {}),
           ...(row?.from ? { table: row.from } : {}),
@@ -246,7 +246,7 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
       const step = list[own] as Step & { id?: string };
       if (!step.id) {
         const taken = [...stepIdsOf(draft), ...(draft.params ?? []).map(p => p.key)];
-        const named = base === null ? namedStep(system, taken, 'check') : saidId(taken, (system.effects?.[base]?.label ?? base).toLowerCase());
+        const named = base === null ? namedStep(system, taken, group.step.type === 'roll' ? 'roll' : 'check') : saidId(taken, (system.effects?.[base]?.label ?? base).toLowerCase());
         step.id = named.id;
         if (named.label) (step as { label?: string }).label = named.label;
       }
@@ -262,15 +262,16 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
       ...(words ? [{ label: `${words.success} / ${words.fail}`, run: after(null, id => [branch(`@${id}.success`)]) }] : []),
       ...(degrees.length ? [{ label: t('chain.degreesList', { list: degrees.join(' · ') }), run: after(null, id => arms(`${id}.degree`, degrees)) }] : []),
     ];
-    const byOutput: Record<string, () => void> = fused ? {} : Object.fromEntries(returns.flatMap((one): [string, () => void][] => {
+    const flags = fused ? [] : resultsOf(system, effect.params ?? [], group.step, steps).filter(one => one.path && one.kind === 'boolean');
+    const byOutput: Record<string, () => void> = fused ? {} : Object.fromEntries([...flags.map((one): [string, () => void] => [one.path, after(null, id => [branch(`@${id}${one.path}`)])]), ...returns.flatMap((one): [string, () => void][] => {
       if (one.kind === 'boolean') return [[one.key, after(String(calledKey), id => [branch(`@${id}.${one.key}`)])]];
       const options = one.kind === 'choice' && one.from && !one.many ? tableOptions(one.from) : [];
-      const flags = options.length ? tableColumnsOf(system, system.tables?.[one.from!]).filter(column => column.kind === 'boolean') : [];
+      const columns = options.length ? tableColumnsOf(system, system.tables?.[one.from!]).filter(column => column.kind === 'boolean') : [];
       return [
         ...(options.length ? [[one.key, after(String(calledKey), id => arms(`${id}.${one.key}`, options.map(option => option.value)))] as [string, () => void]] : []),
-        ...flags.map(column => [`${one.key}.${column.key}`, after(String(calledKey), id => [branch(`@${id}.${one.key}.${column.key}`)])] as [string, () => void]),
+        ...columns.map(column => [`${one.key}.${column.key}`, after(String(calledKey), id => [branch(`@${id}.${one.key}.${column.key}`)])] as [string, () => void]),
       ];
-    }));
+    })]);
     const glued = fused && group.step.id ? steps[group.indices[group.indices.length - 1]! + 1] : undefined;
     const activeOutput = glued ? new RegExp(`@${String(group.step.id)}\\.([\\p{L}\\p{N}_]+(?:\\.[\\p{L}\\p{N}_]+)?)`, 'u').exec(String((glued as { if?: { expr?: unknown } }).if?.expr ?? ''))?.[1] : undefined;
 
@@ -289,6 +290,7 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
         position={numberAs !== undefined && only && group.indices.includes(only.from) ? numberAs : startAt + at + 1}
         system={system}
         effect={effect}
+        steps={steps}
         earlier={[
           ...earlierOf(group.indices[0]!),
         ]}

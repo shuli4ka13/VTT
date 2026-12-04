@@ -255,7 +255,7 @@ export const links: Lesson = lazyLesson('links', words => {
         say: t('lessonLinks:callName.say'),
         hint: t('lessonLinks:callName.hint'),
         at: [
-          { at: [{ text: t('rollCards:result.name') }, { text: CALL_HEAD }], say: t('lessonLinks:callName.open'), done: () => visible({ guide: 'step-name' }) },
+          { at: [{ text: t('rollCards:result.name'), in: CALL_HEAD }, { text: CALL_HEAD }], say: t('lessonLinks:callName.open'), done: () => visible({ guide: 'step-name' }) },
           { at: { guide: 'step-name' }, say: t('lessonLinks:callName.type') },
         ],
         done: view => calls(view).some(step => typeof step.id === 'string' && step.id.trim() !== ''),

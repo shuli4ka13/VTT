@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { LITE_WORLDS } from '@vtt/engine/samples';
 import type { System } from '@vtt/schema';
-import { fieldedOf, outputRefs } from './slots.tsx';
+import { factsOf, outputRefs } from './slots.tsx';
 
 const rollOf = (systemId: string, effectId: string) => {
   const system = LITE_WORLDS.find(w => w.system.id === systemId)!.system as unknown as System;
@@ -12,7 +12,7 @@ const rollOf = (systemId: string, effectId: string) => {
 
 const refsOf = (systemId: string, effectId: string): string[] => {
   const { system, effect, step } = rollOf(systemId, effectId);
-  const earlier = [{ id: String(step.id ?? 'brosok'), type: 'roll', ...fieldedOf(system, effect.params ?? [], step) }];
+  const earlier = [{ id: String(step.id ?? 'brosok'), type: 'roll', ...factsOf(system, effect.params ?? [], step, effect.steps ?? []) }];
   return outputRefs(earlier as never).map(one => one.ref);
 };
 

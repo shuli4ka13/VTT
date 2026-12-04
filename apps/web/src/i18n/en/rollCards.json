@@ -152,7 +152,10 @@
     "fork": "branch: {{variants}}",
     "forked": "this step’s branch already goes by “{{name}}”",
     "renameTitle": "this is what the step result is called in formulas — click to rename",
-    "name": "result…",
+    "name": "name in formulas…",
+    "tip": "open a formula field — the result will be inserted into it",
+    "tipUnnamed": "name the step first",
+    "tipUnseen": "the open field cannot see this step: it stands below or in another branch",
     "lockedTitle": "this is what the step result is called in formulas; steps below already refer to this name, so it cannot be renamed",
     "nameTitle": "this is what the roll result is called in formulas, and its parts after a dot"
   },

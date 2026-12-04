@@ -13,6 +13,7 @@ import { compile, FUNCTION_NAMES, IF } from '../formula/index.ts';
 import { isFormulaCell } from './sheet-columns.ts';
 import type { Node } from '../formula/index.ts';
 import { registry, loopsAt, splitsTargets } from '../engine/steps/index.ts';
+import { loneName, ranked } from '../engine/steps/check.ts';
 import { recordsOf, recordKinds, kindsOf } from './owned.ts';
 import { VALUE_COLUMN, columnsOf } from './tables.ts';
 
@@ -127,13 +128,32 @@ export interface ChainScope {
   results?: ReadonlyMap<string, ReadonlySet<string>>;
 }
 
-const RESULT_EXTRAS: Record<string, readonly string[]> = { roll: ['total', 'dice', 'parts', 'tags'], check: ['dice', 'parts', 'rolled', 'edited'] };
+const RESULT_EXTRAS: Record<string, { always?: readonly string[]; rolled?: readonly string[] }> = {
+  roll: { always: ['total', 'dice', 'parts', 'tags'] },
+  check: { rolled: ['dice', 'parts', 'rolled', 'edited'] },
+};
 
-export function resultKeys(step: Pick<Step, 'type'>): ReadonlySet<string> | null {
+export function checksRoll(step: Step, inputs: readonly Param[], steps: readonly Step[], thrown: boolean): boolean {
+  const name = loneName((step as { value?: unknown }).value);
+  if (!name) return false;
+  const input = inputs.find(param => param.key === name);
+  if (input?.kind === 'roll') return true;
+  const named = steps.filter(one => one.id === name);
+  if (!named.length) return !input;
+  return named.some(one => one.type === 'roll' && (!thrown || registry.get(one.type)?.dice?.(one as never) === true));
+}
+
+export function resultKeys(step: Step, inputs: readonly Param[] = [], steps: readonly Step[] = []): ReadonlySet<string> | null {
   const extras = RESULT_EXTRAS[step.type];
   if (!extras) return null;
   const outputs = (STEP_WORDS as Record<string, StepWords>)[step.type]?.outputs ?? [];
-  return new Set([...outputs.map(output => output.path.replace(/^\./, '').split('.')[0]!).filter(Boolean), ...extras]);
+  const rolled = step.type === 'check' && checksRoll(step, inputs, steps, false);
+  const fielded = Boolean((step as { field?: unknown }).field);
+  const there = outputs.filter(output => (output.onlyWith === 'ranked' ? ranked(step) : output.onlyWith === 'rolled' ? rolled : output.onlyWith === 'field' ? fielded : true));
+  return new Set([
+    ...there.map(output => output.path.replace(/^\./, '').split('.')[0]!).filter(Boolean),
+    ...(extras.always ?? []), ...(rolled ? extras.rolled ?? [] : []),
+  ]);
 }
 
 export const sheetScope = (params: Set<string>, sheets: Iterable<string>, earlier: Iterable<string> = []): ChainScope =>
@@ -363,7 +383,7 @@ export function chainRefs(
     guardRefs(step.if, from, scope, out);
     if (step.id) {
       earlier.add(String(step.id));
-      const keys = resultKeys(step);
+      const keys = resultKeys(step, defs ?? [], steps);
       const id = String(step.id);
       const before = results.get(id);
       if (keys) results.set(id, before ? new Set([...before, ...keys]) : keys);
@@ -570,7 +590,7 @@ function effectRefs(system: System, id: string, effect: Effect, out: Reference[]
     if (param.kind === 'effect' && typeof param.default === 'string' && param.default) out.push({ kind: 'effect', key: param.default, from: { tab: 'effects', effect: id, part: 'params', key: param.key } });
   }
   out.push(...chainRefs(effect.steps ?? [], step => ({ tab: 'effects', effect: id, step }), params, sheetKeys, [CALL_TAGS], effect.params ?? [], system));
-  out.push(...chainRefs(effect.cost ?? [], step => ({ tab: 'effects', effect: id, step, part: 'cost' }), params, sheetKeys, [CALL_TAGS], [], system));
+  out.push(...chainRefs(effect.cost ?? [], step => ({ tab: 'effects', effect: id, step, part: 'cost' }), params, sheetKeys, [CALL_TAGS], effect.params ?? [], system));
   (effect.on ?? []).forEach((handler, index) => {
     const head: Where = { tab: 'effects', effect: id, part: 'on', handler: index };
     const heard = listenerOf(handler);

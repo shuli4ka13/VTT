@@ -1,4 +1,4 @@
-import { STEP_WORDS, loopOf, rowTables, isRange, stepSaid } from '@vtt/engine';
+import { STEP_WORDS, loopOf, rowTables, isRange, stepSaid, resultsOf, withoutYesNo } from '@vtt/engine';
 import type { NameAt } from '@vtt/engine';
 import type { SheetNames } from '../../../../ui/formula-chips.tsx';
 import type { ReactNode } from 'react';
@@ -23,7 +23,7 @@ import { AskBody } from './ask-body.tsx';
 import { ShowBody } from './show-body.tsx';
 import { StopStrip, StepHead, FlowActions } from './flow-parts.tsx';
 import { ResultChips } from './result-chips.tsx';
-import { StepGives } from './step-gives.tsx';
+import type { ResultOutput } from './result-chips.tsx';
 import { titleOf } from '../words.ts';
 import { useT, t as say } from '../../../../i18n/author.ts';
 
@@ -46,7 +46,7 @@ export function Readback({ segments }: { segments: Segment[] }) {
 }
 
 export function GroupCard({
-  group, position, system, effect, earlier, problem, problemAction,
+  group, position, system, effect, earlier, steps, problem, problemAction,
   edit: editStep, withNumber, onDelete, onMoveUp, onMoveDown, onAddParam, onOpenEffect, lane, upTitle, downTitle, folded = false, onFold, sheets, names, tables, scope, takenNames, ifBy, byOutput, activeOutput, onUnwrap, asIf = false, outcome = '', headCond, headBy,
 }: {
   group: CardGroup;
@@ -54,6 +54,7 @@ export function GroupCard({
   system: System;
   effect: Effect;
   earlier: EarlierStep[];
+  steps: readonly Step[];
   problem: Problem | null;
 
   problemAction?: ReactNode;
@@ -143,8 +144,7 @@ export function GroupCard({
       {group.kind === 'table' ? <TableBody step={step} context={context} edit={edit} system={system} /> : null}
       {group.kind === 'ask' ? <AskBody step={step} context={context} edit={edit} system={system} /> : null}
       {group.kind === 'show' ? <ShowBody step={step} context={context} edit={edit} system={system} /> : null}
-      {group.kind === 'number' || group.kind === 'roll' ? null : <StepName group={group} effect={effect} system={system} edit={edit} branches={byOutput} active={activeOutput} />}
-      {group.kind === 'number' || group.kind === 'roll' ? null : <StepGives step={group.step} effect={effect} system={system} />}
+      {group.kind === 'number' || group.kind === 'roll' ? null : <StepName group={group} effect={effect} system={system} steps={steps} edit={edit} branches={byOutput} active={activeOutput} />}
     </>
   );
 
@@ -273,13 +273,18 @@ function SplitStrip({ step, position, system, effect, earlier, edit, actions }: 
   );
 }
 
-function StepName({ group, effect, system, edit, branches, active }: { group: CardGroup; effect: Effect; system: System; edit: (k: number, change: (draft: Step) => void) => void; branches?: Record<string, () => void> | undefined; active?: string | undefined }) {
+function StepName({ group, effect, system, steps, edit, branches, active }: { group: CardGroup; effect: Effect; system: System; steps: readonly Step[]; edit: (k: number, change: (draft: Step) => void) => void; branches?: Record<string, () => void> | undefined; active?: string | undefined }) {
   const t = useT('stepCards');
   const [open, setOpen] = useState(false);
   const id = group.step.id ? String(group.step.id) : '';
   const calledId = group.step.type === 'emit' ? (group.step as { effect?: unknown }).effect : undefined;
-  const gives = typeof calledId === 'string' && (system.effects[calledId]?.returns ?? []).length > 0;
-  if (!id && group.step.type !== 'apply' && !gives) return null;
+  const returns = typeof calledId === 'string' ? system.effects[calledId]?.returns ?? [] : [];
+  const own = resultsOf(system, effect.params ?? [], group.step, steps).filter(one => one.path);
+  const outputs: ResultOutput[] = [
+    ...returns.map(column => ({ ...column, path: `.${column.key}` })),
+    ...own.map(one => ({ key: one.path, path: one.path, label: withoutYesNo(one.label), kind: one.kind, ...(one.from ? { from: one.from } : {}) })),
+  ];
+  if (!id && group.step.type !== 'apply' && !outputs.length) return null;
   const keys = [...(effect.steps ?? []), ...(effect.cost ?? [])].map(s => String(s.id ?? '')).filter(Boolean).concat((effect.params ?? []).map(p => p.key));
   const others = [...namedSteps(effect).filter(one => one.id !== id), ...loopNames(effect)];
   const at = group.amount ? 1 : 0;
@@ -289,13 +294,13 @@ function StepName({ group, effect, system, edit, branches, active }: { group: Ca
       check={typed => stepNameTrouble(typed, group.step, others)}
       onCommit={typed => edit(at, draft => applyName(draft as unknown as Record<string, unknown>, STEP_KEYS, typed, keys))} />
   );
-  if (gives) {
+  if (outputs.length) {
     const field = open
       ? <span className="result-row__name-field" data-guide="step-name" ref={el => { if (el && !el.contains(document.activeElement)) el.querySelector('input')?.focus(); }} onBlur={() => setOpen(false)}>{nameField}</span>
       : undefined;
     return (
       <div className="inline inline--tight step-name">
-        <ResultChips name={said} outputs={system.effects[String(calledId)]?.returns ?? []} system={system} {...(branches ? { branches } : {})} active={active}
+        <ResultChips name={said} stepId={id} outputs={outputs} system={system} {...(branches ? { branches } : {})} active={active}
           onName={() => setOpen(true)} nameSlot={field} />
       </div>
     );

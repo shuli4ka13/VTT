@@ -3,7 +3,7 @@ import type { System, Effect, Step } from '@vtt/schema';
 import { chainOf, sliceOf } from './chain.ts';
 import { Readback } from '../../cards/group-card.tsx';
 import { groupSteps } from '../../../cards.ts';
-import { stepNames, fieldedOf } from '../../../slots.tsx';
+import { stepNames, factsOf } from '../../../slots.tsx';
 import { titleOf } from '../../words.ts';
 import { linesOf } from '../../what-next.tsx';
 import { formulaWords } from '../../../../../ui/formula-words.ts';
@@ -11,7 +11,7 @@ import { t as tt } from '../../../../../i18n/author.ts';
 
 export function namesBefore(system: System, effect: Effect, chain: readonly Step[], upTo: number): Map<string, string> {
   const earlier = chain.slice(0, Math.max(0, upTo)).map(step => ({
-    id: String(step.id ?? ''), ...(step.label ? { label: step.label } : {}), type: step.type, ...fieldedOf(system, effect.params ?? [], step),
+    id: String(step.id ?? ''), ...(step.label ? { label: step.label } : {}), type: step.type, ...factsOf(system, effect.params ?? [], step, chain),
     title: titleOf(groupSteps([step])[0]?.kind ?? '', step, system),
   })).filter(step => step.id);
   return stepNames({ system, effect, earlier });

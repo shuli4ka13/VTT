@@ -37,6 +37,7 @@
 | Модуль шага | Тип шага за реестром: `prepare`, `finish` | `StepData`, `stepModule`, `registry` | `packages/engine/src/engine/steps/index.ts`, `packages/engine/src/api/registries.ts` |
 | Вход | Названный параметр эффекта: лист, число, выбор, поле | `param`, `params` | `packages/schema/src/world.ts` |
 | Итог | Колонки, которые эффект отдаёт после тела | `effect.returns`, `returnsOf` | `packages/schema/src/world.ts`, `packages/engine/src/core/run.ts` |
+| Итог шага | Что шаг отдаёт по имени: предлагается то, что шаг даёт при своих настройках, «Проблемы» ругаются на то, чего в итоге нет | `outputs[].onlyWith`, `OutputGate`, `resultsOf`, `resultKeys`, `checksRoll`, `ranked` | `packages/engine/src/words/steps.ts`, `packages/engine/src/model/names-at.ts`, `packages/engine/src/model/references.ts`, `packages/engine/src/engine/steps/check.ts` |
 | Подписка | Обработчик на «что случилось» у висящего эффекта | `handler`, `on`, `Sub` | `packages/schema/src/world.ts`, `packages/engine/src/core/subs.ts` |
 | Что слышно | События до/после/завершено, кости выпали, моменты хода | `PHASES`, `SEEN`, `ROLLED` | `packages/engine/src/events/happenings.ts` |
 | Момент хода | Событие времени: начало и конец хода и т. п. | `MOMENTS`, `MomentKey` | `packages/engine/src/events/moments.ts` |

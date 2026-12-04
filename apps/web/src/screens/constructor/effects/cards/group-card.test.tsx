@@ -4,6 +4,7 @@ import { describe, it, expect } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { GroupCard } from './group-card.tsx';
 import { groupSteps } from '../../cards.ts';
+import { factsOf } from '../../slots.tsx';
 import type { System, Effect, Step } from '@vtt/schema';
 
 const system = {
@@ -27,7 +28,7 @@ describe('GroupCard', () => {
     const group = groupSteps(steps)[0]!;
     expect(group.kind).toBe('roll');
     const draft = structuredClone(steps[0]!) as any;
-    render(<GroupCard group={group} position={1} system={system} effect={effect} sheets={sheets}
+    render(<GroupCard group={group} position={1} system={system} effect={effect} steps={effect.steps ?? []} sheets={sheets}
       earlier={[]} problem={null} edit={(at, change) => { expect(at).toBe(0); change(draft); }} onDelete={() => {}} />);
     const chip = cards().field('Кто бросает').querySelector<HTMLInputElement>('[role="combobox"]')!;
     expect(chip.value).toBe('Кто действует');
@@ -41,7 +42,7 @@ describe('GroupCard', () => {
   it('проверка — три поля в одной строке: что проверяем, знак, с чем; пара с броском не склеена', () => {
     const groups = groupSteps(attackSteps());
     expect(groups.map(g => g.kind)).toEqual(['roll', 'check', 'change']);
-    render(<GroupCard group={groups[1]!} position={2} system={system} effect={effect} sheets={sheets}
+    render(<GroupCard group={groups[1]!} position={2} system={system} effect={effect} steps={effect.steps ?? []} sheets={sheets}
       earlier={[]} problem={null} edit={() => {}} onDelete={() => {}} />);
     const line = document.querySelector('.check-line')!;
     for (const label of ['Что проверяем', 'Знак', 'С чем']) expect(line.querySelector(`[data-field="${label}"]`), label).toBeTruthy();
@@ -53,7 +54,7 @@ describe('GroupCard', () => {
   it('три поля проверки пишут каждое своё: «Что проверяем» — value, «Знак» — successWhen (умолчание снимает ключ), «С чем» — versus', () => {
     const check = { id: 'hit', type: 'check', successWhen: 'over', value: { expr: '@hit_бросок' }, versus: { expr: '10' } } as Record<string, any>;
     const group = groupSteps([check as unknown as Step])[0]!;
-    render(<GroupCard group={group} position={1} system={system} effect={effect} sheets={sheets}
+    render(<GroupCard group={group} position={1} system={system} effect={effect} steps={effect.steps ?? []} sheets={sheets}
       earlier={[]} problem={null} edit={(_, change) => change(check as never)} onDelete={() => {}} />);
     cards().select('Знак', 'notOver');
     expect(check.successWhen).toBe('notOver');
@@ -66,7 +67,7 @@ describe('GroupCard', () => {
   it('знак по умолчанию («не меньше») не пишется в данные: ключ снимается', () => {
     const check = { id: 'hit', type: 'check', successWhen: 'over', value: { expr: '@hit_бросок' }, versus: { expr: '10' } } as Record<string, any>;
     const group = groupSteps([check as unknown as Step])[0]!;
-    render(<GroupCard group={group} position={1} system={system} effect={effect} sheets={sheets}
+    render(<GroupCard group={group} position={1} system={system} effect={effect} steps={effect.steps ?? []} sheets={sheets}
       earlier={[]} problem={null} edit={(_, change) => change(check as never)} onDelete={() => {}} />);
     cards().select('Знак', 'atLeast');
     expect(check).not.toHaveProperty('successWhen');
@@ -77,7 +78,7 @@ describe('GroupCard', () => {
     (steps[0] as any).against = { expr: '@цель' };
     const group = groupSteps(steps)[0]!;
     const draft = structuredClone(steps[0]!) as any;
-    render(<GroupCard group={group} position={1} system={system} effect={effect} sheets={sheets}
+    render(<GroupCard group={group} position={1} system={system} effect={effect} steps={effect.steps ?? []} sheets={sheets}
       earlier={[]} problem={null} edit={(_, change) => change(draft)} onDelete={() => {}} />);
     cards().select('Кто бросает', '@цель');
     expect(draft.by).toEqual({ expr: '@цель' });
@@ -92,7 +93,7 @@ describe('GroupCard', () => {
     const group = groupSteps(steps)[0]!;
     const amount = steps[0] as any;
     const apply = steps[1] as any;
-    render(<GroupCard group={group} position={2} system={system} effect={effect} sheets={sheets}
+    render(<GroupCard group={group} position={2} system={system} effect={effect} steps={effect.steps ?? []} sheets={sheets}
       earlier={[]} problem={null}
       edit={(at, change) => change((at === 0 ? amount : apply) as never)}
       onDelete={() => {}} />);
@@ -113,7 +114,7 @@ describe('GroupCard', () => {
       { type: 'apply', target: { expr: '@цель.armor' }, direction: 'set' },
     ] as unknown as Step[];
     const group = groupSteps(steps)[0]!;
-    render(<GroupCard group={group} position={1} system={system} effect={effect} sheets={sheets}
+    render(<GroupCard group={group} position={1} system={system} effect={effect} steps={effect.steps ?? []} sheets={sheets}
       earlier={[]} problem={null} edit={() => {}} onDelete={() => {}} />);
 
     const line = screen.getByText('Сколько').closest('label')!;
@@ -127,7 +128,7 @@ describe('GroupCard', () => {
     const steps = attackSteps();
     const group = groupSteps(steps)[2]!;
     expect(group.kind).toBe('change');
-    render(<GroupCard group={group} position={2} system={system} effect={effect}
+    render(<GroupCard group={group} position={2} system={system} effect={effect} steps={effect.steps ?? []}
       earlier={[]} problem={null} edit={() => {}} onDelete={() => {}} />);
     expect(screen.queryByText('не ниже')).toBeNull();
     expect(screen.queryByText('не выше')).toBeNull();
@@ -138,7 +139,7 @@ describe('GroupCard', () => {
       { type: 'apply', target: { expr: '@цель.armor' }, direction: 'set', value: { expr: '@цель.armor' } },
     ] as unknown as Step[];
     const group = groupSteps(steps)[0]!;
-    render(<GroupCard group={group} position={1} system={system} effect={effect} sheets={sheets}
+    render(<GroupCard group={group} position={1} system={system} effect={effect} steps={effect.steps ?? []} sheets={sheets}
       earlier={[]} problem={null}
       edit={(_, change) => change(steps[0]!)} onDelete={() => {}} />);
 
@@ -154,12 +155,13 @@ describe('GroupCard', () => {
 });
 
 describe('GroupCard: условие и ход — не у шага', () => {
-  const earlier = [{ id: 'hit', type: 'check', title: 'Проверка' }];
+  const hit = { id: 'hit', type: 'check', value: { expr: '4' }, versus: { expr: '2' }, successWhen: 'over' };
+  const earlier = [{ id: 'hit', type: 'check', title: 'Проверка', ...factsOf(system, [], hit, [hit]) }];
 
   it('у изменения нет «Только если» и «в «Если»»: условие ставит блок «Если»', () => {
     const steps = [{ type: 'apply', direction: 'subtract', value: { expr: '4' } }] as unknown as Step[];
     const group = groupSteps(steps)[0]!;
-    render(<GroupCard group={group} position={2} system={system} effect={effect}
+    render(<GroupCard group={group} position={2} system={system} effect={effect} steps={effect.steps ?? []}
       earlier={earlier} problem={null} edit={() => {}} onDelete={() => {}} />);
     expect(screen.queryByText('Только если')).toBeNull();
     expect([...document.querySelectorAll<HTMLElement>('[role="combobox"]')].some(el => comboOptions(el).some(o => o.value === 'hit.success'))).toBe(false);
@@ -169,7 +171,7 @@ describe('GroupCard: условие и ход — не у шага', () => {
   it('у проверки нет «Шаги ниже идут при» и «Что сказать при остановке»; границы на кости — новыми словами', () => {
     const steps = attackSteps();
     const group = groupSteps(steps)[1]!;
-    render(<GroupCard group={group} position={2} system={system} effect={effect} sheets={sheets}
+    render(<GroupCard group={group} position={2} system={system} effect={effect} steps={effect.steps ?? []} sheets={sheets}
       earlier={[{ id: 'hit_бросок', type: 'roll', title: 'Бросок' }]} problem={null} edit={() => {}} onDelete={() => {}} />);
     const text = document.body.textContent ?? '';
     for (const gone of ['Шаги ниже идут при', 'Что сказать при остановке', 'Только если', 'Всегда успех, если', 'Всегда провал, если на кости', 'Степени успеха']) expect(text).not.toContain(gone);
@@ -191,7 +193,7 @@ describe('GroupCard: изменение как вызов', () => {
     ] as unknown as Step[];
     const group = groupSteps(steps)[0]!;
     const apply = steps[1] as any;
-    render(<GroupCard group={group} position={1} system={eventful} effect={effect} sheets={sheets}
+    render(<GroupCard group={group} position={1} system={eventful} effect={effect} steps={effect.steps ?? []} sheets={sheets}
       earlier={[]} problem={null} edit={(at, change) => change((at === 1 ? apply : steps[0]) as never)}
       onDelete={() => {}} />);
     fireEvent.click(screen.getByText('сменить вид шага'));
@@ -209,7 +211,7 @@ describe('GroupCard: изменение как вызов', () => {
     const cards = groupSteps(steps);
     expect(cards.map(c => c.kind), 'число больше не прячется внутри вызова').toEqual(['number', 'change']);
 
-    render(<GroupCard group={cards[1]!} position={2} system={eventful} effect={effect}
+    render(<GroupCard group={cards[1]!} position={2} system={eventful} effect={effect} steps={effect.steps ?? []}
       earlier={[]} problem={null} edit={() => {}} onDelete={() => {}} />);
     expect(screen.getByText('Какой эффект')).toBeTruthy();
     expect(screen.getByText('Сколько')).toBeTruthy();
@@ -222,7 +224,7 @@ describe('GroupCard: изменение как вызов', () => {
       effects: { ...eventful.effects, prone: { label: 'Лежит', activation: 'passive', params: [{ key: 'by', label: 'Кто сбил', kind: 'sheet' }], steps: [] } },
     } as unknown as System;
     const emit = { type: 'emit', effect: 'damage', args: { amount: { expr: '5' } } } as any;
-    const first = render(<GroupCard group={groupSteps([emit])[0]!} position={1} system={both} effect={effect} sheets={sheets}
+    const first = render(<GroupCard group={groupSteps([emit])[0]!} position={1} system={both} effect={effect} steps={effect.steps ?? []} sheets={sheets}
       earlier={[]} problem={null} edit={(_, change) => change(emit)} onDelete={() => {}} />);
     fireEvent.click(screen.getByText('сменить вид шага'));
     fireEvent.click(screen.getByText('состояние'));
@@ -232,7 +234,7 @@ describe('GroupCard: изменение как вызов', () => {
     first.unmount();
 
     const status = { type: 'status', effect: 'prone', to: { expr: '@цель' }, args: { by: { expr: '@действующий' } } } as any;
-    render(<GroupCard group={groupSteps([status])[0]!} position={1} system={both} effect={effect} sheets={sheets}
+    render(<GroupCard group={groupSteps([status])[0]!} position={1} system={both} effect={effect} steps={effect.steps ?? []} sheets={sheets}
       earlier={[]} problem={null} edit={(_, change) => change(status)} onDelete={() => {}} />);
     fireEvent.click(screen.getByText('сменить вид шага'));
     fireEvent.click(screen.getByText('вызов'));
@@ -243,7 +245,7 @@ describe('GroupCard: изменение как вызов', () => {
 
   it('у состояния с эффектом-кнопкой нет полей «Запомнит» — это входы кнопки, а не состояния', () => {
     const step = { type: 'status', effect: 'damage', to: { expr: '@цель' } } as unknown as Step;
-    render(<GroupCard group={groupSteps([step])[0]!} position={1} system={eventful} effect={effect} sheets={sheets}
+    render(<GroupCard group={groupSteps([step])[0]!} position={1} system={eventful} effect={effect} steps={effect.steps ?? []} sheets={sheets}
       earlier={[]} problem={null} edit={() => {}} onDelete={() => {}} />);
     expect(screen.queryByText(/Запомнит/)).toBeNull();
   });
@@ -268,7 +270,7 @@ describe('GroupCard: изменение как вызов', () => {
     } as unknown as System;
     const caller = { params: [{ key: 'действующий', label: 'Кто действует', kind: 'sheet' }] } as unknown as Effect;
     const shown = (step: Record<string, unknown>) => {
-      render(<GroupCard group={groupSteps([step as unknown as Step])[0]!} position={1} system={withStates} effect={caller} sheets={sheets}
+      render(<GroupCard group={groupSteps([step as unknown as Step])[0]!} position={1} system={withStates} effect={caller} steps={caller.steps ?? []} sheets={sheets}
         earlier={[]} problem={null} edit={(_, change) => change(step as never)} onDelete={() => {}} />);
     };
 
@@ -344,7 +346,7 @@ describe('GroupCard: изменение как вызов', () => {
   it('без вызываемых эффектов режима «вызов» нет', () => {
     const group = groupSteps(attackSteps())[2]!;
     expect(group.kind).toBe('change');
-    render(<GroupCard group={group} position={2} system={system} effect={effect}
+    render(<GroupCard group={group} position={2} system={system} effect={effect} steps={effect.steps ?? []}
       earlier={[]} problem={null} edit={() => {}} onDelete={() => {}} />);
     expect(screen.queryByText('вызов')).toBeNull();
   });
@@ -359,7 +361,7 @@ describe('GroupCard: величина из записи', () => {
 
   it('направление — отдельный выбор, в формуле только величина', () => {
     const group = groupSteps(steps())[0]!;
-    render(<GroupCard group={group} position={1} system={system} effect={withParam} sheets={sheets}
+    render(<GroupCard group={group} position={1} system={system} effect={withParam} steps={withParam.steps ?? []} sheets={sheets}
       earlier={[]} problem={null} edit={() => {}} onDelete={() => {}} />);
 
     expect(screen.getByDisplayValue('отнять').dataset.value).toBe('subtract');
@@ -374,7 +376,7 @@ describe('GroupCard: величина из записи', () => {
     const amount = list[0] as Record<string, any>;
     const apply = list[1] as Record<string, any>;
     const group = groupSteps(list)[0]!;
-    render(<GroupCard group={group} position={1} system={system} effect={withParam} sheets={sheets}
+    render(<GroupCard group={group} position={1} system={system} effect={withParam} steps={withParam.steps ?? []} sheets={sheets}
       earlier={[]} problem={null}
       edit={(at, change) => change((at === 0 ? amount : apply) as never)} onDelete={() => {}} />);
 
@@ -398,7 +400,7 @@ describe('GroupCard: присланное число по слагаемым', (
 
   it('кость и прибавка стоят разными фишками', () => {
     const group = groupSteps(steps())[0]!;
-    render(<GroupCard group={group} position={1} system={system} effect={withParam} sheets={sheets}
+    render(<GroupCard group={group} position={1} system={system} effect={withParam} steps={withParam.steps ?? []} sheets={sheets}
       earlier={[]} problem={null} edit={() => {}} onDelete={() => {}} />);
 
     const line = screen.getByText('Сколько').closest('label')!;
@@ -414,7 +416,7 @@ describe('GroupCard: присланное число по слагаемым', (
     const list = steps();
     const amount = list[0] as Record<string, any>;
     const group = groupSteps(list)[0]!;
-    render(<GroupCard group={group} position={1} system={system} effect={withParam} sheets={sheets}
+    render(<GroupCard group={group} position={1} system={system} effect={withParam} steps={withParam.steps ?? []} sheets={sheets}
       earlier={[]} problem={null}
       edit={(at, change) => { if (at === 0) change(amount as never); }} onDelete={() => {}} />);
 
@@ -434,7 +436,7 @@ describe('GroupCard: изменение само заводит число', () 
 
   const mount = (steps: Step[], effectOf: Effect = effect) => {
     const group = groupSteps(steps)[0]!;
-    render(<GroupCard group={group} position={1} system={system} effect={effectOf} sheets={sheets}
+    render(<GroupCard group={group} position={1} system={system} effect={effectOf} steps={effectOf.steps ?? []} sheets={sheets}
       earlier={[]} problem={null}
       edit={(at, change) => change(steps[group.indices[at] ?? group.indices[0]!]!)}
       withNumber={change => {
@@ -512,7 +514,7 @@ describe('GroupCard: бросок', () => {
     const rolled = { ...system, rolls: { skill: { label: 'Навык', fields: [{ table: 'лист', column: 'armor' }] } } } as unknown as System;
     const roll = { id: 'r', type: 'roll', die: 'lead', count: { expr: '2' }, bonus: { expr: '1' }, by: { expr: '@действующий' } } as Record<string, any>;
     const group = groupSteps([roll as unknown as Step])[0]!;
-    render(<GroupCard group={group} position={1} system={rolled} effect={effect} sheets={sheets}
+    render(<GroupCard group={group} position={1} system={rolled} effect={effect} steps={effect.steps ?? []} sheets={sheets}
       earlier={[]} problem={null} edit={(_, change) => change(roll as never)} onDelete={() => {}} />);
     cards().select('Что бросает', 'field:armor');
     expect(roll).not.toHaveProperty('die');
@@ -529,7 +531,7 @@ describe('GroupCard: взять из таблицы', () => {
     const withTable = { ...system, tables: { ...(system.tables ?? {}), броски: { label: 'Броски', key: 'word', rows: [{ value: 'атака' }] } } } as typeof system;
     const group = groupSteps([step as unknown as Step])[0]!;
     expect(group.kind).toBe('table');
-    render(<GroupCard group={group} position={1} system={withTable} effect={effect} sheets={sheets}
+    render(<GroupCard group={group} position={1} system={withTable} effect={effect} steps={effect.steps ?? []} sheets={sheets}
       earlier={[]} problem={null} edit={(_, change) => change(step as never)} onDelete={() => {}} />);
     expect(screen.getByDisplayValue('Броски')).toBeTruthy();
     pickCombo(screen.getByDisplayValue('по числу или формуле'), 'dice');
@@ -546,7 +548,7 @@ describe('GroupCard: проверка читает бросок', () => {
       { id: 'попал', type: 'check', value: { expr: value }, versus: { expr: '10' } },
     ] } as unknown as Effect;
     const groups = groupSteps(effect.steps!);
-    const view = render(<GroupCard group={groups[1]!} position={2} system={system} effect={effect} earlier={[{ id: 'удар', type: 'roll' }]} sheets={sheets} edit={() => {}} onDelete={() => {}} />);
+    const view = render(<GroupCard group={groups[1]!} position={2} system={system} effect={effect} steps={effect.steps ?? []} earlier={[{ id: 'удар', type: 'roll' }]} sheets={sheets} edit={() => {}} onDelete={() => {}} />);
     const text = view.container.textContent!;
     view.unmount();
     return text.includes('стоит внутри формулы');

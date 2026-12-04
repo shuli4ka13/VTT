@@ -33,7 +33,7 @@ const OUTCOMES: Record<string, (total: number, versus: number) => { success: boo
 
 const who = (ctx: StepContext): string => ctx.owner || tr`правило`;
 
-const loneName = (ref: unknown): string | null => {
+export const loneName = (ref: unknown): string | null => {
   if (!ref || typeof ref !== 'object' || !('expr' in ref)) return null;
   const found = /^\s*@([\p{L}\p{N}_]+)\s*$/u.exec(String((ref as { expr: unknown }).expr));
   return found ? found[1]! : null;
@@ -60,7 +60,10 @@ function facedOf(ref: unknown, other: unknown, ctx: StepContext) {
   return name ? ctx.faced?.(name, other) ?? null : null;
 }
 
-const ranked = (step: StepData): boolean => Array.isArray(step.degrees) || Boolean(step.degrees && step.degrees.table);
+export const ranked = (step: object): boolean => {
+  const degrees = (step as { degrees?: unknown }).degrees;
+  return Array.isArray(degrees) || Boolean(degrees && typeof degrees === 'object' && (degrees as { table?: unknown }).table);
+};
 
 const FAIL = 'fail';
 const PASS = 'pass';
