@@ -33,15 +33,15 @@ export function problemsOf(manifest: Manifest, draft: Values, scope: Scope): str
   return out;
 }
 
-function SettingRow({ setting, manifest, room, value, onChange, bad }: {
-  setting: Setting; manifest: Manifest; room: RoomState; value: unknown; onChange: (next: string | number | boolean | undefined) => void; bad: boolean;
+export function SettingRow({ setting, manifest, room, value, onChange, bad }: {
+  setting: Setting; manifest: Manifest; room?: Pick<RoomState, 'system'>; value: unknown; onChange: (next: string | number | boolean | undefined) => void; bad?: boolean;
 }) {
   const t = useT('play');
   const lang = useLocale(s => s.lang);
   const name = said(setting.label, lang, setting.key);
   const shown = value ?? setting.default;
   const options = (setting.options ?? []).map(one => (typeof one === 'string' ? { value: one, label: one } : { value: one.value, label: said(one.label, lang, one.value) }));
-  const fields = useMemo(() => fieldsOf(room.system as System).filter(one => (setting.lives ?? []).includes((one.lives ?? 'sheet') as 'sheet' | 'desk' | 'group')), [room.system, setting.lives]);
+  const fields = useMemo(() => (room ? fieldsOf(room.system as System) : []).filter(one => (setting.lives ?? []).includes((one.lives ?? 'sheet') as 'sheet' | 'desk' | 'group')), [room?.system, setting.lives]);
   const files = (manifest.assets ?? []).filter(one => one.type === setting.asset);
   let control;
   switch (setting.type) {

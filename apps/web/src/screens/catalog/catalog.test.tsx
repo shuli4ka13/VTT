@@ -8,7 +8,7 @@ const joined: string[] = [];
 
 vi.mock('../../store/room.ts', () => ({
   listenToRoom: () => {},
-  useRoom: { getState: () => ({ join: (id: string) => { joined.push(id); } }) },
+  useRoom: { getState: () => ({ room: null, join: (id: string) => { joined.push(id); } }), subscribe: () => () => {} },
 }));
 
 const { default: CatalogApp } = await import('../../apps/catalog.tsx');

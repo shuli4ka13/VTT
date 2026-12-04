@@ -147,13 +147,14 @@ describe('мастерская модулей', () => {
 
   it('части без предпросмотра названы словами, а анимации и иконки — нет', async () => {
     fakeNet(call => {
-      if (call.path === '/modules/mage/skulls') return { body: page(draftOf({ provides: { fx: [{ key: 'a' }], backdrops: [{ key: 'b' }] } })) };
+      if (call.path === '/modules/mage/skulls') return { body: page(draftOf({ provides: { fx: [{ key: 'a' }], content: [{ key: 'b' }] } })) };
       if (call.path === '/systems') return { body: [] };
       return undefined;
     });
     view('/author/modules/mage/skulls');
     const note = await screen.findByText(/предпросмотра нет/u);
-    expect(note.textContent).toContain('Фоны');
+    expect(note.textContent).toContain('Содержимое');
     expect(note.textContent).not.toContain('Анимации эффектов');
+    expect(note.textContent).not.toContain('Фоны');
   });
 });
