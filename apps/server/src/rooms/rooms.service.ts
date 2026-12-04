@@ -189,7 +189,7 @@ export class RoomsService {
     const version = await this.versionOf(room);
     const scene = this.store.scene(roomId);
     const backdrop = this.backdropOf(roomId);
-    const log = this.store.log(roomId, LOG_TAIL);
+    const log = this.store.logTail(roomId, LOG_TAIL, A.SESSION_FLOOR);
     const logMore = log.length > 0 && this.store.logBefore(roomId, log[0]!.seq!);
     return {
       id: room.id, title: room.title, ...this.worldOf(room), sheets, members: people,
@@ -300,7 +300,7 @@ export class RoomsService {
     const room = this.requireRoom(roomId);
     if (room.solo && !this.store.members(roomId).some(member => member.userId === userId)) throw new ForbiddenException(say`это чужой лист без стола`);
     const size = Math.max(1, Math.min(LOG_PAGE, Math.floor(limit) || LOG_PAGE));
-    const log = this.store.log(roomId, size, before);
+    const log = this.store.logPage(roomId, before, size);
     return { log, more: log.length > 0 && this.store.logBefore(roomId, log[0]!.seq!) };
   }
 

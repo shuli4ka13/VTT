@@ -23,22 +23,22 @@ function Live() {
   return <Journal log={log} />;
 }
 
-describe('журнал: показать раньше', () => {
+describe('журнал: показать предыдущую сессию', () => {
   beforeEach(() => { getLogPage.mockReset(); });
   afterEach(cleanup);
 
   it('кнопки нет, пока раньше ничего нет', () => {
     open(false, [line(5), line(6)]);
     render(<Live />);
-    expect(screen.queryByText('Показать раньше')).toBeNull();
+    expect(screen.queryByText('Показать предыдущую сессию')).toBeNull();
   });
 
   it('нажатие просит страницу до самого раннего номера, строки встают в начало без дублей, кнопка пропадает', async () => {
     open(true, [{ id: 'новая', at: 'x', text: 'без номера' }, line(5), line(6)]);
     getLogPage.mockResolvedValue({ log: [line(3), line(4), line(5)], more: false });
     render(<Live />);
-    fireEvent.click(screen.getByText('Показать раньше'));
-    await waitFor(() => expect(screen.queryByText('Показать раньше')).toBeNull());
+    fireEvent.click(screen.getByText('Показать предыдущую сессию'));
+    await waitFor(() => expect(screen.queryByText('Показать предыдущую сессию')).toBeNull());
     expect(getLogPage).toHaveBeenCalledWith('r', 5);
     expect(useRoom.getState().log.map(entry => entry.id)).toEqual(['e3', 'e4', 'новая', 'e5', 'e6']);
     expect(useRoom.getState().logMore).toBe(false);
@@ -49,13 +49,13 @@ describe('журнал: показать раньше', () => {
     let finish: (page: unknown) => void = () => undefined;
     getLogPage.mockReturnValue(new Promise(resolve => { finish = resolve; }));
     render(<Live />);
-    fireEvent.click(screen.getByText('Показать раньше'));
+    fireEvent.click(screen.getByText('Показать предыдущую сессию'));
     expect((screen.getByText('Загружаю…').closest('button') as HTMLButtonElement).disabled).toBe(true);
     finish({ log: [line(4)], more: true });
-    await waitFor(() => expect(screen.getByText('Показать раньше')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Показать предыдущую сессию')).toBeTruthy());
 
     getLogPage.mockRejectedValue(new Error('сеть пропала'));
-    fireEvent.click(screen.getByText('Показать раньше'));
+    fireEvent.click(screen.getByText('Показать предыдущую сессию'));
     await waitFor(() => expect(screen.getByText(/сеть пропала/)).toBeTruthy());
   });
 });

@@ -49,7 +49,7 @@ export function seenBy<T extends Viewable | RoomDelta>(payload: T, sight: Sight)
     return { ...rest, ...(from && !off(from) ? { from } : {}), ...(to && !off(to) ? { to } : {}) } as E;
   };
   const log = payload.log.map(entry => (!sight.gm && entry.hidden
-    ? { id: entry.id, at: entry.at, text: hiddenWords(sight.system), hidden: true }
+    ? { id: entry.id, at: entry.at, text: hiddenWords(sight.system), hidden: true, ...(entry.opens ? { opens: true as const } : {}) }
     : named({ ...entry, text: plain(entry.text), ...(entry.lines ? { lines: entry.lines.map(plain) } : {}), ...(entry.card ? { card: bare(entry.card) } : {}) })));
   const asked = payload.pending;
   const veiledAsk = Boolean(asked) && !sight.gm && Boolean(sight.scene) && off(asked!.sheetId);

@@ -233,12 +233,16 @@ export const logCard = z.object({
   ])),
 });
 
+export const SESSION_GAP_HOURS = 6;
+export const SESSION_FLOOR = 30;
+
 export const logEntry = z.object({
   id: z.string(),
   at: z.string(),
   text: z.string(),
   lines: z.array(z.string()).optional(),
   card: logCard.optional(),
+  opens: z.literal(true).optional(),
   hidden: z.boolean().optional(),
   seq: z.number().int().nonnegative().optional(),
   from: z.string().min(1).optional(),

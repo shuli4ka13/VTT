@@ -129,7 +129,9 @@
     "empty": "Everything that happens at the table will appear here.",
     "secret": "visible to the game master only",
     "secretLabel": "secret",
-    "earlier": "Show earlier",
+    "earlier": "Show previous session",
+    "session": "Session · {{date}}",
+    "sessionLast": "Latest session · {{date}}",
     "earlierBusy": "Loading…",
     "earlierFailed": "Could not load: {{message}}"
   },

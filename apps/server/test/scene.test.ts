@@ -281,14 +281,15 @@ describe('строка журнала знает, кто действовал и
   });
 });
 
-describe('журнал стола хвостом', () => {
-  it('при входе приходит хвост журнала и признак «есть раньше»; старое подгружается страницами по номеру строки, скрытое остаётся скрытым', async () => {
+describe('журнал стола: хвост и страницы внутри одной длинной сессии', () => {
+  it('при входе приходит хвост длинной сессии и признак «есть раньше»; старое подгружается страницами по номеру строки, скрытое остаётся скрытым', async () => {
     const s = await stand();
     const at = '2026-11-28T00:00:00.000Z';
     const insert = s.db.raw.prepare('INSERT INTO log_entries (id, room_id, at, text, lines, seq, hidden) VALUES (?, ?, ?, ?, NULL, ?, ?)');
     for (let seq = 0; seq < 450; seq += 1) insert.run(`l-${seq}`, s.roomId, at, seq === 10 ? 'тайная строка' : `строка ${seq}`, seq, seq === 10 ? 1 : 0);
     const state = await s.state(s.player);
     expect(state.log).toHaveLength(200);
+    expect(state.log.some(line => line.opens)).toBe(false);
     expect(state.log[0]!.text).toBe('строка 250');
     expect(state.log.at(-1)!.text).toBe('строка 449');
     expect(state.logMore).toBe(true);
@@ -298,6 +299,7 @@ describe('журнал стола хвостом', () => {
     expect(older.more).toBe(true);
     const first = await s.player.ok(s.http().get(`/rooms/${s.roomId}/log?before=${older.log[0]!.seq}`)) as { log: { text: string }[]; more: boolean };
     expect(first.log).toHaveLength(50);
+    expect((first.log as { opens?: boolean }[])[0]!.opens, 'первая строка комнаты открывает сессию').toBe(true);
     expect(first.more).toBe(false);
     expect(first.log.map(line => line.text)).not.toContain('тайная строка');
     const forGm = await s.gm.ok(s.http().get(`/rooms/${s.roomId}/log?before=${older.log[0]!.seq}`)) as { log: { text: string }[] };
