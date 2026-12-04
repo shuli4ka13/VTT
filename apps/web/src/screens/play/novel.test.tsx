@@ -309,6 +309,8 @@ describe('новелла: раздел ведущего', () => {
     const novel = screen.getByRole('button', { name: 'новелла' }) as HTMLButtonElement;
     expect(novel.disabled).toBe(true);
     expect(screen.getAllByText('сначала соберите сцену').length).toBeGreaterThan(0);
+    expect(screen.getByText(/карта откроется, когда автор задаст сетку поля/), 'вторая причина видна сразу, а не после сборки сцены').toBeTruthy();
+    expect((screen.getByRole('button', { name: 'карта' }) as HTMLButtonElement).title).toBe('в правилах нет сетки поля');
     fireEvent.click(novel);
     expect(sentScene).toEqual([]);
   });

@@ -27,7 +27,7 @@ function ModeSwitch({ scene, send, grid }: { scene: SceneState | null; send: (ne
               size="sm"
               variant={now === view ? 'primary' : 'ghost'}
               disabled={!scene || closed}
-              title={!scene ? t('scene.mode.first') : closed ? t('scene.mode.noGrid') : undefined}
+              title={closed ? t('scene.mode.noGrid') : !scene ? t('scene.mode.first') : undefined}
               onClick={() => { if (scene && now !== view) send(setMode(scene, view)); }}
             >
               {t(`scene.mode.${view}`)}
@@ -35,7 +35,8 @@ function ModeSwitch({ scene, send, grid }: { scene: SceneState | null; send: (ne
           );
         })}
       </div>
-      {scene ? (grid ? null : <span className="faint">{t('scene.mode.noGrid')}</span>) : <span className="faint">{t('scene.mode.first')}</span>}
+      {scene ? null : <span className="faint">{t('scene.mode.first')}</span>}
+      {grid ? null : <span className="faint">{t('scene.mode.noGridWhere')}</span>}
     </div>
   );
 }
