@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { render, fireEvent, cleanup } from '@testing-library/react';
 import type { System } from '@vtt/schema';
 import { FormulaChips } from './formula-chips.tsx';
-import { namesOf } from '../screens/constructor/slots.tsx';
+import { namesOf, factsOf } from '../screens/constructor/slots.tsx';
 import { useFormulaBar } from '../store/formula-bar.ts';
 
 const system = { tables: {}, constants: {}, effects: {} } as unknown as System;
@@ -48,8 +48,9 @@ describe('подсказка формулы: слова языка и итоги
   });
 
   it('после имени шага «Изменение» и точки предлагаются его итоги', () => {
-    const effect = { steps: [{ id: 'по_временным', type: 'apply' }] };
-    const names = namesOf({ system, effect: effect as never, earlier: [{ id: 'по_временным', type: 'apply' }] });
+    const step = { id: 'по_временным', type: 'apply' };
+    const effect = { steps: [step] };
+    const names = namesOf({ system, effect: effect as never, earlier: [{ ...step, ...factsOf(system, [], step, [step]) }] });
     render(<Host extra={names} />);
     typeIn('@по_временным.');
     const lines = menu();
