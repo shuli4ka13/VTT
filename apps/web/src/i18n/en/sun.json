@@ -19,7 +19,14 @@
     "problemsTitle": "Findings of the problems list for this effect",
     "rays_one": "{{count}} ray",
     "rays_other": "{{count}} rays",
-    "system": "System"
+    "system": "System",
+    "shared": "Editing here changes the effect everywhere it is called.",
+    "shared_one": "Editing here changes the effect everywhere it is called: now in {{count}} effect.",
+    "shared_other": "Editing here changes the effect everywhere it is called: now in {{count}} effects."
+  },
+  "late": {
+    "note": "Reads \"{{name}}\" too early: it is worked out by ray {{n}} \"{{label}}\", which comes lower",
+    "mark": "reads too early"
   },
   "canvas": {
     "label": "Effect as bubbles",

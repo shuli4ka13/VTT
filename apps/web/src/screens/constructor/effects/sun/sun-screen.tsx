@@ -18,6 +18,8 @@ import { Palette } from './edit/palette.tsx';
 import { SunPanel } from './edit/panel.tsx';
 import { useSunEdit } from './edit/use-sun-edit.ts';
 import { canMove } from './edit/ops.ts';
+import { earlyReads } from './early.ts';
+import { callMap } from '../call-map.ts';
 import type { Mode, Template } from './edit/ops.ts';
 import { useSunDrag } from './edit/drag.ts';
 import type { Geometry } from './edit/drag.ts';
@@ -28,6 +30,7 @@ export function SunScreen({ id }: { id: string }): ReactElement | null {
   const compendium = useWorld(s => s.compendium);
   const pick = useWorld(s => s.pick);
   const push = useEffectView(s => s.push);
+  const trail = useEffectView(s => s.trail);
   const back = useEffectView(s => s.back);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [opened, setOpened] = useState(false);
@@ -44,6 +47,8 @@ export function SunScreen({ id }: { id: string }): ReactElement | null {
   const lang = useLocale(state => state.lang);
   const sun = useMemo(() => sunOf(system, id, compendium), [system, id, compendium, lang]);
   const layout = useMemo(() => (sun ? layoutOf(sun) : null), [sun]);
+  const early = useMemo(() => (sun ? earlyReads(system, sun) : new Map()), [sun, system]);
+  const sharedCount = useMemo(() => callMap(system, id).usedBy.length, [system, id]);
   const found = layout ? layout.placed.some(one => one.id === selectedId) : false;
   useEffect(() => {
     if (selectedId && !found) setSelectedId(null);
@@ -90,7 +95,7 @@ export function SunScreen({ id }: { id: string }): ReactElement | null {
   };
 
   const around = (
-    <Inspector system={system} sun={sun} selected={selected} onOpenEffect={onOpenEffect} onOpenForm={onOpenForm} />
+    <Inspector system={system} sun={sun} selected={selected} early={early} onOpenEffect={onOpenEffect} onOpenForm={onOpenForm} />
   );
 
   const panel = effect ? (
@@ -112,6 +117,9 @@ export function SunScreen({ id }: { id: string }): ReactElement | null {
         system={system} sun={sun} effectId={id} onBack={onBack}
         undo={{ canUndo: editing.canUndo, canRedo: editing.canRedo, onUndo: after(editing.undo), onRedo: after(editing.redo) }}
       />
+      {trail.length > 0 || sharedCount > 0 ? (
+        <p className="sun-shared" role="note">{sharedCount > 0 ? t('head.shared', { count: sharedCount }) : t('head.shared')}</p>
+      ) : null}
       <div className={`sun__body${shut ? ' sun__body--shut' : ''}`}>
         {effect ? (
           <Palette
@@ -139,6 +147,7 @@ export function SunScreen({ id }: { id: string }): ReactElement | null {
             narrow={narrow}
             {...(narrow ? {} : { onGrab: lifted })}
             lit={lit}
+            early={early}
             onClearLit={() => setLit(null)}
           />
           {opened && selected && selected.what !== 'center' ? (

@@ -4,6 +4,7 @@ import { LAUNCHES, SUN_KINDS, SUN_STAGES, type Lit, type Sun } from '@vtt/engine
 import { useT } from '../../../../i18n/author.ts';
 import { lookOf } from './kinds.ts';
 import type { Placed, SunGroup } from './layout.ts';
+import type { Early } from './early.ts';
 
 export interface BubbleProps {
   placed: Placed;
@@ -13,6 +14,7 @@ export interface BubbleProps {
   drop?: { ok: boolean; note: string } | null;
   onGrab?: (placed: Placed, event: ReactPointerEvent<HTMLButtonElement>) => void;
   lit?: Lit | null;
+  early?: Early | null;
 }
 
 export type Said = TFunction;
@@ -33,7 +35,7 @@ export function groupText(group: SunGroup, t: Said, full: boolean): string {
   return shown;
 }
 
-export function Bubble({ placed, sun, selected, onPick, drop, onGrab, lit }: BubbleProps): ReactElement {
+export function Bubble({ placed, sun, selected, onPick, drop, onGrab, lit, early }: BubbleProps): ReactElement {
   const t = useT('sun');
   const e = useT('sunEdit');
   const l = useT('sunTrial');
@@ -64,6 +66,7 @@ export function Bubble({ placed, sun, selected, onPick, drop, onGrab, lit }: Bub
     const notes: string[] = [SUN_STAGES[ray.stage]];
     if (ray.repeat) notes.push(t('bubble.repeat'));
     if (ray.under) notes.push(t('bubble.under'));
+    if (early) { classes.push('sun-bubble--late'); notes.push(t('late.mark')); }
     full = `${t('bubble.ray', { number: ray.number, label: ray.label })} (${notes.join(', ')})`;
     body = (
       <>
@@ -91,11 +94,12 @@ export function Bubble({ placed, sun, selected, onPick, drop, onGrab, lit }: Bub
       data-bubble={placed.id}
       aria-label={full}
       aria-pressed={selected}
-      title={drop && !drop.ok ? drop.note : full}
+      title={drop && !drop.ok ? drop.note : early ? `${full}. ${t('late.note', { name: early.name, n: early.number, label: early.label })}` : full}
       onClick={() => onPick(placed)}
       onPointerDown={onGrab ? event => onGrab(placed, event) : undefined}
     >
       {body}
+      {early ? <span className="sun-bubble__broke" aria-hidden>!</span> : null}
       {broke ? <span className="sun-bubble__broke" role="img" aria-label={l('legend.stopped')} title={l('legend.stopped')}>✕</span> : null}
       {drop?.ok ? <span className="sun-bubble__here" aria-hidden>{e('drag.here')}</span> : null}
     </button>
