@@ -1,0 +1,95 @@
+# Глоссарий кода
+
+Слова, которыми код называет вещи. Столбцы: слово автора (как на экране) — что это — имя в данных и коде — где живёт.
+Пути от корня репозитория. Источники: `CLAUDE.md`, `.claude/rules/*.md`, `docs/engine-api.md`, сами файлы. Нашли расхождение — верен код.
+
+## Три сущности и их части
+
+| Слово | Что это | Имя в данных и коде | Где |
+|---|---|---|---|
+| Система | Правила: поля, таблицы, эффекты, роды записей, страницы | `system`, тип `System` | `packages/schema/src/world.ts`, `packages/engine/src/model/types.ts` |
+| Лист (чарник) | Чистый DTO: введённые значения и ссылки, ничего вычисленного | `sheet`, `Sheet` | `packages/schema/src/world.ts` |
+| Лист-стол | Общий лист стола; id служебный | `desk`, `DESK_ID`, `isDesk` | `packages/engine/src/engine/owners.ts`, `packages/engine/src/events/desk.ts` |
+| Компендиум | Предметы и действия — числа и ссылки на эффекты | `compendium`, `Compendium` | `packages/schema/src/world.ts` |
+| Запись | Одна строка компендиума | `compendiumRecord` | `packages/schema/src/world.ts` |
+| Тип записи | Род записей со своими колонками и кнопкой | `recordKind`, `RECORD_KIND` | `packages/engine/src/words/glossary.ts`, `packages/engine/src/model/owned.ts` |
+| Тег поля | Машинное имя поля, на него ссылаются формулы | `tag`, `field.tag` | `packages/schema/src/world.ts` |
+| Подпись | Человеческое название, переименовывается свободно | `label` | везде |
+
+## Таблицы
+
+| Слово | Что это | Имя | Где |
+|---|---|---|---|
+| Таблица | Именованный список строк с колонками | `system.tables` | `packages/schema/src/world.ts`, `packages/engine/src/model/tables.ts` |
+| Колонка | Столбец таблицы или поле одиночного листа | `Column`, `columns` | `packages/schema/src/world.ts` |
+| Клетка | Значение колонки в строке | `cells` | `packages/engine/src/engine/cells.ts` |
+| Строка | Строка таблицы; ключ строки считается из `value` | `TableRow`, `rowKeyOf` | `packages/engine/src/model/sheet-columns.ts` |
+| Одиночный лист | Таблица формы «одна строка» — поля листа | `shape: 'single'`, `isSingle` | `packages/engine/src/model/sheet-columns.ts` |
+| Набор таблиц | Общие колонки один раз, у таблиц набора только строки | `tableForms`, `TableForm` | `packages/schema/src/world.ts`, `packages/engine/src/model/table-forms.ts` |
+| Правило броска | Что значат успех и степени для поля | `system.rolls`, `SystemRoll` | `packages/schema/src/world.ts` |
+
+## Эффекты и ход действия
+
+| Слово | Что это | Имя | Где |
+|---|---|---|---|
+| Эффект | Функция с входами; кнопка типа — её вызов | `Effect`, `effect` | `packages/schema/src/world.ts` |
+| Шаг | Одно действие цепочки эффекта | `Step`, `step` | `packages/schema/src/world.ts` |
+| Модуль шага | Тип шага за реестром: `prepare`, `finish` | `StepData`, `stepModule`, `registry` | `packages/engine/src/engine/steps/index.ts`, `packages/engine/src/api/registries.ts` |
+| Вход | Названный параметр эффекта: лист, число, выбор, поле | `param`, `params` | `packages/schema/src/world.ts` |
+| Итог | Колонки, которые эффект отдаёт после тела | `effect.returns`, `returnsOf` | `packages/schema/src/world.ts`, `packages/engine/src/core/run.ts` |
+| Подписка | Обработчик на «что случилось» у висящего эффекта | `handler`, `on`, `Sub` | `packages/schema/src/world.ts`, `packages/engine/src/core/subs.ts` |
+| Что слышно | События до/после/завершено, кости выпали, моменты хода | `PHASES`, `SEEN`, `ROLLED` | `packages/engine/src/events/happenings.ts` |
+| Момент хода | Событие времени: начало и конец хода и т. п. | `MOMENTS`, `MomentKey` | `packages/engine/src/events/moments.ts` |
+| Правка | Модификатор поля «пока висит» или правка вызова | `modifiers`, `kind: 'value' / 'edit'` | `packages/engine/src/engine/modifiers.ts`, `packages/engine/src/core/edits.ts` |
+| Этап | Порядок сложения величины (задать, прибавить, умножить) | `stages`, `stackStages` | `packages/engine/src/engine/stages.ts` |
+| Метка | Название вида действия, на которое подписываются вместо имени эффекта | `tags` у эффекта | `packages/schema/src/world.ts` |
+| Договор метки | Входы, выходы и признаки метки; слова — в `said` | `system.tags`, `TagContract` | `packages/schema/src/world.ts` |
+| Заявка | Правки «до броска» для бросков самой кнопки, в намерении | `claims` | `packages/engine/src/core/act.ts` |
+| Намерение | Что стол просит выполнить: действие, кто, цели, входы, заявки | `ActIntent` | `packages/engine/src/core/act.ts` |
+| Операция | Одна чистая функция мира: действие, бросок, вписать, надеть, ход | `perform`, `Op` | `packages/engine/src/core/perform.ts` |
+| Действие | Операция «сыграть эффект» | `act`, `runAct` | `packages/engine/src/core/act.ts` |
+| Проход | Один расчёт листа с мемоизацией и ловлей циклов | `Pass`, `calc` | `packages/engine/src/engine/calc.ts` |
+| Взгляд на лист | Проход, собранный по системе и листам | `Views`, `viewOf` | `packages/engine/src/core/view.ts` |
+| Прогон | Исполнитель: доставки, реакции, пересчёт | `Run` | `packages/engine/src/core/run.ts` |
+| Доставка | Один вызов эффекта у одного адресата в прогоне | `Delivery` | `packages/engine/src/core/run.ts` |
+| Путь | Ключ места в ходе действия (кости и ответы лежат по путям) | `Path` | `packages/engine/src/core/path.ts` |
+| Окно вопроса | Место, где ход может остановиться и спросить | `Window` | `packages/engine/src/core/path.ts` |
+| Вопрос | Остановка хода до ответа игрока | `Question`, `Pause` | `packages/engine/src/core/external.ts` |
+| Журнал внешнего | Кости и ответы, которые подал сервер | `Journal`, `External` | `packages/engine/src/core/external.ts` |
+| Пределы | Глубина обработчиков, бюджет, круги пересчёта | `Limits`, `DEFAULT_LIMITS` | `packages/engine/src/core/limits.ts` |
+| Носитель | Лист, у которого висит эффект, «я» подписки | `holder`, `NAMES` | `packages/engine/src/words/names.ts` |
+| Служебные имена | `holder`, `row`, `item`, `desk`, `roller`, `against`, `mover`, `sheet` | `NAMES`, `ServiceName` | `packages/engine/src/words/names.ts` |
+| Держание | Держатель вешает эффект и держит его; снял — связанное спало | `bond`, `holdsBond`, `sweepBonds` | `packages/engine/src/events/bonds.ts` |
+| Срок | Длительность эффекта в ходах листа | `duration.by` | `packages/engine/src/events/durations.ts` |
+| Жизненный цикл | Появилось и ушло с листа: зовёт `attach` и `detach` | `lifecycleChanges` | `packages/engine/src/events/lifecycle.ts` |
+
+## Лист на экране
+
+| Слово | Что это | Имя | Где |
+|---|---|---|---|
+| Страница | Вкладка листа; верхняя без вкладки | `SheetPage`, `pagesOf`, `topPage` | `packages/schema/src/world.ts`, `packages/engine/src/model/pages.ts` |
+| Блок | Группа полей листа на странице | `SheetBlock`, `blocks`, `blockLabel` | `packages/schema/src/world.ts`, `packages/engine/src/model/blocks.ts` |
+| Часть блока | Элемент блока листа | `SheetPart` | `packages/schema/src/world.ts` |
+| Часть (при переносе) | Единица переноса: поле, блок, эффект, таблица и т. д. | `Part`, `PartKind` | `packages/engine/src/model/bring.ts` |
+| Кусок | Готовый набор частей из образцов, который берут в систему | `Piece`, `closure` | `packages/engine/src/model/pieces.ts` |
+
+## Модули и уроки
+
+| Слово | Что это | Имя | Где |
+|---|---|---|---|
+| Модуль | Внешний пакет с манифестом и файлами (звуки, кости, фишки) | `module`, `checkManifest` | `packages/schema/src/module.ts`, `packages/engine/src/model/modules.ts` |
+| Точка модуля | Место подключения, которое модуль может давать | `POINTS` | `packages/schema/src/module.ts`, `packages/engine/src/model/modules.ts` |
+| Урок | Пошаговая подсказка по настоящему экрану | `lessons` | `apps/web/src/guide/lessons/`, `docs/guide-lessons.md` |
+| Якорь урока | Видимый элемент экрана, который шаг подсвечивает | `Anchor` | `apps/web/src/guide/anchor.ts`, `apps/web/src/guide/types.ts` |
+| Якорь держания | Слово из подписи признака шага «Наложить»: «Когда сняли якорь: остаётся» — признак `unbound`, держание не передаётся | `bond`, `unbound` | `.claude/rules/engine-model.md`, `packages/engine/src/events/bonds.ts` |
+
+## Проверка и фасад
+
+| Слово | Что это | Имя | Где |
+|---|---|---|---|
+| Фасад | Единственный вход в движок снаружи пакета | `@vtt/engine`, `ENGINE_VERSION` | `packages/engine/src/index.ts`, `packages/engine/src/api/` |
+| Проблемы | Находки линта словами экрана с адресом | `lintSystem`, `references` | `packages/engine/src/model/lint.ts`, `packages/engine/src/model/references.ts` |
+| Словарь мишеней | Выводится из объявленных тегов, нигде не хранится | `vocabulary` | `packages/engine/src/api/vocabulary.ts` |
+| Слова | Подписи шагов и общие слова; русская фраза — шаблон `tr` | `tr`, `live` | `packages/engine/src/words/tongue.ts` |
+
+Для проверки слов: `docs/engine-api.md` (фасад), `docs/latin-keys.md` (ключи и подписи), `docs/guide-lessons.md` (уроки).
