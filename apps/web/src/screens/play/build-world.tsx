@@ -1,10 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router';
 import { Button, Card, CardHead, Empty, Input, Verdict } from '../../ui/primitives.tsx';
 import { RowsTable } from '../../ui/layout.tsx';
 import { MineGroups } from '../../ui/mine-groups.tsx';
 import { listSystems, listCompendiums, publishWorld, editWorld } from '../../api/client.ts';
 import type { CompendiumSummary, SystemSummary, WorldSummary } from '@vtt/schema';
 import { Trans, useT } from '../../i18n/play.ts';
+
+function ToSystems() {
+  const t = useT('play');
+  const navigate = useNavigate();
+  return <Button size="sm" variant="primary" onClick={() => navigate('/author/start')}>{t('build.noSystems.action')}</Button>;
+}
 
 type Picked = Pick<SystemSummary, 'id' | 'title'>;
 
@@ -74,7 +81,11 @@ export function BuildWorld({ onBuilt, editing, onCancel }: { onBuilt: () => void
 
         {system === null ? (
           systems.length === 0
-            ? <Empty title={t('build.noSystems.title')} hint={t('build.noSystems.hint')} />
+            ? <Empty
+                title={t('build.noSystems.title')}
+                hint={t('build.noSystems.hint')}
+                action={<ToSystems />}
+              />
             : (
               <div className="stack stack--tight">
                 <span className="field__label">{t('build.fromSystem')}</span>

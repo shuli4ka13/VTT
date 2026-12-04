@@ -12,13 +12,14 @@ vi.mock('../../api/client.ts', () => ({
   currentToken: () => 't',
 }));
 
+import { MemoryRouter } from 'react-router';
 import { Lobby } from './lobby.tsx';
 
 describe('лобби: пустые списки ведут к следующему шагу', () => {
   afterEach(cleanup);
 
   it('столов нет — кнопка «Миры»; миров нет — кнопка «Собрать мир»', async () => {
-    render(<Lobby />);
+    render(<MemoryRouter><Lobby /></MemoryRouter>);
     const rooms = (await screen.findByText('Столов пока нет')).closest('.empty')!;
     fireEvent.click([...rooms.querySelectorAll('button')].find(node => node.textContent === 'Миры')!);
     const worlds = await waitFor(() => document.querySelector('.lobby-list .empty')!);

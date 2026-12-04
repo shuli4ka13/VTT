@@ -97,6 +97,7 @@
 .fight__out { background: transparent; border: 0; padding: 0 2px; color: var(--text-faint); cursor: pointer; font-size: var(--fs-4); line-height: 1; }
 .fight__out:hover:not(:disabled) { color: var(--danger); }
 .fight__tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }
+.fight__next { margin-left: auto; padding-left: var(--s-5); }
 .fight__span { display: inline-flex; align-items: center; gap: var(--s-2); }
 .fight__span .input { width: 5.5em; }
 .fight__span .select { width: auto; }
@@ -143,6 +144,8 @@
   .fight__order { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
   .fight__tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .fight__tools > .btn { width: 100%; }
+  .fight__next { grid-column: 1 / -1; margin-left: 0; padding-left: 0; }
+  .fight__next > .btn { width: 100%; }
   .fight__span { grid-column: 1 / -1; display: grid; grid-template-columns: 5em minmax(0, 1fr) auto; }
   .fight__span .input { width: 100%; }
   .tokens__pin { width: auto; max-width: 150px; }

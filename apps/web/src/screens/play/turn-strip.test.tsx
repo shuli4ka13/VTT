@@ -45,4 +45,20 @@ describe('полоса хода на экране', () => {
     expect(screen.getByRole('columnheader', { name: 'Второе' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Герой · Первое действие: потрачено' })).toBeTruthy();
   });
+
+  it('игрок видит кнопку отметки только при плате «на доверии»; ведущий — всегда', () => {
+    const base = room();
+    base.members = [...base.members, { userId: 'pl', name: 'И', role: 'player', sheetId: 'h' } as never];
+    const buttons = (rules: object, who: string) => {
+      cleanup();
+      useSession.setState({ userId: who } as never);
+      const state = { ...base, rules } as RoomState;
+      render(<SheetTurnStrip room={state} sheet={state.sheets[0]!} />);
+      return screen.queryAllByRole('button').length;
+    };
+    expect(buttons({ payment: 'strict' }, 'gm')).toBe(2);
+    expect(buttons({ payment: 'strict' }, 'pl')).toBe(0);
+    expect(buttons({}, 'pl')).toBe(0);
+    expect(buttons({ payment: 'trust' }, 'pl')).toBe(2);
+  });
 });

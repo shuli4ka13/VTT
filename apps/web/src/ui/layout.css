@@ -121,6 +121,9 @@
 .columns--r-folded { --right: 40px; }
 .column--folded { padding: var(--s-2) 0; align-items: center; gap: var(--s-3); overflow: hidden; }
 .column__spine { writing-mode: vertical-rl; font-size: var(--fs-2); color: var(--text-muted); letter-spacing: 0.03em; text-transform: uppercase; white-space: nowrap; }
+.column__spine[role='button'] { cursor: pointer; }
+.column__spine[role='button']:hover { color: var(--accent-hover); }
+.column__spine[role='button']:focus-visible { outline: none; box-shadow: var(--focus); }
 .column__fold { background: transparent; border: 1px solid transparent; border-radius: var(--r-1); color: var(--text-muted); cursor: pointer; padding: 0 var(--s-2); line-height: 1.6; }
 .column__fold:hover { color: var(--text); border-color: var(--border); }
 
@@ -368,6 +371,7 @@
 .sheet-table { display: grid; gap: var(--s-2) var(--s-3); align-items: center; grid-template-columns: minmax(110px, max-content) repeat(var(--cols, 1), minmax(80px, max-content)); }
 .sheet-table .field__label:empty { display: none; }
 .sheet-table__row { color: var(--text); font-size: var(--fs-3); }
+.sheet-table__row--tap { cursor: pointer; }
 .block-name { background: transparent; border: 1px solid transparent; border-radius: var(--r-1); padding: var(--s-1) var(--s-2); font-weight: 600; font-size: var(--fs-4); min-width: 6ch; max-width: 100%; }
 .block-name:hover { border-color: var(--border); }
 .block-name:focus { border-color: var(--accent); background: var(--bg-sunken); outline: none; }
@@ -384,6 +388,7 @@
 .rows-table__open { display: block; max-width: 100%; padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: inherit; text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rows-table__open:hover { color: var(--accent-hover); }
 .rows-table__open:focus-visible { outline: none; box-shadow: var(--focus); }
+.start .rows-table__open { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
 @media (max-width: 700px) {
   .rows-table { grid-template-columns: var(--rows-cols-narrow); }
   .rows-table__minor { display: none; }
