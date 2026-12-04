@@ -228,7 +228,7 @@ const cardLanded = z.object({ label: z.string(), amount: z.string().optional(), 
 export const logCard = z.object({
   rows: z.array(z.discriminatedUnion('kind', [
     cardRoll,
-    z.object({ kind: z.literal('text'), text: z.string() }),
+    z.object({ kind: z.literal('text'), text: z.string(), outcome: z.literal(true).optional() }),
     z.object({ kind: z.literal('landed'), items: z.array(cardLanded) }),
   ])),
 });

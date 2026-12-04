@@ -54,15 +54,15 @@ export interface CardRoll {
   gone?: string;
 }
 
-export type CardRow = CardRoll | { kind: 'text'; text: string } | { kind: 'landed'; items: CardLanded[] };
+export type CardRow = CardRoll | { kind: 'text'; text: string; outcome?: true } | { kind: 'landed'; items: CardLanded[] };
 
 export interface Card { rows: CardRow[] }
 
 export type Entry =
   | { fromId: string; toId: string; report: Report; hidden?: boolean }
-  | { text: string; hidden?: boolean };
+  | { text: string; hidden?: boolean; card?: Card };
 
-export const isText = (entry: Entry): entry is { text: string; hidden?: boolean } => 'text' in entry;
+export const isText = (entry: Entry): entry is { text: string; hidden?: boolean; card?: Card } => 'text' in entry;
 
 export function showsIn(entries: readonly Entry[]): Show[] {
   const out: Show[] = [];

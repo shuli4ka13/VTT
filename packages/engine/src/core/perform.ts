@@ -29,7 +29,7 @@ import { runAct } from './act.ts';
 import { render, renderLines, renderCards } from './render.ts';
 import type { ActIntent } from './act.ts';
 import type { Journal, Mode, Question, TableRules } from './external.ts';
-import type { Entry, Card } from './log.ts';
+import type { Entry, Card, CardRoll } from './log.ts';
 import type { Clock } from '../engine/clock.ts';
 import type { TurnOp } from '../events/moments.ts';
 import type { System, Sheet, SheetLook, Compendium, Die, StoredValue, WornEffect, Owned, Field } from '../model/types.ts';
@@ -231,7 +231,21 @@ const OPS: { [K in Op['op']]: Handler<K> } = {
       ? `[${rolled.dice.rolls.join(', ')}] → ${rolled.dice.kept}` : `[${rolled.dice.rolls.join(', ')}]`;
     const closed = [tag, ...(second ? [second] : [])].some(name => isSecret(fieldOf(run.system, name)));
     const plain = verdictText({ success, degree });
+    const counted = thrown.roll.claim.read.kind === 'count';
+    const row: CardRoll = {
+      kind: 'roll', title: check.label,
+      dice: rolled.dice.rolls.map(value => ({ value })),
+      ...(!counted && rolled.dice.kept != null && rolled.dice.rolls.length > 1 ? { kept: rolled.dice.kept } : {}),
+      ...(counted ? { hits: total } : {}),
+      edits: [...thrown.roll.edits],
+      adds: thrown.roll.addends.map(one => ({ label: one.label, value: one.value, ...(one.dice.length ? { dice: one.dice.map(die => ({ sides: die.sides, value: die.value })) } : {}) })),
+      ...(!counted && check.bonus ? { bonus: { value: bonus } } : {}),
+      total, parts: [],
+      ...(verdict.trim() ? { verdict } : {}),
+      ...(gone ? { gone } : {}),
+    };
     run.state.write({
+      ...(closed ? {} : { card: { rows: [row] } }),
       text: closed
         ? tr`${sheet.name} бросает «${check.label}»: ${shown}${named}${plain}${gone}`
         : thrown.roll.claim.read.kind === 'count'

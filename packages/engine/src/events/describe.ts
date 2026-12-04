@@ -334,10 +334,15 @@ export function describeParts(
 
   const lines = [...calculation, landed, shown.join(', '), told.join('; '), stop].filter(Boolean);
   const landedParts = ((entry.report.would ?? []) as Would[]).map(wouldPart);
+  const traced = worlds.length ? [] : rowsOf(entry.report.trace ?? []);
+  const changed = shown.join(', ');
+  const lastSaid = traced.reduce((found, row, at) => (row.kind === 'text' ? at : found), -1);
   const rows: CardRow[] = worlds.length ? [] : [
-    ...rowsOf(entry.report.trace ?? []),
+    ...traced.map((row, at) => (row.kind === 'text' && at === lastSaid && !changed && !stop ? { ...row, outcome: true as const } : row)),
     ...(landedParts.length ? [{ kind: 'landed' as const, items: landedParts }] : []),
-    ...[shown.join(', '), told.join('; '), stop].filter(Boolean).map(text => ({ kind: 'text' as const, text })),
+    ...(changed ? [{ kind: 'text' as const, text: changed, outcome: true as const }] : []),
+    ...(told.length ? [{ kind: 'text' as const, text: told.join('; ') }] : []),
+    ...(stop ? [{ kind: 'text' as const, text: stop, ...(changed ? {} : { outcome: true as const }) }] : []),
   ];
   return { head, lines, card: rows.some(row => row.kind !== 'text') ? { rows } : null };
 }

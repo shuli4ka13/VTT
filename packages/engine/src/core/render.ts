@@ -23,7 +23,8 @@ export function renderLines(entries: readonly Entry[], system: System, sheets: r
 
 export function renderCards(entries: readonly Entry[], system: System, sheets: readonly Sheet[], compendium?: Compendium | null): (Card | null)[] {
   return entries.map(entry => {
-    if ('text' in entry || entry.report.kind === 'moment') return null;
+    if ('text' in entry) return entry.card ?? null;
+    if (entry.report.kind === 'moment') return null;
     return describeParts(entry, system, [...sheets], compendium).card;
   });
 }

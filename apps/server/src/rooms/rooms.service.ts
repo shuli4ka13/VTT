@@ -794,7 +794,7 @@ export class RoomsService {
       const from = who[at]?.fromId;
       const to = who[at]?.report?.kind === 'cost' ? undefined : who[at]?.toId;
       return {
-        id: this.newId(), at: this.now(), text, ...(parts[at] ? { lines: parts[at]! } : {}), ...(parts[at] && cards[at] ? { card: cards[at]! } : {}), ...(hidden ? { hidden: true } : {}),
+        id: this.newId(), at: this.now(), text, ...(parts[at] ? { lines: parts[at]! } : {}), ...(cards[at] ? { card: cards[at]! } : {}), ...(hidden ? { hidden: true } : {}),
         ...(from && !isNobody(from) ? { from } : {}), ...(to && !isNobody(to) ? { to } : {}),
       };
     });
