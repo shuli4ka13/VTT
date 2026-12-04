@@ -53,7 +53,8 @@ export function CompendiumScreen() {
       left={{
         head: t('list.head'),
         body: all.length === 0
-          ? <Empty title={t('list.emptyTitle')} hint={t('list.emptyHint')} />
+          ? <Empty title={t('list.emptyTitle')} hint={t('list.emptyHint')}
+            action={kinds[0] ? <Button variant="primary" onClick={() => add(kinds[0]![0], kinds[0]![1])}>{t('list.emptyAction', { name: kinds[0]![1].label ?? kinds[0]![0] })}</Button> : undefined} />
           : (
             <List>
               <BlockBranches

@@ -22,7 +22,8 @@
     "published": "Published systems",
     "noSystems": {
       "title": "No published systems",
-      "hint": "A compendium is written for a ready system — someone has to publish it first."
+      "hint": "A compendium is written for a ready system — someone has to publish it first.",
+      "action": "Build a system"
     },
     "head": {
       "system": "System",
@@ -41,7 +42,8 @@
     "existing": "Or continue an existing one",
     "noBooks": {
       "title": "No compendiums for this system",
-      "hint": "Create the first one — it will appear here."
+      "hint": "Create the first one — it will appear here.",
+      "action": "Create a compendium"
     },
     "state": {
       "published": "published",
@@ -54,6 +56,7 @@
     "head": "Records",
     "emptyTitle": "The compendium is empty",
     "emptyHint": "Create a record by choosing a type on the right.",
+    "emptyAction": "Add a record: {{name}}",
     "unknownKind": "unknown type"
   },
   "pick": {

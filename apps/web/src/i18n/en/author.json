@@ -26,7 +26,11 @@
     "emptyHint": "Start from scratch — it will appear here right after it is created.",
     "firstHint": "You have no systems yet. Take a short lesson or start from a ready-made sample.",
     "firstLesson": "Take a lesson",
-    "firstSample": "Take a sample"
+    "firstSample": "Take a sample",
+    "search": "Search by name",
+    "searchHint": "System name",
+    "searchNone": "Nothing found",
+    "searchClear": "Clear search"
   },
   "act": {
     "open": "Open",
