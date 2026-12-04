@@ -206,6 +206,7 @@ export function MapScene({ room, rows, pick, pinned, gm, sender, targets, moving
     const node = ref.current;
     if (!node) return undefined;
     const onWheel = (event: WheelEvent) => {
+      if (!event.ctrlKey && !event.metaKey) return;
       event.preventDefault();
       const at = local(event);
       feedRef.current({ kind: 'wheel', x: at.x, y: at.y, delta: event.deltaY });
@@ -292,6 +293,7 @@ export function MapScene({ room, rows, pick, pinned, gm, sender, targets, moving
         className="map__view"
         role="group"
         aria-label={t('table.field.label')}
+        title={t('table.field.zoom')}
         onPointerDown={down}
         onPointerMove={move}
         onPointerUp={up}

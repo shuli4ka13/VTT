@@ -291,7 +291,8 @@
       "where": "Where to put {{name}}? Click a cell",
       "move": "Move {{name}}",
       "remove": "Take off the field",
-      "label": "Field"
+      "label": "Field",
+      "zoom": "Zoom — pinch on the trackpad or Ctrl/⌘ + wheel"
     },
     "newSheet": {
       "name": "name",
