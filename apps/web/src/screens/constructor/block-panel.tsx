@@ -1,12 +1,12 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useWorld, freeId } from '../../store/world.ts';
-import { useDragList } from '../../ui/drag-list.ts';
 import { PickOrder } from '../../ui/pick-order.tsx';
-import { Card, CardHead, Field, Select, Button, DangerButton, LabelInput, Verdict } from '../../ui/primitives.tsx';
+import { Card, CardHead, Fold, Select, Button, DangerButton, LabelInput, Verdict } from '../../ui/primitives.tsx';
 import { readyForSheet } from './table-field.tsx';
 import { blockNames, blockLabel, labelBlock, pageLabel, onSheet, rowKeyOf, fieldsOf, isSingle, recordKinds, pagesOf, topPage, pageOfBlock, cellHead, setWidth, setHeight, GRID, SHEET_LIST_KEYS, SHEET_LISTS, widthWords, splitWords, perRowWords, isRange, tableColumnsOf } from '@vtt/engine';
 import type { System, SheetBlock, SheetPart, SheetList } from '@vtt/schema';
 import { useT, t } from '../../i18n/author.ts';
+import './block-panel.css';
 
 export const SHEET_TABLE = 'list';
 
@@ -133,23 +133,6 @@ export function homesOf(system: System, table: string, column: string): string[]
   return (field?.placements ?? []).map(place => place.group);
 }
 
-type GroupId = 'here' | 'none' | `in:${string}`;
-
-function groupsOf(system: System, table: string, keys: string[], self: string, chosen: string[]): { id: GroupId; title: string; keys: string[] }[] {
-  const shown = new Set(fieldsOf(system).filter(f => f.home === table).map(f => f.cell?.column ?? f.tag));
-  const out = new Map<GroupId, { title: string; keys: string[] }>();
-  const put = (id: GroupId, title: string, key: string) => out.set(id, { title, keys: [...out.get(id)?.keys ?? [], key] });
-  for (const key of chosen.filter(k => shown.has(k) && keys.includes(k))) put('here', t('sheetTab:block.group.here'), key);
-  for (const key of keys.filter(k => shown.has(k))) {
-    if (chosen.includes(key)) continue;
-    const homes = homesOf(system, table, key).filter(home => home !== self);
-    if (homes.length) put(`in:${homes[0]!}`, t('sheetTab:block.group.elsewhere', { name: blockLabel(system, homes[0]!) }), key);
-    else put('none', t('sheetTab:block.group.none'), key);
-  }
-  const order = (id: GroupId) => (id === 'here' ? 0 : id === 'none' ? 1 : 2);
-  return [...out].map(([id, group]) => ({ id, ...group })).sort((a, b) => order(a.id) - order(b.id));
-}
-
 export function newPart(system: System, table: string): SheetPart {
   const keys = tableColumnsOf(system, system.tables?.[table]).map(c => c.key);
   const shown = new Set(fieldsOf(system).filter(f => f.home === table).map(f => f.cell?.column ?? f.tag));
@@ -159,54 +142,33 @@ export function newPart(system: System, table: string): SheetPart {
   return { table, columns: first ? [first] : [] };
 }
 
-function ColumnGroup({ ordered, title, keys, chosen, labelOf, onToggle, onMove, minor, onMinor, pin, onPin }: {
-  pin?: string[] | undefined;
-  onPin?: ((key: string, on: boolean) => void) | undefined;
-  minor?: string[] | undefined;
-  onMinor?: ((key: string, on: boolean) => void) | undefined;
-  ordered: boolean;
-  title: string;
-  keys: string[];
-  chosen: string[];
-  labelOf: (key: string) => string;
-  onToggle: (key: string, on: boolean) => void;
-  onMove: (key: string, to: string, after: boolean) => void;
-}) {
-  const t = useT('sheetTab');
-  const drag = useDragList(onMove, 'x');
+export function rowGroups(system: System, table: string): { title: string; keys: string[] }[] {
+  const rows = system.tables?.[table]?.rows ?? [];
+  const columns = tableColumnsOf(system, system.tables?.[table]).filter(c => (c.kind === 'choice' || c.kind === 'text') && !c.expr);
+  const out: { title: string; keys: string[] }[] = [];
+  const several = columns.length > 1;
+  for (const column of columns) {
+    const by = new Map<string, string[]>();
+    for (const row of rows) {
+      const cell = (row.cells as Record<string, unknown> | undefined)?.[column.key];
+      if (typeof cell !== 'string' || !cell) continue;
+      by.set(cell, [...by.get(cell) ?? [], rowKeyOf(row)]);
+    }
+    if (by.size < 2 || by.size >= rows.length) continue;
+    for (const [value, keys] of by) {
+      const from = column.from ? system.tables?.[column.from]?.rows?.find(r => rowKeyOf(r) === value) : undefined;
+      const name = from?.label ?? value;
+      out.push({ title: several ? `${column.label || column.key}: ${name}` : name, keys });
+    }
+  }
+  return out;
+}
+
+function Line({ label, tip, children }: { label: string; tip?: string | undefined; children: ReactNode }) {
   return (
-    <div className="stack stack--tight block-pick">
-      <span className="block-pick__title">{ordered ? t('block.pick.shown') : title}{ordered && keys.length > 1 ? <span className="faint">{t('block.pick.reorder')}</span> : null}</span>
-      <div className="inline inline--tight">
-        {keys.map(key => {
-          const on = chosen.includes(key);
-          return (
-            <span key={key} className={`inline inline--tight${ordered ? ` drag-item${drag.mark(key)}` : ''}`} {...(ordered ? drag.props(key) : {})}>
-              {ordered ? <span className="drag-grip" aria-hidden>⋮⋮</span> : null}
-              <label className="inline inline--tight">
-                <input type="checkbox" checked={on} onChange={() => onToggle(key, on)} />
-                {labelOf(key)}
-              </label>
-              {ordered && on && onMinor ? (() => {
-                const marked = (minor ?? []).includes(key);
-                const alone = !marked && keys.filter(k => !(minor ?? []).includes(k)).length <= 1;
-                return (
-                  <label className="inline inline--tight faint">
-                    <input type="checkbox" checked={marked} disabled={alone} onChange={() => onMinor(key, !marked)} />
-                    {t('block.minor')}
-                  </label>
-                );
-              })() : null}
-              {ordered && on && onPin ? (
-                <label className="inline inline--tight faint">
-                  <input type="checkbox" checked={(pin ?? []).includes(key)} onChange={() => onPin(key, !(pin ?? []).includes(key))} />
-                  {t('block.pin')}
-                </label>
-              ) : null}
-            </span>
-          );
-        })}
-      </div>
+    <div className="block-line" {...(tip ? { title: tip } : {})}>
+      <span className="block-line__label">{label}</span>
+      <div className="block-line__value">{children}</div>
     </div>
   );
 }
@@ -256,136 +218,165 @@ export function BlockPanel({ name, system }: { name: string; system: System }) {
             editSystem(draft => labelBlock(draft, name, clean));
           }} />}
         actions={<Button size="sm" variant="ghost" onClick={() => pick({ activeBlock: null })}>×</Button>} />
-      <Field label={t('block.parent.label')}>
-        <Select<string> label={t('block.parent.aria')} value={block.parent ?? ''}
-          options={[['', t('block.parent.top')], ...parents.map(p => [p, blockLabel(system, p)] as const)]}
-          onChange={next => edit(target => { if (next) target.parent = next; else delete target.parent; })} />
-      </Field>
-      {pages.length ? (
-        <Field label={t('block.page.label')}>
-          <Select<string> label={t('block.page.aria')} value={block.page ?? ''}
-            options={[['', block.parent ? t('block.page.likeParent', { name: blockLabel(system, block.parent) }) : firstTab ? t('block.page.firstTab', { name: pageLabel(system, firstTab.key) }) : t('block.page.firstTabPlain')], ...pages.map(page => [page.key, page.top ? t('block.page.aboveTabs', { name: pageLabel(system, page.key) }) : pageLabel(system, page.key)] as const)]}
-            onChange={next => edit(target => { if (next) target.page = next; else delete target.page; })} />
-        </Field>
-      ) : null}
-      <Field label={t('block.width.label')} hint={block.under ? t('block.width.hintUnder', { name: head ? blockLabel(system, head.key) : '' }) : t('block.width.hint')}>
-        <Select<string> label={t('block.width.aria')} value={String(head?.width ?? GRID)}
-          options={Array.from({ length: GRID }, (_, at) => [String(at + 1), widthWords(at + 1)] as const).reverse()}
-          onChange={next => editSystem(draft => setWidth(draft, name, Number(next)))} />
-      </Field>
-      <label className="inline inline--tight">
-        <input type="checkbox" checked={block.under === true}
-          onChange={event => { const on = event.currentTarget.checked; edit(target => { if (on) { target.under = true; delete target.width; } else delete target.under; }); }} />
-        {t('block.under')}
-      </label>
-      <Field label={t('block.height.label')} hint={t('block.height.hint')}>
-        <LabelInput value={block.height ? String(block.height) : ''} placeholder={t('block.height.placeholder')}
-          onCommit={text => {
-            const clean = text.trim();
-            const n = Number(clean);
-            if (clean && !Number.isFinite(n)) return;
-            editSystem(draft => setHeight(draft, name, clean ? n : undefined));
-          }} />
-      </Field>
-      {phoneApplies(system, name) ? (
-        <Field label={t('block.phone.label')} hint={t('block.phone.hint')}>
-          <Select<PhoneMode> label={t('block.phone.aria')} value={block.phone ?? ''}
-            options={[['', t('block.phone.show')], ['fold', t('block.phone.fold')], ['hide', t('block.phone.hide')]]}
-            onChange={next => editSystem(draft => setPhone(draft, name, next))} />
-        </Field>
-      ) : null}
-      <label className="inline inline--tight">
-        <input type="checkbox" checked={block.bare === true}
-          onChange={event => { const on = event.currentTarget.checked; edit(target => { if (on) target.bare = true; else delete target.bare; }); }} />
-        {t('block.bare')}
-      </label>
-      <Field label={t('block.list.label')} hint={t('block.list.hint')}>
-        <Select<string> label={t('block.list.aria')} value={block.list ?? ''}
-          options={[['', t('common:no')], ...SHEET_LIST_KEYS.map(list => [list, SHEET_LISTS[list]] as const)]}
-          onChange={next => editSystem(draft => {
-            for (const other of draft.blocks ?? []) {
-              if (other.key === name) { if (next) other.list = next as SheetList; else delete other.list; }
-              else if (next && other.list === next) delete other.list;
-            }
-          })} />
-      </Field>
-      {block.list === 'things' ? (() => {
-        const all = recordKinds(system).filter(([, kind]) => kind.use === 'item').map(([key]) => key);
-        return (
-          <Field label={t('block.kinds')}>
-            <PickOrder keys={all} chosen={block.kinds ?? all} labelOf={key => system.tables?.[key]?.label || key}
-              onChange={next => edit(target => {
-                if (next.length === all.length && next.every((key, at) => key === all[at])) delete target.kinds; else target.kinds = next;
-              })} />
-          </Field>
-        );
-      })() : null}
-      {block.parts.some(part => isSingle(system.tables?.[part.table])) ? (
-        <Field label={t('block.per.label')}>
-          <Select<string> label={t('block.per.aria')} value={String(block.per ?? '')}
-            options={[['', t('block.per.auto')], ...Array.from({ length: GRID }, (_, at) => [String(at + 1), perRowWords(at + 1)] as const)]}
-            onChange={next => edit(target => { if (next) target.per = Number(next); else delete target.per; })} />
-        </Field>
-      ) : null}
-      {block.parts.some(part => !isSingle(system.tables?.[part.table])) ? (
-        <Field label={t('block.split.label')}>
-          <Select<string> label={t('block.split.aria')} value={String(block.split ?? 1)}
-            options={Array.from({ length: GRID }, (_, at) => [String(at + 1), splitWords(at + 1)] as const)}
-            onChange={next => edit(target => { if (Number(next) > 1) target.split = Number(next); else delete target.split; })} />
-        </Field>
-      ) : null}
       {block.parts.map((part, index) => {
         const table = system.tables?.[part.table];
         const columns = tableColumnsOf(system, table);
         const rows = table?.rows ?? [];
         const single = table?.shape === 'single';
-        const chosen = part.columns ?? columns.map(c => c.key);
+        const all = columns.map(c => c.key);
+        const chosen = part.columns ?? all;
         const chosenRows = part.rows ?? rows.map(rowKeyOf);
+        const placed = new Set(fieldsOf(system).filter(f => f.home === part.table).map(f => f.cell?.column ?? f.tag));
+        const pickable = all.filter(key => placed.has(key));
+        const groups = rowGroups(system, part.table);
         return (
-          <div key={index} className="stack stack--tight">
-            <Field label={t('block.table.label')} hint={t('block.table.hint')}>
+          <div key={index} className="stack stack--tight block-part">
+            <Line label={t('block.table.label')} tip={t('block.table.hint')}>
               <Select<string> label={t('block.table.aria')} value={part.table}
                 options={tables.map(([id, label]) => [id, label] as const)}
                 onChange={next => choose(next, index)} />
-            </Field>
-            <Field label={t('block.columns')}>
-              <div className="stack stack--tight">
-                {groupsOf(system, part.table, columns.map(c => c.key), name, chosen).map(({ id, title, keys }) => (
-                  <ColumnGroup key={id} ordered={id === 'here'} title={title} keys={keys} chosen={chosen}
-                    labelOf={key => { const column = columns.find(c => c.key === key); return column?.label || key; }}
-                    onToggle={(key, on) => editPart(index, target => {
-                      const all = columns.map(c => c.key);
-                      const now = target.columns ?? all;
-                      target.columns = on ? now.filter(k => k !== key) : [...now, key];
-                      dropMinor(target, target.columns);
-                      dropPin(target, target.columns);
-                    })}
-                    {...(single && pinApplies(system, name) ? { pin: part.pin, onPin: (key: string, on: boolean) => editPart(index, target => setPin(target, key, on)) } : {})}
-                    {...(single ? {} : { minor: part.minor, onMinor: (key: string, on: boolean) => editPart(index, target => setMinor(target, key, on)) })}
-                    onMove={(key, to, after) => editPart(index, target => moveColumnTo(target, columns.map(c => c.key), key, to, after))} />
-                ))}
-              </div>
-            </Field>
+            </Line>
+            <span className="block-part__head">{t('block.columns')}</span>
+            <PickOrder keys={pickable} chosen={chosen}
+              labelOf={key => columns.find(c => c.key === key)?.label || key}
+              note={key => { const home = homesOf(system, part.table, key).find(h => h !== name); return home ? t('block.group.elsewhere', { name: blockLabel(system, home) }) : undefined; }}
+              extra={(key, shown) => {
+                const marks: ReactNode[] = [];
+                if (!single) {
+                  const marked = (part.minor ?? []).includes(key);
+                  const alone = !marked && shown.filter(k => !(part.minor ?? []).includes(k)).length <= 1;
+                  marks.push(
+                    <label key="minor" className="pick__mark faint" title={t('block.minor')}>
+                      <input type="checkbox" checked={marked} disabled={alone} onChange={() => editPart(index, target => setMinor(target, key, !marked))} />
+                      {t('block.minorShort')}
+                    </label>
+                  );
+                }
+                if (single && pinApplies(system, name)) {
+                  const on = (part.pin ?? []).includes(key);
+                  marks.push(
+                    <label key="pin" className="pick__mark faint" title={t('block.pin')}>
+                      <input type="checkbox" checked={on} onChange={() => editPart(index, target => setPin(target, key, !on))} />
+                      {t('block.pinShort')}
+                    </label>
+                  );
+                }
+                return marks;
+              }}
+              onChange={next => editPart(index, target => {
+                target.columns = [...next, ...(target.columns ?? all).filter(k => !pickable.includes(k))];
+                dropMinor(target, target.columns);
+                dropPin(target, target.columns);
+              })} />
             {single ? null : (
-              <Field label={t('block.rows')}>
-                <PickOrder keys={rows.map(rowKeyOf)} chosen={chosenRows}
+              <>
+                <span className="block-part__head">{t('block.rows')}</span>
+                <PickOrder keys={rows.map(rowKeyOf)} chosen={chosenRows} groups={groups}
                   labelOf={key => { const row = rows.find(one => rowKeyOf(one) === key); return row?.label ?? String(row?.value ?? key); }}
                   onChange={next => editPart(index, target => {
-                    const all = rows.map(rowKeyOf);
+                    const every = rows.map(rowKeyOf);
                     if (!next.length) return;
-                    if (next.length === all.length && next.every((key, at) => key === all[at])) delete target.rows; else target.rows = next;
+                    if (next.length === every.length && next.every((key, at) => key === every[at])) delete target.rows; else target.rows = next;
                   })} />
-              </Field>
+              </>
             )}
-            <Field label={t('block.by.label')}>
-              <Select<string> label={t('block.by.aria')} value={part.by ?? ''}
-                options={[['', t('block.by.none')], ...columns.map(c => [c.key, c.label || c.key] as const)]}
-                onChange={next => editPart(index, target => { if (next) target.by = next; else delete target.by; })} />
-            </Field>
             <DangerButton size="sm" onConfirm={() => edit(target => { target.parts.splice(index, 1); })}>{t('block.removePart')}</DangerButton>
           </div>
         );
       })}
+      <Line label={t('block.width.label')} tip={block.under ? t('block.width.hintUnder', { name: head ? blockLabel(system, head.key) : '' }) : t('block.width.hint')}>
+        <Select<string> label={t('block.width.aria')} value={String(head?.width ?? GRID)}
+          options={Array.from({ length: GRID }, (_, at) => [String(at + 1), widthWords(at + 1)] as const).reverse()}
+          onChange={next => editSystem(draft => setWidth(draft, name, Number(next)))} />
+      </Line>
+      <Fold title={t('block.more')}>
+        <div className="stack stack--tight">
+          <Line label={t('block.parent.label')}>
+            <Select<string> label={t('block.parent.aria')} value={block.parent ?? ''}
+              options={[['', t('block.parent.top')], ...parents.map(p => [p, blockLabel(system, p)] as const)]}
+              onChange={next => edit(target => { if (next) target.parent = next; else delete target.parent; })} />
+          </Line>
+          {pages.length ? (
+            <Line label={t('block.page.label')}>
+              <Select<string> label={t('block.page.aria')} value={block.page ?? ''}
+                options={[['', block.parent ? t('block.page.likeParent', { name: blockLabel(system, block.parent) }) : firstTab ? t('block.page.firstTab', { name: pageLabel(system, firstTab.key) }) : t('block.page.firstTabPlain')], ...pages.map(page => [page.key, page.top ? t('block.page.aboveTabs', { name: pageLabel(system, page.key) }) : pageLabel(system, page.key)] as const)]}
+                onChange={next => edit(target => { if (next) target.page = next; else delete target.page; })} />
+            </Line>
+          ) : null}
+          <label className="inline inline--tight">
+            <input type="checkbox" checked={block.under === true}
+              onChange={event => { const on = event.currentTarget.checked; edit(target => { if (on) { target.under = true; delete target.width; } else delete target.under; }); }} />
+            {t('block.under')}
+          </label>
+          <Line label={t('block.height.label')} tip={t('block.height.hint')}>
+            <LabelInput value={block.height ? String(block.height) : ''} placeholder={t('block.height.placeholder')}
+              onCommit={text => {
+                const clean = text.trim();
+                const n = Number(clean);
+                if (clean && !Number.isFinite(n)) return;
+                editSystem(draft => setHeight(draft, name, clean ? n : undefined));
+              }} />
+          </Line>
+          {phoneApplies(system, name) ? (
+            <Line label={t('block.phone.label')} tip={t('block.phone.hint')}>
+              <Select<PhoneMode> label={t('block.phone.aria')} value={block.phone ?? ''}
+                options={[['', t('block.phone.show')], ['fold', t('block.phone.fold')], ['hide', t('block.phone.hide')]]}
+                onChange={next => editSystem(draft => setPhone(draft, name, next))} />
+            </Line>
+          ) : null}
+          <label className="inline inline--tight">
+            <input type="checkbox" checked={block.bare === true}
+              onChange={event => { const on = event.currentTarget.checked; edit(target => { if (on) target.bare = true; else delete target.bare; }); }} />
+            {t('block.bare')}
+          </label>
+          <Line label={t('block.list.label')} tip={t('block.list.hint')}>
+            <Select<string> label={t('block.list.aria')} value={block.list ?? ''}
+              options={[['', t('common:no')], ...SHEET_LIST_KEYS.map(list => [list, SHEET_LISTS[list]] as const)]}
+              onChange={next => editSystem(draft => {
+                for (const other of draft.blocks ?? []) {
+                  if (other.key === name) { if (next) other.list = next as SheetList; else delete other.list; }
+                  else if (next && other.list === next) delete other.list;
+                }
+              })} />
+          </Line>
+          {block.list === 'things' ? (() => {
+            const kinds = recordKinds(system).filter(([, kind]) => kind.use === 'item').map(([key]) => key);
+            return (
+              <>
+                <span className="block-part__head">{t('block.kinds')}</span>
+                <PickOrder keys={kinds} chosen={block.kinds ?? kinds} labelOf={key => system.tables?.[key]?.label || key}
+                  onChange={next => edit(target => {
+                    if (next.length === kinds.length && next.every((key, at) => key === kinds[at])) delete target.kinds; else target.kinds = next;
+                  })} />
+              </>
+            );
+          })() : null}
+          {block.parts.some(part => isSingle(system.tables?.[part.table])) ? (
+            <Line label={t('block.per.label')}>
+              <Select<string> label={t('block.per.aria')} value={String(block.per ?? '')}
+                options={[['', t('block.per.auto')], ...Array.from({ length: GRID }, (_, at) => [String(at + 1), perRowWords(at + 1)] as const)]}
+                onChange={next => edit(target => { if (next) target.per = Number(next); else delete target.per; })} />
+            </Line>
+          ) : null}
+          {block.parts.some(part => !isSingle(system.tables?.[part.table])) ? (
+            <Line label={t('block.split.label')}>
+              <Select<string> label={t('block.split.aria')} value={String(block.split ?? 1)}
+                options={Array.from({ length: GRID }, (_, at) => [String(at + 1), splitWords(at + 1)] as const)}
+                onChange={next => edit(target => { if (Number(next) > 1) target.split = Number(next); else delete target.split; })} />
+            </Line>
+          ) : null}
+          {block.parts.map((part, index) => {
+            const columns = tableColumnsOf(system, system.tables?.[part.table]);
+            return (
+              <Line key={index} label={block.parts.length > 1 ? `${t('block.by.label')} · ${system.tables?.[part.table]?.label || part.table}` : t('block.by.label')}>
+                <Select<string> label={t('block.by.aria')} value={part.by ?? ''}
+                  options={[['', t('block.by.none')], ...columns.map(c => [c.key, c.label || c.key] as const)]}
+                  onChange={next => editPart(index, target => { if (next) target.by = next; else delete target.by; })} />
+              </Line>
+            );
+          })}
+        </div>
+      </Fold>
       {asking ? (
         <Verdict tone="warn">
           <div className="stack stack--tight">

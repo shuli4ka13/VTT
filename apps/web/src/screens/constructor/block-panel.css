@@ -1,0 +1,6 @@
+.block-line { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: var(--s-2); min-width: 0; }
+.block-line__label { font-size: var(--fs-2); color: var(--text-muted); white-space: nowrap; }
+.block-line__value { min-width: 0; display: flex; flex-direction: column; }
+.block-part { padding-top: var(--s-2); }
+.block-part__head { font-size: var(--fs-2); color: var(--text-muted); }
+.pick__mark { display: inline-flex; align-items: center; gap: var(--s-1); font-size: var(--fs-2); white-space: nowrap; }
