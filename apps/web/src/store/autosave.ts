@@ -103,6 +103,11 @@ export function markClean(): void {
 
 function schedule(): void {
   if (holding) return;
+  if (useWorld.getState().viewing) {
+    if (timer) { clearTimeout(timer); timer = null; }
+    pending = null;
+    return;
+  }
   if (timer) { clearTimeout(timer); timer = null; }
   pending = null;
 
@@ -175,6 +180,7 @@ const canonical = (value: unknown): unknown =>
 const sameData = (a: unknown, b: unknown): boolean => JSON.stringify(canonical(a)) === JSON.stringify(canonical(b));
 
 async function reconcile(): Promise<void> {
+  if (useWorld.getState().viewing) { checked = true; return; }
   const before = useWorld.getState().origin;
   const system$ = before.mode === 'system';
   const id = system$ ? before.systemId : before.compendiumId;

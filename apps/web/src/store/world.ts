@@ -51,6 +51,11 @@ export interface Origin {
   compendiumVersion?: string;
 }
 
+export interface Viewing {
+  id: string;
+  title: string;
+}
+
 export type ConstructorTab = 'sheet' | 'dictionaries' | 'effects' | 'records';
 
 export interface WorldState {
@@ -58,6 +63,7 @@ export interface WorldState {
   compendium: Compendium;
   sheets: Sheet[];
   origin: Origin;
+  viewing: Viewing | null;
 
   activeFieldTag: string | null;
   activeGroupName: string | null;
@@ -90,6 +96,7 @@ export interface WorldState {
   editSheets: (edit: (draft: Sheet[]) => void) => void;
 
   replaceWorld: (world: { system: System; compendium: Compendium; sheets: Sheet[] }) => void;
+  viewWorld: (world: { system: System; compendium: Compendium; sheets: Sheet[] }, viewing: Viewing, origin: Origin) => void;
   setOrigin: (patch: Partial<Origin>) => void;
 }
 
@@ -126,11 +133,29 @@ let restoreProblem: string | null = null;
 
 const worldStorage = lazyStorage(() => localStorage);
 
-export const useWorld = create<WorldState>()(persist(set => ({
+const cleared = (sheets: Sheet[]) => ({
+  activeFieldTag: null,
+  activeColumn: null,
+  activeBlock: null,
+  activePage: null,
+  activeThing: null,
+  activeRow: null,
+  activeIn: null,
+  activeGroupName: null,
+  activeEffectId: null,
+  activeRecordKind: null,
+  activeSheetKind: null,
+  activeRecordId: null,
+  activeSheetTable: null,
+  activeSheetId: sheets[0]?.id ?? null,
+});
+
+export const useWorld = create<WorldState>()(persist((set, get) => ({
   system: emptySystem(),
   compendium: { records: [] },
   sheets: [],
   origin: { mode: 'system' },
+  viewing: null,
 
   activeFieldTag: null,
   activeGroupName: null,
@@ -154,6 +179,7 @@ export const useWorld = create<WorldState>()(persist(set => ({
   pick: what => set(what),
 
   editSystem: edit => set(state => {
+    if (state.viewing) return {};
     const draft = structuredClone(state.system);
     inSystemTongue(draft, () => edit(draft));
     tidyLayout(draft);
@@ -163,8 +189,10 @@ export const useWorld = create<WorldState>()(persist(set => ({
   }),
 
   editEffect: (id, edit) => {
+    if (get().viewing) return;
     useFormulaBar.getState().flush();
     set(state => {
+      if (state.viewing) return {};
       const current = state.system.effects[id];
       if (!current) return {};
       const draft = structuredClone(current);
@@ -176,6 +204,7 @@ export const useWorld = create<WorldState>()(persist(set => ({
   },
 
   editColumn: (table, key, edit) => set(state => {
+    if (state.viewing) return {};
     const home = state.system.tables?.[table];
     const at = tableColumnsOf(state.system, home).findIndex(c => c.key === key);
     if (!home || at < 0) return {};
@@ -189,6 +218,7 @@ export const useWorld = create<WorldState>()(persist(set => ({
   }),
 
   editRules: edit => set(state => {
+    if (state.viewing) return {};
     const { effects, ...rest } = state.system;
     const draft = { ...structuredClone(rest), effects } as System;
     inSystemTongue(draft, () => edit(draft));
@@ -201,6 +231,7 @@ export const useWorld = create<WorldState>()(persist(set => ({
   }),
 
   editCompendium: edit => set(state => {
+    if (state.viewing) return {};
     const draft = structuredClone(state.compendium);
     inSystemTongue(state.system, () => edit(draft));
     const patch = { compendium: draft };
@@ -209,6 +240,7 @@ export const useWorld = create<WorldState>()(persist(set => ({
   }),
 
   editSheets: edit => set(state => {
+    if (state.viewing) return {};
     const draft = structuredClone(state.sheets);
     inSystemTongue(state.system, () => edit(draft));
     return { sheets: draft };
@@ -219,23 +251,13 @@ export const useWorld = create<WorldState>()(persist(set => ({
   replaceWorld: world => {
     useLookup.getState().close();
     useHistory.getState().clear();
-    set({
-      ...world,
-      activeFieldTag: null,
-      activeColumn: null,
-      activeBlock: null,
-      activePage: null,
-      activeThing: null,
-      activeRow: null,
-      activeIn: null,
-      activeGroupName: null,
-      activeEffectId: null,
-      activeRecordKind: null,
-      activeSheetKind: null,
-      activeRecordId: null,
-      activeSheetTable: null,
-      activeSheetId: world.sheets[0]?.id ?? null,
-    });
+    set({ ...world, ...cleared(world.sheets), viewing: null });
+  },
+
+  viewWorld: (world, viewing, origin) => {
+    useLookup.getState().close();
+    useHistory.getState().clear();
+    set({ ...world, ...cleared(world.sheets), viewing, origin });
   },
 }), {
   name: 'vtt.world',
@@ -245,13 +267,19 @@ export const useWorld = create<WorldState>()(persist(set => ({
     compendium: state.compendium,
     sheets: state.sheets,
     origin: state.origin,
+    viewing: state.viewing,
   }),
 
   merge: (saved, current) => {
     if (saved == null) return current;
-    const { origin, ...kept } = saved as { origin?: Origin } & Record<string, unknown>;
+    const { origin, viewing, ...kept } = saved as { origin?: Origin; viewing?: Viewing | null } & Record<string, unknown>;
     const parsed = W.world.safeParse(kept);
-    if (parsed.success) return { ...current, ...parsed.data, ...(origin ? { origin } : {}) };
+    if (parsed.success) {
+      return {
+        ...current, ...parsed.data, ...(origin ? { origin } : {}),
+        viewing: viewing && typeof viewing.id === 'string' && typeof viewing.title === 'string' ? { id: viewing.id, title: viewing.title } : null,
+      };
+    }
 
     const first = parsed.error.issues[0];
     restoreProblem = first
@@ -263,6 +291,7 @@ export const useWorld = create<WorldState>()(persist(set => ({
 }));
 
 export function undoEdit(): boolean {
+  if (useWorld.getState().viewing) return false;
   useFormulaBar.getState().flush();
   const { system, compendium } = useWorld.getState();
   const step = useHistory.getState().back({ system, compendium });
@@ -273,6 +302,7 @@ export function undoEdit(): boolean {
 }
 
 export function redoEdit(): boolean {
+  if (useWorld.getState().viewing) return false;
   useFormulaBar.getState().flush();
   const { system, compendium } = useWorld.getState();
   const step = useHistory.getState().forward({ system, compendium });
@@ -285,7 +315,9 @@ export function redoEdit(): boolean {
 export function useEditHistory(): { canUndo: boolean; canRedo: boolean } {
   const system = useWorld(s => s.system);
   const compendium = useWorld(s => s.compendium);
+  const viewing = useWorld(s => s.viewing);
   const history = useHistory();
+  if (viewing) return { canUndo: false, canRedo: false };
   const current = { system, compendium };
   return { canUndo: history.canBack(current), canRedo: history.canForward(current) };
 }
@@ -316,6 +348,18 @@ export function keepStaleDraft(saved: unknown): boolean {
   useStaleDraft.getState().set(true);
   return true;
 }
+
+const rawSetState = useWorld.setState;
+useWorld.setState = ((patch: unknown, replace?: boolean) => {
+  const resolved = typeof patch === 'function' ? (patch as (state: WorldState) => unknown)(useWorld.getState()) : patch;
+  if (useWorld.getState().viewing && resolved && typeof resolved === 'object') {
+    if (replace) return;
+    const { system: _s, compendium: _c, sheets: _h, ...rest } = resolved as Partial<WorldState>;
+    (rawSetState as (p: unknown, r?: boolean) => void)(rest, replace);
+    return;
+  }
+  (rawSetState as (p: unknown, r?: boolean) => void)(resolved, replace);
+}) as typeof useWorld.setState;
 
 onOtherUser(() => {
   useWorld.getState().replaceWorld({ system: emptySystem(), compendium: { records: [] }, sheets: [] });

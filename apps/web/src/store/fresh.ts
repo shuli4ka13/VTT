@@ -13,6 +13,7 @@ export interface Fresh {
 export const useFresh = create<{ fresh: Fresh | null }>(() => ({ fresh: null }));
 
 export function bring(label: string, make: (system: System) => Brought): void {
+  if (useWorld.getState().viewing) return;
   const before = useWorld.getState().system;
   const out = make(before);
   if (!out.added.length) return;
@@ -21,6 +22,7 @@ export function bring(label: string, make: (system: System) => Brought): void {
 }
 
 export function undoFresh(): void {
+  if (useWorld.getState().viewing) return;
   const fresh = useFresh.getState().fresh;
   if (!fresh || useWorld.getState().system !== fresh.after) return;
   useWorld.setState({ system: fresh.before });

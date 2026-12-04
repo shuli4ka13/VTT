@@ -32,10 +32,18 @@
     "searchNone": "Nothing found",
     "searchClear": "Clear search"
   },
+  "view": {
+    "strip": "Sample “{{title}}” is open for viewing — changes are not saved",
+    "copy": "Copy to mine",
+    "copying": "copying…",
+    "close": "Close",
+    "unsaved": "Save your own system first, then you can view a sample"
+  },
   "act": {
     "open": "Open",
     "copy": "Make a copy",
-    "remove": "Delete"
+    "remove": "Delete",
+    "view": "View"
   },
   "head": {
     "system": "System",
