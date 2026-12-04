@@ -15,6 +15,7 @@ import { focusNew } from '../../../ui/focus-new.ts';
 import { shownDice } from '../../../ui/formula-lang.ts';
 import { dataT, t, useT } from '../../../i18n/author.ts';
 import { KEYS } from '../factory.ts';
+import './params-editor.css';
 
 const SHEETS = 'sheet+many';
 const paramKinds = () => [...kindsFor('param'), [SHEETS, t('params:kind.sheets')] as const];
@@ -157,6 +158,15 @@ export function ParamsEditor({ id, effect, system, onEdit }: {
   );
 }
 
+function Tick({ label, tip, aria, checked, onChange }: { label: string; tip: string; aria: string; checked: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <label className="field param-tick" title={tip}>
+      <input type="checkbox" aria-label={aria} checked={checked} onChange={e => onChange(e.target.checked)} />
+      <span className="field__label">{label}</span>
+    </label>
+  );
+}
+
 function ParamForm({ param, keys, system, effect, locked, change, onLabel, onKey, onMain }: {
   param: Loose; keys: string[]; system: System; effect: Effect; locked: boolean;
   change: (fn: (target: Loose) => void) => void;
@@ -167,12 +177,14 @@ function ParamForm({ param, keys, system, effect, locked, change, onLabel, onKey
   const kind = String(param.kind ?? 'number');
   const askable = (ASKABLE as readonly string[]).includes(kind);
   const tables = choiceTables(system).map(([key, list]) => [key, list.label || key] as const);
-  const rare = Boolean(param.ask?.hint) || Boolean(param.ask?.if) || (Boolean(param.ask) && Boolean(param.optional)) || (kind === 'sheet' && Boolean(param.from)) || param.role === 'amount' || param.min !== undefined || param.max !== undefined || Boolean(param.measure) || Boolean(param.count) || Boolean(param.repeat);
+  const name = param.label ?? param.key;
+  const rare = (kind === 'sheet' && Boolean(param.from)) || param.role === 'amount' || param.min !== undefined || param.max !== undefined || Boolean(param.measure) || Boolean(param.count) || Boolean(param.repeat);
   const [more, setMore] = useState(rare);
   const full = more || rare;
+  const measurable = Boolean(param.ask) && (kind === 'number' || kind === 'choice' || kind === 'boolean');
   return (
     <div className="param-form">
-      <div className="param-form__row">
+      <div className="param-grid">
         <Field label={t('field.name')}><LabelInput value={param.label ?? ''} onCommit={onLabel} /></Field>
         <Field label={t('field.kind')}>
           <Select
@@ -191,7 +203,7 @@ function ParamForm({ param, keys, system, effect, locked, change, onLabel, onKey
           />
         </Field>
         {kind === 'record' ? (
-          <Field label={t('field.record.label')} hint={t('field.record.hint')}>
+          <Field label={t('field.record.label')} tip={t('field.record.hint')}>
             <Select
               value={String(param.from ?? '')}
               options={[['', t('field.record.pick')], ...recordKinds(system).map(([key, table]) => [key, table.label || key] as const)] as never}
@@ -209,7 +221,7 @@ function ParamForm({ param, keys, system, effect, locked, change, onLabel, onKey
           </Field>
         ) : null}
         {kind === 'sheet' && param.many ? (
-          <Field label={t('each.label')} hint={t('each.hint')}>
+          <Field label={t('each.label')} tip={t('each.hint')}>
             <Input value={param.item?.label ?? param.item?.key ?? ''} placeholder={t('each.placeholder')}
               onChange={next => change(t => {
                 const label = next.trim();
@@ -223,7 +235,7 @@ function ParamForm({ param, keys, system, effect, locked, change, onLabel, onKey
           </Field>
         ) : null}
         {kind === 'sheet' && !param.many ? (
-          <Field label={t('who.label')} hint={t('who.hint')}>
+          <Field label={t('who.label')} tip={t('who.hint')}>
             <Select
               value={param.role === 'target' || param.role === 'actor' ? param.role : ''}
               options={[['', t('who.given')], ['target', t('who.target')], ['actor', t('who.actor')]] as const}
@@ -231,10 +243,10 @@ function ParamForm({ param, keys, system, effect, locked, change, onLabel, onKey
             />
           </Field>
         ) : null}
-        <Field label={t('missing.label')}>
-          <span className="param-form__pair" title={t('missing.title')}>
+        <Field label={t('missing.label')} tip={t('missing.title')}>
+          <span className="param-form__pair">
             <Select<string>
-              label={t('missing.aria', { name: param.label ?? param.key })}
+              label={t('missing.aria', { name })}
               value={modeOf(param)}
               options={modesFor(kind, askable)}
               onChange={next => change(t => {
@@ -251,113 +263,100 @@ function ParamForm({ param, keys, system, effect, locked, change, onLabel, onKey
           </span>
         </Field>
       </div>
-      {full ? (
-        <div className="param-form__row">
-          {param.ask ? (
-            <Field label={t('hint.label')} hint={t('hint.hint')}>
-              <Input
-                value={param.ask.hint ?? ''}
-                placeholder={t('hint.placeholder')}
-                onChange={next => change(t => {
-                  if (!t.ask) return;
-                  if (next) t.ask.hint = next; else delete t.ask.hint;
-                })}
-              />
-            </Field>
-          ) : null}
-          {param.ask ? (
-            <Field label={t('skip.label')} hint={t('skip.hint')}>
-              <input
-                type="checkbox" className="sheet-grid__check"
-                aria-label={t('skip.aria', { name: param.label ?? param.key })}
-                checked={Boolean(param.optional)}
-                onChange={e => change(t => { if (e.target.checked) t.optional = true; else delete t.optional; })}
-              />
-            </Field>
-          ) : null}
-          {param.ask ? (
+      {param.ask ? (
+        <div className="param-grid param-grid--wide">
+          <Field label={t('hint.label')} tip={t('hint.hint')}>
+            <Input
+              value={param.ask.hint ?? ''}
+              placeholder={t('hint.placeholder')}
+              onChange={next => change(t => {
+                if (!t.ask) return;
+                if (next) t.ask.hint = next; else delete t.ask.hint;
+              })}
+            />
+          </Field>
+          <div className="field">
+            <span className="field__label">{t('askIf.title')}</span>
             <ConditionField
+              bare
               value={param.ask.if?.expr}
               onChange={expr => change(t => {
                 if (!t.ask) return;
                 if (expr) t.ask.if = { expr }; else delete t.ask.if;
               })}
               system={system}
-              title={t('askIf.title')}
-              where={t('askIf.where', { name: param.label ?? param.key })}
+              where={t('askIf.where', { name })}
               quick={(effect.params ?? []).filter(one => one.key !== param.key && one.kind === 'boolean').map(one => ({ ref: one.key, label: one.label ?? one.key, kind: 'boolean' as const }))}
               placeholder={t('askIf.placeholder')}
             />
+          </div>
+          <Tick label={t('skip.label')} tip={t('skip.hint')} aria={t('skip.aria', { name })}
+            checked={Boolean(param.optional)}
+            onChange={on => change(t => { if (on) t.optional = true; else delete t.optional; })} />
+        </div>
+      ) : null}
+      {full ? (
+        <>
+          {measurable || kind === 'number' || (kind === 'sheet' && param.many) ? (
+            <div className="param-ticks">
+              {measurable ? (
+                <Tick label={t(kind === 'boolean' ? 'measure.nearLabel' : 'measure.label')} tip={t(kind === 'boolean' ? 'measure.nearHint' : 'measure.hint')}
+                  aria={t(kind === 'boolean' ? 'measure.nearAria' : 'measure.aria', { name })}
+                  checked={Boolean(param.measure)}
+                  onChange={on => change(t => { if (on) t.measure = true; else delete t.measure; })} />
+              ) : null}
+              {kind === 'sheet' && param.many ? (
+                <Tick label={t('repeat.label')} tip={t('repeat.hint')} aria={t('repeat.aria', { name })}
+                  checked={Boolean(param.repeat)}
+                  onChange={on => change(t => { if (on) t.repeat = true; else delete t.repeat; })} />
+              ) : null}
+              {kind === 'number' ? (
+                <Tick label={t('amount.label')} tip={t('amount.hint')} aria={t('amount.aria', { name })}
+                  checked={param.role === 'amount'} onChange={onMain} />
+              ) : null}
+            </div>
           ) : null}
-          {param.ask && (kind === 'number' || kind === 'choice' || kind === 'boolean') ? (
-            <Field label={t(kind === 'boolean' ? 'measure.nearLabel' : 'measure.label')} hint={t(kind === 'boolean' ? 'measure.nearHint' : 'measure.hint')}>
-              <input
-                type="checkbox" className="sheet-grid__check"
-                aria-label={t(kind === 'boolean' ? 'measure.nearAria' : 'measure.aria', { name: param.label ?? param.key })}
-                checked={Boolean(param.measure)}
-                onChange={e => change(t => { if (e.target.checked) t.measure = true; else delete t.measure; })}
-              />
-            </Field>
+          {kind === 'number' && param.role === 'amount' ? (
+            <StagesEditor
+              stages={(param as { stages?: Stage[] }).stages}
+              onChange={next => change(t => { const x = t as { stages?: Stage[] }; if (next) x.stages = next; else delete x.stages; })}
+            />
           ) : null}
-          {kind === 'sheet' && param.many ? (
-            <>
-              <Field label={t('count.label')} hint={t('count.hint')}>
+          <div className="param-grid">
+            {kind === 'sheet' && param.many ? (
+              <Field label={t('count.label')} tip={t('count.hint')}>
                 <FormulaInput
                   system={system}
-                  where={t('count.where', { name: param.label ?? param.key })}
+                  where={t('count.where', { name })}
                   extraNames={new Map((effect.params ?? []).filter(one => one.key !== param.key && one.kind === 'number').map(one => [one.key, one.label ?? one.key] as const))}
                   placeholder={t('count.placeholder')}
                   value={param.count?.expr ?? ''}
                   onChange={expr => change(t => { if (expr.trim()) t.count = { expr }; else delete t.count; })}
                 />
               </Field>
-              <Field label={t('repeat.label')} hint={t('repeat.hint')}>
-                <input
-                  type="checkbox" className="sheet-grid__check"
-                  aria-label={t('repeat.aria', { name: param.label ?? param.key })}
-                  checked={Boolean(param.repeat)}
-                  onChange={e => change(t => { if (e.target.checked) t.repeat = true; else delete t.repeat; })}
+            ) : null}
+            {kind === 'sheet' && Object.keys(system.sheets ?? {}).length ? (
+              <Field label={t('sheetType.label')} tip={t('sheetType.hint')}>
+                <Select
+                  value={String(param.from ?? '')}
+                  options={[['', t('pick.any')], ...Object.entries(system.sheets ?? {}).map(([key, one]) => [key, (one as { label?: string }).label || key] as const)] as never}
+                  onChange={next => change(t => { if (next) t.from = next; else delete t.from; })}
                 />
               </Field>
-            </>
-          ) : null}
-          {kind === 'sheet' && Object.keys(system.sheets ?? {}).length ? (
-            <Field label={t('sheetType.label')} hint={t('sheetType.hint')}>
-              <Select
-                value={String(param.from ?? '')}
-                options={[['', t('pick.any')], ...Object.entries(system.sheets ?? {}).map(([key, one]) => [key, (one as { label?: string }).label || key] as const)] as never}
-                onChange={next => change(t => { if (next) t.from = next; else delete t.from; })}
-              />
-            </Field>
-          ) : null}
-          {kind === 'number' ? (
-            <>
-              <Field label={t('amount.label')} hint={t('amount.hint')}>
-                <input
-                  type="checkbox" className="sheet-grid__check"
-                  aria-label={t('amount.aria', { name: param.label ?? param.key })}
-                  checked={param.role === 'amount'}
-                  onChange={e => onMain(e.target.checked)}
-                />
-              </Field>
-              {param.role === 'amount' ? (
-                <StagesEditor
-                  stages={(param as { stages?: Stage[] }).stages}
-                  onChange={next => change(t => { const x = t as { stages?: Stage[] }; if (next) x.stages = next; else delete x.stages; })}
-                />
-              ) : null}
-              <Field label={t('bounds.label')} hint={t('bounds.hint')}>
+            ) : null}
+            {kind === 'number' ? (
+              <Field label={t('bounds.label')} tip={t('bounds.hint')}>
                 <span className="param-form__pair">
                   <BoundField value={param.min} placeholder={t('bounds.min')} onChange={next => change(t => { if (next === null) delete t.min; else t.min = next; })} />
                   <BoundField value={param.max} placeholder={t('bounds.max')} onChange={next => change(t => { if (next === null) delete t.max; else t.max = next; })} />
                 </span>
               </Field>
-            </>
-          ) : null}
-          <Field label={t('field.key')} hint={t('keyHint.param')}>
-            <KeyField value={param.key} locked={locked} taken={keys} onChange={onKey} />
-          </Field>
-        </div>
+            ) : null}
+            <Field label={t('field.key')} tip={t('keyHint.param')}>
+              <KeyField value={param.key} locked={locked} taken={keys} onChange={onKey} />
+            </Field>
+          </div>
+        </>
       ) : null}
       {full && !more ? null : (
         <div className="inline inline--tight">
