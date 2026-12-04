@@ -2,7 +2,7 @@ import { useWorld } from '../../../store/world.ts';
 import { Columns, List, ListItem } from '../../../ui/layout.tsx';
 import { useLookupPane } from '../lookup-panel.tsx';
 import { useUsage } from '../usage.ts';
-import { useProblems } from '../problems.ts';
+import { useProblems, rulesSectionOf } from '../problems.ts';
 import { DiceSection, dieEntries } from './dice-section.tsx';
 import { RollEditsSection, AdvantagePalette } from './roll-edits-section.tsx';
 import { TablesSection } from './tables-section.tsx';
@@ -10,14 +10,13 @@ import { RollsSection } from './rolls-section.tsx';
 import { TogglesSection } from './toggles-section.tsx';
 import { TagsSection } from './tags-section.tsx';
 import { CombatSection } from './combat-section.tsx';
-import { HealthSection } from './health-section.tsx';
 import { DeskSection } from './desk-section.tsx';
 import { LangsSection } from './langs-section.tsx';
 import { critOf, armorOf, calledOf, rowTables, langsOf } from '@vtt/engine';
 import type { System } from '@vtt/schema';
 import { t as tg, useT } from '../../../i18n/author.ts'
 
-type SectionKey = 'rolls' | 'tables' | 'tags' | 'combat' | 'vitals' | 'desk' | 'toggles' | 'langs';
+type SectionKey = 'rolls' | 'tables' | 'tags' | 'combat' | 'desk' | 'toggles' | 'langs';
 
 interface Section {
   key: SectionKey;
@@ -30,9 +29,8 @@ const SECTIONS: Section[] = [
   { key: 'rolls', get label() { return tg('tables:section.rolls'); }, lint: 'roll_edits', count: system => dieEntries(system).length + Object.keys(system.rolls ?? {}).length + Object.keys(system.roll_edits ?? {}).length },
   { key: 'tables', get label() { return tg('tables:section.tables'); }, count: system => rowTables(system).length },
   { key: 'tags', get label() { return tg('tables:section.tags'); }, count: system => Object.keys(system.tags ?? {}).length },
-  { key: 'combat', get label() { return tg('tables:section.combat'); }, count: system => (system.initiative ? 1 : 0) },
-  { key: 'vitals', get label() { return tg('tables:section.vitals'); }, count: system => (system.health ? 1 : 0) },
-  { key: 'desk', get label() { return tg('tables:section.desk'); }, count: system => Object.keys(system.tableRules ?? {}).length },
+  { key: 'combat', get label() { return tg('tables:section.combat'); }, count: system => (system.initiative ? 1 : 0) + (system.grid ? 1 : 0) },
+  { key: 'desk', get label() { return tg('tables:section.desk'); }, count: system => (system.health ? 1 : 0) + Object.keys(system.tableRules ?? {}).length },
   {
     key: 'toggles', get label() { return tg('tables:section.toggles'); },
     count: system => [
@@ -55,7 +53,7 @@ export function RulesTab() {
   const setSection = (key: SectionKey) => pick({ activeRulesSection: key });
 
   const broken = new Set(
-    problems.filter(p => p.where.tab === 'rules' && p.where.section).map(p => p.where.section),
+    problems.filter(p => p.where.tab === 'rules' && p.where.section).map(p => rulesSectionOf(p.where.section!)),
   );
 
   const right = useLookupPane({
@@ -95,7 +93,6 @@ export function RulesTab() {
             {section === 'tables' ? <TablesSection system={system} editSystem={editSystem} usage={usage} /> : null}
             {section === 'tags' ? <TagsSection system={system} editSystem={editSystem} /> : null}
             {section === 'combat' ? <CombatSection system={system} editSystem={editSystem} /> : null}
-            {section === 'vitals' ? <HealthSection system={system} editSystem={editSystem} /> : null}
             {section === 'desk' ? <DeskSection system={system} editSystem={editSystem} /> : null}
             {section === 'toggles' ? <TogglesSection system={system} editSystem={editSystem} /> : null}
             {section === 'langs' ? <LangsSection system={system} editSystem={editSystem} /> : null}

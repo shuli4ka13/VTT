@@ -34,7 +34,8 @@ function ModeSwitch({ scene, send, grid }: { scene: SceneState | null; send: (ne
           send(setMode(scene, view));
         }}
       />
-      {scene ? (grid ? null : <span className="faint">{t('scene.mode.noGrid')}</span>) : <span className="faint">{t('scene.mode.first')}</span>}
+      {scene ? null : <span className="faint">{t('scene.mode.first')}</span>}
+      {grid ? null : <span className="faint">{t('scene.mode.noGridWhere')}</span>}
     </div>
   );
 }

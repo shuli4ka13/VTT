@@ -136,7 +136,7 @@ function Cell({ field, system, sheet, reader, onChange: write0, onShift, onRoll,
 
   return (
     <Field label={label}>
-      <div className="inline inline--tight">
+      <div className={type === 'number' ? 'inline inline--tight' : 'inline inline--tight sheet-text'}>
         {type === 'number'
           ? <NumInput value={Number(value ?? 0)} onCommit={n => editable(field.tag, n)} />
           : <Input value={field.dice ? asDice(String(value ?? '')) : String(value ?? '')} onChange={next => editable(field.tag, field.dice ? toDice(next) : next)} />}

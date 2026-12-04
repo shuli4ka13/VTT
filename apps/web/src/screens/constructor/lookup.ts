@@ -5,7 +5,7 @@ import type { System, Compendium, Effect } from '@vtt/schema';
 import { fieldPaths } from '../../ui/paths.ts';
 import { formulaAsLabels } from '../../ui/formula.tsx';
 import { asDice } from '../../words.ts';
-import { outputLabel, EVENT_NAMES } from './slots.tsx';
+import { outputLabel, EVENT_NAMES, factsOf } from './slots.tsx';
 import type { EarlierStep } from './slots.tsx';
 import { usersOf } from './usage.ts';
 import type { UsageIndex } from './usage.ts';
@@ -32,10 +32,10 @@ const askWord = (by: string): string =>
 
 type Loose = Record<string, any>;
 
-function stepsOf(effect: Effect | undefined): EarlierStep[] {
+function stepsOf(system: System, effect: Effect | undefined): EarlierStep[] {
   const out: EarlierStep[] = [];
   const all = [...(effect?.cost ?? []), ...(effect?.steps ?? [])] as Loose[];
-  all.forEach(step => { if (step.id) out.push({ id: String(step.id), ...(step.label ? { label: String(step.label) } : {}), type: String(step.type), ...((step as { field?: unknown }).field ? { fielded: true } : {}) }); });
+  all.forEach(step => { if (step.id) out.push({ id: String(step.id), ...(step.label ? { label: String(step.label) } : {}), type: String(step.type), ...factsOf(system, effect?.params ?? [], step, all) }); });
   return out;
 }
 
@@ -124,7 +124,7 @@ export function explainName(
   const rest = sheet ? name.slice(dot + 1) : name;
   const owner = sheet ? t('phrases:lookup.owner.sheet', { name: sheet.label ?? sheet.key }) : null;
   const head = splitPath(rest)?.head ?? rest;
-  const earlier = stepsOf(effect);
+  const earlier = stepsOf(system, effect);
   const ownerFact: [string, string][] = owner ? [[t('phrases:lookup.fact.whose'), owner]] : [];
 
   const event = EVENT_NAMES.find(([key]) => key === rest);

@@ -170,7 +170,7 @@ describe('эффекты пресетов собираются руками: Sha
   const nameStep = (card: () => HTMLElement, name: string): void => {
     const own = card().querySelector<HTMLElement>('.number-line input.input');
     if (own) { within(card()).type(own, name); return; }
-    within(card()).click(/^имя в формулах/);
+    within(card()).clickName();
     within(card()).type(card().querySelector<HTMLElement>('.step-name input')!, name);
   };
 

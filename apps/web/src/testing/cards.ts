@@ -221,7 +221,12 @@ export function within(root: ParentNode = document) {
     return options;
   };
 
-  return { arg, args, button, has, click, cell, field, select, type, formula, check, when, whenOptions };
+  const clickName = (): void => {
+    const own = root.querySelector<HTMLElement>('.step-name .result-row__name');
+    if (own) { act(() => { fireEvent.click(own); }); openAll(); } else click(/^имя в формулах/);
+  };
+
+  return { arg, args, button, has, click, clickName, cell, field, select, type, formula, check, when, whenOptions };
 }
 
 export interface ComboItem { value: string; label: string; group: string }

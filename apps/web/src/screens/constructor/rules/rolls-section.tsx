@@ -38,7 +38,7 @@ const degreeWords = (): Words => [
 
 const namesFor = (words: Words, system: System, roll: SystemRoll) => {
   const out = new Map<string, string>(words.map(([key, label]) => [key, label]));
-  for (const one of resultsOf(system, [], { type: 'roll', die: roll.die } as never)) if (one.path) out.set(`${NAMES.roll}${one.path}`, one.label);
+  for (const one of resultsOf(system, [], { type: 'roll', die: roll.die, by: { expr: `@${NAMES.roller}` } } as never, [])) if (one.path) out.set(`${NAMES.roll}${one.path}`, one.label);
   return out;
 };
 
@@ -92,7 +92,7 @@ function RollFlow({ roll }: { roll: SystemRoll }) {
   const fieldGate = roll.fields.some(one => one.threshold !== undefined);
   const graded = roll.number === 'under' || roll.number === 'over' || fieldGate;
   const gate = fieldGate && roll.number !== 'under' && roll.number !== 'over' ? t('flow.gate') : '';
-  const common = (STEP_WORDS.roll.outputs as readonly { label: string; kind?: string; onlyWith?: string }[]).filter(one => !one.onlyWith && one.kind !== 'roll')
+  const common = (STEP_WORDS.roll.outputs as readonly { label: string; kind?: string; onlyWith?: string }[]).filter(one => one.onlyWith !== 'field' && one.kind !== 'roll')
     .map(one => [withoutYesNo(one.label), kinds[one.kind ?? 'number'] ?? '', t('flow.any')] as const);
   const own: (readonly [string, string, string])[] = [
     ...(graded || roll.success ? [[t('flow.passed'), kinds.boolean!, roll.success ? t('flow.successRule') : roll.number === 'under' ? t('flow.underSaid') : t('flow.overSaid', { gate })] as const] : []),

@@ -1,14 +1,16 @@
 import { NAMES, nameLabel } from '../words/names.ts';
 import { armsOf, sees } from './flow.ts';
 import { loopOf, loopParam } from '../engine/steps/each.ts';
-import { loopsAt, splitsTargets } from '../engine/steps/index.ts';
+import { loopsAt, splitsTargets, registry } from '../engine/steps/index.ts';
 import { flattenSystem } from './inherit.ts';
-import { heardNames, listenerOf, callNamesOf, sourcesOf, contractsOf, CALL_TAGS, HOLDER, TARGETS_SEED, DESK_NAME, COMBAT_NAME } from './references.ts';
+import { heardNames, listenerOf, callNamesOf, sourcesOf, contractsOf, checksRoll, CALL_TAGS, HOLDER, TARGETS_SEED, DESK_NAME, COMBAT_NAME } from './references.ts';
+import { ranked } from '../engine/steps/check.ts';
 import { LEFT_NAME } from '../events/durations.ts';
 import { calledOf } from '../engine/effects.ts';
 import { STEP_WORDS } from '../words/steps.ts';
-import type { StepWords } from '../words/steps.ts';
+import type { StepWords, OutputGate } from '../words/steps.ts';
 import { columnChoices } from './paths.ts';
+import { amountParamOf } from './lists.ts';
 import { onSheet } from './sheet-columns.ts';
 import { dieParts, thrownDie, givesOf } from './rolled.ts';
 import type { System, Effect, Step, Param } from './types.ts';
@@ -54,21 +56,32 @@ const partsOf = (step: Step, system: System | undefined, inputs: readonly Param[
 
 const GRADED: Record<string, 'success' | 'margin' | 'degree'> = { '.success': 'success', '.margin': 'margin', '.degree': 'degree' };
 
-export function resultsOf(system: System | undefined, inputs: readonly Param[], step: Step): NameChild[] {
+const given = (value: unknown): boolean => value !== undefined && value !== null && value !== '';
+
+export function resultsOf(system: System | undefined, inputs: readonly Param[], step: Step, steps: readonly Step[]): NameChild[] {
   const it = step as unknown as { type: string; [key: string]: unknown };
-  const fielded = it.field !== undefined && it.field !== null;
+  const fielded = given(it.field);
   const gives = step.type === 'roll' && system && fielded ? givesOf(system, inputs, step) : null;
+  const called = typeof it.effect === 'string' ? system?.effects?.[it.effect] : undefined;
+  const gates: Record<OutputGate, () => boolean> = {
+    field: () => fielded,
+    dice: () => registry.get(step.type)?.dice?.(step as never) === true,
+    thrower: () => fielded || given(it.by),
+    ranked: () => ranked(it),
+    rolled: () => checksRoll(step, inputs, steps, true),
+    amount: () => !called || Boolean(amountParamOf(called)),
+  };
   return [
     ...((STEP_WORDS as Record<string, StepWords>)[step.type]?.outputs ?? [])
-      .filter(output => !output.onlyWith || (it[output.onlyWith] !== undefined && it[output.onlyWith] !== null))
-      .filter(output => !output.onlyWith || !GRADED[output.path] || (gives?.[GRADED[output.path]!] ?? true))
+      .filter(output => !output.onlyWith || gates[output.onlyWith]())
+      .filter(output => output.onlyWith !== 'field' || !GRADED[output.path] || (gives?.[GRADED[output.path]!] ?? true))
       .map(output => ({ path: output.path, label: output.label, kind: output.kind ?? 'number' })),
     ...partsOf(step, system, inputs),
   ];
 }
 
-const outputsOf = (step: { type: string; [key: string]: unknown }, system?: System, inputs: readonly Param[] = []): NameChild[] =>
-  resultsOf(system, inputs, step as unknown as Step).filter(output => output.path);
+const outputsOf = (step: { type: string; [key: string]: unknown }, steps: readonly Step[], system?: System, inputs: readonly Param[] = []): NameChild[] =>
+  resultsOf(system, inputs, step as unknown as Step, steps).filter(output => output.path);
 
 const rowChildren = (system: System | undefined, from: string | undefined): NameChild[] =>
   (system && from ? columnChoices(system, from) : []);
@@ -138,8 +151,8 @@ function stepsBefore(steps: readonly Step[], index: number, withLoop: boolean, p
       return;
     }
     if (!step.id) return;
-    const children = [...returnsOf(system, step), ...outputsOf(step, system, inputs)];
-    const whole = resultsOf(system, inputs, step).find(output => !output.path)?.kind;
+    const children = [...returnsOf(system, step), ...outputsOf(step, steps, system, inputs)];
+    const whole = resultsOf(system, inputs, step, steps).find(output => !output.path)?.kind;
     out.push({
       name: String(step.id),
       said: stepSaid(step),
@@ -165,7 +178,7 @@ function targetsChildren(listened: Effect | null, system?: System): NameChild[] 
   const at = steps.findIndex(step => splitsTargets(step));
   if (at < 0) return [];
   return steps.slice(at + 1).filter(step => step.id).flatMap(step => {
-    const outputs = [...returnsOf(system, step), ...outputsOf(step, system, listened.params ?? [])];
+    const outputs = [...returnsOf(system, step), ...outputsOf(step, steps, system, listened.params ?? [])];
     const own = { path: `.${String(step.id)}`, label: tr`шаг «${stepSaid(step)}» у каждой цели`, kind: 'result' };
     return [own, ...outputs.map(output => ({ path: `.${String(step.id)}${output.path}`, label: output.label, kind: output.kind }))];
   });
@@ -180,7 +193,7 @@ function heard(system: System, handler: NonNullable<Effect['on']>[number]): Name
   const contracts = listener.kind === 'call' ? contractsOf(system, listener.key) : [];
   const promised = new Map(contracts.flatMap(contract => [...(contract.outputs ?? []), ...(contract.inputs ?? []).filter(input => input.kind !== 'sheet')]).map(one => [one.key, one]));
   const steps = new Map((listener.kind === 'call' ? sourcesOf(system, listener.key) : [])
-    .flatMap(source => (source.steps ?? []).filter(step => step.id).map(step => [String(step.id), step] as const)));
+    .flatMap(source => (source.steps ?? []).filter(step => step.id).map(step => [String(step.id), { step, chain: source.steps ?? [] }] as const)));
   const out: NameAt[] = [];
   for (const name of names.sheets) {
     const param = params.get(name);
@@ -191,9 +204,10 @@ function heard(system: System, handler: NonNullable<Effect['on']>[number]): Name
     if (column) { out.push({ name, label: column.label ?? column.key, kind: column.kind ?? 'number', group: 'heard' }); continue; }
     const param = params.get(name);
     if (param) { out.push(fromParam(param, 'heard', system)); continue; }
-    const step = steps.get(name);
-    if (step) {
-      const children = [...returnsOf(system, step), ...outputsOf(step, system, listened?.params ?? [])];
+    const found = steps.get(name);
+    if (found) {
+      const { step, chain } = found;
+      const children = [...returnsOf(system, step), ...outputsOf(step, chain, system, listened?.params ?? [])];
       out.push({ name, said: stepSaid(step), label: stepLabel(system, step, stepSaid(step)), kind: 'result', group: 'heard', ...(children.length ? { children } : {}) });
       continue;
     }

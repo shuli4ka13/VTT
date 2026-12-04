@@ -92,7 +92,7 @@
   "callName": {
     "say": "So that the steps below can read “Remaining”, give the call the name “damage”.",
     "hint": "Is the call collapsed? In the “success” branch click the call: it expands.",
-    "open": "Under the call press “result…”.",
+    "open": "Under the call press “name in formulas…”.",
     "type": "Type the name “damage” and press Enter.",
     "result": "The call is named “{{name}}”: the steps below see its “Remaining”."
   },

@@ -19,4 +19,12 @@ describe('лист на телефоне (до 700 px)', () => {
     expect(views).toMatch(/\.sheet__pins \{[^}]*flex-wrap:\s*nowrap/);
     expect(views).toMatch(/\.sheet__pin \{[^}]*white-space:\s*nowrap/);
   });
+
+  it('простое поле — строка «подпись слева, значение справа», по два в ряд; полоса, набор и текст — во всю ширину', () => {
+    const phone = blocks(views, '@media (max-width: 700px) {');
+    expect(phone).toMatch(/\.sheet \.row:not\(\.row--per\) \{[^}]*grid-template-columns:\s*repeat\(auto-fit, minmax\(132px, 1fr\)\)/);
+    expect(phone).toMatch(/\.field:has\(> \.inline\) \{[^}]*flex-direction:\s*row/);
+    expect(phone).toMatch(/\.field:has\(> \.inline\) > \.inline \{[^}]*flex:\s*0 0 auto/);
+    expect(phone).toMatch(/\.field:has\(> \.sheet-text\),[^{]*\.field:has\(> \.v-cell--bar\),[^{]*\{ grid-column: 1 \/ -1; \}/);
+  });
 });

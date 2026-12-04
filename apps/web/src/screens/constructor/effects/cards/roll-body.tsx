@@ -195,8 +195,8 @@ export function RollBody({ step, context, edit, takenNames }: {
       {!fielded && who === '' ? <span className="faint">{t('nobodyNote')}</span> : null}
       <div className="roll-extras"><Extras items={extras} /></div>
       {current ? (
-        <ResultChips name={stepSaid(read)} system={context.system} nameSlot={<span className="result-row__name" title={t('result.nameTitle')}>{stepSaid(read)}</span>}
-          outputs={resultsOf(context.system, context.effect.params ?? [], step as never).map(one => ({ key: one.path.slice(1) || 'whole', label: withoutYesNo(one.label), kind: one.kind }))} />
+        <ResultChips name={stepSaid(read)} stepId={current} system={context.system} nameSlot={<span className="result-row__name" title={t('result.nameTitle')}>{stepSaid(read)}</span>}
+          outputs={resultsOf(context.system, context.effect.params ?? [], step as never, context.effect.steps ?? []).map(one => ({ key: one.path.slice(1) || 'whole', path: one.path, label: withoutYesNo(one.label), kind: one.kind }))} />
       ) : null}
       <RollTags label={fielded ? t('tags.more') : t('tags.label')} roll={read} system={context.system} {...(context.names ? { names: context.names } : {})} onRoll={change => set(change)} />
     </>

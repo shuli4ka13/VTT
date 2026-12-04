@@ -158,7 +158,8 @@
       "noneHint": "Create a table from a built world — in the “Worlds” tab.",
       "gmDeletes": "Only its game master can delete a table",
       "enter": "Enter",
-      "continue": "Continue"
+      "continue": "Continue",
+      "behind": "a new version of the rules is out"
     },
     "worlds": {
       "title": "Built worlds",
@@ -394,7 +395,7 @@
     "add": "to the scene",
     "addOf": "To the scene: {{name}}",
     "disband": "Disband the scene",
-    "mode": { "label": "Scene view", "tokens": "tokens", "novel": "novel", "map": "map", "first": "build the scene first", "noGrid": "the rules have no field grid" },
+    "mode": { "label": "Scene view", "tokens": "tokens", "novel": "novel", "map": "map", "first": "build the scene first", "noGrid": "the rules have no field grid", "noGridWhere": "the map opens once the author sets a field grid: “Rules”, section “Combat”" },
     "frame": { "label": "frame", "of": "Frame: {{name}}", "auto": "auto", "left": "left", "right": "right", "out": "out of frame" },
     "chosen": { "title": "Who stays in the frame", "of": "In frame: {{name}}", "show": "Show the chosen", "none": "Clear all", "cancel": "Cancel" },
     "framePresets": "Frame layout",

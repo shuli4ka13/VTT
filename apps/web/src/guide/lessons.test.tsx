@@ -374,8 +374,8 @@ const SOLVE: Record<string, Record<string, (() => void) | (() => void)[]>> = {
     ],
     name: [
       () => {
-        if (!findAnchor({ text: 'результат…' })) press(findAnchor({ text: '4 · Урон' })!);
-        press(findAnchor({ text: 'результат…' })!);
+        if (!findAnchor({ text: 'имя в формулах…', in: '4 · Урон' })) press(findAnchor({ text: '4 · Урон' })!);
+        press(findAnchor({ text: 'имя в формулах…', in: '4 · Урон' })!);
       },
       () => edit(d => setSteps(d, 'udar', steps('udar').map(step => (step.type === 'emit' ? { ...step, id: 'uron' } : step)))),
     ],

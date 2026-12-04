@@ -677,8 +677,15 @@ export class RoomsService {
     const seats = await this.db.select().from(members);
     const names = new Map((await this.db.select().from(users)).map(user => [user.id, user.name]));
     const mine = new Set(seats.filter(m => m.userId === userId).map(m => m.roomId));
-    return all
-      .filter(room => room.kind !== 'solo' || mine.has(room.id))
+    const shown = all.filter(room => room.kind !== 'solo' || mine.has(room.id));
+    const leads = (room: typeof all[number]): boolean =>
+      (room.kind === 'solo' ? mine.has(room.id) : openTable() ? mine.has(room.id) : seats.some(m => m.roomId === room.id && m.role === 'gm' && m.userId === userId));
+    const behind = new Set<string>();
+    for (const room of shown.filter(leads)) {
+      const version = await this.versionOf(room);
+      if (version?.latest !== undefined && version.latest !== version.n) behind.add(room.id);
+    }
+    return shown
       .map(room => {
         const at = seats.filter(m => m.roomId === room.id);
         const gm = at.find(m => m.role === 'gm');
@@ -686,6 +693,7 @@ export class RoomsService {
           id: room.id, title: room.title, worldId: room.worldId, memberCount: at.length, createdAt: room.createdAt,
           gmName: gm ? names.get(gm.userId) ?? say`неизвестен` : '—', gm: room.kind === 'solo' ? false : openTable() ? mine.has(room.id) : gm?.userId === userId, ...(mine.has(room.id) ? { seat: true } : {}),
           ...(room.kind === 'solo' ? { solo: true as const } : {}),
+          ...(behind.has(room.id) ? { behind: true as const } : {}),
         };
       })
       .sort((a, b) => Number(mine.has(b.id)) - Number(mine.has(a.id)));

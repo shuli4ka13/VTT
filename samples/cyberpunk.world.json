@@ -1595,6 +1595,10 @@
         "block": "priemy"
       }
     },
+    "grid": {
+      "step": 2,
+      "unit": "м"
+    },
     "initiative": {
       "die": "lead_die",
       "bonus": {
@@ -2557,6 +2561,7 @@
       {
         "key": "navyki_vnimanie",
         "label": "Навыки — внимание",
+        "page": "navyki",
         "parts": [
           {
             "table": "skills",
@@ -2579,6 +2584,7 @@
       {
         "key": "navyki_telo",
         "label": "Навыки — тело",
+        "page": "navyki",
         "parts": [
           {
             "table": "skills",
@@ -2602,6 +2608,7 @@
       {
         "key": "navyki_upravlenie",
         "label": "Навыки — управление",
+        "page": "navyki",
         "parts": [
           {
             "table": "skills",
@@ -2623,6 +2630,7 @@
       {
         "key": "navyki_obrazovanie",
         "label": "Навыки — образование",
+        "page": "navyki",
         "parts": [
           {
             "table": "skills",
@@ -2656,6 +2664,7 @@
       {
         "key": "navyki_boy",
         "label": "Навыки — бой",
+        "page": "navyki",
         "parts": [
           {
             "table": "skills",
@@ -2677,6 +2686,7 @@
       {
         "key": "navyki_vystuplenie",
         "label": "Навыки — выступление",
+        "page": "navyki",
         "parts": [
           {
             "table": "skills",
@@ -2696,6 +2706,7 @@
       {
         "key": "navyki_strelba",
         "label": "Навыки — стрельба",
+        "page": "navyki",
         "parts": [
           {
             "table": "skills",
@@ -2718,6 +2729,7 @@
       {
         "key": "navyki_obschenie",
         "label": "Навыки — общение",
+        "page": "navyki",
         "parts": [
           {
             "table": "skills",
@@ -2744,6 +2756,7 @@
       {
         "key": "navyki_tehnika",
         "label": "Навыки — техника",
+        "page": "navyki",
         "parts": [
           {
             "table": "skills",
@@ -2793,6 +2806,16 @@
             }
           }
         ]
+      }
+    ],
+    "pages": [
+      {
+        "key": "osnovnoe",
+        "label": "Основное"
+      },
+      {
+        "key": "navyki",
+        "label": "Навыки"
       }
     ],
     "rolls": {

@@ -1,6 +1,14 @@
 import { describe, it, expect } from 'vitest';
-import { formulaName, outputRefs, outcomeRefs, outputLabel } from './slots.tsx';
+import type { System } from '@vtt/schema';
+import { formulaName, outputRefs, outcomeRefs, outputLabel, factsOf } from './slots.tsx';
 import type { EarlierStep } from './slots.tsx';
+
+const system = { tables: {}, effects: {}, constants: {} } as unknown as System;
+
+const stepOf = (raw: { id: string; type: string; title?: string; [key: string]: unknown }): EarlierStep => {
+  const { id, type, title, ...rest } = raw;
+  return { id, type, ...(title ? { title } : {}), ...factsOf(system, [], raw, [raw]) } as EarlierStep & typeof rest;
+};
 
 const call: EarlierStep = {
   id: 'попадание', type: 'emit', title: 'Бросок атаки',
@@ -13,7 +21,7 @@ const call: EarlierStep = {
 
 describe('ссылка на шаг — по имени, без номера', () => {
   it('в формулах и выборах значения: имя шага и что это', () => {
-    const earlier: EarlierStep[] = [{ id: 'урон_всего', type: 'roll', title: 'Число «урон всего»' }];
+    const earlier: EarlierStep[] = [stepOf({ id: 'урон_всего', type: 'roll', title: 'Число «урон всего»' })];
     expect(outputRefs(earlier)[0]).toMatchObject({ ref: 'урон_всего', label: 'урон всего', kind: 'roll' });
     expect(outputRefs(earlier)[1]).toMatchObject({ ref: 'урон_всего.total', label: 'урон всего — сколько вышло всего, с прибавками', kind: 'number' });
     expect(outputRefs(earlier).every(one => !/шаг \d/.test(one.label))).toBe(true);
@@ -30,7 +38,7 @@ describe('ссылка на шаг — по имени, без номера', ()
   });
 
   it('справка называет результат шага по имени', () => {
-    const earlier: EarlierStep[] = [{ id: 'урон', type: 'roll', title: 'Число «урон»' }];
+    const earlier: EarlierStep[] = [stepOf({ id: 'урон', type: 'roll', title: 'Число «урон»' })];
     expect(outputLabel('урон', earlier)).toBe('урон');
     expect(outputLabel('урон.total', earlier)).toBe('урон — сколько вышло всего, с прибавками');
     expect(outputLabel('нет.итог', earlier)).toBe('шаг «нет» — итог');
@@ -46,18 +54,18 @@ describe('списки исходов — название шага и исхо�
   });
 
   it('проверка: «пройдена» и «не пройдена», слова берутся у самого шага', () => {
-    const [passed] = outcomeRefs([{ id: 'hit', type: 'check', title: 'Проверка' }]);
+    const [passed] = outcomeRefs([stepOf({ id: 'hit', type: 'check', title: 'Проверка' })]);
     expect(passed).toMatchObject({ ref: 'hit.success', label: 'Проверка — пройдена', no: 'Проверка — не пройдена' });
   });
 
   it('одинаковые названия различает имя шага в формулах, одиночные остаются как есть', () => {
     const two = outcomeRefs([
-      { id: 'сквозь_броню', type: 'check', title: 'Проверка' },
-      { id: 'сквозь_шлем', type: 'check', title: 'Проверка' },
+      stepOf({ id: 'сквозь_броню', type: 'check', title: 'Проверка' }),
+      stepOf({ id: 'сквозь_шлем', type: 'check', title: 'Проверка' }),
     ]).filter(one => one.ref.endsWith('.success'));
     expect(two.map(one => one.label)).toEqual(['Проверка «сквозь броню» — пройдена', 'Проверка «сквозь шлем» — пройдена']);
     expect(two.map(one => one.no)).toEqual(['Проверка «сквозь броню» — не пройдена', 'Проверка «сквозь шлем» — не пройдена']);
-    const mixed = outcomeRefs([{ id: 'a', type: 'check', title: 'Проверка' }, { id: 'x', type: 'roll', title: 'Число «x»' }]);
+    const mixed = outcomeRefs([stepOf({ id: 'a', type: 'check', title: 'Проверка' }), stepOf({ id: 'x', type: 'roll', title: 'Число «x»' })]);
     expect(mixed.find(one => one.ref === 'a.success')!.label).toBe('Проверка — пройдена');
   });
 

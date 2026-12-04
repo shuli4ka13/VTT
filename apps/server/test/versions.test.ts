@@ -99,6 +99,10 @@ describe('версии системы', () => {
     expect(before.system.tables!.sheet!.columns!.map(c => c.key), 'правила стола прежние').toContain('luck');
     expect(before.sheets.find(sheet => sheet.id === 'arven')!.values).toMatchObject({ might: 15, luck: 4, rank: 'капитан' });
 
+    const listed = async (by: typeof s.gm) => ((await by.ok(s.http().get('/rooms'))) as { id: string; behind?: true }[]).find(one => one.id === table.roomId)!;
+    expect((await listed(s.gm)).behind, 'в списке столов ведущий видит, что стол отстал').toBe(true);
+    expect((await listed(s.player)).behind, 'игроку отметка не нужна — переводит ведущий').toBeUndefined();
+
     expect((await s.player.call(s.http().get(`/rooms/${table.roomId}/upgrade`))).status, 'игрок разницу не запрашивает').toBe(403);
     expect((await s.player.call(s.http().post(`/rooms/${table.roomId}/upgrade`).send({ to: 2 }))).status, 'игрок не переводит').toBe(403);
 
@@ -116,6 +120,7 @@ describe('версии системы', () => {
 
     const after = await table.state();
     expect(after.version).toEqual({ n: 2, latest: 2 });
+    expect((await listed(s.gm)).behind, 'после перевода отметки нет').toBeUndefined();
     expect(after.system.tables!.sheet!.columns!.map(c => c.key)).toEqual(['might', 'rank', 'will']);
     const arven = after.sheets.find(sheet => sheet.id === 'arven')!;
     expect(arven.values).toEqual({ might: 15 });

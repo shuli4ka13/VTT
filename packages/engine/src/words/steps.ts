@@ -6,10 +6,12 @@ export interface StepWords {
   label: string;
   hint: string;
   slots: readonly Record<string, unknown>[];
-  outputs: readonly { path: string; label: string; kind?: string; onlyWith?: string }[];
+  outputs: readonly { path: string; label: string; kind?: string; onlyWith?: OutputGate }[];
   reasons: Readonly<Record<string, string>>;
   breakLines: Readonly<Record<string, string>>;
 }
+
+export type OutputGate = 'field' | 'dice' | 'thrower' | 'ranked' | 'rolled' | 'amount';
 
 export interface SlotGate { key: string; is: string }
 
@@ -42,13 +44,13 @@ export const STEP_WORDS = live({
     outputs: [
       { path: '', label: 'бросок целиком', kind: 'roll' },
       { path: '.total', label: 'сколько вышло всего, с прибавками', kind: 'number' },
-      { path: '.natural', label: 'что выпало на костях, без прибавок', kind: 'number' },
-      { path: '.rolled', label: 'сколько костей бросили', kind: 'number' },
-      { path: '.atMax', label: 'сколько костей легло максимумом', kind: 'number' },
-      { path: '.atMin', label: 'сколько костей легло единицей', kind: 'number' },
-      { path: '.dice.rolls', label: 'что выпало на каждой кости', kind: 'list' },
-      { path: '.edited', label: 'да или нет: правили', kind: 'boolean' },
-      { path: '.words', label: 'какие слова правок сработали', kind: 'list' },
+      { path: '.natural', label: 'что выпало на костях, без прибавок', kind: 'number', onlyWith: 'dice' },
+      { path: '.rolled', label: 'сколько костей бросили', kind: 'number', onlyWith: 'dice' },
+      { path: '.atMax', label: 'сколько костей легло максимумом', kind: 'number', onlyWith: 'dice' },
+      { path: '.atMin', label: 'сколько костей легло единицей', kind: 'number', onlyWith: 'dice' },
+      { path: '.dice.rolls', label: 'что выпало на каждой кости', kind: 'list', onlyWith: 'dice' },
+      { path: '.edited', label: 'да или нет: правили', kind: 'boolean', onlyWith: 'thrower' },
+      { path: '.words', label: 'какие слова правок сработали', kind: 'list', onlyWith: 'thrower' },
       { path: '.success', label: 'да или нет: пройден', kind: 'boolean', onlyWith: 'field' },
       { path: '.margin', label: 'степени успеха числом', kind: 'number', onlyWith: 'field' },
       { path: '.degree', label: 'какая ступень успеха', kind: 'text', onlyWith: 'field' },
@@ -78,12 +80,12 @@ export const STEP_WORDS = live({
       { path: '.success', label: 'да или нет: пройдена', kind: 'boolean' },
       { path: '.margin', label: 'на сколько перебил порог', kind: 'number' },
       { path: '.total', label: 'сколько вышло всего', kind: 'number' },
-      { path: '.natural', label: 'что выпало на костях, без прибавок', kind: 'number' },
-      { path: '.degree', label: 'какая ступень успеха', kind: 'text' },
       { path: '.versus', label: 'порог', kind: 'number' },
-      { path: '.atMax', label: 'сколько костей легло максимумом', kind: 'number' },
-      { path: '.atMin', label: 'сколько костей легло единицей', kind: 'number' },
-      { path: '.dice.rolls', label: 'что выпало на каждой кости', kind: 'list' },
+      { path: '.degree', label: 'какая ступень успеха', kind: 'text', onlyWith: 'ranked' },
+      { path: '.natural', label: 'что выпало на костях, без прибавок', kind: 'number', onlyWith: 'rolled' },
+      { path: '.atMax', label: 'сколько костей легло максимумом', kind: 'number', onlyWith: 'rolled' },
+      { path: '.atMin', label: 'сколько костей легло единицей', kind: 'number', onlyWith: 'rolled' },
+      { path: '.dice.rolls', label: 'что выпало на каждой кости', kind: 'list', onlyWith: 'rolled' },
     ],
     reasons: {},
     breakLines: {},
@@ -301,8 +303,8 @@ export const STEP_WORDS = live({
       { key: 'tags', label: 'Метки вызова', kind: 'tags', allow: [] },
     ],
     outputs: [
-      { path: '.incoming', label: 'сколько передали', kind: 'number' },
-      { path: '.amount', label: 'сколько после правок вызова', kind: 'number' },
+      { path: '.incoming', label: 'сколько передали', kind: 'number', onlyWith: 'amount' },
+      { path: '.amount', label: 'сколько после правок вызова', kind: 'number', onlyWith: 'amount' },
     ],
     reasons: { 'emit-stopped': 'общий эффект оборвался' },
     breakLines: {},

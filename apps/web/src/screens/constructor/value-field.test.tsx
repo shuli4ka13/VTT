@@ -2,8 +2,11 @@
 import { describe, it, expect } from 'vitest';
 import { render, fireEvent, screen } from '@testing-library/react';
 import { optionsFor, ValueField, normalizeDice, asText, grownFrom } from './value-field.tsx';
+import { factsOf } from './slots.tsx';
 import type { SlotContext } from './slots.tsx';
 import type { System, Effect } from '@vtt/schema';
+
+const hit = { id: 'hit', type: 'check' };
 
 const ctx: SlotContext = {
   system: {
@@ -13,7 +16,7 @@ const ctx: SlotContext = {
   } as unknown as System,
   effect: { params: [{ key: 'p_1', label: 'кость урона', kind: 'dice' }] } as unknown as Effect,
 
-  earlier: [{ id: 'hit', type: 'check', title: 'Проверка' }],
+  earlier: [{ id: 'hit', type: 'check', title: 'Проверка', ...factsOf({ tables: {}, effects: {}, constants: {} } as unknown as System, [], hit, [hit]) }],
 };
 
 describe('normalizeDice', () => {
@@ -42,12 +45,7 @@ describe('optionsFor', () => {
       'hit — да или нет: пройдена',
       'hit — на сколько перебил порог',
       'hit — сколько вышло всего',
-      'hit — что выпало на костях, без прибавок',
-      'hit — какая ступень успеха',
       'hit — порог',
-      'hit — сколько костей легло максимумом',
-      'hit — сколько костей легло единицей',
-      'hit — что выпало на каждой кости',
     ]);
   });
 });

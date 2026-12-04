@@ -354,6 +354,7 @@
 .worldbar__undo { display: inline-flex; flex-flow: row nowrap; align-items: center; gap: var(--s-1); flex: none; white-space: nowrap; }
 .worldbar__publication { font-size: var(--fs-2); color: var(--text-muted); white-space: nowrap; flex: none; }
 .worldbar__publication--behind { color: var(--warn); }
+.lobby-behind { color: var(--warn); font-size: var(--fs-1); white-space: nowrap; }
 
 .tag {
   font-size: var(--fs-1);

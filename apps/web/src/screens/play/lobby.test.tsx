@@ -22,7 +22,7 @@ vi.mock('../../api/client.ts', () => ({
   createRoom: async (...args: unknown[]) => { made.push(args); return { id: 'новая' }; },
   getSystem: async () => ({ id: 'с', title: 'с', updatedAt: '', system: { id: 'x', name: 'x', effects: {}, tables: {}, sheets: { герой: { label: 'Герой' } } } }),
   listRooms: async () => [
-    { id: 'мой', title: 'Мой стол', worldId: 'м', memberCount: 2, createdAt: '2026-11-01T10:05:00.000Z', gmName: 'Я', gm: true },
+    { id: 'мой', title: 'Мой стол', worldId: 'м', memberCount: 2, createdAt: '2026-11-01T10:05:00.000Z', gmName: 'Я', gm: true, behind: true },
     { id: 'лист', title: 'Мой Арвен', worldId: 'м', memberCount: 1, createdAt: '2026-11-02T10:05:00.000Z', gmName: '—', gm: false, solo: true },
     { id: 'чужой', title: 'Чужой стол', worldId: 'м', memberCount: 1, createdAt: '2026-10-01T10:05:00.000Z', gmName: 'Он', gm: false },
   ],
@@ -35,6 +35,14 @@ import { useRoom } from '../../store/room.ts';
 
 describe('лобби: листы без стола', () => {
   afterEach(cleanup);
+
+  it('у стола, отставшего от правил, в списке стоит отметка; у остальных её нет', async () => {
+    render(<Lobby />);
+    await screen.findByText('Мой стол');
+    const marks = [...document.querySelectorAll('.lobby-behind')];
+    expect(marks.map(node => node.textContent)).toEqual(['вышла новая версия правил']);
+    expect(marks[0]!.parentElement!.textContent).toContain('Мой стол');
+  });
 
   it('личная комната — в «Моих листах», среди столов её нет; убрать — после подтверждения', async () => {
     render(<Lobby />);
