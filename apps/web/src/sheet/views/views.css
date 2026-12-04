@@ -631,6 +631,33 @@ span.v-chip { cursor: default; }
   .sheet__stick .chip { display: none; }
   .sheet__pins { gap: var(--s-4); }
   .sheet__pin .field__label { font-size: 9px; }
+  .sheet .row:not(.row--per) { grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); grid-auto-flow: dense; gap: 6px; }
+  .sheet .row > .field:has(> .inline),
+  .sheet .row > .sheet-pick > .field:has(> .inline) { flex-direction: row; align-items: center; gap: var(--s-3); min-height: 44px; padding: 0 11px; }
+  .sheet .row > .field:has(> .inline) > .field__label,
+  .sheet .row > .sheet-pick > .field:has(> .inline) > .field__label { flex: 1 1 0; min-width: 0; display: block; overflow-wrap: break-word; hyphens: auto; line-height: 1.25; }
+  .sheet .row > .field:has(> .inline) > .inline,
+  .sheet .row > .sheet-pick > .field:has(> .inline) > .inline { flex: 0 0 auto; max-width: 62%; flex-wrap: nowrap; justify-content: flex-end; }
+  .sheet .row > .field > .inline > .input,
+  .sheet .row > .sheet-pick > .field > .inline > .input { width: 6ch; text-align: right; justify-content: flex-end; }
+  .sheet .row > .field > .inline > .input.input--shown,
+  .sheet .row > .sheet-pick > .field > .inline > .input.input--shown { width: auto; height: auto; line-height: 1.2; overflow-wrap: break-word; text-align: right; }
+  .sheet .row > .field:has(> .sheet-text),
+  .sheet .row > .field:has(> .inline > .select),
+  .sheet .row > .field:has(> .v-cell--bar),
+  .sheet .row > .field:has(> .v-cell--chips),
+  .sheet .row > .sheet-pick:has(> .field > .sheet-text),
+  .sheet .row > .sheet-pick:has(> .field > .inline > .select),
+  .sheet .row > .sheet-pick:has(> .field > .v-cell--bar),
+  .sheet .row > .sheet-pick:has(> .field > .v-cell--chips) { grid-column: 1 / -1; }
+  .sheet .row > .field > .sheet-text,
+  .sheet .row > .sheet-pick > .field > .sheet-text,
+  .sheet .row > .field:has(> .inline > .select) > .inline,
+  .sheet .row > .sheet-pick > .field:has(> .inline > .select) > .inline { flex: 0 0 62%; }
+  .sheet .row > .field > .sheet-text > .input,
+  .sheet .row > .sheet-pick > .field > .sheet-text > .input,
+  .sheet .row > .field > .inline > .select,
+  .sheet .row > .sheet-pick > .field > .inline > .select { width: 100%; text-align: right; }
 }
 
 .icon-picker { display: flex; flex-wrap: wrap; gap: var(--s-2); }
