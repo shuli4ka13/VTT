@@ -26,7 +26,7 @@ function ModeSwitch({ scene, send, grid }: { scene: SceneState | null; send: (ne
             key: view,
             label: t(`scene.mode.${view}`),
             dim: closed,
-            title: !scene ? t('scene.mode.first') : view === 'map' && !grid ? t('scene.mode.noGrid') : '',
+            title: view === 'map' && !grid ? t('scene.mode.noGrid') : !scene ? t('scene.mode.first') : '',
           };
         })}
         onChange={view => {
