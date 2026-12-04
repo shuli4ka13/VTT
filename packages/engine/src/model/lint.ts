@@ -1493,6 +1493,23 @@ function orphanProblems(system: System, compendium?: Compendium): Problem[] {
     for (const binding of record.bindings ?? []) bound.add(binding.effect);
     for (const id of grantIds(record.grants)) bound.add(id);
   }
+  const pressed = new Set<string>();
+  for (const [, kind] of kindsOf(system)) for (const b of kind.bindings ?? []) pressed.add(b.effect);
+  for (const record of recordsOf(compendium)) for (const binding of record.bindings ?? []) pressed.add(binding.effect);
+  for (const [id, effect] of Object.entries(system.effects)) {
+    if (!emitted.has(id) || pressed.has(id) || effect.passive) continue;
+    for (const chain of chainsOf(id, effect)) {
+      chain.steps.forEach((step, index) => {
+        for (const key of new Set(emittedBy([step], inputsOf(system, id)))) {
+          if (key === id || !pressed.has(key) || !system.effects[key]) continue;
+          out.push({
+            where: chain.where(index), level: 'warn',
+            text: tr`«${effect.label || id}» — общий кусок, его вызывают другие эффекты, а сам он вызывает действие с кнопкой «${system.effects[key]?.label || key}»: общее не должно знать о действиях — вынесите нужное в отдельный эффект без кнопки и вызывайте его`,
+          });
+        }
+      });
+    }
+  }
   if (compendium) {
     const called = new Set(calledOf(system).map(([key]) => key));
     for (const [id, effect] of Object.entries(system.effects)) {
