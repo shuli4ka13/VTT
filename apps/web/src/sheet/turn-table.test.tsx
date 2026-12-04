@@ -15,9 +15,10 @@ describe('D&D: однотипное лежит таблицами, а не ро�
 
   it('счётчики хода — строки таблицы «За ход», у каждой свой потолок и начало', () => {
     const turn = fieldsOf(system).filter(field => field.home === 'turn');
-    expect(turn.map(field => field.label)).toEqual(['Действие', 'Бонусное действие', 'Реакция', 'Раз за ход', 'Свирепый атакующий', 'Атак осталось']);
+    expect(turn.map(field => field.label)).toEqual(['Действие', 'Бонусное действие', 'Реакция', 'Всего: Перемещение', 'Перемещение', 'В начале хода: Перемещение', 'Раз за ход', 'Свирепый атакующий', 'Атак осталось']);
     const action = fieldOf(system, 'turn.deystvie.left')!;
     expect(action.value).toMatchObject({ kind: 'stored', default: 1, max: '2' });
+    expect(fieldOf(system, 'turn.peremeschenie.left')!.value).toMatchObject({ kind: 'stored' });
 
     const pass = newPass(system, hero, { compendium: world.compendium });
     const reader: Reader = { valueOf: tag => ({ ok: true, value: calc(system, hero, tag, pass) }), rollOf: () => null };
