@@ -55,10 +55,12 @@ export const whereLabel = (where: Where, system: System): string => describeWher
 type Pick = Parameters<WorldState['pick']>[0];
 
 const RULES_SECTION: Record<string, string> = {
-  desk: 'desk', vitals: 'vitals', langs: 'langs', tables: 'tables', tags: 'tags',
+  desk: 'desk', vitals: 'desk', langs: 'langs', tables: 'tables', tags: 'tags',
   roll_edits: 'rolls', rolls: 'rolls', constants: 'rolls',
   initiative: 'combat', combat: 'combat', toggles: 'toggles',
 };
+
+export const rulesSectionOf = (section: string): string => RULES_SECTION[section] ?? section;
 
 export function pickFor(where: Where, system?: System): Pick {
   if (where.tab === 'sheet') return { activeTab: 'sheet', activeFieldTag: where.field ?? null, activeStepIndex: null };
