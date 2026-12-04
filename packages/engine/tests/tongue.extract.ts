@@ -12,7 +12,7 @@ type Group = typeof GROUPS[number];
 const constOf = (group: string): string => group.replace(/[A-Z]/g, letter => `_${letter}`).toUpperCase();
 
 const groupOf = (file: string): Group => {
-  if (file === 'model/lint.ts') return 'lint';
+  if (file === 'model/lint.ts' || file.startsWith('model/lint/')) return 'lint';
   if (file.startsWith('formula/')) return 'formula';
   if (file.startsWith('engine/')) return 'steps';
   if (file.startsWith('core/')) return 'core';

@@ -53,6 +53,7 @@
     "noPreview": "No sample",
     "noPreviewHint": "These parts have no separate sample here — they show only in a room.",
     "settings": "Settings",
-    "setting": "Setting"
+    "gmOnly": "A widget marked \"GM only\" is seen only by the GM at the table; it is shown here for checking.",
+    "atTable": "How it looks in motion: see at the table"
   }
 }

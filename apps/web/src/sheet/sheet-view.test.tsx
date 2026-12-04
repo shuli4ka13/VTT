@@ -462,3 +462,39 @@ describe('телефон: блоки и таблицы', () => {
     expect(screen.queryByRole('button', { name: 'ещё' })).toBeNull();
   });
 });
+
+describe('блок без заголовка', () => {
+  afterEach(() => { cleanup(); Reflect.deleteProperty(window, 'matchMedia'); });
+  const base = { sheet, reader, onChange: () => {} };
+  const bared = () => pagedSystem({
+    pages: [{ key: 'Шапка', top: true }, { key: 'Бой' }],
+    blocks: [
+      { key: 'Главное', page: 'Шапка', parts: [{ table: 'а' }] },
+      { key: 'Здоровье', page: 'Бой', bare: true, phone: 'fold', parts: [{ table: 'б' }] },
+      { key: 'Деньги', page: 'Бой', bare: true, parts: [{ table: 'в' }] },
+    ],
+  });
+  const titles = () => [...document.querySelectorAll('.card__title')].map(node => node.textContent);
+
+  it('на листе у блока с bare нет строки заголовка, содержимое на месте', () => {
+    screenWidth(false);
+    render(<SheetView system={bared()} {...base} pages={{ at: 'Бой', onAt: () => {} }} />);
+    expect(titles()).not.toContain('Деньги');
+    expect(document.body.textContent).toContain('Монеты');
+  });
+
+  it('в образце конструктора заголовок виден приглушённо', () => {
+    screenWidth(false);
+    const edit = { onPlace: () => {}, onWidth: () => {}, onHeight: () => {} };
+    render(<SheetView system={bared()} {...base} pages={{ at: 'Бой', onAt: () => {} }} edit={edit} />);
+    expect(titles()).toContain('Деньги');
+    expect(screen.getByText('Деньги').closest('.sheet-bare-head')).toBeTruthy();
+  });
+
+  it('на телефоне у свёрнутого блока заголовок остаётся', () => {
+    screenWidth(true);
+    render(<SheetView system={bared()} {...base} pages={{ at: 'Бой', onAt: () => {} }} />);
+    expect(screen.getByRole('button', { name: /Здоровье/ })).toBeTruthy();
+    expect(titles()).not.toContain('Деньги');
+  });
+});

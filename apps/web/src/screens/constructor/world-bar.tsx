@@ -18,6 +18,8 @@ import { useFormulaBar } from '../../store/formula-bar.ts';
 import { TABS } from '../../words.ts';
 import { Trans, langName, useT } from '../../i18n/author.ts';
 import { useNarrow } from '../../ui/narrow.ts';
+import { UndoButtons, useUndoKeys } from './undo-buttons.tsx';
+import { ViewingStrip } from './viewing-strip.tsx';
 
 const NOT_READY = 'not-ready';
 
@@ -62,6 +64,7 @@ function PhoneMenu({ children }: { children: ReactNode }) {
 export function SystemBar() {
   const system = useWorld(s => s.system);
   const origin = useWorld(s => s.origin);
+  const viewing = useWorld(s => s.viewing) !== null;
   const editSystem = useWorld(s => s.editSystem);
   const name = useSession(s => s.name);
   const saving = useAutosave(s => s.state);
@@ -72,6 +75,7 @@ export function SystemBar() {
   const setOrigin = useWorld(s => s.setOrigin);
   const t = useT('constructor');
   const narrow = useNarrow();
+  useUndoKeys();
 
   const [version, setVersion] = useState<number | null>(null);
   const [note, setNote] = useState<{ text: string; bad: boolean } | null>(null);
@@ -144,17 +148,17 @@ export function SystemBar() {
   const details = saving.kind === 'failed' && saving.issues.length ? saving.issues.map(issue => pathWords(issue, system)).join('\n') : undefined;
 
   const switchLang = () => { useFormulaBar.getState().commit(); setLang(lang === 'ru' ? 'en' : 'ru'); };
-  const publication = origin.systemId && !origin.lesson ? <span
+  const publication = !viewing && origin.systemId && !origin.lesson ? <span
     className={`worldbar__publication${origin.publication === 'behind' ? ' worldbar__publication--behind' : ''}`}
     title={origin.publication === 'behind' ? t('publication.behindTitle') : undefined}
   >{t(`publication.${origin.publication ?? 'draft'}`)}</span> : null;
-  const versionView = version !== null && origin.systemId && !origin.lesson ? <span className="muted">{t('publication.version', { n: version })}</span> : null;
+  const versionView = !viewing && version !== null && origin.systemId && !origin.lesson ? <span className="muted">{t('publication.version', { n: version })}</span> : null;
   const noteView = note ? <span className={`worldbar__note ${note.bad ? 'field__error' : 'muted'}`} title={note.text}>{note.text}</span> : null;
   const tabs = <Tabs value={tab} options={TAB_LIST} onChange={next => { useFormulaBar.getState().commit(); pick({ activeTab: next }); }} />;
   const misfitText = misfits.map(book => (book.mine
     ? t('misfit.mine', { title: book.title, problem: book.problems[0] ? `${book.problems[0].where}: ${book.problems[0].text}` : '' })
     : t('misfit.other', { title: book.title, author: book.authorName }))).join('; ');
-  const publishButton = armed
+  const publishButton = viewing ? null : armed
     ? <span className="danger-confirm">
       <Button size="sm" variant="primary" onClick={() => void publish()}>{misfits.length ? t('misfit.anyway') : t('bar.publishSure')}</Button>
       <Button size="sm" variant="ghost" onClick={() => setArmed(false)}>{t('common:cancel')}</Button>
@@ -176,17 +180,18 @@ export function SystemBar() {
   const nameInput = <div className="worldbar__name" title={system.name ?? ''}><Input value={system.name ?? ''} onChange={next => editSystem(draft => { draft.name = next; })} /></div>;
 
   if (narrow) {
-    return <header className="appbar appbar--narrow">
+    return <><header className="appbar appbar--narrow">
       <div className="appbar__row">
         {nameInput}
         <span data-guide="problems"><ProblemsButton /></span>
         {publishButton}
         <PhoneMenu>
+          {viewing ? null : <div className="bar-menu__item" data-keep-menu><UndoButtons /></div>}
           <NavLink className="bar-menu__item" role="menuitem" to="/" title={t('bar.brandTitle')}><Trans i18nKey="constructor:bar.brand" components={{ em: <em /> }} /></NavLink>
           <NavLink className="bar-menu__item" role="menuitem" to="/author/start">{t('bar.switch')}</NavLink>
           <button type="button" className="bar-menu__item" role="menuitem" title={t('bar.langTitle')} onClick={switchLang}>{t('bar.langButton', { name: langName(lang) })}</button>
           <div className="bar-menu__item" data-keep-menu><GuideButton /></div>
-          <div className="bar-menu__info"><span>{saved}</span>{publication}{versionView}<span className="muted">{name}</span></div>
+          <div className="bar-menu__info">{viewing ? null : <span>{saved}</span>}{publication}{versionView}<span className="muted">{name}</span></div>
         </PhoneMenu>
         {noteView}
         {nextView}
@@ -194,24 +199,25 @@ export function SystemBar() {
       </div>
       {misfitView}
       <FormulaBar />
-    </header>;
+    </header><ViewingStrip /></>;
   }
 
-  return <header className="appbar">
+  return <><header className="appbar">
     <div className="appbar__row">
       <NavLink className="topbar__brand" to="/" title={t('bar.brandTitle')}><Trans i18nKey="constructor:bar.brand" components={{ em: <em /> }} /></NavLink>
       <span className="appbar__sep" aria-hidden />
       <div className="worldbar__name" title={system.name ?? ''}>
         <Input value={system.name ?? ''} onChange={next => editSystem(draft => { draft.name = next; })} />
       </div>
-      <span className={`worldbar__state${saving.kind === 'failed' ? ' field__error' : ''}`} title={details}>{saved}</span>
+      {viewing ? null : <span className={`worldbar__state${saving.kind === 'failed' ? ' field__error' : ''}`} title={details}>{saved}</span>}
+      {viewing ? null : <UndoButtons />}
       <NavLink className="topbar__link" to="/author/start">{t('bar.switch')}</NavLink>
       <span className="appbar__sep" aria-hidden />
       <Tabs value={tab} options={TAB_LIST} onChange={next => { useFormulaBar.getState().commit(); pick({ activeTab: next }); }} />
 
       <span className="spacer" />
 
-      {origin.systemId && !origin.lesson ? <span
+      {!viewing && origin.systemId && !origin.lesson ? <span
         className={`worldbar__publication${origin.publication === 'behind' ? ' worldbar__publication--behind' : ''}`}
         title={origin.publication === 'behind' ? t('publication.behindTitle') : undefined}
       >{t(`publication.${origin.publication ?? 'draft'}`)}</span> : null}
@@ -227,5 +233,5 @@ export function SystemBar() {
     </div>
     {misfitView}
     <FormulaBar />
-  </header>;
+  </header><ViewingStrip /></>;
 }

@@ -99,6 +99,12 @@ function addLinesColumn(raw: DatabaseSync): void {
   raw.exec('ALTER TABLE log_entries ADD COLUMN lines TEXT');
 }
 
+function addCardColumn(raw: DatabaseSync): void {
+  const columns = raw.prepare('PRAGMA table_info(log_entries)').all() as { name: string }[];
+  if (columns.some(column => column.name === 'card')) return;
+  raw.exec('ALTER TABLE log_entries ADD COLUMN card TEXT');
+}
+
 function addRoomKindColumn(raw: DatabaseSync): void {
   const columns = raw.prepare('PRAGMA table_info(rooms)').all() as { name: string }[];
   if (columns.some(column => column.name === 'kind')) return;
@@ -143,6 +149,7 @@ export function openDatabase(file = ':memory:'): Database {
   addSnapshotColumn(raw, 'published_compendiums');
   addHiddenColumn(raw);
   addLinesColumn(raw);
+  addCardColumn(raw);
   addItemsColumn(raw);
   addRoomKindColumn(raw);
   addVersions(raw);

@@ -185,6 +185,7 @@ export const sheetBlock = z.object({
   kinds: z.array(z.string().min(1)).optional(),
   per: z.number().int().min(1).max(12).optional(),
   phone: z.enum(['fold', 'hide']).optional(),
+  bare: z.literal(true).optional(),
   parts: z.array(sheetPart),
 }).strict();
 

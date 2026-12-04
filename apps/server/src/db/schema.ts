@@ -122,6 +122,7 @@ export const logEntries = sqliteTable('log_entries', {
   at: text('at').notNull(),
   text: text('text').notNull(),
   lines: text('lines'),
+  card: text('card'),
   seq: integer('seq').notNull(),
   hidden: integer('hidden').notNull().default(0),
 });

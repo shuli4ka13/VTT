@@ -5,19 +5,19 @@ import { Button, DangerButton, Card, CardHead, Empty, Field, Input, Segmented, V
 import { RowsTable } from '../../ui/layout.tsx';
 import { MineGroups } from '../../ui/mine-groups.tsx';
 import { stampOf } from '../../ui/stamp.ts';
-import { listSystems, getSystem, createSystem, deleteSystem, listCompendiums, listWorlds, copyCompendium, deleteCompendium } from '../../api/client.ts';
+import { listSystems, getSystem, createSystem, deleteSystem, listCompendiums, listWorlds, copyCompendium, deleteCompendium, getCompendium } from '../../api/client.ts';
 import { writePlan } from '../../store/copy-plan.ts';
-import { rememberVersion, markClean } from '../../store/autosave.ts';
+import { rememberVersion, markClean, useAutosave } from '../../store/autosave.ts';
 import { useGuide } from '../../store/guide.ts';
 import { lessonsNow } from '../../guide/lessons/index.ts';
-import type { SystemSummary, CompendiumSummary, WorldSummary, System } from '@vtt/schema';
+import type { SystemSummary, CompendiumSummary, WorldSummary, System, Compendium } from '@vtt/schema';
 import { t, useT } from '../../i18n/author.ts';
 
 type Mode = 'edit' | 'copy' | 'blank' | null;
 
 type Order = 'time' | 'title' | 'author';
 
-type Carry = {
+export type Carry = {
   title: string;
   system: System;
   books: CompendiumSummary[];
@@ -54,9 +54,62 @@ export function copyTitle(title: string, taken: readonly string[]): string {
   return `${base} ${n}`;
 }
 
+export async function loadCarry(id: string, taken: readonly string[]): Promise<Carry> {
+  const [saved, books, worlds] = await Promise.all([getSystem(id), listCompendiums(id), listWorlds()]);
+  const usable = books.filter(book => book.systemId === id && (book.status === 'published' || book.mine));
+  const built = worlds.filter(world => world.systemId === id);
+  return {
+    title: copyTitle(saved.title, taken), system: saved.system, books: usable, worlds: built,
+    pickedBooks: usable.map(book => book.id),
+    pickedWorlds: built.filter(world => world.mine).map(world => world.id),
+  };
+}
+
+export async function makeCopy(name: string, system: System, take?: Carry): Promise<void> {
+  let createdId: string | null = null;
+  const madeIds: string[] = [];
+  try {
+    const named = { ...system, name };
+    const saved = await createSystem(name, named);
+    createdId = saved.id;
+    if (take) {
+      const results = await Promise.allSettled(take.books.filter(book => take.pickedBooks.includes(book.id)).map(async book => {
+        const title = copyTitle(book.title, []);
+        const made = await copyCompendium(book.id, title, saved.id);
+        madeIds.push(made.id);
+        return { from: book.id, to: made.id, title };
+      }));
+      const failed = results.find((one): one is PromiseRejectedResult => one.status === 'rejected');
+      if (failed) throw failed.reason;
+      const books = results.map(one => (one as PromiseFulfilledResult<{ from: string; to: string; title: string }>).value);
+      const worlds = take.worlds.filter(world => take.pickedWorlds.includes(world.id))
+        .map(world => ({ id: world.id, title: copyTitle(world.title, []), compendiumIds: world.compendiumIds }));
+      writePlan(saved.id, { books, worlds });
+    }
+    rememberVersion({ system: saved.updatedAt, compendium: undefined });
+    useWorld.getState().replaceWorld({ system: named, compendium: { records: [] }, sheets: [] });
+    useWorld.getState().setOrigin({
+      mode: 'system', systemId: saved.id, systemTitle: name, systemMine: true, publication: 'draft',
+      compendiumId: undefined, compendiumTitle: undefined, lesson: undefined,
+    });
+    markClean();
+  } catch (err) {
+    if (createdId) {
+      try {
+        for (const id of madeIds) await deleteCompendium(id);
+        await deleteSystem(createdId);
+      } catch (left) {
+        throw new Error(`${(err as Error).message}; ${(left as Error).message}`);
+      }
+    }
+    throw err;
+  }
+}
+
 export function SystemStart() {
   const replaceWorld = useWorld(s => s.replaceWorld);
   const setOrigin = useWorld(s => s.setOrigin);
+  const viewWorld = useWorld(s => s.viewWorld);
   const navigate = useNavigate();
   const t = useT('author');
   const orders = ORDER_KEYS.map(key => ({ key, label: t(`order.${key}`) }));
@@ -82,45 +135,10 @@ export function SystemStart() {
   const start = async (name: string, system = emptySystem(), take?: Carry) => {
     setBusy(true);
     setTrouble(null);
-    let createdId: string | null = null;
-    const madeIds: string[] = [];
     try {
-      const named = { ...system, name };
-      const saved = await createSystem(name, named);
-      createdId = saved.id;
-      if (take) {
-        const results = await Promise.allSettled(take.books.filter(book => take.pickedBooks.includes(book.id)).map(async book => {
-          const title = copyTitle(book.title, []);
-          const made = await copyCompendium(book.id, title, saved.id);
-          madeIds.push(made.id);
-          return { from: book.id, to: made.id, title };
-        }));
-        const failed = results.find((one): one is PromiseRejectedResult => one.status === 'rejected');
-        if (failed) throw failed.reason;
-        const books = results.map(one => (one as PromiseFulfilledResult<{ from: string; to: string; title: string }>).value);
-        const worlds = take.worlds.filter(world => take.pickedWorlds.includes(world.id))
-          .map(world => ({ id: world.id, title: copyTitle(world.title, []), compendiumIds: world.compendiumIds }));
-        writePlan(saved.id, { books, worlds });
-      }
-      rememberVersion({ system: saved.updatedAt, compendium: undefined });
-      replaceWorld({ system: named, compendium: { records: [] }, sheets: [] });
-      setOrigin({
-        mode: 'system', systemId: saved.id, systemTitle: name, systemMine: true, publication: 'draft',
-        compendiumId: undefined, compendiumTitle: undefined, lesson: undefined,
-      });
-      markClean();
+      await makeCopy(name, system, take);
       navigate('/author/system');
     } catch (err) {
-      if (createdId) {
-        try {
-          for (const id of madeIds) await deleteCompendium(id);
-          await deleteSystem(createdId);
-        } catch (left) {
-          setTrouble(`${(err as Error).message}; ${(left as Error).message}`);
-          setBusy(false);
-          return;
-        }
-      }
       setTrouble((err as Error).message);
     } finally { setBusy(false); }
   };
@@ -130,17 +148,10 @@ export function SystemStart() {
       setBusy(true);
       setTrouble(null);
       try {
-        const [saved, books, worlds] = await Promise.all([getSystem(summary.id), listCompendiums(summary.id), listWorlds()]);
-        const title = copyTitle(saved.title, systems.map(item => item.title));
-        const usable = books.filter(book => book.systemId === summary.id && (book.status === 'published' || book.mine));
-        const built = worlds.filter(world => world.systemId === summary.id);
+        const found = await loadCarry(summary.id, systems.map(item => item.title));
         setBusy(false);
-        if (!usable.length && !built.length) return start(title, saved.system);
-        setCarry({
-          title, system: saved.system, books: usable, worlds: built,
-          pickedBooks: usable.map(book => book.id),
-          pickedWorlds: built.filter(world => world.mine).map(world => world.id),
-        });
+        if (!found.books.length && !found.worlds.length) return start(found.title, found.system);
+        setCarry(found);
       } catch (err) {
         setBusy(false);
         setTrouble((err as Error).message);
@@ -156,6 +167,29 @@ export function SystemStart() {
         mode: 'system', systemId: saved.id, systemTitle: saved.title, systemMine: true, publication: publicationOf(saved.behind),
         compendiumId: undefined, compendiumTitle: undefined, lesson: undefined,
       });
+      markClean();
+      navigate('/author/system');
+    } catch (err) {
+      setTrouble((err as Error).message);
+    } finally { setBusy(false); }
+  };
+
+  const look = async (summary: SystemSummary) => {
+    if (['dirty', 'saving', 'failed'].includes(useAutosave.getState().state.kind)) {
+      setTrouble(t('view.unsaved'));
+      return;
+    }
+    setBusy(true);
+    setTrouble(null);
+    try {
+      const saved = await getSystem(summary.id);
+      const books = (await listCompendiums(summary.id)).filter(book => book.systemId === summary.id && book.status === 'published');
+      const loaded = await Promise.all(books.map(book => getCompendium(book.id)));
+      viewWorld(
+        { system: saved.system, compendium: { records: loaded.flatMap(book => book.compendium.records) as Compendium['records'] }, sheets: [] },
+        { id: saved.id, title: saved.title },
+        { mode: 'system', systemTitle: saved.title, systemMine: false },
+      );
       markClean();
       navigate('/author/system');
     } catch (err) {
@@ -280,7 +314,7 @@ export function SystemStart() {
             : (
               <MineGroups items={shown} author={item => item.authorName} mine={item => item.mine === true}>
                 {part => (
-                  <SystemList items={sortSystems(part, order)} busy={busy} act={mode === 'copy' ? t('act.copy') : t('act.open')} onOpen={item => void open(item)}
+                  <SystemList items={sortSystems(part, order)} busy={busy} act={mode === 'copy' ? t('act.copy') : t('act.open')} onOpen={item => void open(item)} onView={mode === 'copy' ? item => void look(item) : undefined}
                     onRemove={mode === 'edit' ? remove : undefined} />
                 )}
               </MineGroups>
@@ -291,11 +325,12 @@ export function SystemStart() {
   );
 }
 
-function SystemList({ items, busy, act, onOpen, onRemove }: {
+function SystemList({ items, busy, act, onOpen, onView, onRemove }: {
   items: SystemSummary[];
   busy: boolean;
   act: string;
   onOpen: (item: SystemSummary) => void;
+  onView?: ((item: SystemSummary) => void) | undefined;
   onRemove?: ((item: SystemSummary) => void) | undefined;
 }) {
   const t = useT('author');
@@ -317,6 +352,7 @@ function SystemList({ items, busy, act, onOpen, onRemove }: {
           item.authorName,
           stampOf(item.updatedAt),
           <>
+            {onView ? <Button size="sm" variant="ghost" disabled={busy} onClick={() => onView(item)}>{t('act.view')}</Button> : null}
             <Button size="sm" disabled={busy} onClick={() => onOpen(item)}>{act}</Button>
             {onRemove && item.mine ? <DangerButton size="sm" onConfirm={() => onRemove(item)}>{t('act.remove')}</DangerButton> : null}
           </>,

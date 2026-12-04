@@ -1,6 +1,7 @@
 import type { DatabaseSync } from 'node:sqlite';
-import type { Sheet, ClockState, LogEntry, Places, TableRules, SceneState, Backdrop, RoomModule } from '@vtt/schema';
+import type { Sheet, ClockState, LogEntry, LogCard, Places, TableRules, SceneState, Backdrop, RoomModule } from '@vtt/schema';
 import type { Member } from '@vtt/engine';
+import { api } from '@vtt/schema';
 
 export interface RoomRow { id: string; title: string; worldId: string; system: string; compendium: string; solo: boolean; systemN: number | null; systemId: string | null }
 
@@ -10,12 +11,17 @@ export interface Commit {
   gone?: string[];
   clock?: ClockState;
   pending?: { id: string; data: string } | null;
-  log?: { id: string; at: string; text: string; lines?: string | null; hidden: boolean; from?: string | null; to?: string | null }[];
+  log?: { id: string; at: string; text: string; lines?: string | null; card?: string | null; hidden: boolean; from?: string | null; to?: string | null }[];
   journal?: { at: string; userId: string; op: string; input: string; dice: string; result: string };
   member?: { userId: string; sheetId: string | null };
   items?: { userId: string; on: boolean };
   ruleset?: { system: string; compendium: string; n: number; was: string; systemId: string };
 }
+
+const lastOpens = (rows: LogEntry[]): number => {
+  for (let at = rows.length - 1; at >= 0; at -= 1) if (rows[at]!.opens) return at;
+  return -1;
+};
 
 export const openTable = (): boolean => process.env.VTT_OPEN_TABLE === '1';
 
@@ -111,17 +117,37 @@ export class RoomStore {
       .map(row => ({ userId: row.userId, role: row.role === 'gm' || (openTable() && !this.room(roomId)?.solo) ? 'gm' : 'player', sheetId: row.sheetId ?? null, ...(row.items ? { editsItems: true } : {}) }));
   }
 
-  log(roomId: string, limit?: number, before?: number): LogEntry[] {
+  private rows(roomId: string, limit?: number, before?: number): LogEntry[] {
+    const gap = Math.round(api.SESSION_GAP_HOURS * 3600000);
+    const fields = 'id, at, text, lines, card, hidden, seq, from_id AS fromId, to_id AS toId, opens';
+    const marked = `SELECT *, CASE WHEN LAG(at) OVER (ORDER BY seq) IS NULL OR ROUND((julianday(at) - julianday(LAG(at) OVER (ORDER BY seq))) * 86400000) >= ${gap} THEN 1 ELSE 0 END AS opens FROM log_entries WHERE room_id = ?`;
     const rows = (limit === undefined
-      ? this.raw.prepare('SELECT id, at, text, lines, hidden, seq, from_id AS fromId, to_id AS toId FROM log_entries WHERE room_id = ? ORDER BY seq').all(roomId)
+      ? this.raw.prepare(`SELECT ${fields} FROM (${marked}) ORDER BY seq`).all(roomId)
       : before === undefined
-        ? this.raw.prepare('SELECT id, at, text, lines, hidden, seq, from_id AS fromId, to_id AS toId FROM log_entries WHERE room_id = ? ORDER BY seq DESC LIMIT ?').all(roomId, limit).reverse()
-        : this.raw.prepare('SELECT id, at, text, lines, hidden, seq, from_id AS fromId, to_id AS toId FROM log_entries WHERE room_id = ? AND seq < ? ORDER BY seq DESC LIMIT ?').all(roomId, before, limit).reverse()
-    ) as { id: string; at: string; text: string; lines: string | null; hidden: number; seq: number; fromId: string | null; toId: string | null }[];
+        ? this.raw.prepare(`SELECT ${fields} FROM (${marked}) ORDER BY seq DESC LIMIT ?`).all(roomId, limit).reverse()
+        : this.raw.prepare(`SELECT ${fields} FROM (${marked}) WHERE seq < ? ORDER BY seq DESC LIMIT ?`).all(roomId, before, limit).reverse()
+    ) as { id: string; at: string; text: string; lines: string | null; card: string | null; hidden: number; seq: number; fromId: string | null; toId: string | null; opens: number }[];
     return rows.map(row => ({
-      id: row.id, at: row.at, text: row.text, ...(row.lines ? { lines: JSON.parse(row.lines) as string[] } : {}), ...(row.hidden ? { hidden: true } : {}), seq: row.seq,
+      id: row.id, at: row.at, text: row.text, ...(row.lines ? { lines: JSON.parse(row.lines) as string[] } : {}), ...(row.card ? { card: JSON.parse(row.card) as LogCard } : {}), ...(row.hidden ? { hidden: true } : {}), seq: row.seq,
       ...(row.fromId ? { from: row.fromId } : {}), ...(row.toId ? { to: row.toId } : {}),
+      ...(row.opens ? { opens: true as const } : {}),
     }));
+  }
+
+  log(roomId: string, limit?: number, before?: number): LogEntry[] {
+    return this.rows(roomId, limit, before);
+  }
+
+  logTail(roomId: string, cap: number, floor: number): LogEntry[] {
+    const rows = this.rows(roomId, cap);
+    const opened = lastOpens(rows);
+    const start = Math.min(Math.max(opened, 0), Math.max(0, rows.length - floor));
+    return rows.slice(start);
+  }
+
+  logPage(roomId: string, before: number, cap: number): LogEntry[] {
+    const rows = this.rows(roomId, cap, before);
+    return rows.slice(Math.max(lastOpens(rows), 0));
   }
 
   logBefore(roomId: string, seq: number): boolean {
@@ -173,8 +199,8 @@ export class RoomStore {
       if (change.log?.length) {
         const { count } = this.raw.prepare('SELECT COUNT(*) AS count FROM log_entries WHERE room_id = ?').get(roomId) as { count: number };
         change.log.forEach((entry, at) => {
-          this.raw.prepare('INSERT INTO log_entries (id, room_id, at, text, lines, seq, hidden, from_id, to_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
-            .run(entry.id, roomId, entry.at, entry.text, entry.lines ?? null, count + at, entry.hidden ? 1 : 0, entry.from ?? null, entry.to ?? null);
+          this.raw.prepare('INSERT INTO log_entries (id, room_id, at, text, lines, card, seq, hidden, from_id, to_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+            .run(entry.id, roomId, entry.at, entry.text, entry.lines ?? null, entry.card ?? null, count + at, entry.hidden ? 1 : 0, entry.from ?? null, entry.to ?? null);
         });
       }
       if (change.member) {

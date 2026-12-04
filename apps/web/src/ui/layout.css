@@ -351,6 +351,7 @@
 .start__title { font-family: var(--font-head); font-size: 27px; font-weight: 700; margin: 0; letter-spacing: -0.4px; }
 .start__lead { margin: 0; color: var(--text-muted); max-width: 60ch; }
 .worldbar__state { font-size: var(--fs-2); color: var(--text-muted); }
+.worldbar__undo { display: inline-flex; flex-flow: row nowrap; align-items: center; gap: var(--s-1); flex: none; white-space: nowrap; }
 .worldbar__publication { font-size: var(--fs-2); color: var(--text-muted); white-space: nowrap; flex: none; }
 .worldbar__publication--behind { color: var(--warn); }
 

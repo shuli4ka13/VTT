@@ -15,7 +15,7 @@ export type {
   PublishCompendiumRequest, CompendiumSummary, PublishedCompendium,
   PublishRequest, PublishDraftRequest, EditWorldRequest, CopyCompendiumRequest, BookMisfit, CopyWorldRequest, WorldSummary, CreateRoomRequest,
   RoomSummary, RoomState, WorldSheets, ActIntent, TurnIntent, ClockState, PendingState, AnswerIntent, CancelIntent,
-  RoomDelta, LogEntry, Place, Places, TableRules, JournalEntry, ServerMessage, ClientMessage, UpgradePlan, UpgradeRequest, SceneState, HealthDigest, LogPage, Lasts, Backdrop, BackdropSeen,
+  RoomDelta, LogEntry, LogCard, LogCardRow, Place, Places, TableRules, JournalEntry, ServerMessage, ClientMessage, UpgradePlan, UpgradeRequest, SceneState, HealthDigest, LogPage, Lasts, Backdrop, BackdropSeen,
   PublishState, SavedRef, RoomModule, ModuleDraftRequest, ModuleAssetRequest,
 } from './api.ts';
 

@@ -210,11 +210,39 @@ export const healthDigest = z.object({
   step: z.object({ key: z.string(), label: z.string(), at: z.number().int() }).optional(),
 }).strict();
 
+const cardRoll = z.object({
+  kind: z.literal('roll'),
+  title: z.string(),
+  dice: z.array(z.object({ value: z.number(), was: z.number().optional() })),
+  kept: z.number().optional(),
+  hits: z.number().optional(),
+  edits: z.array(z.string()),
+  adds: z.array(z.object({ label: z.string(), value: z.number(), dice: z.array(z.object({ sides: z.number(), value: z.number() })).optional() })),
+  bonus: z.object({ label: z.string().optional(), value: z.number() }).optional(),
+  total: z.number(),
+  parts: z.array(z.object({ label: z.string(), value: z.number() })),
+  verdict: z.string().optional(),
+  gone: z.string().optional(),
+});
+const cardLanded = z.object({ label: z.string(), amount: z.string().optional(), details: z.array(z.string()) });
+export const logCard = z.object({
+  rows: z.array(z.discriminatedUnion('kind', [
+    cardRoll,
+    z.object({ kind: z.literal('text'), text: z.string(), outcome: z.literal(true).optional() }),
+    z.object({ kind: z.literal('landed'), items: z.array(cardLanded) }),
+  ])),
+});
+
+export const SESSION_GAP_HOURS = 6;
+export const SESSION_FLOOR = 30;
+
 export const logEntry = z.object({
   id: z.string(),
   at: z.string(),
   text: z.string(),
   lines: z.array(z.string()).optional(),
+  card: logCard.optional(),
+  opens: z.literal(true).optional(),
   hidden: z.boolean().optional(),
   seq: z.number().int().nonnegative().optional(),
   from: z.string().min(1).optional(),
@@ -431,6 +459,8 @@ export type RoomModule = z.infer<typeof roomModule>;
 export type ModuleDraftRequest = z.infer<typeof moduleDraftRequest>;
 export type ModuleAssetRequest = z.infer<typeof moduleAssetRequest>;
 export type LogEntry = z.infer<typeof logEntry>;
+export type LogCard = z.infer<typeof logCard>;
+export type LogCardRow = LogCard['rows'][number];
 export type Place = z.infer<typeof place>;
 export type Places = z.infer<typeof places>;
 export type TableRules = z.infer<typeof tableRules>;

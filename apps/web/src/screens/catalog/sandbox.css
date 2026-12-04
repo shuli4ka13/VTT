@@ -13,3 +13,9 @@
 @keyframes sandbox-pop { from { opacity: 1; transform: scale(0.4); } to { opacity: 0; transform: scale(1.4); } }
 @keyframes sandbox-fly { from { opacity: 1; transform: translateX(-120%) scale(0.5); } to { opacity: 0; transform: translateX(0) scale(1); } }
 .sandbox__stack { display: flex; flex-direction: column; gap: 8px; }
+.sandbox__body { display: flex; flex-direction: column; gap: 12px; }
+.sandbox__body--side { flex-direction: row; align-items: flex-start; }
+.sandbox__body--side .sandbox__stage { flex: 1; }
+.sandbox__files { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.sandbox__file { width: 64px; height: 64px; object-fit: contain; display: inline-block; }
+.sandbox__audio { height: 32px; }

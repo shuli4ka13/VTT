@@ -33,11 +33,36 @@ export interface Report {
 
 export interface Show { fx: string; own?: string; from: string | null; to: string[] }
 
+export interface CardDie { value: number; was?: number }
+
+export interface CardAdd { label: string; value: number; dice?: { sides: number; value: number }[] }
+
+export interface CardLanded { label: string; amount?: string; details: string[] }
+
+export interface CardRoll {
+  kind: 'roll';
+  title: string;
+  dice: CardDie[];
+  kept?: number;
+  hits?: number;
+  edits: string[];
+  adds: CardAdd[];
+  bonus?: { label?: string; value: number };
+  total: number;
+  parts: { label: string; value: number }[];
+  verdict?: string;
+  gone?: string;
+}
+
+export type CardRow = CardRoll | { kind: 'text'; text: string; outcome?: true } | { kind: 'landed'; items: CardLanded[] };
+
+export interface Card { rows: CardRow[] }
+
 export type Entry =
   | { fromId: string; toId: string; report: Report; hidden?: boolean }
-  | { text: string; hidden?: boolean };
+  | { text: string; hidden?: boolean; card?: Card };
 
-export const isText = (entry: Entry): entry is { text: string; hidden?: boolean } => 'text' in entry;
+export const isText = (entry: Entry): entry is { text: string; hidden?: boolean; card?: Card } => 'text' in entry;
 
 export function showsIn(entries: readonly Entry[]): Show[] {
   const out: Show[] = [];

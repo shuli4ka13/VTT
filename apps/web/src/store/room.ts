@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { tableSocket } from '../api/socket.ts';
 import { currentToken, onTokenChange, getLogPage } from '../api/client.ts';
 import type { RoomState, Sheet, LogEntry, TableRules } from '@vtt/schema';
+import { api } from '@vtt/schema';
 import { t } from '../i18n/index.ts';
 import { ownRules } from '../engine/rules.ts';
 
@@ -184,13 +185,20 @@ onTokenChange(() => {
   useRoom.setState({ expected: null, room: null, log: [], mySheetId: null, secret: null, aheadRules: null, error: null });
 });
 
+export function opensSession(prev: LogEntry | undefined, entry: LogEntry): LogEntry {
+  if (entry.opens) return entry;
+  if (!prev) return { ...entry, opens: true };
+  const gap = Date.parse(entry.at) - Date.parse(prev.at);
+  return gap >= api.SESSION_GAP_HOURS * 3600000 ? { ...entry, opens: true } : entry;
+}
+
 export function mergeLog(known: LogEntry[], fresh: LogEntry[]): LogEntry[] {
   const at = new Map(known.map((entry, index) => [entry.id, index]));
   const next = [...known];
   for (const entry of fresh) {
     const index = at.get(entry.id);
-    if (index === undefined) { at.set(entry.id, next.length); next.push(entry); }
-    else next[index] = entry;
+    if (index === undefined) { at.set(entry.id, next.length); next.push(opensSession(next.at(-1), entry)); }
+    else next[index] = next[index]!.opens && !entry.opens ? { ...entry, opens: true } : entry;
   }
   return next;
 }

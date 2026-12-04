@@ -40,4 +40,46 @@ describe('состояния, правящие бросок атаки', () => {
       expect(attack(world, sheets, 'sil', 'shortbow', 'goblin', [15, 15, 4, 4, 4, 4])).not.toMatch(/крит/i);
     });
   }
+
+  for (const state of ['poisoned', 'frightened']) {
+    it(`${state}: свои атаки — с помехой, атаки по нему — обычные`, () => {
+      const world = dnd();
+      const sheets = worn(world.sheets, 'arven', state);
+      expect(attack(world, sheets, 'arven', 'longsword', 'ogre', [3, 17, 4, 4])).toMatch(/помех/i);
+      expect(attack(world, sheets, 'mirra', 'dagger', 'arven', [3, 17, 4, 4])).not.toMatch(/помех|преимуществ/i);
+      expect(attack(world, world.sheets, 'arven', 'longsword', 'ogre', [3, 17, 4, 4])).not.toMatch(/помех/i);
+    });
+  }
+
+  for (const state of ['stunned', 'paralyzed', 'unconscious']) {
+    it(`${state}: по нему вплотную${state === 'unconscious' ? '' : ' и издали'} — с преимуществом`, () => {
+      const world = dnd();
+      const sheets = worn(world.sheets, 'goblin', state);
+      expect(attack(world, sheets, 'mirra', 'dagger', 'goblin', [3, 17, 4, 4])).toMatch(/преимуществ/i);
+      if (state !== 'unconscious') expect(attack(world, sheets, 'sil', 'shortbow', 'goblin', [3, 17, 4, 4])).toMatch(/преимуществ/i);
+    });
+  }
+
+  it('ошеломлённый: попадание вплотную — не крит', () => {
+    const world = dnd();
+    const sheets = worn(world.sheets, 'goblin', 'stunned');
+    expect(attack(world, sheets, 'arven', 'longsword', 'goblin', [15, 15, 4, 4, 4, 4])).not.toMatch(/крит/i);
+  });
+
+  it('бессознательный (он же лежит): издали преимущество и помеха гасят друг друга', () => {
+    const world = dnd();
+    const sheets = worn(worn(world.sheets, 'goblin', 'unconscious'), 'goblin', 'prone');
+    const log = attack(world, sheets, 'sil', 'shortbow', 'goblin', [3, 17, 4, 4]);
+    expect(log).toMatch(/погасили друг друга/);
+    expect(log).toMatch(/\[3\] \+/);
+  });
+
+  it('истощение: бросок атаки меньше на 2 за каждую ступень', () => {
+    const world = dnd();
+    const exhausted = (level: number): Sheet[] => world.sheets.map(s => (s.id === 'arven' ? { ...s, values: { ...s.values, exhaustion: level } } : s));
+    const none = attack(world, exhausted(0), 'arven', 'longsword', 'ogre', [10, 10, 4, 4]);
+    const three = attack(world, exhausted(3), 'arven', 'longsword', 'ogre', [10, 10, 4, 4]);
+    const total = (log: string): number => Number(/(\d+)\s*(?:против|vs)/i.exec(log)?.[1]);
+    expect(total(none) - total(three)).toBe(6);
+  });
 });

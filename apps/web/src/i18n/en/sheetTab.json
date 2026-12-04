@@ -32,6 +32,7 @@
       "aria": "block width"
     },
     "under": "Under the previous block",
+    "bare": "No title on the sheet",
     "height": {
       "label": "Height",
       "hint": "in screen points; empty — fit the content; you can also drag the bottom edge of the block on the sample",

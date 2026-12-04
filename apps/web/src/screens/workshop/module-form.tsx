@@ -11,9 +11,8 @@ import type { Manifest } from './manifest.ts';
 import { ElementForm } from './point-forms.tsx';
 import { SettingsForm } from './settings-form.tsx';
 import { FilesPanel } from './files-panel.tsx';
+import { previewedPoints } from '../catalog/sandbox-points.ts';
 import './workshop.css';
-
-const PREVIEWED = ['fx', 'counter-icons'];
 
 export function ModuleForm() {
   const params = useParams();
@@ -84,7 +83,7 @@ export function ModuleForm() {
     void removed;
     change(rest);
   };
-  const unseen = Object.keys(POINTS).filter(point => !PREVIEWED.includes(point) && (manifest.provides[point] ?? []).length > 0);
+  const unseen = Object.keys(POINTS).filter(point => !previewedPoints().includes(point) && (manifest.provides[point] ?? []).length > 0);
   const known = systems.some(([one]) => one === system?.id);
 
   return (

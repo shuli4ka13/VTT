@@ -648,6 +648,9 @@ describe('скрытый бросок ведущего', () => {
     const linesOf = async (token: string) => ((await as(token)(http().get(`/rooms/${roomId}`))).body.log as { lines?: string[] }[]).flatMap(e => e.lines ?? []);
     expect(await linesOf(player.token), 'подробности скрытой строки игроку не уходят').toEqual([]);
     expect((await linesOf(gm.token)).join(' · ')).toContain('Длинный меч');
+    const cardsOf = async (token: string) => ((await as(token)(http().get(`/rooms/${roomId}`))).body.log as { card?: unknown }[]).filter(e => e.card);
+    expect(await cardsOf(player.token), 'разбор скрытого броска игроку не уходит').toEqual([]);
+    expect((await cardsOf(gm.token)).length, 'ведущий разбор своего скрытого броска видит').toBeGreaterThan(0);
 
     const journal = (await as(player.token)(http().get(`/rooms/${roomId}/journal`))).body as { op: string; dice: number[] }[];
     expect(journal.filter(entry => entry.op === 'act').every(entry => entry.dice.length === 0)).toBe(true);

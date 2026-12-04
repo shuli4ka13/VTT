@@ -1,12 +1,11 @@
 import { NAMES as SERVICE, NAME_LABELS, saidName, everyLabel } from '../words/names.ts';
 import { argGrants, grantIds, plainGrants } from './grants.ts';
-import { hasDegrees } from '../engine/check.ts';
 import { translateFormula, NEUTRAL_WORDS, RU_WORDS } from '../formula/words.ts';
 import { paramStages, targetStages } from '../engine/stages.ts';
 import { armsOf, balance, flowOf, inBlock, isFlow } from './flow.ts';
 import { loopOf, loopParam } from '../engine/steps/each.ts';
 import { chosenEffect, choicesOfInput, emittedChoices } from './payments.ts';
-import { seenLabel, ROLLED, rolledLabel, ANY_ACTION, PHASES } from '../events/bus.ts';
+import { seenLabel, rolledLabel, ANY_ACTION, PHASES } from '../events/bus.ts';
 import { HEARD_WORDS } from '../events/lifecycle.ts';
 import type { System, Compendium, Effect, Step, Stage, Guard, Param, Table, Modifier, Sheet, ItemGrant, Binding } from './types.ts';
 import { registry, loopsAt, splitsTargets } from '../engine/steps/index.ts';
@@ -14,18 +13,15 @@ import { stepSaid } from './names-at.ts';
 import { tagSaid } from '../engine/roll-tags.ts';
 import { langsOf, untranslated } from './localize.ts';
 import { langWord } from '../words/langs.ts';
-import { numbersOf, kindOfRule, placesOf, fitsPlace, fitKinds, countUnread, rollsCounting, placesMatching, wordFits, hasRollFilter } from './die-kinds.ts';
-import { ROLL_KIND_WORDS, NUMBER_MISFIT, EDIT_MISFIT, EDIT_SIDES_MISFIT, COUNT_UNREAD, rollNumberWord, WORD_MISFITS_ROLLS, WORD_OUTSIDE_ROLLS, TWO_RULES, TAG_UNREACHED } from '../words/dice-kinds.ts';
-import { rollTagReach, stepTagReach, unreachedTags } from './roll-reach.ts';
-import { editPrimitives } from '../engine/roll-edits.ts';
+import { placesOf, placesMatching, wordFits, hasRollFilter } from './die-kinds.ts';
+import { ROLL_KIND_WORDS, WORD_MISFITS_ROLLS, WORD_OUTSIDE_ROLLS } from '../words/dice-kinds.ts';
+import { stepTagReach } from './roll-reach.ts';
 import { namingProblems } from './naming.ts';
-import type { DieConstant } from './types.ts';
 import { isBlank } from './blank.ts';
 import { STEP_WORDS, slotShown, type SlotGate } from '../words/steps.ts';
 import { ROLL_CALL, CALL_WORDS } from '../words/calls.ts';
 import { KIND_LABEL } from '../words/kinds.ts';
 import { circleOf, narrower, CIRCLE_WORDS } from './roles.ts';
-import { healthSteps } from './health.ts';
 import { deskField } from '../engine/owners.ts';
 import { modifierLists } from './integrity.ts';
 import { calledOf, chainsOfEffect, isPipeline } from '../engine/effects.ts';
@@ -34,7 +30,6 @@ import { danglingRows } from './integrity.ts';
 import { recordsOf, argsWithProps, propKeysOf, recordKinds, kindsOf, kindOf, isBook, notACell, propsNeeded } from './owned.ts';
 import { blockLabel, sheetBlockNames } from './blocks.ts';
 import { pageLabel, pageOfBlock, pinnedTags, PIN_MAX, topPage } from './pages.ts';
-import { columnFamily, viewsFor, viewNeeds, VIEW_LABELS } from './views.ts';
 import { bindingsOf, bindingsShown } from '../events/actions.ts';
 import { kindOfRecord, withLibrary } from './owned.ts';
 import { tableOf } from './buttons.ts';
@@ -45,37 +40,33 @@ import {
   type Where, type Reference, type RefKind, type Declared, type Listener,
   LISTEN, contractsOf, HOLDER, DESK_NAME, holderNameOf, tiedToHolder,
 } from './references.ts';
-import { fieldsOf, fieldOf, fieldProblems, onSheet, isSingle, holderOf, rowKeyOf, hasField, rollEntryOf, ROW, isFormulaCell, misfit, isNoteField, cellSource, INPUT_SLOT } from './sheet-columns.ts';
+import { fieldsOf, fieldOf, onSheet, isSingle, holderOf, rowKeyOf, hasField, ROW, isFormulaCell, misfit, isNoteField, cellSource, INPUT_SLOT } from './sheet-columns.ts';
 import { newPass, calc } from '../engine/calc.ts';
 import { CycleError } from '../engine/errors.ts';
 import { hasDesk } from '../events/desk.ts';
 import { DESK_ID } from '../engine/owners.ts';
-import { rolledColumn, thrownDie, fieldGives } from './rolled.ts';
 import { isRange, rowByKey, columnsOf } from './tables.ts';
 import { walkSheet } from './paths.ts';
 import { variantProblems, cellScopeProblems } from './variants.ts';
 import { tableFormProblems } from './table-forms.ts';
-import { editStages, PLUS_OP } from '../core/dice.ts';
 import { hasDie } from '../core/dice-addend.ts';
 import { compile } from '../formula/index.ts';
 import { hasBands } from '../engine/place.ts';
-import { ROLLED_NAME, ROLL_NAME, NUMBER_NAME, SUCCESS_NAME, MARGIN_NAME, THRESHOLD_NAME } from '../engine/check.ts';
+import { SUCCESS_NAME, MARGIN_NAME } from '../engine/check.ts';
 import type { Node } from '../formula/index.ts';
 import { tr, live } from '../words/tongue.ts';
-import { moduleUseProblems, showProblems, widgetProblems, iconsProblem } from './modules.ts';
+import { moduleUseProblems, showProblems, widgetProblems } from './modules.ts';
 import { growProblems, growRecordProblems } from './grow.ts';
 import { inAskedTongue } from './localize.ts';
 
-export type Level = 'error' | 'warn';
+import type { Problem } from './lint/types.ts';
+import { chainsOf, saidIn, exprsIn, type Namer } from './lint/shared.ts';
+import { throwsDice, diceAnywhere, diceNotHere, diceInAddend, diceTexts, anyoneRolls, twoRules, readsAgainst, FACED_OPS, rollStepProblems, rollEditProblems, anchorModeProblems, tagReachProblems, rollerlessProblems, dieCountProblems, handlerDiceProblems, sharedRollProblems, rollTotalProblems } from './lint/rolls.ts';
+import { fieldRollProblems, viewProblems, fieldNameProblems, rowNameProblems, labelTwinProblems, tableFieldProblems, healthProblems, perTurnProblems, tableRuleProblems } from './lint/sheet.ts';
 
-export interface Fix { kind: 'field'; tag: string }
+export { throwsDice } from './lint/rolls.ts';
 
-export interface Problem {
-  where: Where;
-  level: Level;
-  text: string;
-  fix?: Fix;
-}
+export type { Level, Fix, Problem } from './lint/types.ts';
 
 const NAMES: Record<Exclude<RefKind, 'param' | 'step' | 'syntax'>, (key: string) => string> = {
   field: key => tr`поля «${key}» в системе нет — заведите его на вкладке «${TABS.sheet}»`,
@@ -92,40 +83,6 @@ const NAMES: Record<Exclude<RefKind, 'param' | 'step' | 'syntax'>, (key: string)
 };
 
 const sameWhere = (a: Where, b: Where): boolean => JSON.stringify(a) === JSON.stringify(b);
-
-interface Chain { steps: Step[]; where: (step: number) => Where; part?: 'cost' }
-
-function chainsOf(id: string, effect: Effect): Chain[] {
-  const out: Chain[] = [
-    { steps: effect.steps ?? [], where: step => ({ tab: 'effects', effect: id, step }) },
-    { steps: effect.cost ?? [], where: step => ({ tab: 'effects', effect: id, step, part: 'cost' }), part: 'cost' },
-  ];
-  (effect.on ?? []).forEach((handler, index) => {
-    out.push({ steps: handler.steps ?? [], where: step => ({ tab: 'effects', effect: id, handler: index, step }) });
-    out.push({ steps: handler.cost ?? [], where: step => ({ tab: 'effects', effect: id, handler: index, step, part: 'cost' }), part: 'cost' });
-  });
-  for (const turn of ['attach', 'detach'] as const) {
-    out.push({ steps: effect[turn] ?? [], where: step => ({ tab: 'effects', effect: id, step, part: turn }) });
-  }
-  return out;
-}
-
-function saidIn(system: System | undefined, effectId: string | undefined, key: string): string {
-  const effect = effectId ? system?.effects?.[effectId] : undefined;
-  if (!effect || !effectId) return key;
-  const param = (effect.params ?? []).find(one => one.key === key);
-  if (param) return param.label || key;
-  for (const chain of chainsOf(effectId, effect)) {
-    for (const step of chain.steps as (Step & { as?: unknown; asLabel?: unknown })[]) {
-      if (step.id === key) return stepSaid(step);
-      if (step.as === key) return typeof step.asLabel === 'string' && step.asLabel ? step.asLabel : key;
-    }
-  }
-  const column = (effect.returns ?? []).find(one => one.key === key);
-  return column?.label || key;
-}
-
-interface Namer { (key: string, effectId?: string): string; effect?: (id: string) => string; address?: (key: string) => string }
 
 function addressSaid(system: System | undefined, key: string): string {
   const parts = key.split('.');
@@ -606,258 +563,6 @@ function roleProblems(system: System): Problem[] {
   return out;
 }
 
-function perTurnProblems(system: System): Problem[] {
-  const spec = system.perTurn;
-  if (!spec) return [];
-  const where: Where = { tab: 'rules', section: 'tables', key: spec.table };
-  const bad = (text: string): Problem[] => [{ where, level: 'error', text: tr`полоса хода: ${text}` }];
-  const table = system.tables?.[spec.table];
-  if (!table) return bad(tr`таблицы «${spec.table}» в системе нет`);
-  const name = `«${table.label || spec.table}»`;
-  if (holderOf(table) !== 'sheet' || isSingle(table) || isBook(table)) return bad(tr`${name} должна быть таблицей листа со строками — что потрачено, у каждого листа своё`);
-  const left = columnsOf(system, table).find(column => column.key === spec.left);
-  if (!left) return bad(tr`в таблице ${name} нет колонки «${spec.left}»`);
-  if ((left.kind ?? 'number') !== 'number') return bad(tr`колонка «${left.label || left.key}» в ${name} — не число`);
-  const known = new Set((table.rows ?? []).map(row => rowKeyOf(row)));
-  return spec.rows.filter(row => !known.has(row)).flatMap(row => bad(tr`в таблице ${name} нет строки «${row}»`));
-}
-
-function tableRuleProblems(system: System): Problem[] {
-  const out: Problem[] = [];
-  for (const [id, table] of Object.entries(system.tables ?? {})) {
-    for (const column of columnsOf(system, table)) {
-      if (!column.setting) continue;
-      const where: Where = { tab: 'rules', section: 'tables', key: id };
-      const name = column.label || column.key;
-      if (table.owner !== 'desk' || table.shape !== 'single') out.push({ where, level: 'error', text: tr`таблица «${table.label || id}»: «${name}» отмечена настройкой стола, а таблица не у стола` });
-      else if (column.expr !== undefined) out.push({ where, level: 'error', text: tr`таблица «${table.label || id}»: «${name}» — формула, настройкой стола она быть не может` });
-    }
-  }
-  const looks = system.tableRules?.looks;
-  if (looks && Object.keys(looks).length) {
-    const where: Where = { tab: 'rules', section: 'desk' };
-    const steps = healthSteps(system);
-    if (!steps.length) out.push({ where, level: 'error', text: tr`облик по здоровью: у системы нет ступеней здоровья` });
-    else {
-      const known = new Set(steps.map(one => one.step.key));
-      for (const key of Object.keys(looks)) {
-        if (!known.has(key)) out.push({ where, level: 'error', text: tr`облик по здоровью: ступени «${key}» в таблице ступеней нет` });
-      }
-    }
-  }
-  return out;
-}
-
-function healthProblems(system: System): Problem[] {
-  const health = system.health;
-  if (!health) return [];
-  const out: Problem[] = [];
-  const where: Where = { tab: 'rules', section: 'vitals' };
-  const bad = (text: string, level: Level = 'error') => { out.push({ where, level, text: tr`здоровье: ${text}` }); };
-  for (const [tag, what] of [[health.value, tr`здоровье`], [health.max, tr`предел здоровья`]] as const) {
-    const field = fieldOf(system, tag);
-    if (!field) { bad(tr`поля «${tag}» (${what}) в системе нет — выберите другое`); continue; }
-    if (field.lives === 'desk') bad(tr`«${field.label}» — поле стола, а ${what} у каждого листа своё`);
-    if (field.value.kind === 'stored' && (field.value.type !== 'number' || field.value.many)) bad(tr`«${field.label}» — не число: ${what} считается числом`);
-  }
-  const steps = health.steps;
-  if (!steps) return out;
-  const table = system.tables?.[steps.table];
-  if (!table) { bad(tr`таблицы ступеней «${steps.table}» в системе нет`); return out; }
-  const name = `«${table.label || steps.table}»`;
-  if (onSheet(table) || isBook(table)) { bad(tr`ступени берутся из справочной таблицы, а ${name} — таблица листа или тип записей`); return out; }
-  const column = (key: string | undefined) => columnsOf(system, table).find(one => one.key === key);
-  const from = column(steps.from);
-  if (!from) bad(tr`в таблице ${name} нет колонки доли «${steps.from}»`);
-  else if ((from.kind ?? 'number') !== 'number') bad(tr`колонка доли «${from.label || from.key}» в ${name} — не число`);
-  const state = steps.state ? column(steps.state) : undefined;
-  if (steps.state && !state) bad(tr`в таблице ${name} нет колонки состояния «${steps.state}»`);
-  else if (state && state.kind !== 'effect') bad(tr`колонка состояния «${state.label || state.key}» в ${name} должна быть вида «${KIND_LABEL.effect}»`);
-  if (out.length) return out;
-  const rows = healthSteps(system);
-  for (const one of rows) {
-    if (!one.state && one.from === null) bad(tr`ступень «${one.step.label}» не сработает никогда: у неё нет ни состояния, ни доли`, 'warn');
-  }
-  const shares = rows.filter(one => !one.state && one.from !== null);
-  if (!shares.some(one => one.from! <= 0)) bad(tr`ни одна ступень по доле не начинается с нуля — при малом здоровье ступени не будет: добавьте строку «от 0»`, 'warn');
-  shares.forEach((one, at) => {
-    const above = shares.slice(0, at).find(other => other.from! <= one.from!);
-    if (above) bad(tr`ступень «${one.step.label}» (от ${one.from}) стоит ниже ступени «${above.step.label}» (от ${above.from}) и не покажется: расставьте доли от большей к меньшей`, 'warn');
-  });
-  const firstShare = rows.findIndex(one => !one.state && one.from !== null);
-  rows.forEach((one, at) => {
-    if (one.state && firstShare >= 0 && at > firstShare) bad(tr`ступень-состояние «${one.step.label}» стоит ниже ступеней по доле и может не показаться: поднимите её наверх`, 'warn');
-  });
-  return out;
-}
-
-function tableFieldProblems(system: System): Problem[] {
-  return fieldProblems(system).map(problem => ({
-    where: { tab: 'rules' as const, section: 'tables', key: problem.table }, level: 'error' as const, text: problem.message,
-  }));
-}
-
-function fieldNameProblems(system: System): Problem[] {
-  const out: Problem[] = [];
-  const seen = new Set<string>();
-  for (const field of fieldsOf(system)) {
-    const where = { tab: 'sheet' as const, field: field.tag };
-    if (seen.has(field.tag)) out.push({ where, level: 'error', text: tr`имя «${field.tag}» занято дважды — у колонок листа оно одно на всю систему` });
-    seen.add(field.tag);
-    if (!field.cell && system.tables?.[field.tag] && !isBook(system.tables[field.tag])) {
-      out.push({ where, level: 'error', text: tr`имя «${field.tag}» носит и колонка листа, и таблица «${system.tables[field.tag]!.label || field.tag}»` });
-    }
-  }
-  return out;
-}
-
-function rowNameProblems(system: System): Problem[] {
-  const out: Problem[] = [];
-  for (const [id, table] of Object.entries(system.tables ?? {})) {
-    if (!onSheet(table) || isSingle(table)) continue;
-    const seen = new Set<string>();
-    for (const row of table.rows ?? []) {
-      const key = rowKeyOf(row);
-      if (seen.has(key)) {
-        out.push({ where: { tab: 'rules', section: 'tables', key: id }, level: 'error', text: tr`таблица «${table.label || id}»: строки зовутся одинаково — «${key}»; у клетки на листе имя одно` });
-      }
-      seen.add(key);
-    }
-  }
-  return out;
-}
-
-function labelTwinProblems(system: System): Problem[] {
-  const out: Problem[] = [];
-  const groups = new Map<string, { table: string; key: string; label: string }[]>();
-  for (const [id, table] of Object.entries(system.tables ?? {})) {
-    const group = isSingle(table) ? `single:${holderOf(table)}` : `table:${id}`;
-    const list = groups.get(group) ?? [];
-    for (const column of columnsOf(system, table)) list.push({ table: id, key: column.key, label: (column.label || column.key).trim() });
-    groups.set(group, list);
-  }
-  for (const list of groups.values()) {
-    const seen = new Map<string, { table: string; key: string; label: string }>();
-    for (const column of list) {
-      const name = column.label.toLowerCase();
-      const first = seen.get(name);
-      if (!first) { seen.set(name, column); continue; }
-      const table = system.tables![column.table]!;
-      const where = isSingle(table) && holderOf(table) === 'sheet'
-        ? { tab: 'sheet' as const, field: column.key }
-        : { tab: 'rules' as const, section: 'tables', key: column.table };
-      const tables = first.table === column.table
-        ? tr`в таблице «${table.label || column.table}»`
-        : tr`в таблицах «${system.tables![first.table]!.label || first.table}» и «${table.label || column.table}»`;
-      out.push({ where, level: 'warn', text: tr`${tables} два поля «${column.label}» — на листе и в формулах их не различить; переименуйте или удалите одно` });
-    }
-  }
-  return out;
-}
-
-function viewProblems(system: System): Problem[] {
-  const out: Problem[] = [];
-  const where = { tab: 'sheet' as const };
-  for (const block of system.blocks ?? []) {
-    for (const part of block.parts) {
-      const table = system.tables?.[part.table];
-      for (const [key, view] of Object.entries(part.views ?? {})) {
-        const [first, second] = key.split('.');
-        const columnKey = second ?? first!;
-        const column = columnsOf(system, table).find(c => c.key === columnKey);
-        if (!column) { out.push({ where, level: 'warn', text: tr`блок «${blockLabel(system, block.key)}»: вид задан колонке «${columnKey}», а её нет` }); continue; }
-        const row = second ? (table?.rows ?? []).find(r => rowKeyOf(r) === first) : undefined;
-        const who = tr`блок «${blockLabel(system, block.key)}», «${column.label || column.key}»${row ? tr` у строки «${row.label ?? String(row.value)}»` : ''}`;
-        const family = columnFamily(column);
-        const computed = column.expr !== undefined;
-        if (family && !viewsFor(family, computed).includes(view.kind) && !(computed && !column.kind)) {
-          out.push({ where, level: 'warn', text: tr`${who}: вид «${VIEW_LABELS[view.kind]}» не подходит к типу значения — на листе будет обычное поле` });
-          continue;
-        }
-        const needs = viewNeeds(view.kind, column);
-        if (needs.length) out.push({ where, level: 'warn', text: tr`${who}: виду «${VIEW_LABELS[view.kind]}» не хватает — ${needs.join(', ')}; на листе вместо него будет «—»` });
-        const icon = iconsProblem(system, view, column.label || column.key);
-        if (icon) out.push({ where, ...icon });
-      }
-    }
-  }
-  return out;
-}
-
-function fieldRollProblems(system: System): Problem[] {
-  const out: Problem[] = [];
-  const taken = new Map<string, string>();
-  for (const [key, roll] of Object.entries(system.rolls ?? {})) {
-    const name = roll.label || key;
-    const die = system.constants?.[roll.die];
-    if (die?.kind !== 'die') out.push({ where: { tab: 'rules', section: 'rolls' }, level: 'error', text: tr`бросок «${name}»: кости «${roll.die}» нет в «Костях»` });
-    else if (roll.pair && (roll.number !== 'sides' || (die.dice ?? []).length !== 2)) out.push({ where: { tab: 'rules', section: 'rolls' }, level: 'error', text: tr`бросок «${name}»: два поля бросают костью из двух видов, и число поля — грани кости` });
-    else if (!roll.pair && (roll.number === 'count' || roll.number === 'sides') && (die.dice ?? []).length !== 1) out.push({ where: { tab: 'rules', section: 'rolls' }, level: 'error', text: tr`бросок «${name}»: число поля — ${roll.number === 'count' ? tr`сколько костей` : tr`грани кости`}, а кость «${die.label ?? roll.die}» составная` });
-    else if (!roll.pair && !numbersOf(die as DieConstant).includes(roll.number ?? 'bonus')) out.push({ where: { tab: 'rules', section: 'rolls' }, level: 'error', text: NUMBER_MISFIT(name, rollNumberWord(roll.number ?? 'bonus'), ROLL_KIND_WORDS[kindOfRule(system, roll).kind ?? 'one']) });
-    const where = { tab: 'rules' as const, section: 'rolls' };
-    const broken = (ref: unknown): string | null => {
-      if (typeof ref !== 'object' || ref === null) return null;
-      try { compile(String((ref as { expr: unknown }).expr ?? '')); return null; } catch (err) { return (err as Error).message; }
-    };
-    if (exprsIn(roll).some(throwsDice)) out.push({ where, level: 'error', text: tr`бросок «${name}»: ${diceNotHere()}` });
-    const rollKeys = new Set(['total', 'natural', 'rolled', 'atMax', 'atMin', 'edited', 'dice', 'parts', 'tags']);
-    const strays = (ref: unknown): string[] => {
-      const expr = typeof ref === 'object' && ref !== null ? String((ref as { expr?: unknown }).expr ?? '') : '';
-      return [...new Set((formulaDeps(expr) ?? []).filter(dep => dep.startsWith(`${ROLL_NAME}.`)).map(dep => dep.split('.')[1]!).filter(key => !rollKeys.has(key)))];
-    };
-    for (const ref of [roll.total, roll.success, roll.margin, ...(Array.isArray(roll.degrees) ? roll.degrees.map(one => one.if) : [])]) {
-      for (const key of strays(ref)) out.push({ where, level: 'error', text: tr`бросок «${name}»: у броска нет итога «${key}» — после «${NAME_LABELS.roll}» выберите итог из списка` });
-    }
-    if (roll.zero && roll.number !== 'count') out.push({ where, level: 'error', text: tr`бросок «${name}»: «если костей ноль» — только когда число поля задаёт, сколько костей бросить` });
-    const early = [THRESHOLD_NAME, SUCCESS_NAME, MARGIN_NAME].filter(word => new RegExp(`@${word}(?![\\p{L}\\p{N}_])`, 'u').test(String(roll.total?.expr ?? '')));
-    if (early.length) out.push({ where, level: 'error', text: tr`бросок «${name}»: «Итог» считается раньше порога, успеха и степеней — в нём нельзя читать «${early.join('», «')}»` });
-    const totalBroken = broken(roll.total);
-    if (totalBroken) out.push({ where, level: 'error', text: tr`бросок «${name}»: «Итог» — ${totalBroken}` });
-    const keepBroken = broken(roll.keep);
-    if (keepBroken) out.push({ where, level: 'error', text: tr`бросок «${name}»: «сколько оставить» — ${keepBroken}` });
-    if ((roll.keep !== undefined || roll.fields.some(one => one.keep !== undefined)) && roll.number !== 'count') out.push({ where, level: 'error', text: tr`бросок «${name}»: оставить лучшие можно, только когда число поля — сколько костей` });
-    const listed = Array.isArray(roll.degrees) ? roll.degrees : [];
-    for (const [at, degree] of listed.entries()) {
-      const bad = broken(degree.if);
-      if (bad) out.push({ where, level: 'error', text: tr`бросок «${name}», степень «${degree.label || at + 1}»: ${bad}` });
-    }
-    const scale = roll.degrees && !Array.isArray(roll.degrees) ? roll.degrees : null;
-    if (scale && !system.tables?.[scale.table]) out.push({ where, level: 'error', text: tr`бросок «${name}»: ступени берутся из таблицы «${scale.table}», а её нет в «Таблицах»` });
-    if (scale?.of === 'margin' && !roll.margin && roll.number !== 'under' && roll.number !== 'over' && !roll.fields.some(one => one.threshold !== undefined)) {
-      out.push({ where, level: 'error', text: tr`бросок «${name}»: ступень по степеням, а степеней правило не считает — задайте порог или «Степени числом»` });
-    }
-    if (listed.length || roll.success || roll.margin || roll.total) {
-      for (const taken of [ROLLED_NAME, ROLL_NAME, NUMBER_NAME]) {
-        if (fieldsOf(system).some(field => field.tag === taken)) out.push({ where, level: 'error', text: tr`бросок «${name}»: имя «${saidName(taken)}» в формулах броска значит сам бросок, его итог или число поля, а так зовётся и поле листа — переименуйте поле` });
-      }
-    }
-    for (const entry of roll.fields) {
-      const table = system.tables?.[entry.table];
-      const column = columnsOf(system, table).find(one => one.key === entry.column);
-      if (!table || !column) { out.push({ where: { tab: 'rules', section: 'rolls' }, level: 'error', text: tr`бросок «${name}»: колонки «${entry.column}» в таблице «${table?.label || entry.table}» нет` }); continue; }
-      const ownKeep = broken(entry.keep);
-      if (ownKeep) out.push({ where, level: 'error', text: tr`бросок «${name}», «${column.label || column.key}»: «сколько оставить» — ${ownKeep}` });
-      if (entry.threshold !== undefined && (roll.number === 'under' || roll.number === 'over')) out.push({ where: { tab: 'rules', section: 'rolls' }, level: 'error', text: tr`бросок «${name}»: у «${column.label || column.key}» свой порог, а порог броска — само число поля` });
-      const at = `${entry.table}.${entry.column}`;
-      const other = taken.get(at);
-      if (other) out.push({ where: { tab: 'rules', section: 'rolls' }, level: 'error', text: tr`«${column.label || column.key}» бросают двумя бросками: «${other}» и «${name}» — оставьте один` });
-      else taken.set(at, name);
-    }
-  }
-  for (const field of fieldsOf(system)) {
-    if (!field.roll) continue;
-    const where = { tab: 'sheet' as const, field: field.tag };
-    const die = field.roll.die;
-    if (!die) { out.push({ where, level: 'error', text: tr`по полю «${field.label}» бросают, но кость не выбрана` }); continue; }
-    const constant = system.constants?.[die];
-    const derived = Object.values(system.rolls ?? {}).some(roll => roll.die === die && roll.fields.some(one => one.table === field.home && (field.cell ? field.cell.column === one.column : field.tag === one.column)));
-    if (!derived && (field.roll.count || field.roll.sides) && constant?.kind === 'die' && (constant.dice ?? []).length !== 1) {
-      out.push({ where, level: 'error', text: tr`поле «${field.label}» задаёт число костей, а кость «${constant.label ?? die}» составная` });
-    }
-  }
-  return out;
-}
-
 function seenProblems(system: System): Problem[] {
   const out: Problem[] = [];
   const seenOnly = (step: Step) => registry.get(step.type)?.seen === true;
@@ -902,360 +607,6 @@ function costProblems(system: System): Problem[] {
         }
         if (!pays(step)) out.push({ where: where(index), level: 'warn', text: tr`в цене «${effect.label || id}» — не плата, а действие: место ему в ${STEP.manyPrep}` });
       });
-    }
-  }
-  return out;
-}
-
-const ownRolls = (table: Table | undefined, column: string): boolean =>
-  (table?.rows ?? []).some(row => Boolean((row as { view?: Record<string, { roll?: unknown }> }).view?.[column]?.roll));
-
-function rollStepProblems(system: System, effect: Effect, steps: Step[], where: (index: number) => Where): Problem[] {
-  const out: Problem[] = [];
-  const dieLabel = (name: string): string => system.constants?.[name]?.label || name;
-  steps.forEach((raw, index) => {
-    const step = raw as Step & { field?: unknown; bonus?: unknown; shift?: unknown; die?: unknown; count?: unknown };
-    const filled = (value: unknown): boolean => value !== undefined && value !== null;
-    for (const text of exprsIn(raw)) {
-      for (const name of Object.keys(system.constants ?? {})) {
-        if (system.constants![name]!.kind !== 'die' || (effect.params ?? []).some(param => param.key === name)) continue;
-        if (!throwsDice(text) && new RegExp(`(^|[^\\p{L}\\p{N}_.])[@#]${name}(?![\\p{L}\\p{N}_])`, 'u').test(text)) {
-          out.push({ where: where(index), level: 'error', text: tr`кость «${dieLabel(name)}» стоит в формуле как число — ${diceByStep()}` });
-        }
-      }
-    }
-    if (raw.type !== 'roll') return;
-    const thrown = thrownDie(system, effect.params ?? [], raw);
-    const onSheetOnly = filled(step.field);
-    const everyStep = [...(effect.steps ?? []), ...(effect.cost ?? []), ...(effect.on ?? []).flatMap(handler => [...(handler.steps ?? []), ...(handler.cost ?? [])])];
-    const here = (name: string): boolean => hasField(system, name) || Boolean(system.tables?.[name])
-      || (!onSheetOnly && ((effect.params ?? []).some(param => param.key === name) || everyStep.some(one => one.id === name)));
-    for (const term of (thrown ? system.constants?.[thrown]?.dice : undefined) ?? []) {
-      const counted = typeof term.count === 'object' && term.count !== null ? String((term.count as { expr?: unknown }).expr ?? '') : '';
-      for (const name of new Set((counted ? formulaDeps(counted) ?? [] : []).map(dep => dep.split('.')[0]!))) {
-        if (here(name)) continue;
-        out.push({ where: where(index), level: 'error', text: onSheetOnly
-          ? tr`кость «${dieLabel(thrown!)}» берёт число костей из «${name}», а на листе такого поля нет — бросок с листа входов эффекта не видит`
-          : tr`кость «${dieLabel(thrown!)}» берёт число костей из «${name}» — у этого эффекта нет такого входа, а на листе нет такого поля` });
-      }
-    }
-    if (typeof step.die === 'string' && filled(step.count) && ((system.constants?.[step.die] as { dice?: unknown[] } | undefined)?.dice ?? []).length > 1) {
-      out.push({ where: where(index), level: 'error', text: tr`у кости «${dieLabel(step.die)}» несколько частей — «сколько костей» ей не задать` });
-    }
-    if (!filled(step.field)) return;
-    const at = rolledColumn(system, effect.params ?? [], step.field);
-    if (!at) return;
-    const found = rollEntryOf(system, at.table, at.column);
-    const table = system.tables![at.table]!;
-    const label = columnsOf(system, table).find(one => one.key === at.column)?.label || at.column;
-    if (ownRolls(table, at.column)) return;
-    if (!found) {
-      out.push({ where: where(index), level: 'error', text: tr`по полю «${isSingle(table) ? label : `${table.label || at.table} → ${label}`}» не бросают — добавьте его в «Правила → Броски»` });
-      return;
-    }
-    const kind = found.roll.number;
-    const gives: Record<string, boolean> = { ...fieldGives(system, effect.params ?? [], step as Step)! };
-    const words: Record<string, string> = { success: tr`пройден ли`, margin: tr`степени успеха`, degree: tr`ступень` };
-    const name = String(raw.id ?? '');
-    const reads = name ? [...everyStep, ...((effect.returns ?? []) as unknown as Step[])].flatMap(one => exprsIn(one)) : [];
-    for (const [output, ok] of Object.entries(gives)) {
-      if (ok || !reads.some(text => new RegExp(`@${name}\\.${output}(?![\\p{L}\\p{N}_])`, 'u').test(text))) continue;
-      out.push({ where: where(index), level: 'error', text: tr`«${name}» читают как «${words[output]}», а бросок «${found.roll.label || found.key}» этого не считает — у него нет порога и правила «${words[output]}» в «Правилах → Броски»` });
-    }
-    if (filled(step.bonus) && (kind === 'under' || kind === 'over' || found.entry.threshold !== undefined)) {
-      out.push({ where: where(index), level: 'error', text: tr`бросок «${found.roll.label || found.key}» сравнивают с порогом — прибавку к итогу не прибавить, пишите поправку к числу поля` });
-    }
-    if (filled(step.shift) && kind === 'sides') {
-      out.push({ where: where(index), level: 'error', text: tr`у броска «${found.roll.label || found.key}» число поля — грани кости: поправки к нему нет` });
-    }
-  });
-  return out;
-}
-
-export const throwsDice = (text: string): boolean => /(^|[^\p{L}\p{N}_@#.])roll\s*\(/u.test(text);
-
-const diceInAddend = (): string => tr`кость прибавки выберите в «Сколько», а не формулой`;
-
-const diceNotHere = (): string => tr`здесь кости не бросают — бросок делает шаг «Бросок» в эффекте`;
-
-const diceAnywhere = (): string => tr`формула бросает кости — кости бросает только шаг «Бросок» в эффекте, его итог берут по имени шага`;
-
-const diceTexts = (): string[] => [diceByStep(), diceInAddend(), diceNotHere()];
-
-const anyoneRolls = (): string => tr`правка действует на броски всех листов в комнате — в условии нет носителя; обычно «бросает носитель» или «бросают против носителя»`;
-
-const AGAINST_NAME = new RegExp(`@${SERVICE.against}(?![\\p{L}\\p{N}_])`, 'u');
-
-const readsAgainst = (guard: unknown): boolean => AGAINST_NAME.test(String((guard as { expr?: unknown } | undefined)?.expr ?? ''));
-
-const FACED_OPS = new Set(['addDie', 'keepBest', 'keepWorst', 'shiftVersus', 'shiftDegree', PLUS_OP]);
-
-const seenAgainst = (): string => tr`«увидев кости» с условием «против кого бросок» срабатывает, только когда бросок сравнивают с одним противником в той же части эффекта; у общего броска на несколько целей противника ещё нет`;
-
-function handlerDiceProblems(system: System): Problem[] {
-  const out: Problem[] = [];
-  for (const [id, effect] of Object.entries(system.effects ?? {})) {
-    (effect.on ?? []).forEach((handler, index) => {
-      const where = { tab: 'effects' as const, effect: id, part: 'on', handler: index };
-      if (exprsIn(handler.if).some(throwsDice)) out.push({ where, level: 'error', text: diceNotHere() });
-      if ((handler.on === 'seen' || handler.on === ROLLED) && readsAgainst(handler.if)) out.push({ where, level: 'warn', text: seenAgainst() });
-      const asking = handler.on === ROLLED ? [...(handler.steps ?? []), ...(handler.cost ?? [])].map(step => registry.get(step.type)).find(mod => mod?.asks) : undefined;
-      if (asking) out.push({ where, level: 'error', text: tr`«${rolledLabel()}» не спрашивает — уберите шаг «${asking.label}»` });
-      if (handler.on === ROLLED && handler.confirm) out.push({ where, level: 'error', text: tr`«${rolledLabel()}» не спрашивает игрока — снимите «спросить»` });
-      if (handler.on !== 'seen' && handler.on !== ROLLED && (handler.tags?.length || handler.anyTags?.length || handler.notTags?.length)) out.push({ where, level: 'error', text: tr`метки броска фильтруют только «${seenLabel()}» и «${rolledLabel()}» — здесь броска нет` });
-    });
-  }
-  return out;
-}
-
-const loneRoll = (ref: unknown): string | null =>
-  /^\s*@([\p{L}\p{N}_]+)\s*$/u.exec(String((ref as { expr?: unknown } | undefined)?.expr ?? ''))?.[1] ?? null;
-
-const MENTION = (name: string): RegExp => new RegExp(`@${name}(?![\\p{L}\\p{N}_])`, 'u');
-
-const SHARED_READ = (name: string): RegExp => new RegExp(`@${name}(?:\\.natural|\\.total)?(?![\\p{L}\\p{N}_.])`, 'u');
-
-const BARE = (name: string): RegExp => new RegExp(`@${name}(?![\\p{L}\\p{N}_.])`, 'u');
-
-const wholeTotal = (ref: unknown): string | null =>
-  /^\s*@([\p{L}\p{N}_]+)\.total\s*$/u.exec(String((ref as { expr?: unknown } | undefined)?.expr ?? ''))?.[1] ?? null;
-
-function rollTotalProblems(system: System, told: ReadonlySet<string>): Problem[] {
-  const out: Problem[] = [];
-  for (const [id, effect] of Object.entries(system.effects ?? {})) {
-    const chains = chainsOf(id, effect);
-    const thrown = new Set(chains.flatMap(chain => chain.steps as (Step & Record<string, unknown>)[])
-      .filter(step => typeof step.id === 'string' && registry.get(step.type)?.dice?.(step as never))
-      .map(step => step.id as string));
-    if (!thrown.size) continue;
-    const unpicked = (name: string): string => tr`у броска «${saidIn(system, id, name)}» не выбран итог — берётся «сколько вышло всего»; выберите итог после точки`;
-    for (const chain of chains) {
-      (chain.steps as (Step & Record<string, unknown>)[]).forEach((step, at) => {
-        const sides = registry.get(step.type)?.compares?.(step as never);
-        for (const ref of sides ? [sides.value, sides.versus] : []) {
-          const name = wholeTotal(ref);
-          if (name && thrown.has(name) && !(chain === chains[0] && told.has(`${id}:${at}:${name}`))) out.push({ where: chain.where(at), level: 'warn', text: tr`«${saidIn(system, id, name)}» сравнивается одним итогом — кости и правки порога так не видны; поставьте бросок целиком, без итога после точки` });
-        }
-        const callee = typeof step.effect === 'string' ? system.effects?.[step.effect] : undefined;
-        const whole = new Set((callee?.params ?? []).filter(param => param.kind === 'roll').map(param => param.key));
-        const unknown = step.effect !== undefined && !callee;
-        const args = step.args && typeof step.args === 'object'
-          ? Object.fromEntries(Object.entries(step.args as Record<string, unknown>).filter(([key, ref]) => !((unknown || whole.has(key)) && loneRoll(ref))))
-          : step.args;
-        const rest = sides
-          ? { ...step, id: undefined, args, value: loneRoll(sides.value) ? undefined : step.value, versus: loneRoll(sides.versus) ? undefined : step.versus }
-          : { ...step, id: undefined, args };
-        const text = JSON.stringify(rest);
-        for (const name of thrown) {
-          if (name === step.id || !BARE(name).test(text)) continue;
-          if (chain === chains[0] && told.has(`${id}:${at}:${name}`)) continue;
-          out.push({ where: chain.where(at), level: 'warn', text: unpicked(name) });
-        }
-      });
-    }
-    for (const column of effect.returns ?? []) {
-      const given = JSON.stringify(column.expr ?? '');
-      for (const name of thrown) {
-        if (BARE(name).test(given)) out.push({ where: { tab: 'effects', effect: id, part: 'returns', key: column.key }, level: 'warn', text: unpicked(name) });
-      }
-    }
-  }
-  return out;
-}
-
-function sharedRollProblems(system: System, told: Set<string> = new Set()): Problem[] {
-  const out: Problem[] = [];
-  for (const [id, effect] of Object.entries(system.effects ?? {})) {
-    const steps = (effect.steps ?? []) as (Step & Record<string, unknown>)[];
-    const split = steps.findIndex(step => registry.get(step.type)?.splits?.(step as never) === true);
-    if (split < 0) continue;
-    const shared = new Set(steps.slice(0, split)
-      .filter(step => typeof step.id === 'string' && registry.get(step.type)?.thrownBy?.(step as never))
-      .map(step => step.id as string));
-    if (!shared.size) continue;
-    const faced = new Map<string, string>();
-    steps.slice(split + 1).forEach((step, at) => {
-      const sides = registry.get(step.type)?.compares?.(step as never);
-      if (!sides) return;
-      for (const ref of [sides.value, sides.versus]) {
-        const name = loneRoll(ref);
-        if (name && shared.has(name)) {
-          if (!faced.has(name)) faced.set(name, typeof step.id === 'string' ? step.id : '');
-          continue;
-        }
-        const text = JSON.stringify(ref ?? '');
-        for (const roll of shared) {
-          if (!MENTION(roll).test(text)) continue;
-          told.add(`${id}:${split + 1 + at}:${roll}`);
-          out.push({
-            where: { tab: 'effects', effect: id, step: split + 1 + at },
-            level: 'warn',
-            text: tr`«${saidIn(system, id, roll)}» сравнивается внутри формулы — правки цели (преимущество против неё и подобные) так не учтутся; поставьте имя «${saidIn(system, id, roll)}» одним на сторону сравнения, прибавку — в сам бросок`,
-          });
-        }
-      }
-    });
-    if (!faced.size) continue;
-    steps.forEach((step, at) => {
-      if (at === split || faced.has(String(step.id ?? ''))) return;
-      const sides = registry.get(step.type)?.compares?.(step as never);
-      const args = step.args && typeof step.args === 'object'
-        ? Object.fromEntries(Object.entries(step.args as Record<string, unknown>).filter(([, ref]) => !loneRoll(ref) || !faced.has(loneRoll(ref)!)))
-        : step.args;
-      const rest = sides
-        ? { ...step, args, value: loneRoll(sides.value) ? undefined : step.value, versus: loneRoll(sides.versus) ? undefined : step.versus }
-        : { ...step, args };
-      const text = JSON.stringify(rest);
-      for (const [name, check] of faced) {
-        if (!SHARED_READ(name).test(text)) continue;
-        told.add(`${id}:${at}:${name}`);
-        const via = check ? `«${check}»` : tr`сравнения`;
-        out.push({
-          where: { tab: 'effects', effect: id, step: at },
-          level: 'warn',
-          text: tr`«${name}» здесь — общий бросок без правок цели (преимущество против неё и подобных); что выпало против цели — у ${via}: «что выпало на костях, без прибавок» и «да или нет»`,
-        });
-      }
-    });
-  }
-  return out;
-}
-
-function checksOf(system: System): Record<string, unknown>[] {
-  const out: Record<string, unknown>[] = [];
-  const walk = (value: unknown): void => {
-    if (Array.isArray(value)) { value.forEach(walk); return; }
-    if (!value || typeof value !== 'object') return;
-    if ((value as { type?: unknown }).type === 'check') out.push(value as Record<string, unknown>);
-    Object.values(value).forEach(walk);
-  };
-  walk(system.effects ?? {});
-  return out;
-}
-
-function dieCountProblems(system: System): Problem[] {
-  return Object.entries(system.constants ?? {})
-    .filter(([key]) => countUnread(system, key))
-    .map(([key, die]) => ({ where: { tab: 'rules' as const, section: 'rolls' }, level: 'warn' as const, text: COUNT_UNREAD(die.label ?? key, rollsCounting(system, key)) }));
-}
-
-function anchorModeProblems(system: System): Problem[] {
-  const modes = new Map<string, { one: string[]; many: string[] }>();
-  for (const [id, effect] of Object.entries(system.effects ?? {})) {
-    if (!effect.bond?.effect) continue;
-    const slot = modes.get(effect.bond.effect) ?? { one: [], many: [] };
-    (effect.bond.many ? slot.many : slot.one).push(id);
-    modes.set(effect.bond.effect, slot);
-  }
-  const out: Problem[] = [];
-  for (const [anchor, { one, many }] of modes) {
-    if (!one.length || !many.length) continue;
-    const name = system.effects?.[anchor]?.label || anchor;
-    const label = (id: string) => `«${system.effects?.[id]?.label || id}»`;
-    for (const id of [...one, ...many]) {
-      out.push({
-        where: { tab: 'effects', effect: id },
-        level: 'warn',
-        text: tr`якорь «${name}» в одних эффектах один (${one.map(label).join(', ')}), в других свой на каждое действие (${many.map(label).join(', ')}): действие эффекта с «один» снимает с носителя все копии якоря, и спадает всё, что на них держалось`,
-      });
-    }
-  }
-  return out;
-}
-
-function rollerlessProblems(system: System, compendium?: Compendium): Problem[] {
-  const waited = modifierLists(system)
-    .flatMap(list => list.modifiers)
-    .filter(mod => mod.kind === 'edit' && mod.call === ROLL_CALL && mod.param === 'count')
-    .map(mod => (Array.isArray(mod.tags) ? mod.tags.filter((tag): tag is string => typeof tag === 'string') : []))
-    .filter(tags => tags.length > 0);
-  if (!waited.length) return [];
-  const out: Problem[] = [];
-  for (const [id, effect] of Object.entries(system.effects ?? {})) {
-    const look = (steps: readonly Step[], where: (step: number) => Where): void => steps.forEach((step, index) => {
-      const loose = step as { type?: unknown; by?: unknown; field?: unknown; die?: unknown; tags?: unknown };
-      if (loose.type !== 'roll' || loose.die === undefined || loose.die === null) return;
-      if ((loose.by !== undefined && loose.by !== null) || (loose.field !== undefined && loose.field !== null)) return;
-      const reach = stepTagReach(system, effect.params ?? [], loose.tags, compendium);
-      const lost = waited.find(tags => tags.every(tag => reach.tags.has(tag)));
-      if (lost) out.push({ where: where(index), level: 'warn', text: tr`у броска не названо, кто бросает, — правки до него не доходят: правка «кубики» по ${lost.map(tag => `«${tagSaid(system, tag)}»`).join(', ')} его не тронет` });
-    });
-    look(effect.steps ?? [], step => ({ tab: 'effects', effect: id, step }));
-    (effect.on ?? []).forEach((handler, at) => look(handler.steps ?? [], step => ({ tab: 'effects', effect: id, handler: at, step })));
-  }
-  return out;
-}
-
-function tagReachProblems(system: System, compendium?: Compendium): Problem[] {
-  const reach = rollTagReach(system, compendium);
-  if (reach.open) return [];
-  const { book } = reach;
-  const out: Problem[] = [];
-  const lists = [
-    ...modifierLists(system),
-    ...recordsOf(compendium).map(record => ({ where: { tab: 'book' as const, record: record.id }, modifiers: (record.modifiers ?? []) as unknown as Record<string, unknown>[] })),
-  ];
-  for (const { where, modifiers } of lists) {
-    for (const mod of modifiers) {
-      if (mod.kind !== 'edit' || mod.call !== ROLL_CALL) continue;
-      const missing = unreachedTags(reach, { tags: mod.tags, anyTags: mod.anyTags });
-      if (missing.length) out.push({ where: { ...where, part: 'modifiers' }, level: 'warn', text: TAG_UNREACHED(missing.map(tag => tagSaid(system, tag)), tr`правка`, book) });
-    }
-  }
-  for (const [id, effect] of Object.entries(system.effects ?? {})) {
-    (effect.on ?? []).forEach((handler, index) => {
-      if (handler.on !== 'seen' && handler.on !== ROLLED) return;
-      const missing = unreachedTags(reach, { tags: handler.tags, anyTags: handler.anyTags });
-      if (missing.length) out.push({ where: { tab: 'effects', effect: id, part: 'on', handler: index }, level: 'warn', text: TAG_UNREACHED(missing.map(tag => tagSaid(system, tag)), tr`подписка`, book) });
-    });
-  }
-  for (const [key, word] of Object.entries(system.roll_edits ?? {})) {
-    const missing = unreachedTags(reach, { tags: word.tags, anyTags: word.anyTags });
-    if (missing.length) out.push({ where: { tab: 'rules', section: 'roll_edits', key }, level: 'warn', text: TAG_UNREACHED(missing.map(tag => tagSaid(system, tag)), tr`слово`, book) });
-  }
-  return out;
-}
-
-function twoRules(system: System, tags: unknown): string | null {
-  const ruleTags = ((tags as unknown[] | undefined) ?? []).filter((tag): tag is string => typeof tag === 'string' && Boolean(system.rolls?.[tag]));
-  const together = ruleTags.some(key => ruleTags.every(other => other === key || (system.rolls![key]!.tags ?? []).includes(other)));
-  return ruleTags.length > 1 && !together ? TWO_RULES(ruleTags.map(tag => system.rolls![tag]!.label || tag)) : null;
-}
-
-function rollEditProblems(system: System): Problem[] {
-  const known = new Set(editStages().map(one => one.op));
-  const out: Problem[] = [];
-  const rules = Object.values(system.rolls ?? {});
-  const checks = checksOf(system);
-  const graded = rules.some(rule => hasDegrees(rule.degrees)) || checks.some(check => hasDegrees(check.degrees as never));
-  const compared = checks.length > 0
-    || rules.some(rule => rule.number === 'under' || rule.number === 'over' || rule.fields.some(field => field.threshold !== undefined && field.threshold !== null));
-  const places = placesOf(system);
-  for (const [key, edit] of Object.entries(system.roll_edits ?? {})) {
-    const where = { tab: 'rules' as const, section: 'roll_edits', key };
-    const name = edit.label || key;
-    const two = twoRules(system, edit.tags);
-    if (two) out.push({ where, level: 'warn', text: two });
-    const mine = hasRollFilter(edit) ? placesMatching(system, edit) : places;
-    for (const other of edit.cancels ?? []) {
-      if (other === key) out.push({ where, level: 'error', text: tr`правка броска «${name}» гасит сама себя` });
-      else if (!system.roll_edits?.[other]) out.push({ where, level: 'error', text: tr`правка броска «${name}» гасит слово «${other}», которого нет в словаре` });
-      else if (!system.roll_edits[other]!.cancels?.includes(key)) out.push({ where, level: 'warn', text: tr`«${name}» гасит «${system.roll_edits[other]!.label || other}», а встречной связи нет — уберите и поставьте пару заново` });
-    }
-    for (const op of edit.ops ?? []) {
-      const value = (op as { value?: { expr?: unknown } }).value;
-      if (!known.has(String(op.op))) out.push({ where, level: 'error', text: tr`у правки броска «${name}» неизвестное действие «${String(op.op)}»` });
-      if (known.has(String(op.op)) && mine.length && !mine.some(place => fitsPlace(op, place))) {
-        const action = editPrimitives().find(one => one.op === op.op)?.label ?? String(op.op);
-        const byKind = mine.some(place => place.kind !== null && fitKinds(op).includes(place.kind));
-        const own = mine !== places;
-        out.push({ where, level: 'warn', text: byKind ? EDIT_SIDES_MISFIT(name, action, own) : EDIT_MISFIT(name, action, fitKinds(op).map(kind => ROLL_KIND_WORDS[kind]), own) });
-      }
-      if (op.op === 'shiftDegree' && !graded) out.push({ where, level: 'warn', text: tr`правка броска «${name}» сдвигает степень успеха, а ступеней нет ни у одного броска и ни у одной «Проверки» — она ничего не изменит` });
-      if (op.op === 'shiftVersus' && !compared) out.push({ where, level: 'warn', text: tr`правка броска «${name}» сдвигает порог, а сравнивать не с чем: ни у одного броска нет порога и нет ни одной «Проверки» — она ничего не изменит` });
-      if (AGAINST_NAME.test(JSON.stringify(op))) out.push({ where, level: 'error', text: tr`в словаре правок броска «против кого бросок» не берут — у «${name}» он есть; противника проверяет условие правки на листе` });
-      else if (exprsIn(op).some(throwsDice)) out.push({ where, level: 'error', text: tr`у правки броска «${name}»: ${diceInAddend()}` });
-      else if (op.op === PLUS_OP && !hasDie(op) && !String(value?.expr ?? '').trim()) out.push({ where, level: 'error', text: tr`у правки броска «${name}» «прибавить» без формулы` });
     }
   }
   return out;
@@ -1675,18 +1026,6 @@ function grantArgProblems(system: System, compendium?: Compendium): Problem[] {
     const own = new Set(plainGrants(record.grants));
     for (const grant of argGrants(kindOfRecord(system, record)?.grants)) {
       if (own.has(grant.effect)) out.push({ where: { tab: 'book', record: record.id }, level: 'error', text: tr`«${system.effects[grant.effect]?.label ?? grant.effect}» выдан дважды: просто и со входами — оставьте один` });
-    }
-  }
-  return out;
-}
-
-function exprsIn(value: unknown, out: string[] = []): string[] {
-  if (Array.isArray(value)) {
-    for (const item of value) exprsIn(item, out);
-  } else if (value && typeof value === 'object') {
-    for (const [key, item] of Object.entries(value)) {
-      if (key === 'expr' && typeof item === 'string') out.push(item);
-      else exprsIn(item, out);
     }
   }
   return out;
