@@ -82,7 +82,7 @@ beforeAll(async () => {
   allowBigWorlds(app);
   app.useWebSocketAdapter(new WsAdapter(app));
   await app.init();
-  await app.listen(0);
+  await app.listen(0, '127.0.0.1');
   port = (app.getHttpServer().address() as { port: number }).port;
 });
 
