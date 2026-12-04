@@ -125,6 +125,7 @@ export const roomSummary = z.object({
   gm: z.boolean(),
   seat: z.boolean().optional(),
   solo: z.literal(true).optional(),
+  behind: z.literal(true).optional(),
 });
 
 export const member = z.object({

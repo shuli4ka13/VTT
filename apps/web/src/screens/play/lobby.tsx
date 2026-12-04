@@ -207,7 +207,7 @@ export function Lobby() {
                           key: room.id,
                           onOpen: () => join(room.id),
                           cells: [
-                            room.title,
+                            room.behind ? <>{room.title} <span className="lobby-behind">{t('lobby.rooms.behind')}</span></> : room.title,
                             worldOf.get(room.worldId)?.title ?? '',
                             worldOf.get(room.worldId)?.systemName ?? '',
                             room.gmName,

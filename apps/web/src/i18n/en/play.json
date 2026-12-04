@@ -158,7 +158,8 @@
       "noneHint": "Create a table from a built world — in the “Worlds” tab.",
       "gmDeletes": "Only its game master can delete a table",
       "enter": "Enter",
-      "continue": "Continue"
+      "continue": "Continue",
+      "behind": "a new version of the rules is out"
     },
     "worlds": {
       "title": "Built worlds",
