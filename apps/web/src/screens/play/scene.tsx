@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { expandScene, healthSpec, rulesOf, tidyRules, WAYS, isDesk, isGroup } from '@vtt/engine';
 import type { RoomState, SceneState, System, TableRules } from '@vtt/schema';
 import { tableSocket } from '../../api/socket.ts';
-import { Button, DangerButton, Select } from '../../ui/primitives.tsx';
+import { Button, CardHead, DangerButton, Segmented, Select } from '../../ui/primitives.tsx';
 import { Face } from '../../ui/face.tsx';
 import { useT } from '../../i18n/play.ts';
 import { useRoom, useAheadRules, sendRules } from '../../store/room.ts';
@@ -17,24 +17,23 @@ function ModeSwitch({ scene, send, grid }: { scene: SceneState | null; send: (ne
   const t = useT('play');
   const now = viewOf(scene);
   return (
-    <div className="scene__mode">
-      <div className="inline inline--tight" role="group" aria-label={t('scene.mode.label')}>
-        {VIEWS.map(view => {
-          const closed = view === 'map' && !grid;
-          return (
-            <Button
-              key={view}
-              size="sm"
-              variant={now === view ? 'primary' : 'ghost'}
-              disabled={!scene || closed}
-              title={!scene ? t('scene.mode.first') : closed ? t('scene.mode.noGrid') : undefined}
-              onClick={() => { if (scene && now !== view) send(setMode(scene, view)); }}
-            >
-              {t(`scene.mode.${view}`)}
-            </Button>
-          );
+    <div className="scene__mode" role="group" aria-label={t('scene.mode.label')}>
+      <Segmented<View>
+        value={now}
+        options={VIEWS.map(view => {
+          const closed = !scene || (view === 'map' && !grid);
+          return {
+            key: view,
+            label: t(`scene.mode.${view}`),
+            dim: closed,
+            title: !scene ? t('scene.mode.first') : view === 'map' && !grid ? t('scene.mode.noGrid') : '',
+          };
         })}
-      </div>
+        onChange={view => {
+          if (!scene || now === view || (view === 'map' && !grid)) return;
+          send(setMode(scene, view));
+        }}
+      />
       {scene ? (grid ? null : <span className="faint">{t('scene.mode.noGrid')}</span>) : <span className="faint">{t('scene.mode.first')}</span>}
     </div>
   );
@@ -57,12 +56,20 @@ function FrameControls({ scene, id, name, send }: { scene: SceneState; id: strin
   );
 }
 
+function Opener({ name, open, onToggle }: { name: string; open: boolean; onToggle: () => void }) {
+  const t = useT('play');
+  return (
+    <button type="button" className="scene__more-btn" aria-expanded={open} aria-label={t('scene.moreOf', { name })} onClick={onToggle}>…</button>
+  );
+}
+
 export function SceneSection({ room }: { room: RoomState }) {
   const t = useT('play');
   const error = useRoom(s => s.error);
   const setError = useRoom(s => s.setError);
   const [ahead, setAhead] = useState<{ scene: SceneState | null } | null>(null);
   const [marking, setMarking] = useState<ReadonlySet<string> | null>(null);
+  const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
   const seen = room.scene ?? null;
   const scene = ahead ? ahead.scene : seen;
   useEffect(() => {
@@ -77,13 +84,18 @@ export function SceneSection({ room }: { room: RoomState }) {
     tableSocket.setScene(room.id, next);
   };
   const aim = useAim(room.id);
+  const toggleOpen = (key: string) => setOpened(was => {
+    const next = new Set(was);
+    if (next.has(key)) next.delete(key); else next.add(key);
+    return next;
+  });
   if (!scene) {
     return (
-      <div className="stack stack--tight scene">
-        <span className="faint">{t('scene.title')}</span>
-        <span className="faint">{t('scene.none')}</span>
+      <div className="scene">
+        <CardHead title={t('scene.title')} />
+        <p className="scene__note">{t('scene.none')}</p>
         <ModeSwitch scene={null} send={send} grid={Boolean(room.system.grid)} />
-        <div><Button size="sm" onClick={() => send(expandScene(sceneRoom(room)))}>{t('scene.build')}</Button></div>
+        <div><Button size="sm" variant="primary" onClick={() => send(expandScene(sceneRoom(room)))}>{t('scene.build')}</Button></div>
       </div>
     );
   }
@@ -107,95 +119,135 @@ export function SceneSection({ room }: { room: RoomState }) {
     if (on) next.add(id); else next.delete(id);
     return next;
   });
+  const presetOptions: readonly (readonly [string, string])[] = [
+    ['', t('scene.framePresets')],
+    ['party', t('scene.preset.party')],
+    ['mixed', t('scene.preset.mixed')],
+    ['chosen', t('scene.preset.chosen')],
+  ];
+  const pickPreset = (key: string) => {
+    if (key === 'party') send(partyLeft(scene, players));
+    else if (key === 'mixed') send(mixedSides(scene));
+    else if (key === 'chosen') startMarking();
+  };
   return (
-    <div className="stack stack--tight scene">
-      <span className="faint">{t('scene.title')}</span>
+    <div className="scene">
+      <CardHead title={t('scene.title')} />
       <ModeSwitch scene={scene} send={send} grid={Boolean(room.system.grid)} />
       {novel ? (
-        <div className="stack stack--tight">
-          <span className="faint">{t('scene.framePresets')}</span>
-          {marks ? (
-            <div className="stack stack--tight scene__marking">
-              <span className="faint">{t('scene.chosen.title')}</span>
-              <div className="inline inline--tight">
-                <Button size="sm" variant="primary" onClick={() => { send(onlyIn(scene, marks, players)); setMarking(null); }}>{t('scene.chosen.show')}</Button>
-                <Button size="sm" variant="ghost" disabled={marks.size === 0} onClick={() => setMarking(new Set())}>{t('scene.chosen.none')}</Button>
-                <Button size="sm" variant="ghost" onClick={() => setMarking(null)}>{t('scene.chosen.cancel')}</Button>
-              </div>
-              {markable.map(id => {
-                const name = byId.get(id)?.name ?? '';
-                return (
-                  <label key={id} className="scene__hide">
-                    <input type="checkbox" checked={marks.has(id)} aria-label={t('scene.chosen.of', { name })} onChange={event => toggleMark(id, event.target.checked)} />
-                    <span>{name}</span>
-                  </label>
-                );
-              })}
-            </div>
-          ) : (
+        marks ? (
+          <div className="scene__sec scene__marking">
+            <span className="scene__sub">{t('scene.chosen.title')}</span>
             <div className="inline inline--tight">
-              <Button size="sm" onClick={() => send(partyLeft(scene, players))}>{t('scene.preset.party')}</Button>
-              <Button size="sm" onClick={() => send(mixedSides(scene))}>{t('scene.preset.mixed')}</Button>
-              <Button size="sm" onClick={startMarking}>{t('scene.preset.chosen')}</Button>
+              <Button size="sm" variant="primary" onClick={() => { send(onlyIn(scene, marks, players)); setMarking(null); }}>{t('scene.chosen.show')}</Button>
+              <Button size="sm" variant="ghost" disabled={marks.size === 0} onClick={() => setMarking(new Set())}>{t('scene.chosen.none')}</Button>
+              <Button size="sm" variant="ghost" onClick={() => setMarking(null)}>{t('scene.chosen.cancel')}</Button>
             </div>
-          )}
-        </div>
-      ) : null}
-      {party.length ? <span className="faint">{t('scene.party', { names: party.join(', ') })}</span> : null}
-      {marks ? null : [...played].flatMap(id => (byId.get(id) ? [byId.get(id)!] : [])).map(sheet => (
-        <div key={sheet.id} className="scene__row scene__row--party">
-          <span className="scene__who"><Face sheet={sheet} name={sheet.name ?? ''} className="face--sm" /><span>{sheet.name}</span></span>
-          {novel && standable(sheet.id) ? <FrameControls scene={scene} id={sheet.id} name={sheet.name ?? ''} send={send} /> : null}
-          <Button size="sm" variant="ghost" ariaLabel={t('states.openOf', { name: sheet.name ?? '' })} onClick={() => aim.setStates(sheet.id)}>{t('states.open')}</Button>
-        </div>
-      ))}
-      {marks ? null : listed.length === 0 ? <span className="faint">{t('scene.empty')}</span> : null}
-      {marks ? null : listed.map((entry, index) => {
-        const sheet = byId.get(entry.sheet)!;
-        const name = sheet.name ?? '';
-        const above = listed[index - 1];
-        const below = listed[index + 1];
-        return (
-          <div key={entry.sheet} className="scene__row">
-            <span className="scene__who"><Face sheet={sheet} name={name} className="face--sm" /><span>{name}</span></span>
-            <div className={`scene__pair${novel ? ' scene__pair--two' : ''}`}>
-              <Select<CastAs>
-                value={entry.as}
-                label={t('scene.sideOf', { name })}
-                options={sideOptions}
-                onChange={next => send(setSide(scene, entry.sheet, next))}
-              />
-              {novel ? <FrameControls scene={scene} id={entry.sheet} name={name} send={send} /> : null}
-            </div>
-            <div className="scene__tail">
-              <label className="scene__hide">
-                <input
-                  type="checkbox"
-                  checked={entry.hidden === true}
-                  aria-label={t('scene.hiddenOf', { name })}
-                  onChange={event => send(setHidden(scene, entry.sheet, event.target.checked))}
-                />
-                <span>{t('scene.hidden')}</span>
-              </label>
-              <div className="inline inline--tight">
-                <Button size="sm" variant="ghost" ariaLabel={t('states.openOf', { name })} onClick={() => aim.setStates(entry.sheet)}>{t('states.open')}</Button>
-                <Button size="sm" variant="ghost" ariaLabel={t('scene.up', { name })} disabled={!above} onClick={() => { if (above) send(moveCast(scene, entry.sheet, above.sheet)); }}>↑</Button>
-                <Button size="sm" variant="ghost" ariaLabel={t('scene.down', { name })} disabled={!below} onClick={() => { if (below) send(moveCast(scene, entry.sheet, below.sheet)); }}>↓</Button>
-                <Button size="sm" variant="ghost" ariaLabel={t('scene.removeOf', { name })} onClick={() => send(removeCast(scene, entry.sheet))}>{t('scene.remove')}</Button>
-              </div>
-            </div>
+            {markable.map(id => {
+              const name = byId.get(id)?.name ?? '';
+              return (
+                <label key={id} className="scene__hide">
+                  <input type="checkbox" checked={marks.has(id)} aria-label={t('scene.chosen.of', { name })} onChange={event => toggleMark(id, event.target.checked)} />
+                  <span>{name}</span>
+                </label>
+              );
+            })}
           </div>
-        );
-      })}
-      <span className="faint">{t('scene.reserve')}</span>
-      {reserve.length === 0 ? <span className="faint">{t('scene.reserveNone')}</span> : null}
-      {reserve.map(sheet => (
-        <div key={sheet.id} className="scene__row scene__row--reserve">
-          <span className="scene__who"><Face sheet={sheet} name={sheet.name ?? ''} className="face--sm" /><span>{sheet.name}</span></span>
-          <Button size="sm" variant="ghost" ariaLabel={t('scene.addOf', { name: sheet.name ?? '' })} onClick={() => send(addCast(scene, sheet.id))}>{t('scene.add')}</Button>
+        ) : (
+          <div className="scene__sec scene__presets">
+            <Select<string> value="" label={t('scene.framePresets')} options={presetOptions} onChange={pickPreset} />
+          </div>
+        )
+      ) : null}
+      {marks ? null : (
+        <div className="scene__sec">
+          <span className="scene__sub">{t('scene.cast')}</span>
+          {party.length ? <span className="faint">{t('scene.party', { names: party.join(', ') })}</span> : null}
+          {[...played].flatMap(id => (byId.get(id) ? [byId.get(id)!] : [])).map(sheet => {
+            const name = sheet.name ?? '';
+            const key = `party:${sheet.id}`;
+            const open = opened.has(key);
+            return (
+              <div key={sheet.id} className="scene__item">
+                <div className="scene__row">
+                  <button type="button" className="scene__who" aria-expanded={open} onClick={() => toggleOpen(key)}>
+                    <Face sheet={sheet} name={name} className="face--sm" /><span className="scene__name">{name}</span>
+                  </button>
+                  <Opener name={name} open={open} onToggle={() => toggleOpen(key)} />
+                </div>
+                {open ? (
+                  <div className="scene__details">
+                    {novel && standable(sheet.id) ? <FrameControls scene={scene} id={sheet.id} name={name} send={send} /> : null}
+                    <div className="inline inline--tight">
+                      <Button size="sm" variant="ghost" ariaLabel={t('states.openOf', { name })} onClick={() => aim.setStates(sheet.id)}>{t('states.open')}</Button>
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            );
+          })}
+          {listed.length === 0 ? <span className="faint">{t('scene.empty')}</span> : null}
+          {listed.map((entry, index) => {
+            const sheet = byId.get(entry.sheet)!;
+            const name = sheet.name ?? '';
+            const above = listed[index - 1];
+            const below = listed[index + 1];
+            const open = opened.has(entry.sheet);
+            return (
+              <div key={entry.sheet} className="scene__item">
+                <div className="scene__row">
+                  <button type="button" className="scene__who" aria-expanded={open} onClick={() => toggleOpen(entry.sheet)}>
+                    <Face sheet={sheet} name={name} className="face--sm" /><span className="scene__name">{name}</span>
+                    {entry.hidden === true ? <span className="scene__mark">{t('scene.hiddenMark')}</span> : null}
+                  </button>
+                  <div className="scene__side">
+                    <Select<CastAs>
+                      value={entry.as}
+                      label={t('scene.sideOf', { name })}
+                      options={sideOptions}
+                      onChange={next => send(setSide(scene, entry.sheet, next))}
+                    />
+                  </div>
+                  <Opener name={name} open={open} onToggle={() => toggleOpen(entry.sheet)} />
+                </div>
+                {open ? (
+                  <div className="scene__details">
+                    {novel ? <FrameControls scene={scene} id={entry.sheet} name={name} send={send} /> : null}
+                    <label className="scene__hide">
+                      <input
+                        type="checkbox"
+                        checked={entry.hidden === true}
+                        aria-label={t('scene.hiddenOf', { name })}
+                        onChange={event => send(setHidden(scene, entry.sheet, event.target.checked))}
+                      />
+                      <span>{t('scene.hidden')}</span>
+                    </label>
+                    <div className="inline inline--tight">
+                      <Button size="sm" variant="ghost" ariaLabel={t('states.openOf', { name })} onClick={() => aim.setStates(entry.sheet)}>{t('states.open')}</Button>
+                      <Button size="sm" variant="ghost" ariaLabel={t('scene.up', { name })} disabled={!above} onClick={() => { if (above) send(moveCast(scene, entry.sheet, above.sheet)); }}>↑</Button>
+                      <Button size="sm" variant="ghost" ariaLabel={t('scene.down', { name })} disabled={!below} onClick={() => { if (below) send(moveCast(scene, entry.sheet, below.sheet)); }}>↓</Button>
+                      <Button size="sm" variant="ghost" ariaLabel={t('scene.removeOf', { name })} onClick={() => send(removeCast(scene, entry.sheet))}>{t('scene.remove')}</Button>
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+            );
+          })}
         </div>
-      ))}
-      <div><DangerButton size="sm" onConfirm={() => send(null)}>{t('scene.disband')}</DangerButton></div>
+      )}
+      {marks ? null : (
+        <div className="scene__sec">
+          <span className="scene__sub">{t('scene.reserve')}</span>
+          {reserve.length === 0 ? <span className="faint">{t('scene.reserveNone')}</span> : null}
+          {reserve.map(sheet => (
+            <div key={sheet.id} className="scene__row">
+              <span className="scene__who scene__who--plain"><Face sheet={sheet} name={sheet.name ?? ''} className="face--sm" /><span className="scene__name">{sheet.name}</span></span>
+              <Button size="sm" variant="ghost" ariaLabel={t('scene.addOf', { name: sheet.name ?? '' })} onClick={() => send(addCast(scene, sheet.id))}>{t('scene.add')}</Button>
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="scene__quiet"><DangerButton size="sm" onConfirm={() => send(null)}>{t('scene.disband')}</DangerButton></div>
     </div>
   );
 }
