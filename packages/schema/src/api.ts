@@ -224,7 +224,7 @@ const cardRoll = z.object({
   verdict: z.string().optional(),
   gone: z.string().optional(),
 });
-const cardLanded = z.object({ label: z.string(), amount: z.string().optional(), notes: z.array(z.string()) });
+const cardLanded = z.object({ label: z.string(), amount: z.string().optional(), details: z.array(z.string()) });
 export const logCard = z.object({
   rows: z.array(z.discriminatedUnion('kind', [
     cardRoll,

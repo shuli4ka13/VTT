@@ -75,7 +75,7 @@ describe('плашка итога: разбор броска', () => {
   });
 
   it('ряд «легло бы» показывает подпись и строки', () => {
-    const { container } = show({ rows: [{ kind: 'landed', items: [{ label: 'Урон', amount: '8', notes: ['огонь', 'уязвим'] }] }] });
+    const { container } = show({ rows: [{ kind: 'landed', items: [{ label: 'Урон', amount: '8', details: ['огонь', 'уязвим'] }] }] });
     const landed = container.querySelector('.result__landed')!;
     expect(landed.children).toHaveLength(2);
     expect(landed.textContent).toContain('Урон 8');

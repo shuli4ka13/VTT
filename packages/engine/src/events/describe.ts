@@ -277,16 +277,16 @@ export function describeParts(
         if (param?.kind === 'choice' || param?.kind === 'effect' || value === false || typeof value === 'string') return [];
         return [value === true ? String(param?.label ?? key) : `${param?.label ?? key} ${value}`];
       });
-      return { label: eventLabel(one.effect), ...(one.amount === undefined ? {} : { amount: String(one.amount) }), notes: [...(tags.length ? [tags.join(', ')] : []), ...more] };
+      return { label: eventLabel(one.effect), ...(one.amount === undefined ? {} : { amount: String(one.amount) }), details: [...(tags.length ? [tags.join(', ')] : []), ...more] };
     }
     if ('field' in one) {
       const sign = one.direction === 'add' ? '+' : one.direction === 'subtract' ? '−' : '=';
-      return { label: labelOf(one.field), ...(one.amount === undefined ? {} : { amount: `${sign}${one.amount}` }), notes: [] };
+      return { label: labelOf(one.field), ...(one.amount === undefined ? {} : { amount: `${sign}${one.amount}` }), details: [] };
     }
-    if ('status' in one) return { label: one.mode === 'remove' ? tr`снять «${effectLabelOf(system, one.status)}»` : `«${effectLabelOf(system, one.status)}»`, notes: [] };
-    return { label: tr`бросает цель: ${one.roll ? labelOf(one.roll) : rollTitle(system, one.tags, tr`бросок`)}`, notes: [] };
+    if ('status' in one) return { label: one.mode === 'remove' ? tr`снять «${effectLabelOf(system, one.status)}»` : `«${effectLabelOf(system, one.status)}»`, details: [] };
+    return { label: tr`бросает цель: ${one.roll ? labelOf(one.roll) : rollTitle(system, one.tags, tr`бросок`)}`, details: [] };
   };
-  const landedSaid = (part: CardLanded): string => [`${part.label}${part.amount === undefined ? '' : ` ${part.amount}`}`, ...part.notes].join(' · ');
+  const landedSaid = (part: CardLanded): string => [`${part.label}${part.amount === undefined ? '' : ` ${part.amount}`}`, ...part.details].join(' · ');
   const wouldSaid = (one: Would): string => landedSaid(wouldPart(one));
   const landedOf = (list: readonly string[]): string => (list.length ? tr`на цель легло бы: ${list.join('; ')}` : '');
   interface Said { text: string; would: boolean }

@@ -71,7 +71,7 @@ function CardRows({ entry }: { entry: LogEntry }) {
           <div key={i} className="result__landed">
             <div className="result__landed-title">{t('sheet.solo.cardLanded')}</div>
             {row.items.map((item, j) => (
-              <div key={j}>{[`${item.label}${item.amount ? ` ${item.amount}` : ''}`, ...(item.notes.length ? [item.notes.join(' \u00b7 ')] : [])].join(' ')}</div>
+              <div key={j}>{[`${item.label}${item.amount ? ` ${item.amount}` : ''}`, ...(item.details.length ? [item.details.join(' \u00b7 ')] : [])].join(' ')}</div>
             ))}
           </div>
         );

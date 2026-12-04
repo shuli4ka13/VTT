@@ -37,7 +37,7 @@ export interface CardDie { value: number; was?: number }
 
 export interface CardAdd { label: string; value: number; dice?: { sides: number; value: number }[] }
 
-export interface CardLanded { label: string; amount?: string; notes: string[] }
+export interface CardLanded { label: string; amount?: string; details: string[] }
 
 export interface CardRoll {
   kind: 'roll';

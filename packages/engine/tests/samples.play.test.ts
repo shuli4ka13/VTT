@@ -78,7 +78,7 @@ function cardsWithin(system: System, texts: readonly string[], lines: readonly (
       if (row.kind === 'text') {
         expect(body, `${where}: строка разбора есть в строках записи`).toContain(row.text);
       } else if (row.kind === 'landed') {
-        const line = body.find(one => row.items.every(item => one.includes(item.label) && (item.amount === undefined || one.includes(item.amount)) && item.notes.every(note => one.includes(note))));
+        const line = body.find(one => row.items.every(item => one.includes(item.label) && (item.amount === undefined || one.includes(item.amount)) && item.details.every(detail => one.includes(detail))));
         expect(line, `${where}: «легло бы» разбора есть в строках записи`).toBeDefined();
       } else {
         expect(body, `${where}: строка броска — та же, что собрана из ряда разбора`).toContain(inSystemTongue(system, () => rollLine(row)));
