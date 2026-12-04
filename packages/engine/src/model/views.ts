@@ -50,13 +50,13 @@ export function columnFamily(column: Pick<TableColumn, 'kind' | 'many' | 'expr'>
 
 export function viewNeeds(kind: ControlKind, column: Pick<TableColumn, 'kind' | 'many' | 'from' | 'min' | 'max'>): string[] {
   const out: string[] = [];
-  if ((kind === 'pips' || kind === 'charges' || kind === 'bar' || kind === 'slider' || kind === 'animated') && column.max === undefined) out.push(tr`верх`);
-  if (kind === 'slider' && column.min === undefined) out.push(tr`низ`);
+  if ((kind === 'pips' || kind === 'charges' || kind === 'bar' || kind === 'slider' || kind === 'animated') && column.max === undefined) out.push(tr`максимум`);
+  if (kind === 'slider' && column.min === undefined) out.push(tr`минимум`);
   if (kind === 'chips' && !column.from) out.push(tr`таблица вариантов`);
   if ((kind === 'ring' || kind === 'choice') && column.kind === 'choice' && !column.from) out.push(tr`таблица вариантов`);
   if ((kind === 'ring' || kind === 'choice') && column.kind !== 'choice' && column.kind !== 'boolean') {
-    if (column.min === undefined) out.push(tr`низ`);
-    if (column.max === undefined) out.push(tr`верх`);
+    if (column.min === undefined) out.push(tr`минимум`);
+    if (column.max === undefined) out.push(tr`максимум`);
     if (typeof column.min === 'number' && typeof column.max === 'number' && column.max - column.min + 1 > MOST_STEPS) out.push(tr`не больше ${MOST_STEPS} ступеней`);
   }
   return out;

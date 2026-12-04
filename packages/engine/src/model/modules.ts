@@ -58,7 +58,7 @@ export function widgetProblems(system: System): Problem[] {
       if (table.owner !== 'desk' && table.owner !== 'group') out.push({ where, level: 'error', text: tr`поле «${name}»: над сценой стоят только поля стола или группы` });
       const view = column.widget.view?.kind;
       if (view && !viewsFor(columnFamily(column), column.expr !== undefined).includes(view)) out.push({ where, level: 'error', text: tr`поле «${name}»: вид над сценой не подходит полю` });
-      if (view && TAKES_BOUNDS.includes(view) && view !== 'stepper' && column.max === undefined) out.push({ where, level: 'error', text: tr`поле «${name}»: виду над сценой нужен верх` });
+      if (view && TAKES_BOUNDS.includes(view) && view !== 'stepper' && column.max === undefined) out.push({ where, level: 'error', text: tr`поле «${name}»: виду над сценой нужен максимум` });
       const icon = iconsProblem(system, column.widget.view, name);
       if (icon) out.push({ where, ...icon });
     }

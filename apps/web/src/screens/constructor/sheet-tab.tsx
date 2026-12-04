@@ -22,6 +22,7 @@ import type { Field as FieldModel } from '@vtt/engine';
 import { instanceOf, columnAddress } from './instance.ts';
 import type { InstanceKind } from './instance.ts';
 import { useT } from '../../i18n/author.ts';
+import { useNarrow } from '../../ui/narrow.ts';
 
 export function SheetTab() {
   const t = useT('sheetTab');
@@ -47,6 +48,10 @@ export function SheetTab() {
   const kindPicked = useWorld(s => s.activeSheetKind);
   const [view, setView] = useState<'sample' | 'kinds'>(kindPicked ? 'kinds' : 'sample');
   const usage = useUsage();
+  const narrow = useNarrow();
+  useEffect(() => {
+    if (narrow && activeTag) document.querySelector('.sheet-pick--on')?.scrollIntoView?.({ block: 'nearest' });
+  }, [narrow, activeTag]);
 
   return (
     <Columns
@@ -143,7 +148,7 @@ function ViewPanel({ field, system }: { field: FieldModel; system: System }) {
           </>
         ) : (
           <Button size="sm" onClick={() => pick({ activeTab: 'dictionaries', activeFieldTag: field.tag })}>
-            {t('view.rulesColumn', { name: field.label })}
+            {t(isSingle(table) ? 'view.rulesField' : 'view.rulesColumn', { name: field.label })}
           </Button>
         )}
       </div>
@@ -172,6 +177,8 @@ function ColumnPanel({ table: id, column: key, system }: { table: string; column
 function Docked({ kind, id, children }: { kind: InstanceKind; id: string; children: ReactNode }) {
   const instance = instanceOf(kind, id);
   const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => { ref.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' }); }, [instance]);
+  const narrow = useNarrow();
+  const keepField = narrow && (kind === 'column' || kind === 'cell');
+  useEffect(() => { if (!keepField) ref.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' }); }, [instance, keepField]);
   return <div ref={ref} className="stack"><Fragment key={instance}>{children}</Fragment></div>;
 }

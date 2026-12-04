@@ -128,7 +128,7 @@
     "lookup": "Ready-made from samples",
     "head": "Sheet",
     "clickTitle": "Click a field on the sheet",
-    "clickHint": "Its column, view and formula will open here.",
+    "clickHint": "Its view, settings and formula will open here.",
     "emptyTitle": "The sheet is empty",
     "emptyHint": "Take ready-made pieces from “Ready-made from samples” or add a block: in it “+ field” is one value, “+ table” is rows and columns.",
     "viewSample": "sheet sample",
@@ -140,6 +140,7 @@
     "nowhere": "The field is in no block — the view is set in the block.",
     "openTable": "Open the table “{{name}}”",
     "removeTable": "Remove the table from the sheet",
+    "rulesField": "Rules: field “{{name}}” →",
     "rulesColumn": "Rules: column “{{name}}” →"
   },
   "row": {

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { useT } from '../i18n/index.ts';
+import { useNarrow } from './narrow.ts';
 
 export interface Pane {
 
@@ -45,6 +46,7 @@ export function Columns({ left, main, right }: { left?: Pane; main: { body: Reac
 
 function Column({ kind, pane, folded, onFold }: { kind: 'side' | 'right'; pane: Pane; folded: boolean; onFold: () => void }) {
   const t = useT('ui');
+  const narrow = useNarrow();
   const title = typeof pane.head === 'string' ? pane.head : t('layout.panel');
   const arrow = (kind === 'side') === folded ? '»' : '«';
   const fold = pane.pinned ? null : (
@@ -57,12 +59,14 @@ function Column({ kind, pane, folded, onFold }: { kind: 'side' | 'right'; pane: 
     return (
       <div className={`column column--${kind} column--folded`}>
         {fold}
-        <span className="column__spine">{pane.head}</span>
+        <span className="column__spine" role="button" tabIndex={0} title={t('common:expand')} onClick={onFold}
+          onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onFold(); } }}>{pane.head}</span>
       </div>
     );
   }
   return (
-    <div className={`column column--${kind}`}>
+    <div className={`column column--${kind}`}
+      onClick={event => { if (narrow && !pane.pinned && (event.target as Element).closest?.('.list__item')) onFold(); }}>
       <ColumnHead head={pane.head ?? ''} tools={<>{pane.tools}{fold}</>} />
       {pane.body}
     </div>
