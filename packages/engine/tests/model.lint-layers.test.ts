@@ -43,6 +43,14 @@ describe('«Проблемы»: общий кусок не знает о дей�
     }, [{ effect: 'удар' }, { effect: 'добивание' }]))).toEqual([]);
   });
 
+  it('висящий эффект, которого вызывают, зовёт действие — чисто: висящие знают действия', () => {
+    expect(layered(base({
+      удар: { label: 'Удар', params: target, steps: [call('ответ')] },
+      ответ: { label: 'Ответ', activation: 'passive', params: target, steps: [call('добивание')] },
+      добивание: { label: 'Добивание', params: target, steps: [hurt] },
+    }, [{ effect: 'удар' }, { effect: 'добивание' }]))).toEqual([]);
+  });
+
   it('у образцов таких замечаний нет', () => {
     for (const world of [...SAMPLE_WORLDS, ...LITE_WORLDS]) {
       expect(lintSystem(flattenSystem(world.system), world.compendium).filter(one => one.text.includes('общий кусок')).map(one => one.text), world.system.name).toEqual([]);

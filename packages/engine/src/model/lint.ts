@@ -1493,11 +1493,10 @@ function orphanProblems(system: System, compendium?: Compendium): Problem[] {
     for (const binding of record.bindings ?? []) bound.add(binding.effect);
     for (const id of grantIds(record.grants)) bound.add(id);
   }
-  const pressed = new Set<string>();
-  for (const [, kind] of kindsOf(system)) for (const b of kind.bindings ?? []) pressed.add(b.effect);
-  for (const record of recordsOf(compendium)) for (const binding of record.bindings ?? []) pressed.add(binding.effect);
+  const pressed = new Set([...bound].filter(id => isPipeline(system.effects[id])));
+  for (const kind of Object.values(system.sheets ?? {})) for (const id of grantIds(kind.grants)) if (isPipeline(system.effects[id])) pressed.add(id);
   for (const [id, effect] of Object.entries(system.effects)) {
-    if (!emitted.has(id) || pressed.has(id) || effect.passive) continue;
+    if (!emitted.has(id) || pressed.has(id) || !isPipeline(effect)) continue;
     for (const chain of chainsOf(id, effect)) {
       chain.steps.forEach((step, index) => {
         for (const key of new Set(emittedBy([step], inputsOf(system, id)))) {
