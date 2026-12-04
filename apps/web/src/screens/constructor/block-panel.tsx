@@ -294,6 +294,11 @@ export function BlockPanel({ name, system }: { name: string; system: System }) {
             onChange={next => editSystem(draft => setPhone(draft, name, next))} />
         </Field>
       ) : null}
+      <label className="inline inline--tight">
+        <input type="checkbox" checked={block.bare === true}
+          onChange={event => { const on = event.currentTarget.checked; edit(target => { if (on) target.bare = true; else delete target.bare; }); }} />
+        {t('block.bare')}
+      </label>
       <Field label={t('block.list.label')} hint={t('block.list.hint')}>
         <Select<string> label={t('block.list.aria')} value={block.list ?? ''}
           options={[['', t('common:no')], ...SHEET_LIST_KEYS.map(list => [list, SHEET_LISTS[list]] as const)]}

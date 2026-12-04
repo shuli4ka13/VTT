@@ -56,6 +56,14 @@ describe('раскладка блока', () => {
     expect(sys().blocks![0]).not.toHaveProperty('label');
   });
 
+  it('«Без заголовка на листе» пишет bare, снятая галочка удаляет ключ', () => {
+    panel('Навыки');
+    fireEvent.click(screen.getByLabelText('Без заголовка на листе'));
+    expect(sys().blocks![0]!.bare).toBe(true);
+    fireEvent.click(screen.getByLabelText('Без заголовка на листе'));
+    expect(sys().blocks![0]).not.toHaveProperty('bare');
+  });
+
   it('«Ширина» пишет ширину ячейке, 12 снимает ключ; «Под предыдущим блоком» ставит under и снимает свою ширину', () => {
     panel('Навыки');
     pickCombo(screen.getByLabelText('ширина блока'), '5');

@@ -113,7 +113,11 @@ export function SheetView({ system, sheet, reader, onChange, onShift, mayEdit, m
     if (phoning && phone === 'fold') return <PhoneFold key={group} title={blockLabel(system, group)}>{body}</PhoneFold>;
     return (
     <Card key={group}>
-      <CardHead title={title} {...(edit && phone ? { badge: <Chip>{t(`view.phone.${phone}`)}</Chip> } : {})} />
+      {own?.bare && !edit ? null : (
+        <div className={own?.bare ? 'sheet-bare-head' : undefined}>
+          <CardHead title={title} {...(edit && phone ? { badge: <Chip>{t(`view.phone.${phone}`)}</Chip> } : {})} />
+        </div>
+      )}
       {body}
     </Card>
     );

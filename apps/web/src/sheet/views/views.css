@@ -579,6 +579,7 @@ span.v-chip { cursor: default; }
   border-bottom: 1px dashed transparent;
 }
 .sheet-pick__head:hover { color: var(--accent-hover); border-bottom-color: var(--accent); }
+.sheet-bare-head { opacity: 0.5; }
 .sheet-table__section { grid-column: 1 / -1; margin: var(--s-2) 0 0; }
 .sheet .row > .field > .inline > .select,
 .sheet .row > .sheet-pick > .field > .inline > .select {
