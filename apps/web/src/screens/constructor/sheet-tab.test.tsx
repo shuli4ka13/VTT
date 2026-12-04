@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { CharacterSection } from './rules/character-section.tsx';
 import { SheetTab } from './sheet-tab.tsx';
@@ -97,5 +97,43 @@ describe('пустой лист: у пустого состояния есть �
     fireEvent.click(empty.querySelector('button')!);
     expect(useWorld.getState().system.blocks).toHaveLength(1);
     expect(useWorld.getState().activeBlock).toBe(useWorld.getState().system.blocks![0]!.key);
+  });
+});
+
+describe('узкий экран: открытое поле остаётся на виду', () => {
+  const scrolled: Element[] = [];
+  beforeEach(() => {
+    scrolled.length = 0;
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      writable: true,
+      value: (query: string) => ({ matches: true, media: query, addEventListener() {}, removeEventListener() {} }),
+    });
+    Object.defineProperty(Element.prototype, 'scrollIntoView', {
+      configurable: true,
+      writable: true,
+      value: vi.fn(function (this: Element) { scrolled.push(this); }),
+    });
+  });
+  afterEach(() => {
+    Reflect.deleteProperty(window, 'matchMedia');
+    Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+  });
+
+  it('выбранное поле листа прокручивается в видимую область', () => {
+    useWorld.setState(state => ({
+      ...state,
+      system: {
+        ...state.system,
+        blocks: [{ key: 'Здоровье', parts: [{ table: 'лист' }] }],
+        tables: { лист: { shape: 'single', columns: [{ key: 'хиты', label: 'Хиты', kind: 'number' }] } },
+        effects: {},
+      },
+      activeFieldTag: 'хиты',
+    }));
+    render(<SheetTab />);
+    const on = document.querySelector('.sheet-pick--on');
+    expect(on).not.toBeNull();
+    expect(scrolled).toContain(on);
   });
 });

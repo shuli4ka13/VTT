@@ -32,8 +32,8 @@
       "signed": "signed number: +3, −1",
       "big": "the main number, large",
       "stepper": "exact count with buttons",
-      "slider": "smooth pick from bottom to top",
-      "pips": "how many are marked out of the top",
+      "slider": "smooth pick from minimum to maximum",
+      "pips": "how many are marked out of the maximum",
       "charges": "supply around a circle",
       "bar": "supply as a bar, colour by what is left",
       "toggle": "yes or no",
@@ -45,8 +45,8 @@
     },
     "missing": "the view lacks: {{needs}} — set in the builder",
     "needs": {
-      "min": "bottom",
-      "max": "top",
+      "min": "minimum",
+      "max": "maximum",
       "join": " and "
     },
     "minus": "subtract: type how much",

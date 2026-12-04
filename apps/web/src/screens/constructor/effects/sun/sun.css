@@ -196,3 +196,6 @@
   .sun-says { max-width: 60%; }
   .sun-empty { bottom: var(--s-8, 48px); }
 }
+.sun-shared { margin: 0; padding: var(--s-2) var(--s-4); background: var(--warn-soft, var(--surface-2)); border-bottom: 1px solid var(--warn, var(--border)); font-size: var(--fs-2); }
+.sun-bubble--late { border-color: var(--danger); box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--danger); }
+.sun-late { color: var(--danger); font-size: var(--fs-2); margin: 0 0 var(--s-2); }

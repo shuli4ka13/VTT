@@ -27,7 +27,8 @@
     "built": "World “{{name}}” is built — it is in the list below.",
     "noSystems": {
       "title": "No published systems",
-      "hint": "A world is built from a published system — someone has to publish one first."
+      "hint": "A world is built from a published system — someone has to publish one first.",
+      "action": "Build a system"
     },
     "fromSystem": "From which system",
     "otherSystem": "another system",
@@ -95,6 +96,24 @@
   },
   "hanging": {
     "none": "Nothing is hanging.",
+    "rule": {
+      "by": "by the rules: {{span}}",
+      "some": "by the rules: duration set by the effect",
+      "combat": "until the end of combat",
+      "scene": "until the end of the scene",
+      "rounds_one": "{{count}} round",
+      "rounds_other": "{{count}} rounds",
+      "turns_one": "{{count}} turn",
+      "turns_other": "{{count}} turns",
+      "uses_one": "{{count}} use",
+      "uses_other": "{{count}} uses",
+      "minutes_one": "{{count}} minute",
+      "minutes_other": "{{count}} minutes",
+      "hours_one": "{{count}} hour",
+      "hours_other": "{{count}} hours",
+      "days_one": "{{count}} day",
+      "days_other": "{{count}} days"
+    },
     "forever": "until removed",
     "remove": "remove",
     "removeNamed": "remove “{{name}}”"
@@ -483,6 +502,9 @@
     "failed": "The module failed the check: {{why}}",
     "gone": "The author withdrew this version.",
     "other": "This module is made for another system.",
+    "update": "Update to {{version}}",
+    "resetOne": "The setting “{{name}}” was reset: its old value did not fit the new module version. Set it again.",
+    "resetAny": "One of the settings was reset: its old value did not fit the new module version. Set it again.",
     "sound": "Animation sound",
     "soundHint": "Personal setting: sounds of module animations on this device.",
     "yes": "yes",

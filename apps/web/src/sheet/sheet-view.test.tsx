@@ -438,6 +438,18 @@ describe('телефон: блоки и таблицы', () => {
     expect(more.querySelector('input')).toBeTruthy();
   });
 
+  it('на узком строку раскрывает и касание по её названию, не только кнопка', () => {
+    screenWidth(true);
+    render(<SheetView system={tabled(['b'])} {...base} />);
+    expect(document.querySelector('.sheet-table__more')).toBeNull();
+    const row = () => document.querySelector('.sheet-table__row--tap')!;
+    fireEvent.click(row());
+    expect(document.querySelector('.sheet-table__more')!.textContent).toContain('Вторая');
+    expect(screen.getAllByRole('button', { name: 'ещё' })[0]!.getAttribute('aria-expanded')).toBe('true');
+    fireEvent.click(row());
+    expect(document.querySelector('.sheet-table__more')).toBeNull();
+  });
+
   it('на широком все колонки и нет кнопки; пустой minor ничего не меняет', () => {
     screenWidth(false);
     render(<SheetView system={tabled(['b'])} {...base} />);

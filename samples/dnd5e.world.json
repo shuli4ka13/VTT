@@ -547,7 +547,8 @@
           {
             "key": "max",
             "label": "Всего",
-            "kind": "number"
+            "kind": "number",
+            "title": "Всего: {label}"
           },
           {
             "key": "left",
@@ -610,6 +611,26 @@
             "view": {
               "left": {
                 "default": 1
+              }
+            }
+          },
+          {
+            "value": "peremeschenie",
+            "label": "Перемещение",
+            "cells": {
+              "max": {
+                "expr": "@speed"
+              },
+              "start": {
+                "expr": "@speed"
+              },
+              "none": "перемещение на этом ходу уже потрачено"
+            },
+            "view": {
+              "left": {
+                "default": {
+                  "expr": "@speed"
+                }
               }
             }
           },
@@ -3631,7 +3652,8 @@
       "rows": [
         "deystvie",
         "bonusnoe",
-        "reakciya"
+        "reakciya",
+        "peremeschenie"
       ]
     },
     "initiative": {
@@ -6067,6 +6089,181 @@
           {
             "type": "emit",
             "effect": "cost_action",
+            "args": {
+              "list": {
+                "expr": "@deystvuyuschiy"
+              },
+              "istochnik": {
+                "expr": "@deystvuyuschiy"
+              }
+            }
+          }
+        ]
+      },
+      "ready": {
+        "label": "Подготовка",
+        "group": "deystviya_v_boyu",
+        "description": "Тратишь действие, чтобы подготовиться; что и по какому сигналу, решает стол.",
+        "params": [
+          {
+            "key": "deystvuyuschiy",
+            "label": "Кто действует",
+            "kind": "sheet"
+          },
+          {
+            "key": "cena",
+            "label": "Плата",
+            "kind": "effect",
+            "default": "cost_action"
+          }
+        ],
+        "steps": [],
+        "cost": [
+          {
+            "type": "emit",
+            "effect": {
+              "expr": "@cena"
+            },
+            "args": {
+              "list": {
+                "expr": "@deystvuyuschiy"
+              },
+              "istochnik": {
+                "expr": "@deystvuyuschiy"
+              }
+            }
+          }
+        ]
+      },
+      "search": {
+        "label": "Поиск",
+        "group": "deystviya_v_boyu",
+        "description": "Тратишь действие на поиск; что найдено, решает стол.",
+        "params": [
+          {
+            "key": "deystvuyuschiy",
+            "label": "Кто действует",
+            "kind": "sheet"
+          },
+          {
+            "key": "cena",
+            "label": "Плата",
+            "kind": "effect",
+            "default": "cost_action"
+          }
+        ],
+        "steps": [],
+        "cost": [
+          {
+            "type": "emit",
+            "effect": {
+              "expr": "@cena"
+            },
+            "args": {
+              "list": {
+                "expr": "@deystvuyuschiy"
+              },
+              "istochnik": {
+                "expr": "@deystvuyuschiy"
+              }
+            }
+          }
+        ]
+      },
+      "study": {
+        "label": "Изучение",
+        "group": "deystviya_v_boyu",
+        "description": "Тратишь действие на изучение; что выяснено, решает стол.",
+        "params": [
+          {
+            "key": "deystvuyuschiy",
+            "label": "Кто действует",
+            "kind": "sheet"
+          },
+          {
+            "key": "cena",
+            "label": "Плата",
+            "kind": "effect",
+            "default": "cost_action"
+          }
+        ],
+        "steps": [],
+        "cost": [
+          {
+            "type": "emit",
+            "effect": {
+              "expr": "@cena"
+            },
+            "args": {
+              "list": {
+                "expr": "@deystvuyuschiy"
+              },
+              "istochnik": {
+                "expr": "@deystvuyuschiy"
+              }
+            }
+          }
+        ]
+      },
+      "influence": {
+        "label": "Влияние",
+        "group": "deystviya_v_boyu",
+        "description": "Тратишь действие, чтобы повлиять на существо; исход решает стол.",
+        "params": [
+          {
+            "key": "deystvuyuschiy",
+            "label": "Кто действует",
+            "kind": "sheet"
+          },
+          {
+            "key": "cena",
+            "label": "Плата",
+            "kind": "effect",
+            "default": "cost_action"
+          }
+        ],
+        "steps": [],
+        "cost": [
+          {
+            "type": "emit",
+            "effect": {
+              "expr": "@cena"
+            },
+            "args": {
+              "list": {
+                "expr": "@deystvuyuschiy"
+              },
+              "istochnik": {
+                "expr": "@deystvuyuschiy"
+              }
+            }
+          }
+        ]
+      },
+      "utilize": {
+        "label": "Использование",
+        "group": "deystviya_v_boyu",
+        "description": "Тратишь действие на использование предмета или объекта; исход решает стол.",
+        "params": [
+          {
+            "key": "deystvuyuschiy",
+            "label": "Кто действует",
+            "kind": "sheet"
+          },
+          {
+            "key": "cena",
+            "label": "Плата",
+            "kind": "effect",
+            "default": "cost_action"
+          }
+        ],
+        "steps": [],
+        "cost": [
+          {
+            "type": "emit",
+            "effect": {
+              "expr": "@cena"
+            },
             "args": {
               "list": {
                 "expr": "@deystvuyuschiy"
@@ -10572,6 +10769,11 @@
           "disengage",
           "hide",
           "help",
+          "ready",
+          "search",
+          "study",
+          "influence",
+          "utilize",
           "ability_check",
           "skill_check",
           "own_save",
@@ -10582,11 +10784,11 @@
         "blocks": [
           "lichnoe_delo",
           "harakteristiki",
-          "modifikatory",
           "progressiya",
           "spasbroski",
           "navyki",
           "chuvstva_i_dvizhenie",
+          "chuvstva",
           "zaschita",
           "zdorove",
           "ataka",
@@ -10613,6 +10815,11 @@
           "disengage",
           "hide",
           "help",
+          "ready",
+          "search",
+          "study",
+          "influence",
+          "utilize",
           "ability_check",
           "skill_check",
           "own_save",
@@ -10620,11 +10827,11 @@
         ],
         "blocks": [
           "harakteristiki",
-          "modifikatory",
           "progressiya",
           "spasbroski",
           "navyki",
           "chuvstva_i_dvizhenie",
+          "chuvstva",
           "zaschita",
           "zdorove",
           "blok_monstra",
@@ -10859,19 +11066,7 @@
           {
             "table": "abilities",
             "columns": [
-              "score"
-            ]
-          }
-        ]
-      },
-      {
-        "key": "modifikatory",
-        "label": "Модификаторы",
-        "width": 6,
-        "parts": [
-          {
-            "table": "abilities",
-            "columns": [
+              "score",
               "mod"
             ],
             "views": {
@@ -10954,23 +11149,36 @@
       },
       {
         "key": "chuvstva_i_dvizhenie",
-        "label": "Чувства и движение",
-        "width": 6,
+        "label": "Инициатива и скорость",
+        "page": "shapka",
+        "width": 4,
         "parts": [
           {
             "table": "list",
             "columns": [
               "initiative",
-              "passive_perception",
-              "speed",
-              "darkvision",
-              "languages"
+              "speed"
             ],
             "views": {
               "initiative": {
                 "kind": "signed"
               }
             }
+          }
+        ]
+      },
+      {
+        "key": "chuvstva",
+        "label": "Чувства",
+        "width": 6,
+        "parts": [
+          {
+            "table": "list",
+            "columns": [
+              "passive_perception",
+              "darkvision",
+              "languages"
+            ]
           }
         ]
       },
@@ -10984,6 +11192,9 @@
             "views": {
               "left": {
                 "kind": "pips"
+              },
+              "peremeschenie.left": {
+                "kind": "stepper"
               }
             }
           }

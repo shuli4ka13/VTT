@@ -139,14 +139,14 @@ group('тогл крита пишет данные, а не код', () => {
 
 group('тогл брони переписывает общий эффект урона', () => {
   test('образец RED читается как «вычитание и износ» по броне тела и хитам', () => {
-    deepEq(armorOf(red(), 'damage'), { choice: 'ablation', armor: 'sp_body', hp: 'hp' });
+    deepEq(armorOf(red(), 'damage'), { choice: 'ablation', armor: 'sp_body', pool: 'hp' });
   });
 
   test('у эффекта без входа-листа броня ничего не пишет — нет «запасного» имени', () => {
     const system = red();
     system.effects.damage!.params = (system.effects.damage!.params ?? []).filter(param => param.kind !== 'sheet');
     const before = clone(system.effects.damage!.steps);
-    setArmor(system, 'threshold', { event: 'damage', armor: 'sp_body', hp: 'hp' });
+    setArmor(system, 'threshold', { event: 'damage', armor: 'sp_body', pool: 'hp' });
     deepEq(system.effects.damage!.steps, before);
   });
 
@@ -157,7 +157,7 @@ group('тогл брони переписывает общий эффект ур
   test('«порог»: урон не выше брони не проходит, выше — проходит целиком', () => {
     const world = clone(SAMPLE_WORLDS[1]!);
     const system = world.system as System;
-    setArmor(system, 'threshold', { event: 'damage', armor: 'sp_body', hp: 'hp' });
+    setArmor(system, 'threshold', { event: 'damage', armor: 'sp_body', pool: 'hp' });
     eq(armorOf(system, 'damage').choice, 'threshold');
     eq(errorsOf(lintSystem(system)).length, 0);
     deepEq(armorTail('threshold', 'sp_body', 'hp', 'amount', 'лист').map(s => s.type), ['check', 'branch', 'stop', 'end', 'apply']);
@@ -166,14 +166,14 @@ group('тогл брони переписывает общий эффект ур
   test('«вычитание и износ» даёт те же шаги, что собраны в образце RED руками для тела', () => {
     const system = red();
     const before = clone(system.effects.damage!.steps);
-    setArmor(system, 'ablation', { event: 'damage', armor: 'sp_body', hp: 'hp' });
+    setArmor(system, 'ablation', { event: 'damage', armor: 'sp_body', pool: 'hp' });
     deepEq(system.effects.damage!.steps, before);
   });
 
   test('переписывается только ветка выбранной брони: голова и «мимо брони» на месте, условие ветки сохранено', () => {
     const system = red();
     const before = clone(system.effects.damage!.steps!);
-    setArmor(system, 'threshold', { event: 'damage', armor: 'sp_body', hp: 'hp' });
+    setArmor(system, 'threshold', { event: 'damage', armor: 'sp_body', pool: 'hp' });
     const after = system.effects.damage!.steps!;
     deepEq(after.slice(endOf(after, 0) + 1), before.slice(endOf(before, 0) + 1));
     deepEq(after[0], before[0], 'условие ветки сохранено');
@@ -182,7 +182,7 @@ group('тогл брони переписывает общий эффект ур
   test('переписанный хвост работает за столом: урон 7 сквозь броню 11 по порогу не проходит', () => {
     const world = clone(SAMPLE_WORLDS[1]!);
     const system = world.system as System;
-    setArmor(system, 'threshold', { event: 'damage', armor: 'sp_body', hp: 'hp' });
+    setArmor(system, 'threshold', { event: 'damage', armor: 'sp_body', pool: 'hp' });
     const sheets = world.sheets as Sheet[];
     const [from, to] = sheets;
     const hpBefore = Number(to!.values.hp);

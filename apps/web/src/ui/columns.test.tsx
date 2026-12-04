@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach, beforeEach } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
-import { Columns } from './layout.tsx';
+import { Columns, ListItem } from './layout.tsx';
 
 const page = () => (
   <Columns
@@ -36,5 +36,45 @@ describe('боковые панели сворачиваются', () => {
     render(page());
     expect(screen.getByText('палитра справа')).toBeTruthy();
     expect(document.querySelector('.columns')!.className).not.toContain('columns--r-folded');
+  });
+});
+
+const phone = (on: boolean) => {
+  Object.defineProperty(window, 'matchMedia', {
+    configurable: true,
+    writable: true,
+    value: (query: string) => ({ matches: on, media: query, addEventListener() {}, removeEventListener() {} }),
+  });
+};
+
+describe('свёрнутая панель и телефон', () => {
+  beforeEach(() => { try { localStorage.clear(); } catch { return; } });
+  afterEach(() => { cleanup(); Reflect.deleteProperty(window, 'matchMedia'); });
+
+  it('щелчок на подписи свёрнутой панели раскрывает её', () => {
+    phone(false);
+    render(page());
+    fireEvent.click(screen.getByText('Разделы'));
+    expect(screen.getByText('список слева')).toBeTruthy();
+  });
+
+  const listPage = () => (
+    <Columns left={{ head: 'Список', body: <ListItem name="Первый" onClick={() => undefined} /> }} main={{ body: <span>работа</span> }} />
+  );
+
+  it('на телефоне список сворачивается после выбора', () => {
+    phone(true);
+    render(listPage());
+    fireEvent.click(screen.getByText('Список'));
+    fireEvent.click(screen.getByText('Первый'));
+    expect(screen.queryByText('Первый')).toBeNull();
+  });
+
+  it('на широком экране список остаётся раскрытым после выбора', () => {
+    phone(false);
+    render(listPage());
+    fireEvent.click(screen.getByText('Список'));
+    fireEvent.click(screen.getByText('Первый'));
+    expect(screen.getByText('Первый')).toBeTruthy();
   });
 });

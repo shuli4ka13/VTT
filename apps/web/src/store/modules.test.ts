@@ -4,6 +4,15 @@ import { useModules, activeOf, elementsOf, findRef } from './modules.ts';
 import { loadInto, manifestOf, roomWith } from './module-fixture.ts';
 import { loadModule, forgetModules, assetUrl } from '../api/modules.ts';
 import { tokenStyleOf } from '../screens/play/token-style.ts';
+import { listenToRoom, useRoom } from './room.ts';
+import { tableSocket } from '../api/socket.ts';
+import type { ServerMessage } from '@vtt/schema';
+
+const deliver = (message: unknown) => {
+  for (const listener of (tableSocket as unknown as { listeners: Set<(m: ServerMessage) => void> }).listeners) listener(message as ServerMessage);
+};
+
+const okay = (body: unknown) => ({ ok: true, status: 200, json: async () => body });
 
 const withSettings = manifestOf('ab/pack', { 'token-style': [{ key: 'look', frame: 'f.png' }] }, {
   settings: [
@@ -112,5 +121,43 @@ describe('реестр модулей', () => {
       await ask();
       expect(fetcher).toHaveBeenCalledTimes(1);
     } finally { vi.useRealTimers(); }
+  });
+
+  it('повторный вход за стол не качает файл модуля заново: он берётся из памяти устройства', async () => {
+    const fetcher = vi.fn(async () => okay(withSettings));
+    vi.stubGlobal('fetch', fetcher);
+    useModules.getState().ensure([{ id: 'ab/pack', version: '1.0.0' }]);
+    await vi.waitFor(() => expect(useModules.getState().loaded['ab/pack@1.0.0']?.manifest).not.toBeNull());
+    useModules.setState({ loaded: {} });
+    forgetModules();
+    useModules.getState().ensure([{ id: 'ab/pack', version: '1.0.0' }]);
+    await vi.waitFor(() => expect(useModules.getState().loaded['ab/pack@1.0.0']?.manifest?.id).toBe('ab/pack'));
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  it('битый файл модуля не ломает стол: исправный сосед действует, битый нет', async () => {
+    const other = manifestOf('cd/other', { 'token-style': [{ key: 'look', frame: 'f.png' }] }, {}, ['f.png']);
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => (url.includes('ab/pack') ? okay({ id: 'ab/pack', version: '1.0.0', provides: 5 }) : okay(other))));
+    useModules.getState().ensure([{ id: 'ab/pack', version: '1.0.0' }, { id: 'cd/other', version: '1.0.0' }]);
+    await vi.waitFor(() => expect(Object.keys(useModules.getState().loaded)).toHaveLength(2));
+    expect(useModules.getState().loaded['ab/pack@1.0.0']!.manifest).toBeNull();
+    const room = roomWith({ modules: [{ id: 'ab/pack', version: '1.0.0', level: 'room' }, { id: 'cd/other', version: '1.0.0', level: 'room' }] });
+    const actives = activeOf(room, useModules.getState().loaded, 'u2');
+    expect(actives.map(one => one.id)).toEqual(['cd/other']);
+    expect(tokenStyleOf(actives, room, 's1').frame).not.toBeNull();
+  });
+
+  it('модуль включён ведущим: по сообщению состояния стола у игрока он появился без перезахода и пропал после снятия', async () => {
+    listenToRoom();
+    vi.stubGlobal('fetch', vi.fn(async () => okay(withSettings)));
+    const bare = roomWith({ members: [{ userId: 'u2', name: 'Б', role: 'player', sheetId: 's1' }] as never });
+    deliver({ type: 'room:state', state: bare });
+    const now = () => activeOf(useRoom.getState().room, useModules.getState().loaded, 'u2');
+    expect(now()).toEqual([]);
+    deliver({ type: 'room:state', state: { ...bare, modules: [{ id: 'ab/pack', version: '1.0.0', level: 'room' }] } });
+    await vi.waitFor(() => expect(now().map(one => one.id)).toEqual(['ab/pack']));
+    expect(tokenStyleOf(now(), useRoom.getState().room!, 's1').frame).not.toBeNull();
+    deliver({ type: 'room:state', state: bare });
+    expect(now()).toEqual([]);
   });
 });

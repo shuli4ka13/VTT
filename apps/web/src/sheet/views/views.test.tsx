@@ -67,7 +67,7 @@ describe('виды полей листа', () => {
     draw(() => {});
     const missing = screen.getByLabelText('Сила');
     expect(missing.textContent).toBe('—');
-    expect(missing.getAttribute('title')).toMatch(/верх/);
+    expect(missing.getAttribute('title')).toMatch(/максимум/);
   });
 
   it('полоса «красная, когда много» краснеет у верха', () => {

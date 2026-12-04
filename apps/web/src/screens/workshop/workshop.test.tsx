@@ -137,4 +137,23 @@ describe('мастерская модулей', () => {
     expect(manifest.system).toBeUndefined();
     expect((manifest.assets as unknown[])).toHaveLength(1);
   });
+
+  it('пустой список «моих модулей» ведёт кнопкой «Создать модуль» к полю названия', async () => {
+    fakeNet(call => (call.path === '/modules/mine' ? { body: [] } : undefined));
+    view('/author/modules');
+    fireEvent.click(await screen.findByText('Создать модуль'));
+    expect(document.activeElement).toBe(document.querySelector('input'));
+  });
+
+  it('части без предпросмотра названы словами, а анимации и иконки — нет', async () => {
+    fakeNet(call => {
+      if (call.path === '/modules/mage/skulls') return { body: page(draftOf({ provides: { fx: [{ key: 'a' }], backdrops: [{ key: 'b' }] } })) };
+      if (call.path === '/systems') return { body: [] };
+      return undefined;
+    });
+    view('/author/modules/mage/skulls');
+    const note = await screen.findByText(/предпросмотра нет/u);
+    expect(note.textContent).toContain('Фоны');
+    expect(note.textContent).not.toContain('Анимации эффектов');
+  });
 });

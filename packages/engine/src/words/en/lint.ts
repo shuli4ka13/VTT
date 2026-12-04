@@ -199,6 +199,7 @@ export const LINT: Record<string, string> = {
   "блок «{0}» убирает на телефоне все колонки таблицы «{1}» — в строке ничего не останется": "block “{0}” tucks away every column of table “{1}” on a phone — nothing is left in the row",
   "на виду при прокрутке держится больше {0} полей — на телефоне строка не уместится": "more than {0} fields stay in view while scrolling — the line will not fit on a phone",
   "эффект «{0}» вызывают, но он ничего не делает: ни шагов, ни срабатываний": "the effect “{0}” is called, but it does nothing: no steps and no triggers",
+  "«{0}» — общий кусок, его вызывают другие эффекты, а сам он вызывает действие с кнопкой «{1}»: общее не должно знать о действиях — вынесите нужное в отдельный эффект без кнопки и вызывайте его": "“{0}” is a shared piece that other effects call, yet it calls the button action “{1}”: shared pieces should not know about actions — move what it needs into a separate effect without a button and call that",
   "эффект «{0}» никак не запускается: ни одна запись компендиума его не даёт": "the effect “{0}” is never launched: no book record gives it",
   "так зовётся своя строка записи": "this is the row of the record itself",
   "так зовётся лист, на котором висит эффект": "this is the sheet the effect hangs on",

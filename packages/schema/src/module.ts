@@ -362,5 +362,14 @@ export function checkAsset(asset: ModuleAsset, bytes: Uint8Array): ModuleProblem
   return [];
 }
 
+export interface ModuleReset {
+  id: string;
+  name: { ru: string; en: string };
+  key: string;
+  label: { ru: string; en: string };
+  level: 'room' | 'personal';
+  by?: string;
+}
+
 export { moduleUse };
 export type { ModuleUse } from './world.ts';

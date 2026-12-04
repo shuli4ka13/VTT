@@ -4,6 +4,7 @@ import { sharedOf, turnMarks, turnSpent } from '@vtt/engine';
 import type { TurnSpent } from '@vtt/engine';
 import { useReader } from '../../engine/use-calc.ts';
 import { mayField } from '../../engine/rights.ts';
+import { actingRules } from '../../engine/rules.ts';
 import { tableSocket } from '../../api/socket.ts';
 import { useRoom } from '../../store/room.ts';
 import { useSession } from '../../store/session.ts';
@@ -70,6 +71,12 @@ export function TurnStrip({ room, sheet, size, onToggle, may }: {
   );
 }
 
+const mayMark = (room: RoomState, userId: string, sheetId: string, tag: string): boolean => {
+  const gm = room.members.find(member => member.userId === userId)?.role === 'gm';
+  if (!gm && !room.solo && actingRules(room).payment !== 'trust') return false;
+  return mayField(room, userId, sheetId, tag);
+};
+
 export function SheetTurnStrip({ room, sheet }: { room: RoomState; sheet: Sheet }) {
   const me = useSession(s => s.userId);
   const offline = useRoom(s => s.offline);
@@ -81,7 +88,7 @@ export function SheetTurnStrip({ room, sheet }: { room: RoomState; sheet: Sheet 
       size="full"
       {...(offline ? {} : {
         onToggle: (tag: string, by: number) => tableSocket.shiftValue(room.id, sheet.id, tag, by),
-        may: (tag: string) => mayField(room, me, sheet.id, tag),
+        may: (tag: string) => mayMark(room, me, sheet.id, tag),
       })}
     />
   );

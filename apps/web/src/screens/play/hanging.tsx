@@ -1,5 +1,5 @@
 import type { RoomState, Sheet } from '@vtt/schema';
-import { expiryWords } from './clock-words.ts';
+import { expiryWords, ruleSpanWords } from './clock-words.ts';
 import { useT } from '../../i18n/play.ts';
 import { StateIcon } from '../../ui/state-icon.tsx';
 import { useTokenStyle } from './token-style.ts';
@@ -14,11 +14,13 @@ export interface HangingOne {
   description: string | undefined;
   held: string | null;
   left: string | null;
+  reminder: string | null;
 }
 
 export function hangingOf(room: RoomState, sheet: Sheet): HangingOne[] {
   return (sheet.effects ?? []).map((entry, index) => {
     const effect = room.system.effects?.[entry.effectId];
+    const left = expiryWords(entry, room.clock);
     return {
       key: `${entry.effectId}|${entry.inst ?? ''}|${index}`,
       entry,
@@ -26,7 +28,8 @@ export function hangingOf(room: RoomState, sheet: Sheet): HangingOne[] {
       icon: effect?.icon,
       description: effect?.description,
       held: entry.bond ? room.sheets.find(one => one.id === entry.bond!.sheet)?.name ?? null : null,
-      left: expiryWords(entry, room.clock),
+      left,
+      reminder: left === null && room.solo ? ruleSpanWords(effect) : null,
     };
   });
 }
@@ -61,7 +64,7 @@ export function Hanging({ room, sheet, compact, limit, onRemove, may }: {
         <div key={one.key} className="hang__row">
           <StateIcon icon={one.icon} label={one.label} size="row" decorative />
           <span className="hang__name">{one.label}</span>
-          <span className="hang__left">{one.left ?? t('hanging.forever')}</span>
+          <span className="hang__left">{one.left ?? one.reminder ?? t('hanging.forever')}</span>
           {onRemove && (!may || may(one.entry)) ? (
             <button type="button" className="hang__x" title={t('hanging.remove')} aria-label={t('hanging.removeNamed', { name: one.label })} onClick={() => onRemove(one.entry)}>×</button>
           ) : null}

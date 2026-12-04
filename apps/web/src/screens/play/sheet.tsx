@@ -77,6 +77,7 @@ function SheetScreenBody() {
               ? <Empty
                   title={t('sheet.none')}
                   hint={t('sheet.noneHint')}
+                  action={<NewSheet room={room} label={newLabel} />}
                 />
               : (
                 <List>
@@ -91,7 +92,7 @@ function SheetScreenBody() {
                   ))}
                 </List>
               )}
-            <NewSheet room={room} label={newLabel} />
+            {room.sheets.length === 0 ? null : <NewSheet room={room} label={newLabel} />}
           </>
         ),
       }}
@@ -149,9 +150,9 @@ function NarrowSheets({ room }: { room: RoomState }) {
           <>
             <span className="faint">{t('shell.mine.pick')}</span>
             {free.length === 0
-              ? <Empty title={t('shell.mine.none')} />
+              ? <Empty title={t('shell.mine.none')} action={<NewSheet room={room} label={t('table.newSheet.player')} />} />
               : <List>{free.map(sheet => row(sheet, t('sheet.claim.free'), () => tableSocket.claimSheet(room.id, sheet.id)))}</List>}
-            <NewSheet room={room} label={t('table.newSheet.player')} />
+            {free.length === 0 ? null : <NewSheet room={room} label={t('table.newSheet.player')} />}
             <BarSpace />
           </>
         ),
@@ -178,10 +179,10 @@ function NarrowSheets({ room }: { room: RoomState }) {
       body: (
         <>
           {desk ? <List>{row(desk, t('sheet.shared'), () => pickSheet(desk.id))}</List> : null}
-          {room.sheets.length === 0 ? <Empty title={t('shell.sheets.none')} hint={t('sheet.noneHint')} /> : null}
+          {room.sheets.length === 0 ? <Empty title={t('shell.sheets.none')} hint={t('sheet.noneHint')} action={add} /> : null}
           {items.length ? (
             <Badges items={items} value={at} onChange={setKindAt} label={t('shell.bar.sheets')} trail={plus}>{listing}</Badges>
-          ) : <>{listing}{add}</>}
+          ) : <>{listing}{room.sheets.length === 0 ? null : add}</>}
           <BarSpace />
         </>
       ),

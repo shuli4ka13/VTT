@@ -2,6 +2,7 @@ import type { KeyboardEvent, PointerEvent as ReactPointerEvent, ReactElement, Re
 import type { Lit, Sun } from '@vtt/engine';
 import { useT } from '../../../../i18n/author.ts';
 import { Bubble } from './bubble.tsx';
+import type { Early } from './early.ts';
 import type { Placed, SunLayout } from './layout.ts';
 import { percent, useViewport } from './viewport.ts';
 import type { Geometry } from './edit/drag.ts';
@@ -17,6 +18,7 @@ export interface CanvasProps {
   drop?: { id: string; ok: boolean; note: string } | null;
   onGrab?: (placed: Placed, event: ReactPointerEvent<HTMLButtonElement>) => void;
   lit?: Lit | null;
+  early?: ReadonlyMap<string, Early>;
   onClearLit?: () => void;
   narrow?: boolean;
 }
@@ -43,7 +45,7 @@ export function neighbour(layout: SunLayout, fromId: string, key: string): strin
   return null;
 }
 
-export function Canvas({ sun, layout, selectedId, description, onPick, onEscape, geometry, drop, onGrab, lit, onClearLit, narrow }: CanvasProps): ReactElement {
+export function Canvas({ sun, layout, selectedId, description, onPick, onEscape, geometry, drop, onGrab, lit, early, onClearLit, narrow }: CanvasProps): ReactElement {
   const t = useT('sun');
   const port = useViewport(layout, sun.effect);
   const { view } = port;
@@ -78,7 +80,7 @@ export function Canvas({ sun, layout, selectedId, description, onPick, onEscape,
         <div className="sun-layer" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.k})` }}>
           {layout.placed.map(one => (
             <Bubble key={one.id} placed={one} sun={sun} selected={one.id === selectedId} onPick={onPick}
-              drop={drop && drop.id === one.id ? drop : null} onGrab={onGrab} lit={lit ?? null}
+              drop={drop && drop.id === one.id ? drop : null} onGrab={onGrab} lit={lit ?? null} early={early?.get(one.id) ?? null}
             />
           ))}
         </div>

@@ -122,7 +122,7 @@ function StatesBody({ room, sheet, narrow, expanded, pick, rounds, onLasts }: {
                     {one.description ? <span className="faint states__desc">{one.description}</span> : null}
                     {one.held ? <span className="faint">{t('states.heldBy', { name: one.held })}</span> : null}
                   </span>
-                  <span className="faint states__left">{one.left ?? t('hanging.forever')}</span>
+                  <span className="faint states__left">{one.left ?? one.reminder ?? t('hanging.forever')}</span>
                   {placeable(one.entry.effectId, false, one.entry.inst) ? (
                     <button
                       type="button"

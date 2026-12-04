@@ -21,21 +21,23 @@ const leftOf = (sheets: readonly Sheet[], id: string) => {
 };
 
 describe('полоса хода: что потрачено', () => {
-  it('образец D&D объявляет три строки в порядке таблицы — стол не знает их слов', () => {
+  it('образец D&D объявляет четыре строки в порядке таблицы — стол не знает их слов', () => {
     expect(turnMarks(system)).toEqual([
       { key: 'deystvie', label: 'Действие', tag: 'turn.deystvie.left' },
       { key: 'bonusnoe', label: 'Бонусное действие', tag: 'turn.bonusnoe.left' },
       { key: 'reakciya', label: 'Реакция', tag: 'turn.reakciya.left' },
+      { key: 'peremeschenie', label: 'Перемещение', tag: 'turn.peremeschenie.left' },
     ]);
     expect(turnMarks({ ...system, perTurn: undefined } as System)).toEqual([]);
   });
 
   it('в бою после атаки «Действие» потрачено, остальное — нет; до атаки не потрачено ничего', () => {
     const clock = { round: 1, order: ['arven', 'ogre'], active: 'arven' };
-    expect(leftOf(dnd.sheets, 'arven').map(one => one.spent)).toEqual([false, false, false]);
+    expect(leftOf(dnd.sheets, 'arven').map(one => one.spent)).toEqual([false, false, false, false]);
     const out = exchange({ system, compendium: book, sheets: dnd.sheets, clock, die: (sides: number) => (sides === 20 ? 17 : 4), actionId: 'longsword:0', fromId: 'arven', toId: 'ogre' } as never);
     const after = leftOf(out.sheets, 'arven');
-    expect(after.map(one => [one.label, one.spent])).toEqual([['Действие', true], ['Бонусное действие', false], ['Реакция', false]]);
+    expect(after.map(one => [one.label, one.spent])).toEqual([['Действие', true], ['Бонусное действие', false], ['Реакция', false], ['Перемещение', false]]);
+    expect(after[3]!.left, 'перемещение — скорость листа').toBe(30);
     expect(after[0]!.left).toBe(0);
   });
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { Button, Card, CardHead, Empty, Field, Input, Select, Verdict } from '../../ui/primitives.tsx';
 import { useT } from '../../i18n/author.ts';
@@ -18,6 +18,7 @@ export function Workshop() {
   const [template, setTemplate] = useState('');
   const [busy, setBusy] = useState(false);
   const [trouble, setTrouble] = useState<string | null>(null);
+  const form = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     myModules().then(setRows).catch(err => { setRows([]); setTrouble((err as Error).message); });
@@ -46,7 +47,7 @@ export function Workshop() {
     <div className="start__scroll"><div className="start workshop">
       <h1 className="start__title">{t('title')}</h1>
       {trouble ? <Verdict tone="bad">{trouble}</Verdict> : null}
-      <Card>
+      <div ref={form}><Card>
         <CardHead title={t('new.title')} sub={t('new.sub')} />
         <Field label={t('new.id')} hint={t('new.idHint')} error={name && !valid ? t('new.idBad') : undefined}>
           <Input value={id} onChange={setId} placeholder={t('new.idExample')} invalid={Boolean(name) && !valid} />
@@ -56,10 +57,11 @@ export function Workshop() {
             options={[['', t('new.blank')] as const, ...TEMPLATES.map(one => [one.key, t(`template.${one.key}.name`)] as const)]} />
         </Field>
         <div><Button variant="primary" disabled={!valid || busy} onClick={() => void create()}>{busy ? t('new.creating') : t('new.create')}</Button></div>
-      </Card>
+      </Card></div>
       <Card>
         <CardHead title={t('mine.title')} />
-        {rows === null ? <span className="faint">{t('loading')}</span> : rows.length === 0 ? <Empty title={t('mine.empty')} hint={t('mine.emptyHint')} /> : (
+        {rows === null ? <span className="faint">{t('loading')}</span> : rows.length === 0 ? <Empty title={t('mine.empty')} hint={t('mine.emptyHint')}
+          action={<div><Button variant="primary" onClick={() => form.current?.querySelector('input')?.focus()}>{t('mine.create')}</Button></div>} /> : (
           <div className="workshop__stack">
             {rows.map(row => (
               <div key={row.id} className="workshop__file">

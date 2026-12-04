@@ -89,7 +89,7 @@ export const MODEL: Record<string, string> = {
   "анимация модуля «{0}»: модуль «{1}» в системе не включён — за столом, где его не включил ведущий, будет встроенная": "module animation “{0}”: module “{1}” is not enabled in the system — at a table where the GM has not enabled it, the built-in one plays",
   "поле «{0}»: над сценой стоят только поля стола или группы": "field “{0}”: only table or group fields stand above the scene",
   "поле «{0}»: вид над сценой не подходит полю": "field “{0}”: the view above the scene does not fit the field",
-  "поле «{0}»: виду над сценой нужен верх": "field “{0}”: the view above the scene needs a maximum",
+  "поле «{0}»: виду над сценой нужен максимум": "field “{0}”: the view above the scene needs a maximum",
   "поле «{0}»: «Анимации по значению» нужна анимация модуля «автор/имя:ключ»": "field “{0}”: “Animation by value” needs a module animation “author/name:key”",
   "поле «{0}»: анимация модуля бывает только у вида «Анимация по значению»": "field “{0}”: a module animation belongs only to the “Animation by value” view",
   "поле «{0}»: анимация «{1}» пишется как «автор/имя:ключ»": "field “{0}”: animation “{1}” is written as “author/name:key”",
@@ -196,8 +196,6 @@ export const MODEL: Record<string, string> = {
   "поля «{0}» больше нет — значение «{1}» в архиве листа": "field “{0}” is gone — the value “{1}” is in the sheet archive",
   "типа листа «{0}» в правилах больше нет — у листа «{1}» тип снят": "sheet type “{0}” is no longer in the rules — sheet “{1}” lost its type",
   "в архиве листа «{0}» такой записи нет": "the archive of sheet “{0}” has no such entry",
-  "верх": "top",
-  "низ": "bottom",
   "таблица вариантов": "options table",
   "не больше {0} ступеней": "no more than {0} tiers",
 };

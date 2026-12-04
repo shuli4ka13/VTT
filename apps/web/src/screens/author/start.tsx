@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useWorld, emptySystem, publicationOf } from '../../store/world.ts';
-import { Button, DangerButton, Card, CardHead, Empty, Input, Segmented, Verdict } from '../../ui/primitives.tsx';
+import { Button, DangerButton, Card, CardHead, Empty, Field, Input, Segmented, Verdict } from '../../ui/primitives.tsx';
 import { RowsTable } from '../../ui/layout.tsx';
 import { MineGroups } from '../../ui/mine-groups.tsx';
 import { stampOf } from '../../ui/stamp.ts';
@@ -27,6 +27,11 @@ type Carry = {
 };
 
 const ORDER_KEYS = ['time', 'title', 'author'] as const;
+
+export const matchTitle = <T extends { title: string }>(items: readonly T[], query: string): T[] => {
+  const needle = query.trim().toLowerCase();
+  return needle ? items.filter(item => item.title.toLowerCase().includes(needle)) : [...items];
+};
 
 const byText = (x: string, y: string): number => x.localeCompare(y, 'ru');
 
@@ -64,9 +69,11 @@ export function SystemStart() {
   const [order, setOrder] = useState<Order>('time');
   const [loaded, setLoaded] = useState(false);
   const [carry, setCarry] = useState<Carry | null>(null);
+  const [query, setQuery] = useState('');
 
   useEffect(() => {
     setCarry(null);
+    setQuery('');
     if (mode !== 'edit' && mode !== 'copy') return;
     setLoaded(false);
     listSystems().then(list => { setSystems(list); setLoaded(true); }).catch(err => setTrouble((err as Error).message));
@@ -169,7 +176,8 @@ export function SystemStart() {
       .catch(err => setTrouble((err as Error).message));
   };
 
-  const shown = mode === 'edit' ? systems.filter(item => item.mine !== false) : systems;
+  const listed = mode === 'edit' ? systems.filter(item => item.mine !== false) : systems;
+  const shown = matchTitle(listed, query);
 
   return (
     <div className="start__scroll"><div className="start">
@@ -252,14 +260,23 @@ export function SystemStart() {
             sub={mode === 'copy' ? t('list.copyHint') : undefined}
             actions={<Segmented value={order} options={orders} onChange={setOrder} />}
           />
+          {listed.length > 0 ? (
+            <Field label={t('list.search')}>
+              <Input value={query} onChange={setQuery} placeholder={t('list.searchHint')} />
+            </Field>
+          ) : null}
           {shown.length === 0
-            ? (mode === 'edit' && loaded
-              ? <Empty title={t('list.emptyTitle')} hint={t('list.firstHint')} action={
-                <div className="inline">
-                  <Button variant="primary" disabled={busy} onClick={() => void lesson()}>{t('list.firstLesson')}</Button>
-                  <Button disabled={busy} onClick={() => setMode('copy')}>{t('list.firstSample')}</Button>
-                </div>} />
-              : <Empty title={t('list.emptyTitle')} hint={t('list.emptyHint')} />)
+            ? (listed.length > 0
+              ? <Empty title={t('list.searchNone')} action={<Button onClick={() => setQuery('')}>{t('list.searchClear')}</Button>} />
+              : mode === 'edit' && loaded
+                ? <Empty title={t('list.emptyTitle')} hint={t('list.firstHint')} action={
+                  <div className="inline">
+                    <Button variant="primary" disabled={busy} onClick={() => void lesson()}>{t('list.firstLesson')}</Button>
+                    <Button disabled={busy} onClick={() => setMode('copy')}>{t('list.firstSample')}</Button>
+                    <Button disabled={busy} onClick={() => setMode('blank')}>{t('blank.name')}</Button>
+                  </div>} />
+                : <Empty title={t('list.emptyTitle')} hint={t('list.emptyHint')}
+                  action={<Button variant="primary" disabled={busy} onClick={() => setMode('blank')}>{t('blank.name')}</Button>} />)
             : (
               <MineGroups items={shown} author={item => item.authorName} mine={item => item.mine === true}>
                 {part => (

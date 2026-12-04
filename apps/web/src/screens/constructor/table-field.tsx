@@ -5,7 +5,7 @@ import { ControlEditor } from './control-editor.tsx';
 import { VIEWS } from '../../sheet/views/index.tsx';
 import { BoundFormula } from './bound-field.tsx';
 import { rowNames } from './row-names.ts';
-import { Field, Input, Select, Chip, Button, TextArea } from '../../ui/primitives.tsx';
+import { Field, Input, Select, Chip, Button, TextArea, Segmented } from '../../ui/primitives.tsx';
 import { useState } from 'react';
 import { NOTE_LIMIT, cellSource, onSheet, isSingle, fieldsOf, rowKeyOf, isFormulaCell } from '@vtt/engine';
 import type { System, Column, Control, SheetPart } from '@vtt/schema';
@@ -139,6 +139,7 @@ export const holds = (part: SheetPart, table: string, column: string, row?: stri
 export function BlockViewField({ tableId, column, system, block, row, cell = row }: { tableId: string; column: Column; system: System; block: string; row?: string; cell?: string }) {
   const t = useT('records');
   const editSystem = useWorld(s => s.editSystem);
+  const [asked, setAsked] = useState(false);
   const table = system.tables![tableId]!;
   const single = isSingle(table);
   const own = row ? (table.rows ?? []).find(r => rowKeyOf(r) === row) : undefined;
@@ -158,7 +159,8 @@ export function BlockViewField({ tableId, column, system, block, row, cell = row
     ? t('table.viewRow', { name: own?.label ?? row, block })
     : single ? t('table.viewRow', { name: column.label || column.key, block }) : t('table.viewColumn', { name: column.label || column.key, block });
   if (column.kind === 'note') return <span className="faint">{t('table.note')}</span>;
-  return (
+  const ownView = row !== undefined && (asked || control !== undefined);
+  const editor = (
     <ControlEditor
       tableId={tableId}
       column={column}
@@ -168,10 +170,29 @@ export function BlockViewField({ tableId, column, system, block, row, cell = row
       label={row ? title : t('table.view')}
       stored={stored}
       settings={!row || !base}
-      plain={row
-        ? { label: t('table.likeColumn'), hint: base ? t('table.likeColumnHint', { view: VIEWS[base.kind].label }) : t('table.noColumnView') }
-        : { label: t('table.plain'), hint: stored ? t('table.plainStored') : t('table.plainComputed') }}
+      plain={{ label: t('table.plain'), hint: stored ? t('table.plainStored') : t('table.plainComputed') }}
       onControl={next => editView(views => { if (next) views[key] = next; else delete views[key]; })}
     />
+  );
+  if (!row) return editor;
+  return (
+    <>
+      <Field label={t('table.scope')} hint={ownView ? undefined : base ? t('table.likeColumnHint', { view: VIEWS[base.kind].label }) : t('table.noColumnView')}>
+        <Segmented
+          value={ownView ? 'row' : 'column'}
+          options={[{ key: 'column', label: t('table.forColumn') }, { key: 'row', label: t('table.forRow') }]}
+          onChange={next => {
+            if (next === 'row') {
+              setAsked(true);
+              if (base && !control) editView(views => { views[key] = { ...base }; });
+              return;
+            }
+            setAsked(false);
+            editView(views => { delete views[key]; });
+          }}
+        />
+      </Field>
+      {ownView ? editor : null}
+    </>
   );
 }

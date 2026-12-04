@@ -109,6 +109,12 @@ export class RoomsController {
     return seenBy(await this.roomsService.state(id), this.roomsService.sight(id, userId));
   }
 
+  @Get('rooms/:id/modules/reset')
+  async modulesReset(@Param('id') id: string, @Headers('authorization') header?: string) {
+    const { userId } = await this.auth.whoIs(bearer(header));
+    return { reset: this.roomsService.modulesReset(userId, id) };
+  }
+
   @Get('rooms/:id/upgrade')
   async upgradePlan(@Param('id') id: string, @Headers('authorization') header?: string) {
     const { userId } = await this.auth.whoIs(bearer(header));

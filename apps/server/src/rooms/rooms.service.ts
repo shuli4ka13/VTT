@@ -12,7 +12,7 @@ import { RoomStore, openTable } from './store.ts';
 import { world as W, api as A, module as M } from '@vtt/schema';
 import type {
   RoomState, RoomSummary, RoomDelta, JournalEntry, ActIntent, WorldSheets, TurnIntent, AnswerIntent, CancelIntent, ClockState, PendingState,
-  Sheet, SheetLook, System, Compendium, StoredValue, LogEntry, Place, Places, TableRules, UpgradePlan, SceneState, Lasts, Backdrop, BackdropSeen, RoomModule,
+  Sheet, SheetLook, System, Compendium, StoredValue, LogEntry, Place, Places, TableRules, UpgradePlan, SceneState, Lasts, Backdrop, BackdropSeen, RoomModule, ModuleManifest, ModuleSetting, ModuleReset,
 } from '@vtt/schema';
 import { flattenSystem, isNobody, perform, authorize, unseenSheet, healthTags, closedOf, sceneProblem, shows, archiveShown, parseItemTag, migrateSheets, diffSystems, lintSystem, errorsOf, describeWhere, calcAll, newPass, serializeSheet, emptyJournal, deskOf, hasDesk, blankDesk, freshSheet, isDesk, DESK_ID, idleClock, EngineError, askOneWords, askDeskTitle, knows, findField, NO_SHEET, mainLang, inSystemTongue, inTongue, QUIET, rulesOf, tidyRules, healthSteps, showsIn } from '@vtt/engine';
 import type { Op, Performed, Want, Journal, Question, ActingRules } from '@vtt/engine';
@@ -535,15 +535,71 @@ export class RoomsService {
     });
   }
 
+  private fitted(manifest: ModuleManifest, values: Record<string, string | number | boolean> | undefined): { shown: Record<string, string | number | boolean>; reset: ModuleSetting[] } {
+    const shown: Record<string, string | number | boolean> = {};
+    const reset: ModuleSetting[] = [];
+    for (const [key, value] of Object.entries(values ?? {})) {
+      const setting = (manifest.settings ?? []).find(one => one.key === key);
+      if (!setting) continue;
+      if (M.fitsSetting(setting, value)) shown[key] = value;
+      else reset.push(setting);
+    }
+    return { shown, reset };
+  }
+
   private modulesSeen(room: RoomRow, roomId: string): RoomModule[] {
     const uses = this.store.modules(roomId);
     const system = this.worldOf(room).system.modules ?? [];
-    return uses.filter(use => {
+    const out: RoomModule[] = [];
+    for (const use of uses) {
       const manifest = this.modules.live(use.id, use.version);
-      if (!manifest) return false;
-      if (use.level !== 'personal' || manifest.levels.includes('personal')) return true;
-      return uses.some(one => one.level === 'room' && one.id === use.id) || system.some(one => one.id === use.id);
-    });
+      if (!manifest) continue;
+      if (use.level === 'personal' && !manifest.levels.includes('personal')
+        && !uses.some(one => one.level === 'room' && one.id === use.id) && !system.some(one => one.id === use.id)) continue;
+      const { shown } = this.fitted(manifest, use.values);
+      const { values: _values, ...rest } = use;
+      out.push({ ...rest, ...(Object.keys(shown).length ? { values: shown } : {}) });
+    }
+    return out;
+  }
+
+  modulesReset(userId: string, roomId: string): ModuleReset[] {
+    this.seat(userId, roomId);
+    const out: ModuleReset[] = [];
+    for (const use of this.store.modules(roomId)) {
+      if (use.level === 'personal' && use.by !== userId) continue;
+      const manifest = this.modules.live(use.id, use.version);
+      if (!manifest) continue;
+      for (const setting of this.fitted(manifest, use.values).reset) {
+        out.push({
+          id: use.id, name: manifest.name, key: setting.key, label: setting.label ?? { ru: setting.key, en: setting.key },
+          level: use.level, ...(use.by ? { by: use.by } : {}),
+        });
+      }
+    }
+    return out;
+  }
+
+  private needsOf(use: RoomModule): ModuleManifest['requires'] {
+    return this.modules.live(use.id, use.version)?.requires;
+  }
+
+  private provides(uses: RoomModule[], system: { id: string; version: string }[], owner: string): { id: string; version: string }[] {
+    return [...system, ...uses.filter(use => use.level === 'room' || (use.by ?? '') === owner)];
+  }
+
+  private lacking(need: NonNullable<ModuleManifest['requires']>, have: { id: string; version: string }[]): string | null {
+    const missing = need.find(one => !have.some(use => use.id === one.id && M.satisfies(use.version, one.range)));
+    return missing ? missing.id : null;
+  }
+
+  private brokenBy(uses: RoomModule[], system: { id: string; version: string }[], changed: string): RoomModule | null {
+    return uses.find(use => {
+      if (use.id === changed) return false;
+      const need = this.needsOf(use);
+      if (!need?.some(one => one.id === changed)) return false;
+      return this.lacking(need, this.provides(uses, system, use.by ?? '')) !== null;
+    }) ?? null;
   }
 
   useModule(userId: string, roomId: string, want: { id: string; version: string | null; level: 'room' | 'personal'; values?: Record<string, string | number | boolean> }): Promise<void> {
@@ -552,14 +608,33 @@ export class RoomsService {
       if (want.level === 'room') this.allow(room, userId, { kind: 'rules' });
       else if (!this.store.members(roomId).some(member => member.userId === userId)) throw new ForbiddenException(say`вы не за этим столом`);
       const owner = want.level === 'room' ? '' : userId;
-      if (want.version === null) { this.store.dropModule(roomId, owner, want.id); return; }
       const system = this.worldOf(room).system;
-      const atTable = this.store.modules(roomId).some(use => use.level === 'room' && use.id === want.id && use.version === want.version)
-        || (system.modules ?? []).some(use => use.id === want.id && use.version === want.version);
-      const { values } = this.modules.usable({ id: want.id, version: want.version, ...(want.values ? { values: want.values } : {}) }, want.level, system.id, room.systemN, want.level === 'personal' && atTable);
-      const others = this.store.modules(roomId).filter(use => (use.by ?? '') === owner && use.id !== want.id);
+      const fromSystem = (system.modules ?? []).map(use => ({ id: use.id, version: use.version }));
+      const all = this.store.modules(roomId);
+      const mine = (use: RoomModule) => (use.by ?? '') === owner && use.id === want.id;
+      if (want.version === null) {
+        const dependent = this.brokenBy(all.filter(use => !mine(use)), fromSystem, want.id);
+        if (dependent) throw new BadRequestException(say`модуль «${this.modules.title(want.id)}» нужен модулю «${this.modules.title(dependent.id)}» — сначала уберите его`);
+        this.store.dropModule(roomId, owner, want.id);
+        return;
+      }
+      const atTable = all.some(use => use.level === 'room' && use.id === want.id && use.version === want.version)
+        || fromSystem.some(use => use.id === want.id && use.version === want.version);
+      const { manifest, values } = this.modules.usable({ id: want.id, version: want.version, ...(want.values ? { values: want.values } : {}) }, want.level, system.id, room.systemN, want.level === 'personal' && atTable);
+      const others = all.filter(use => (use.by ?? '') === owner && use.id !== want.id);
       if (others.length >= M.LIMITS.perRoom) throw new BadRequestException(say`за столом уже ${M.LIMITS.perRoom} модулей — больше не включить`);
-      this.store.saveModule(roomId, owner, want.id, want.version, values);
+      const missing = this.lacking(manifest.requires ?? [], this.provides(all.filter(use => !mine(use)), fromSystem, owner));
+      if (missing) throw new BadRequestException(say`модулю «${this.modules.title(want.id)}» нужен модуль «${this.modules.title(missing)}» — сначала включите его`);
+      const was = all.find(mine);
+      const known = new Set((manifest.settings ?? []).map(setting => setting.key));
+      const kept: Record<string, string | number | boolean> = {};
+      for (const [key, value] of Object.entries(was?.values ?? {})) {
+        if (!known.has(key) || !want.values) kept[key] = value;
+      }
+      const next: RoomModule = { id: want.id, version: want.version, level: want.level, ...(owner ? { by: owner } : {}) };
+      const dependent = this.brokenBy([...all.filter(use => !mine(use)), next], fromSystem, want.id);
+      if (dependent) throw new BadRequestException(say`модуль «${this.modules.title(dependent.id)}» не работает с этой версией модуля «${this.modules.title(want.id)}»`);
+      this.store.saveModule(roomId, owner, want.id, want.version, { ...kept, ...values });
     });
   }
 

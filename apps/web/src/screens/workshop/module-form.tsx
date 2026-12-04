@@ -13,6 +13,8 @@ import { SettingsForm } from './settings-form.tsx';
 import { FilesPanel } from './files-panel.tsx';
 import './workshop.css';
 
+const PREVIEWED = ['fx', 'counter-icons'];
+
 export function ModuleForm() {
   const params = useParams();
   const id = `${params.author}/${params.name}`;
@@ -82,6 +84,7 @@ export function ModuleForm() {
     void removed;
     change(rest);
   };
+  const unseen = Object.keys(POINTS).filter(point => !PREVIEWED.includes(point) && (manifest.provides[point] ?? []).length > 0);
   const known = systems.some(([one]) => one === system?.id);
 
   return (
@@ -179,6 +182,7 @@ export function ModuleForm() {
         <a className="btn btn--ghost" target="_blank" rel="noreferrer"
           href={`/play/sandbox?module=${id}&version=${encodeURIComponent(manifest.version)}`}>{t('sandbox')}</a>
       </div>
+      {unseen.length ? <p className="faint" data-id="workshop-no-preview">{t('sandboxNoPreview', { points: unseen.map(point => t(`point.${point}`)).join(', ') })}</p> : null}
 
       <Card>
         <CardHead title={t('versions.title')} />

@@ -84,16 +84,16 @@ describe('вид поля на листе выбирается в констру
     expect(part().views).toBeUndefined();
   });
 
-  it('«Точки» без верха: плитка и панель говорят, чего не хватает; «+ колонка для верха» заводит колонку и ссылку', () => {
+  it('«Точки» без верха: плитка и панель говорят, чего не хватает; «+ колонка для максимума» заводит колонку и ссылку', () => {
     renderOpen(<SheetTab />);
-    expect(tile('Точки').textContent).toContain('нужен верх');
+    expect(tile('Точки').textContent).toContain('нужен максимум');
     fireEvent.click(tile('Точки'));
-    expect(screen.getByText(/не хватает: верх/)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: '+ колонка для верха' }));
+    expect(screen.getByText(/не хватает: максимум/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '+ колонка для максимума' }));
     const columns = useWorld.getState().system.tables!.лист!.columns!;
     expect(columns.map(c => c.key)).toEqual(['hity_max', 'хиты']);
     expect(columns[1]!.max).toEqual({ expr: '@hity_max' });
-    expect(screen.queryByText(/не хватает: верх/)).toBeNull();
+    expect(screen.queryByText(/не хватает: максимум/)).toBeNull();
   });
 
   it('в «блоках и типах листов» редактор поля открывается слева, а не в общем списке', () => {
@@ -123,7 +123,7 @@ describe('вид поля на листе выбирается в констру
     expect(part().views).toEqual({ мод: { kind: 'signed' } });
   });
 
-  it('у одной строки в блоке свой вид, «Как у колонки» снимает его', () => {
+  it('у одной строки в блоке свой вид, «Для всей колонки» снимает его', () => {
     useWorld.setState(state => ({
       ...state,
       system: {
@@ -135,10 +135,13 @@ describe('вид поля на листе выбирается в констру
       activeFieldTag: 'навыки.атлетика.ранг',
     }));
     renderOpen(<SheetTab />);
+    expect(screen.queryAllByRole('radiogroup').some(el => /^Вид «/.test(el.getAttribute('aria-label') ?? ''))).toBe(false);
+    fireEvent.click(screen.getByText('Для этой строки'));
+    expect(part().views).toEqual({ ранг: { kind: 'stepper', step: 2 }, 'атлетика.ранг': { kind: 'stepper', step: 2 } });
     const group = screen.getAllByRole('radiogroup').find(el => /^Вид «/.test(el.getAttribute('aria-label') ?? ''))!;
     fireEvent.click(within(group).getByRole('radio', { name: 'Точки' }));
     expect(part().views).toEqual({ ранг: { kind: 'stepper', step: 2 }, 'атлетика.ранг': { kind: 'pips' } });
-    fireEvent.click(within(group).getByRole('radio', { name: 'Как у колонки' }));
+    fireEvent.click(screen.getByText('Для всей колонки'));
     expect(part().views).toEqual({ ранг: { kind: 'stepper', step: 2 } });
   });
 

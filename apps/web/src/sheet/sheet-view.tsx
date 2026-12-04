@@ -355,7 +355,7 @@ function TableBlock({ system, tableId, sections, cell, onPickRow, split, minor }
             <Fragment key={row}>
               {onPickRow
                 ? <button type="button" className="sheet-table__row sheet-pick__head" title={t('view.rowOfTable')} onClick={() => onPickRow(tableId, row)}>{rowLabel(row)}</button>
-                : <span className="sheet-table__row">{rowLabel(row)}</span>}
+                : <span className={`sheet-table__row${folding ? ' sheet-table__row--tap' : ''}`} {...(folding ? { onClick: () => toggle(row) } : {})}>{rowLabel(row)}</span>}
               {visible.map(column => {
                 const field = at.get(`${row}.${column}`);
                 return field ? <Fragment key={column}>{cell(field, true)}</Fragment> : <span key={column} />;

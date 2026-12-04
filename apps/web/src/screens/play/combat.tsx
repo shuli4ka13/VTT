@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { RoomState, TurnIntent } from '@vtt/schema';
 import { heardMoments, isDesk, isGroup } from '@vtt/engine';
 import { tableSocket } from '../../api/socket.ts';
@@ -10,6 +10,8 @@ import { dayTime, UNITS } from './clock-words.ts';
 import { useT } from '../../i18n/play.ts';
 
 type Op = TurnIntent['op'];
+
+const NEXT_GUARD_MS = 1000;
 
 export const fightersOf = (room: RoomState) =>
   room.sheets.filter(sheet => !isDesk(sheet) && !isGroup(sheet, room.sheets));
@@ -36,6 +38,13 @@ export function CombatBar({ room, onError }: { room: RoomState; onError: (messag
   const seconds = Number(amount) * (UNITS.find(([key]) => key === unit)?.[2] ?? 60);
   const scores = clock?.scores ?? {};
   const narrow = useNarrow();
+  const lastNext = useRef(0);
+  const sendNext = () => {
+    const now = Date.now();
+    if (now - lastNext.current < NEXT_GUARD_MS) return;
+    lastNext.current = now;
+    send('next');
+  };
   const tools = [
     fighting && may('join') && outside.length ? <Button key="join" size="sm" disabled={waiting} title={why} onClick={() => setDialog('join')}>{t('combat.join')}</Button> : null,
     fighting && may('stop') ? <Button key="stop" size="sm" disabled={waiting} title={why} onClick={() => send('stop')}>{t('combat.stop')}</Button> : null,
@@ -76,14 +85,15 @@ export function CombatBar({ room, onError }: { room: RoomState; onError: (messag
         </ol>
       ) : null}
       <div className="fight__tools">
-        {fighting ? (
-          <>
-            {may('next') ? <Button size="sm" variant="primary" disabled={waiting} title={why} onClick={() => send('next')}>{t('combat.next')}</Button> : null}
-          </>
-        ) : may('start') ? (
+        {!fighting && may('start') ? (
           <Button size="sm" variant="primary" disabled={waiting} title={why} onClick={() => setDialog('start')}>{t('combat.start')}</Button>
         ) : null}
         {narrow && rare ? <Fold title={t('combat.more')}><div className="fight__tools">{rare}</div></Fold> : rare}
+        {fighting && may('next') ? (
+          <span className="fight__next">
+            <Button size="sm" variant="primary" disabled={waiting} title={why} onClick={sendNext}>{t('combat.next')}</Button>
+          </span>
+        ) : null}
       </div>
       {dialog === 'start' ? (
         <StartDialog room={room} onClose={() => setDialog(null)} onStart={extra => { send('start', extra); setDialog(null); }} />

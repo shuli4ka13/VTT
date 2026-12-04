@@ -161,11 +161,11 @@ function setCritIn(draft: System, choice: CritChoice): void {
   }
 }
 
-export function armorTail(choice: ArmorChoice, armor: string, hp: string, amount: string, sheet: string): Step[] {
+export function armorTail(choice: ArmorChoice, armor: string, pool: string, amount: string, sheet: string): Step[] {
   const value = { expr: `@${amount}` };
   const field = (tag: string) => ({ expr: `@${sheet}.${tag}` });
   if (choice === 'none') {
-    return [{ type: 'apply', target: field(hp), value } as Step];
+    return [{ type: 'apply', target: field(pool), value } as Step];
   }
   const through = { type: 'check', value, versus: field(armor), successWhen: 'over', id: ARMOR_STEP } as Step;
   const held = [
@@ -174,17 +174,17 @@ export function armorTail(choice: ArmorChoice, armor: string, hp: string, amount
     { type: 'end' } as Step,
   ];
   if (choice === 'threshold') {
-    return [through, ...held, { type: 'apply', target: field(hp), value } as Step];
+    return [through, ...held, { type: 'apply', target: field(pool), value } as Step];
   }
   return [
     through,
     ...held,
-    { type: 'apply', target: field(hp), value: { expr: `@${ARMOR_STEP}.margin` } } as Step,
+    { type: 'apply', target: field(pool), value: { expr: `@${ARMOR_STEP}.margin` } } as Step,
     { type: 'apply', target: field(armor), value: { expr: '1' } } as Step,
   ];
 }
 
-export interface ArmorReading { choice: ArmorChoice; armor: string | null; hp: string | null }
+export interface ArmorReading { choice: ArmorChoice; armor: string | null; pool: string | null }
 
 const fieldIn = (ref: unknown): string | null => {
   const expr = ref && typeof ref === 'object' && 'expr' in ref ? String((ref as { expr: unknown }).expr) : '';
@@ -195,14 +195,14 @@ export function armorOf(system: System, event: string): ArmorReading {
   const steps = (system.effects?.[event]?.steps ?? []) as Record<string, unknown>[];
   const first = steps.find(step => !isFlow(step as { type?: unknown }));
   const armorTag = fieldIn(first?.versus);
-  if (!first || first.type !== 'check' || !armorTag) return { choice: 'none', armor: null, hp: null };
+  if (!first || first.type !== 'check' || !armorTag) return { choice: 'none', armor: null, pool: null };
   const armor = armorTag;
   const applies = steps.filter(s => s.type === 'apply');
-  const hp = applies.map(s => fieldIn(s.target)).find(tag => tag && tag !== armor) ?? null;
+  const pool = applies.map(s => fieldIn(s.target)).find(tag => tag && tag !== armor) ?? null;
   const wears = applies.some(s => fieldIn(s.target) === armor);
-  if (String(first.successWhen ?? 'atLeast') === 'over' && !wears) return { choice: 'threshold', armor, hp };
-  if (wears) return { choice: 'ablation', armor, hp };
-  return { choice: 'none', armor, hp };
+  if (String(first.successWhen ?? 'atLeast') === 'over' && !wears) return { choice: 'threshold', armor, pool };
+  if (wears) return { choice: 'ablation', armor, pool };
+  return { choice: 'none', armor, pool };
 }
 
 export const sheetInputOf = (effect: System['effects'][string] | undefined): string | null => {
@@ -210,11 +210,11 @@ export const sheetInputOf = (effect: System['effects'][string] | undefined): str
   return roles.targets ?? roles.actor ?? null;
 };
 
-export function setArmor(draft: System, choice: ArmorChoice, at: { event: string; armor: string; hp: string }): void {
+export function setArmor(draft: System, choice: ArmorChoice, at: { event: string; armor: string; pool: string }): void {
   inSystemTongue(draft, () => setArmorIn(draft, choice, at));
 }
 
-function setArmorIn(draft: System, choice: ArmorChoice, at: { event: string; armor: string; hp: string }): void {
+function setArmorIn(draft: System, choice: ArmorChoice, at: { event: string; armor: string; pool: string }): void {
   const called = draft.effects?.[at.event];
   const sheet = sheetInputOf(called);
   if (!called || !sheet) return;
@@ -222,14 +222,14 @@ function setArmorIn(draft: System, choice: ArmorChoice, at: { event: string; arm
   const amount = params.find(param => param.role === 'amount')?.key ?? 'amount';
   const steps = (called.steps ?? []) as Record<string, unknown>[];
   const anchor = steps.find(step => fieldIn(step.versus) === at.armor || fieldIn(step.target) === at.armor)
-    ?? steps.find(step => step.type === 'apply' && fieldIn(step.target) === at.hp);
-  const tail = armorTail(choice, at.armor, at.hp, amount, sheet) as Step[];
+    ?? steps.find(step => step.type === 'apply' && fieldIn(step.target) === at.pool);
+  const tail = armorTail(choice, at.armor, at.pool, amount, sheet) as Step[];
   if (!anchor) { called.steps = tail; return; }
   const here = steps.indexOf(anchor);
   const tailAt = (index: number): number | null => {
     const step = steps[index];
     if (!step) return null;
-    if (fieldIn(step.versus) === at.armor || [at.armor, at.hp].includes(fieldIn(step.target) ?? '')) return index;
+    if (fieldIn(step.versus) === at.armor || [at.armor, at.pool].includes(fieldIn(step.target) ?? '')) return index;
     const cond = (step.if as { expr?: unknown } | undefined)?.expr;
     if (step.type === 'branch' && typeof cond === 'string' && cond.includes(`@${ARMOR_STEP}`)) return endOf(steps as Step[], index);
     return null;

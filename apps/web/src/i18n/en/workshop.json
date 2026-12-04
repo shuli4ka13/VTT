@@ -19,6 +19,7 @@
     "title": "My modules",
     "empty": "No modules yet",
     "emptyHint": "Create the first one — you can take a ready template.",
+    "create": "Create a module",
     "published": "released: {{versions}}",
     "draft": "draft",
     "open": "Open"
@@ -150,6 +151,7 @@
   "publish": "Publish",
   "published": "Version {{version}} published",
   "sandbox": "Try it at a table",
+  "sandboxNoPreview": "These parts have no preview and can only be checked at a table: {{points}}.",
   "versions": {
     "title": "Versions",
     "none": "No versions yet"

@@ -11,11 +11,11 @@ const system = (columns: unknown[]): System => ({
 
 describe('виды полей: что обязательно и что к какому типу', () => {
   it('точкам и полосе нужен верх, ползунку — ещё и низ, кружку — таблица вариантов', () => {
-    expect(viewNeeds('pips', {})).toEqual(['верх']);
-    expect(viewNeeds('slider', { max: 5 })).toEqual(['низ']);
+    expect(viewNeeds('pips', {})).toEqual(['максимум']);
+    expect(viewNeeds('slider', { max: 5 })).toEqual(['минимум']);
     expect(viewNeeds('ring', { kind: 'choice' })).toEqual(['таблица вариантов']);
     expect(viewNeeds('ring', { kind: 'boolean' })).toEqual([]);
-    expect(viewNeeds('ring', { kind: 'number', min: 0 })).toEqual(['верх']);
+    expect(viewNeeds('ring', { kind: 'number', min: 0 })).toEqual(['максимум']);
     expect(viewNeeds('choice', { kind: 'number', min: 0, max: 20 })).toEqual(['не больше 8 ступеней']);
     expect(viewNeeds('signed', {})).toEqual([]);
   });
@@ -37,7 +37,7 @@ describe('виды полей: что обязательно и что к как
     s.blocks = [{ name: 'Лист', parts: [{ table: 'лист', views: { запас: { kind: 'pips' }, бой: { kind: 'toggle' }, хиты: { kind: 'bar' } } }] }];
     const found = lintSystem(s).filter(p => /виду|не подходит/.test(p.text)).map(p => p.text);
     expect(found).toHaveLength(2);
-    expect(found[0]).toMatch(/«Запас».*Точки.*верх/);
+    expect(found[0]).toMatch(/«Запас».*Точки.*максимум/);
     expect(found[1]).toMatch(/«Бой».*Переключатель.*не подходит/);
   });
 });

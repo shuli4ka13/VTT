@@ -145,7 +145,8 @@ export function BookStart() {
           <CardHead title={t('start.published')}
             actions={<Segmented value={systemOrder} options={orders()} onChange={setSystemOrder} />} />
           {systems.length === 0
-            ? <Empty title={t('start.noSystems.title')} hint={t('start.noSystems.hint')} />
+            ? <Empty title={t('start.noSystems.title')} hint={t('start.noSystems.hint')}
+              action={<Button variant="primary" onClick={() => navigate('/author/start')}>{t('start.noSystems.action')}</Button>} />
             : (
               <MineGroups items={systems} author={item => item.authorName} mine={item => item.mine === true}>
                 {part => (
@@ -190,7 +191,8 @@ export function BookStart() {
             <CardHead title={t('start.existing')}
               actions={<Segmented value={bookOrder} options={orders()} onChange={setBookOrder} />} />
             {books.length === 0
-              ? <Empty title={t('start.noBooks.title')} hint={t('start.noBooks.hint')} />
+              ? <Empty title={t('start.noBooks.title')} hint={t('start.noBooks.hint')}
+                action={<Button variant="primary" disabled={busy} onClick={() => void create()}>{t('start.noBooks.action')}</Button>} />
               : (
                 <MineGroups items={books} author={item => item.authorName} mine={item => item.mine === true}>
                   {part => (

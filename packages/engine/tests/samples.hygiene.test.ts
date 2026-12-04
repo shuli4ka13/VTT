@@ -8,7 +8,7 @@ const LATIN = /[a-z]/iu;
 const AUTHOR_NOTE = /в оригинале|образец (ведёт|спрашивает|считает|не |берёт)|по книге решать|переводчик/iu;
 const KNOWN_REMARKS = new Map<string, RegExp[]>([
   ['Fabula Ultima', [/сравнивается внутри формулы/u]],
-  ['Daggerheart', [/виду «Точки» не хватает — верх/u]],
+  ['Daggerheart', [/виду «Точки» не хватает — максимум/u]],
 ]);
 
 const LITE_REMARKS = [/записи «.+» нет в книге/u];
