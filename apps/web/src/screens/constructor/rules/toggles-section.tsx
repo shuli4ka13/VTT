@@ -17,22 +17,22 @@ export function TogglesSection({ system, editSystem }: Props) {
   const crit = critOf(system);
   const events = calledOf(system);
   const [event, setEvent] = useState<string>(events[0]?.[0] ?? '');
-  const reading = event ? armorOf(system, event) : { choice: 'none' as const, armor: null, hp: null };
+  const reading = event ? armorOf(system, event) : { choice: 'none' as const, armor: null, pool: null };
   const numbers = numberFields(system);
   const [armor, setArmorTag] = useState<string>('');
   const [hp, setHpTag] = useState<string>('');
   const [choice, setChoice] = useState<ArmorChoice | null>(null);
 
   const armorTag = armor || reading.armor || numbers[0]?.tag || '';
-  const hpTag = hp || reading.hp || numbers.find(f => f.tag !== armorTag)?.tag || '';
+  const hpTag = hp || reading.pool || numbers.find(f => f.tag !== armorTag)?.tag || '';
   const wanted = choice ?? reading.choice;
-  const changed = wanted !== reading.choice || (reading.armor && armorTag !== reading.armor) || (reading.hp && hpTag !== reading.hp);
+  const changed = wanted !== reading.choice || (reading.armor && armorTag !== reading.armor) || (reading.pool && hpTag !== reading.pool);
   const tail = system.effects?.[event]?.steps ?? [];
   const whom = sheetInputOf(system.effects?.[event]);
 
   const write = () => {
     if (!event || !hpTag || !whom) return;
-    editSystem(draft => { setArmor(draft, wanted, { event, armor: armorTag, hp: hpTag }); });
+    editSystem(draft => { setArmor(draft, wanted, { event, armor: armorTag, pool: hpTag }); });
     setChoice(null);
   };
 
