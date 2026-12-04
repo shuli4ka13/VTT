@@ -12,6 +12,9 @@ import { rollTagReach } from '../src/model/roll-reach.ts';
 import type { ActIntent } from '../src/core/act.ts';
 import type { Journal } from '../src/core/external.ts';
 import type { Sheet, System, Compendium } from '../src/model/types.ts';
+import type { Card } from '../src/core/log.ts';
+import { rollLine } from '../src/events/describe.ts';
+import { inSystemTongue } from '../src/model/localize.ts';
 
 const FULL = Boolean(process.env.PLAY_SEEDS);
 const SEEDS = FULL ? Number(process.env.PLAY_SEEDS) : 1;
@@ -47,6 +50,29 @@ const finite = (sheets: Sheet[], where: string): void => {
   }
 };
 
+const tally = { cards: 0 };
+
+function cardsWithin(system: System, lines: readonly (string[] | null)[], cards: readonly (Card | null)[], where: string): void {
+  expect(cards.length, `${where}: разборов столько же, сколько записей`).toBe(lines.length);
+  cards.forEach((card, at) => {
+    if (!card) return;
+    tally.cards += 1;
+    const own = lines[at];
+    expect(own, `${where}: разбор без строк`).not.toBeNull();
+    const body = own!.slice(1);
+    for (const row of card.rows) {
+      if (row.kind === 'text') {
+        expect(body, `${where}: строка разбора есть в строках записи`).toContain(row.text);
+      } else if (row.kind === 'landed') {
+        const line = body.find(one => row.items.every(item => one.includes(item.label) && (item.amount === undefined || one.includes(item.amount)) && item.notes.every(note => one.includes(note))));
+        expect(line, `${where}: «легло бы» разбора есть в строках записи`).toBeDefined();
+      } else {
+        expect(body, `${where}: строка броска — та же, что собрана из ряда разбора`).toContain(inSystemTongue(system, () => rollLine(row)));
+      }
+    }
+  });
+}
+
 function answersFor(world: World, actionId: string, to: string, seed: number): Record<string, unknown> {
   const inputs: Record<string, unknown> = {};
   for (const param of asksOf(actionId, world)) {
@@ -68,6 +94,7 @@ function playAction(world: World, intent: ActIntent, seed: number, seen: Set<str
       const out = act({ ...world, clock: null, die, journal }, intent);
       if (out.kind === 'done') {
         finite(out.sheets, intent.actionId);
+        cardsWithin(world.system, out.lines, out.cards, intent.actionId);
         rolledTags(out.entries, seen);
         return 'done';
       }
@@ -90,6 +117,7 @@ function rollField(world: World, sheetId: string, tag: string, seed: number): 'd
       const out = perform({ ...world, clock: null, die, journal }, { op: 'roll', sheetId, tag });
       if (out.kind === 'done') {
         finite(out.sheets, tag);
+        cardsWithin(world.system, out.lines, out.cards, tag);
         return 'done';
       }
       const first = out.question.offers[0];
@@ -139,3 +167,9 @@ for (const { sample, mark } of ALL) {
     }, 300_000);
   });
 }
+
+describe('разбор броска', () => {
+  it('у сыгранных действий образцов разборы были, и каждый — часть строк своей записи', () => {
+    expect(tally.cards).toBeGreaterThan(0);
+  });
+});

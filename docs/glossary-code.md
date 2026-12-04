@@ -56,6 +56,7 @@
 | Окно вопроса | Место, где ход может остановиться и спросить | `Window` | `packages/engine/src/core/path.ts` |
 | Вопрос | Остановка хода до ответа игрока | `Question`, `Pause` | `packages/engine/src/core/external.ts` |
 | Журнал внешнего | Кости и ответы, которые подал сервер | `Journal`, `External` | `packages/engine/src/core/external.ts` |
+| Разбор броска | Итог хода частями рядом со строками журнала: бросок (кости, взятая, прибавки, итог), «легло бы», текст | `card`, `Card`, `CardRow`; у строки журнала `LogEntry.card`, в исходе операции `cards` | `packages/engine/src/core/log.ts`, `packages/engine/src/events/describe.ts`, `packages/schema/src/api.ts` (`docs/roll-breakdown.md`) |
 | Пределы | Глубина обработчиков, бюджет, круги пересчёта | `Limits`, `DEFAULT_LIMITS` | `packages/engine/src/core/limits.ts` |
 | Носитель | Лист, у которого висит эффект, «я» подписки | `holder`, `NAMES` | `packages/engine/src/words/names.ts` |
 | Служебные имена | `holder`, `row`, `item`, `desk`, `roller`, `against`, `mover`, `sheet` | `NAMES`, `ServiceName` | `packages/engine/src/words/names.ts` |

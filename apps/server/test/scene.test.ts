@@ -100,6 +100,11 @@ describe('сцена стола и видимость здоровья', () => {
     const text = JSON.stringify(mine);
     expect(text, 'ни «было → стало», ни текущих хитов огра').not.toMatch(/59 → |→ 51|"hp_current":\s*(51|23)/);
     expect(mine.state.log.map(line => line.text).join('\n')).toContain('Хиты: меньше');
+    const cards = (log: RoomState['log']) => log.flatMap(line => (line.card ? [line.card] : []));
+    expect(cards(mine.state.log).some(card => card.rows.some(row => row.kind === 'roll')), 'разбор броска игроку приходит').toBe(true);
+    expect(cards(mine.deltas.flatMap(delta => delta.log)).length, 'и в рассылке хода').toBeGreaterThan(0);
+    expect(JSON.stringify(cards(mine.state.log)), 'в разборе закрытое — словом').toContain('Хиты: меньше');
+    expect(JSON.stringify(cards(full.state.log)), 'ведущему — числом').toMatch(/Хиты: 59 → 51/);
     const set = mine.journal.find(entry => entry.op === 'set')!;
     expect(set.input, 'правка хитов врага ведущим — без значения').toEqual({ sheetId: 'ogre', tag: 'hp_current' });
 

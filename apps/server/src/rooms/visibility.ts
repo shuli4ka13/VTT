@@ -39,6 +39,10 @@ export function seenBy<T extends Viewable | RoomDelta>(payload: T, sight: Sight)
     return !closed.all && !closed.tags.has(tag);
   };
   const plain = (text: string): string => unveil(text, opened);
+  const bare = <V>(value: V): V => (typeof value === 'string' ? plain(value) as V
+    : Array.isArray(value) ? value.map(bare) as V
+    : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([key, one]) => [key, bare(one)])) as V
+    : value);
   const named = <E extends { from?: string; to?: string }>(entry: E): E => {
     if (sight.gm || !sight.scene || (!entry.from && !entry.to)) return entry;
     const { from, to, ...rest } = entry;
@@ -46,7 +50,7 @@ export function seenBy<T extends Viewable | RoomDelta>(payload: T, sight: Sight)
   };
   const log = payload.log.map(entry => (!sight.gm && entry.hidden
     ? { id: entry.id, at: entry.at, text: hiddenWords(sight.system), hidden: true }
-    : named({ ...entry, text: plain(entry.text), ...(entry.lines ? { lines: entry.lines.map(plain) } : {}) })));
+    : named({ ...entry, text: plain(entry.text), ...(entry.lines ? { lines: entry.lines.map(plain) } : {}), ...(entry.card ? { card: bare(entry.card) } : {}) })));
   const asked = payload.pending;
   const veiledAsk = Boolean(asked) && !sight.gm && Boolean(sight.scene) && off(asked!.sheetId);
   const pending = asked

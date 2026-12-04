@@ -26,10 +26,10 @@ import { Path } from './path.ts';
 import { addendsText, verdictText } from './dice.ts';
 import { Run } from './run.ts';
 import { runAct } from './act.ts';
-import { render, renderLines } from './render.ts';
+import { render, renderLines, renderCards } from './render.ts';
 import type { ActIntent } from './act.ts';
 import type { Journal, Mode, Question, TableRules } from './external.ts';
-import type { Entry } from './log.ts';
+import type { Entry, Card } from './log.ts';
 import type { Clock } from '../engine/clock.ts';
 import type { TurnOp } from '../events/moments.ts';
 import type { System, Sheet, SheetLook, Compendium, Die, StoredValue, WornEffect, Owned, Field } from '../model/types.ts';
@@ -67,8 +67,8 @@ export interface PerformWorld {
 }
 
 export type Performed =
-  | { kind: 'done'; sheets: Sheet[]; clock: Clock | null; log: string[]; lines: (string[] | null)[]; entries: Entry[]; journal: Journal; fresh: number[] }
-  | { kind: 'paused'; sheets: Sheet[]; clock: Clock | null; log: string[]; lines: (string[] | null)[]; entries: Entry[]; journal: Journal; fresh: number[]; question: Question };
+  | { kind: 'done'; sheets: Sheet[]; clock: Clock | null; log: string[]; lines: (string[] | null)[]; cards: (Card | null)[]; entries: Entry[]; journal: Journal; fresh: number[] }
+  | { kind: 'paused'; sheets: Sheet[]; clock: Clock | null; log: string[]; lines: (string[] | null)[]; cards: (Card | null)[]; entries: Entry[]; journal: Journal; fresh: number[]; question: Question };
 
 export function perform(world: PerformWorld, op: Op): Performed {
   return veiling(world.veil, () => inSystemTongue(world.system, () => performIn(world, op)));
@@ -85,21 +85,21 @@ function performIn(world: PerformWorld, op: Op): Performed {
     if (settles) run.settle(before, root);
     const log = [...run.state.log];
     return {
-      kind: 'done', sheets: [...run.state.sheets], clock: run.clock, log: render(log, world.system, run.state.sheets, world.compendium), lines: renderLines(log, world.system, run.state.sheets, world.compendium),
+      kind: 'done', sheets: [...run.state.sheets], clock: run.clock, log: render(log, world.system, run.state.sheets, world.compendium), lines: renderLines(log, world.system, run.state.sheets, world.compendium), cards: renderCards(log, world.system, run.state.sheets, world.compendium),
       entries: log, journal: ext.settled(), fresh: ext.fresh,
     };
   } catch (err) {
     if (err instanceof Declined) {
       const log = [...run.state.log];
       return {
-        kind: 'done', sheets: [...world.sheets], clock: world.clock, log: render(log, world.system, world.sheets, world.compendium), lines: renderLines(log, world.system, world.sheets, world.compendium),
+        kind: 'done', sheets: [...world.sheets], clock: world.clock, log: render(log, world.system, world.sheets, world.compendium), lines: renderLines(log, world.system, world.sheets, world.compendium), cards: renderCards(log, world.system, world.sheets, world.compendium),
         entries: log, journal: ext.settled(), fresh: ext.fresh,
       };
     }
     if (!(err instanceof Pause)) throw err;
     const log = [...run.state.log];
     return {
-      kind: 'paused', sheets: [...run.state.sheets], clock: world.clock, log: render(log, world.system, run.state.sheets, world.compendium), lines: renderLines(log, world.system, run.state.sheets, world.compendium),
+      kind: 'paused', sheets: [...run.state.sheets], clock: world.clock, log: render(log, world.system, run.state.sheets, world.compendium), lines: renderLines(log, world.system, run.state.sheets, world.compendium), cards: renderCards(log, world.system, run.state.sheets, world.compendium),
       entries: log, journal: ext.snapshot(), fresh: ext.fresh, question: err.question,
     };
   }

@@ -6,7 +6,7 @@ export { archiveShown, circleOf, handEdited, isSecret, isService, knows, sheetsF
 export type { Circle, Viewer } from '../model/roles.ts';
 export { emptyJournal, QUIET } from '../core/external.ts';
 export { showsIn } from '../core/log.ts';
-export type { Show } from '../core/log.ts';
+export type { Card, CardAdd, CardDie, CardLanded, CardRoll, CardRow, Show } from '../core/log.ts';
 export { BUILT_FX } from '../engine/steps/show.ts';
 export type { BuiltFx } from '../engine/steps/show.ts';
 export type { Journal, Question, Offer, TableRules } from '../core/external.ts';

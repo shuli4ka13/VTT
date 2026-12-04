@@ -24,11 +24,11 @@ card: {
   rows: Row[]
 }
 Row =
-  | { kind: 'roll', title, dice: Die[], kept?, edits: string[], adds: Add[], total, parts?: Part[], verdict?, gone? }
+  | { kind: 'roll', title, dice: Die[], kept?, hits?, edits: string[], adds: Add[], bonus?: { label?, value }, total, parts: Part[], verdict?, gone? }
   | { kind: 'text', text }
   | { kind: 'landed', items: Landed[] }
 Die    = { value, was? }              — грань; `was` — что было до правки грани (`trace.raw`)
-Add    = { label, value, dice?: number[] }   — прибавка с подписью источника; кости прибавки, если она костью
+Add    = { label, value, dice?: { sides, value }[] }   — прибавка с подписью источника; кости прибавки, если она костью
 Part   = { label, value }             — именованная часть броска («огонь: 7»)
 Landed = { label, amount?, notes: string[] }  — «на цель легло бы»: что, сколько, метки и входы словами
 ```
@@ -36,8 +36,8 @@ Landed = { label, amount?, notes: string[] }  — «на цель легло б�
 - Ряд `roll` — шаг «Бросок», у которого есть бросающий (`trace.type === 'roll' && trace.by`): ровно тот шаг, из
   которого сейчас делается строка «Бросок: [..] + … = N». Данных сверх трассы не нужно: `dice` — `trace.rolls`
   (и `trace.raw`), `kept` — `trace.kept` (одна взятая кость из нескольких: «лучшая из двух»); экран выделяет первую
-  кость с этим значением, остальные приглушает. Нет `kept` — в расчёт идут все кости. `adds` — прибавки правок (`trace.adds`) и прибавка самого
-  шага (`step.bonus` с подписью поля) одним списком в порядке строки. `verdict` — тот же текст, что в строке
+  кость с этим значением, остальные приглушает. Нет `kept` — в расчёт идут все кости. `adds` — прибавки правок (`trace.adds`), `bonus` — прибавка самого
+  шага (`step.bonus` с подписью поля), `hits` — число успехов у броска «на успехи». `verdict` — тот же текст, что в строке
   (`verdictText`), `gone` — погашенные правки.
 - Ряд `text` — любая другая строка расчёта, изменений, реакций и причины остановки: текст, каким он идёт в `lines`.
 - Ряд `landed` — `Report.would` по одному.
@@ -45,9 +45,8 @@ Landed = { label, amount?, notes: string[] }  — «на цель легло б�
 - Развилка «миры» (`Report.worlds`) и запись-текст разбора не получают: остаются строки.
 
 **Кто строит.** Движок, одной функцией рядом с `describeParts` и из тех же кусков: строка ряда `roll` собирается из
-ряда, а не наоборот, чтобы строки и разбор не разошлись (`events/describe.ts`). Наружу — через фасад, рубрика
-«форматирование»: `renderCards(entries, system, sheets, compendium)` — массив по записям, как `renderLines`.
-`Performed` получает `cards` рядом с `lines`.
+ряда, а не наоборот, чтобы строки и разбор не разошлись (`events/describe.ts`). Наружу — в исходе операции: `Performed.cards` и `ActOutcome.cards` рядом с `lines` (массив по записям, строит
+`core/render.ts: renderCards`); типы `Card*` — через фасад, рубрика «ход» (`api/turn.ts`).
 
 **Видимость.** Все подписи и тексты разбора — строки тем же `veiled`, что в `lines`; числа в разборе — только те,
 что уже стоят в строке открыто. Сервер (`rooms/visibility.ts: seenBy`): скрытая запись — без разбора; иначе каждая

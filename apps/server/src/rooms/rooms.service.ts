@@ -12,7 +12,7 @@ import { RoomStore, openTable } from './store.ts';
 import { world as W, api as A, module as M } from '@vtt/schema';
 import type {
   RoomState, RoomSummary, RoomDelta, JournalEntry, ActIntent, WorldSheets, TurnIntent, AnswerIntent, CancelIntent, ClockState, PendingState,
-  Sheet, SheetLook, System, Compendium, StoredValue, LogEntry, Place, Places, TableRules, UpgradePlan, SceneState, Lasts, Backdrop, BackdropSeen, RoomModule, ModuleManifest, ModuleSetting, ModuleReset,
+  Sheet, SheetLook, System, Compendium, StoredValue, LogEntry, LogCard, Place, Places, TableRules, UpgradePlan, SceneState, Lasts, Backdrop, BackdropSeen, RoomModule, ModuleManifest, ModuleSetting, ModuleReset,
 } from '@vtt/schema';
 import { flattenSystem, isNobody, perform, authorize, unseenSheet, healthTags, closedOf, sceneProblem, shows, archiveShown, parseItemTag, migrateSheets, diffSystems, lintSystem, errorsOf, describeWhere, calcAll, newPass, serializeSheet, emptyJournal, deskOf, hasDesk, blankDesk, freshSheet, isDesk, DESK_ID, idleClock, EngineError, askOneWords, askDeskTitle, knows, findField, NO_SHEET, mainLang, inSystemTongue, inTongue, QUIET, rulesOf, tidyRules, healthSteps, showsIn } from '@vtt/engine';
 import type { Op, Performed, Want, Journal, Question, ActingRules } from '@vtt/engine';
@@ -747,7 +747,7 @@ export class RoomsService {
     const was = this.store.sheets(room.id);
     const sheets = this.changed(was, out.sheets);
     const gone = was.filter(sheet => !out.sheets.some(next => next.id === sheet.id)).map(sheet => sheet.id);
-    const log = this.lines(out.log.slice(record.logged), record.hidden, out.lines.slice(record.logged), out.entries.slice(record.logged) as { fromId?: string; toId?: string; report?: { kind?: string } }[]);
+    const log = this.lines(out.log.slice(record.logged), record.hidden, out.lines.slice(record.logged), out.entries.slice(record.logged) as { fromId?: string; toId?: string; report?: { kind?: string } }[], out.cards.slice(record.logged));
     const played = showsIn(out.entries.slice(record.logged)).map(one => ({ id: this.newId(), ...one, ...(record.hidden ? { hidden: true } : {}) }));
     const clock = (out.clock ?? idleClock()) as ClockState;
     const turned = JSON.stringify(clock) !== JSON.stringify(record.clock);
@@ -789,20 +789,20 @@ export class RoomsService {
     return next.filter(sheet => was.get(sheet.id) !== JSON.stringify(sheet));
   }
 
-  private lines(texts: string[], hidden: boolean, parts: (string[] | null)[] = [], who: readonly { fromId?: string; toId?: string; report?: { kind?: string } }[] = []): LogEntry[] {
+  private lines(texts: string[], hidden: boolean, parts: (string[] | null)[] = [], who: readonly { fromId?: string; toId?: string; report?: { kind?: string } }[] = [], cards: (LogCard | null)[] = []): LogEntry[] {
     return texts.map((text, at) => {
       const from = who[at]?.fromId;
       const to = who[at]?.report?.kind === 'cost' ? undefined : who[at]?.toId;
       return {
-        id: this.newId(), at: this.now(), text, ...(parts[at] ? { lines: parts[at]! } : {}), ...(hidden ? { hidden: true } : {}),
+        id: this.newId(), at: this.now(), text, ...(parts[at] ? { lines: parts[at]! } : {}), ...(parts[at] && cards[at] ? { card: cards[at]! } : {}), ...(hidden ? { hidden: true } : {}),
         ...(from && !isNobody(from) ? { from } : {}), ...(to && !isNobody(to) ? { to } : {}),
       };
     });
   }
 
-  private rows(log: LogEntry[]): { id: string; at: string; text: string; lines: string | null; hidden: boolean; from: string | null; to: string | null }[] {
+  private rows(log: LogEntry[]): { id: string; at: string; text: string; lines: string | null; card: string | null; hidden: boolean; from: string | null; to: string | null }[] {
     return log.map(entry => ({
-      id: entry.id, at: entry.at, text: entry.text, lines: entry.lines ? JSON.stringify(entry.lines) : null, hidden: Boolean(entry.hidden),
+      id: entry.id, at: entry.at, text: entry.text, lines: entry.lines ? JSON.stringify(entry.lines) : null, card: entry.card ? JSON.stringify(entry.card) : null, hidden: Boolean(entry.hidden),
       from: entry.from ?? null, to: entry.to ?? null,
     }));
   }
