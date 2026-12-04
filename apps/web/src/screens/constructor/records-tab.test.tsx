@@ -275,7 +275,7 @@ describe('RecordsTab: свойство на лист или служебное',
   it('по умолчанию свойство на листе; «служебное» пишет onSheet: false, обратно — убирает ключ', () => {
     render(<RecordsTab />);
     fireEvent.click(screen.getByRole('button', { name: 'Вес' }));
-    fireEvent.click(screen.getByText('ещё'));
+    fireEvent.click(screen.getAllByText('ещё').at(-1)!);
     const where = screen.getByDisplayValue('на лист — игрок видит');
     pickCombo(where, 'service');
     expect(useWorld.getState().system.tables!.weapon!.columns![0]!.onSheet).toBe(false);
@@ -460,3 +460,25 @@ describe('RecordsTab: тип листа', () => {
     expect(screen.queryByText(/Выдавать пока нечего/)).toBeNull();
   });
 });
+
+describe('RecordsTab: значок и подсказка под «ещё»', () => {
+  beforeEach(() => {
+    useWorld.setState(state => ({
+      ...state,
+      system: { ...state.system, tables: { weapon: { shape: 'book', use: 'item', label: 'Оружие', block: 'Снаряжение', columns: [] } } },
+      activeRecordKind: 'weapon',
+    }));
+  });
+
+  it('пока «ещё» свёрнуто, «Значок» скрыт; после раскрытия виден и правится', () => {
+    render(<RecordsTab />);
+    const details = screen.getByText('Значок').closest('details')!;
+    expect(details.open).toBe(false);
+    details.open = true;
+    fireEvent(details, new Event('toggle'));
+    const input = within(details).getAllByRole('textbox')[0] as HTMLInputElement;
+    fireEvent.change(input, { target: { value: '⚔' } });
+    expect(useWorld.getState().system.tables!.weapon!.icon).toBe('⚔');
+  });
+});
+

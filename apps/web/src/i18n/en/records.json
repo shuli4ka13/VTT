@@ -56,7 +56,6 @@
     "basis": "What it is",
     "block": "Block",
     "extendsHint": "The base's properties and buttons pass to this type; its own first button modifies the base's first button.",
-    "iconHint": "One symbol on the buttons of this book's records",
     "props": {
       "title": "Properties",
       "sub": "What is filled in for every record of this type in the book.",

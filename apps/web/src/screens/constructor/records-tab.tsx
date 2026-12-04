@@ -21,6 +21,14 @@ import { newGroup } from './groups.ts';
 import { focusNew } from '../../ui/focus-new.ts';
 import { useT, t as tr } from '../../i18n/author.ts';
 
+const SUMMARY_LENGTH = 40;
+
+const moreSummary = (kind: { icon?: string; hint?: string }): string | undefined => {
+  const letters = Array.from(kind.hint ?? '');
+  const hint = letters.length > SUMMARY_LENGTH ? `${letters.slice(0, SUMMARY_LENGTH).join('').trimEnd()}…` : kind.hint;
+  return [kind.icon, hint].filter(Boolean).join(' · ') || undefined;
+};
+
 const basis = () => [
   ['item', tr('records:basis.item')],
   ['action', tr('records:basis.action')],
@@ -105,13 +113,17 @@ export function SheetKindEditor({ id, kind, system }: { id: string; kind: SheetK
             />
           </Field>
         )}
-        <Field label={t('sheetKind.icon')}>
-          <IconPick value={kind.icon ?? ''} placeholder="🛡" onChange={next => edit(draft => { if (next.trim()) draft.icon = next.trim(); else delete draft.icon; })} />
-        </Field>
-        <Field label={t('sheetKind.hint')}>
-          <Input value={kind.hint ?? ''} onChange={next => edit(draft => { if (next.trim()) draft.hint = next; else delete draft.hint; })} />
-        </Field>
       </div>
+      <Fold title={t('common:more')} summary={moreSummary(kind)}>
+        <div className="row">
+          <Field label={t('sheetKind.icon')}>
+            <IconPick value={kind.icon ?? ''} placeholder="🛡" onChange={next => edit(draft => { if (next.trim()) draft.icon = next.trim(); else delete draft.icon; })} />
+          </Field>
+          <Field label={t('sheetKind.hint')}>
+            <Input value={kind.hint ?? ''} onChange={next => edit(draft => { if (next.trim()) draft.hint = next; else delete draft.hint; })} />
+          </Field>
+        </div>
+      </Fold>
       <SheetKindCards id={id} kind={kind} system={system} edit={edit} />
     </>
   );
@@ -308,14 +320,16 @@ function KindEditor({ id, kind, system }: { id: string; kind: AnyKind; system: S
             />
           </Field>
         </div>
-        <div className="row">
-          <Field label={t('sheetKind.icon')} hint={t('kind.iconHint')}>
-            <IconPick value={kind.icon ?? ''} placeholder="🎲" onChange={next => edit(draft => { if (next.trim()) draft.icon = next.trim(); else delete draft.icon; })} />
-          </Field>
-          <Field label={t('sheetKind.hint')}>
-            <Input value={kind.hint ?? ''} onChange={next => edit(draft => { if (next.trim()) draft.hint = next; else delete draft.hint; })} />
-          </Field>
-        </div>
+        <Fold title={t('common:more')} summary={moreSummary(kind)}>
+          <div className="row">
+            <Field label={t('sheetKind.icon')}>
+              <IconPick value={kind.icon ?? ''} placeholder="🎲" onChange={next => edit(draft => { if (next.trim()) draft.icon = next.trim(); else delete draft.icon; })} />
+            </Field>
+            <Field label={t('sheetKind.hint')}>
+              <Input value={kind.hint ?? ''} onChange={next => edit(draft => { if (next.trim()) draft.hint = next; else delete draft.hint; })} />
+            </Field>
+          </div>
+        </Fold>
       </Card>
 
       <BuiltIn kindId={id} system={system} />

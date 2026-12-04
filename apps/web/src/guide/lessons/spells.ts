@@ -140,7 +140,7 @@ export const spells: Lesson = lazyLesson('spells', words => {
         panel: BOOKS,
         say: t('lessonSpells:if.say'),
         at: [
-          { at: [{ text: t('common:more'), in: STOP_BUTTON }, { text: t('common:more') }], say: t('lessonSpells:if.more'), done: () => visible({ text: WHERE, in: STOP_BUTTON }) },
+          { at: { text: t('common:more'), in: STOP_BUTTON }, say: t('lessonSpells:if.more'), done: () => visible({ text: WHERE, in: STOP_BUTTON }) },
           { at: [{ text: WHERE, in: STOP_BUTTON }, { text: WHERE }], say: t('lessonSpells:if.type'), done: view => barOpen(view) || stopFollowsTerm(view) },
           { at: [{ text: WHERE, in: STOP_BUTTON }, { text: WHERE }], say: t('lessonSpells:if.pick'), done: view => holdsText(view, barText(view)) || stopFollowsTerm(view) },
           { at: [FORMULA_DONE, { text: WHERE, in: STOP_BUTTON }, { text: WHERE }], say: t('lessonSpells:if.enter') },
