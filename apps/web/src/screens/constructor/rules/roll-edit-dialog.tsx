@@ -6,7 +6,7 @@ import { AddCombo } from '../../../ui/combo.tsx';
 import { RollsPick } from '../rolls-pick.tsx';
 import { AddendPick } from '../effects/cards/die-pick.tsx';
 import { BoundField } from '../bound-field.tsx';
-import { usersOf } from '../usage.ts';
+import { usersOf, usageKey } from '../usage.ts';
 import type { UsageIndex } from '../usage.ts';
 import { useWorld } from '../../../store/world.ts';
 import type { WorldState } from '../../../store/world.ts';
@@ -22,13 +22,22 @@ export const ACTIONS: readonly Action[] = ['reroll', 'addDie', 'dieStep', 'plus'
 
 const LACKING: readonly Action[] = ['dropDie'];
 
+const only = (op: Op | undefined, keys: readonly string[]): boolean => Boolean(op) && Object.keys(op!).every(key => key === 'op' || keys.includes(key));
+
 export function actionOf(ops: readonly Op[]): Action | null {
-  const kinds = ops.map(op => String(op.op));
-  if (kinds.length === 2 && kinds[0] === 'addDie' && (kinds[1] === 'keepBest' || kinds[1] === 'keepWorst')) return 'reroll';
-  if (kinds.length !== 1) return null;
-  const [one] = kinds;
-  if (one === 'reroll') return 'reroll';
-  if (one === 'addDie' || one === 'dieStep' || one === 'plus' || one === 'shiftVersus' || one === 'shiftDegree' || one === 'flip') return one;
+  const [first, second] = ops;
+  if (ops.length === 2 && first?.op === 'addDie' && (second?.op === 'keepBest' || second?.op === 'keepWorst')) {
+    const samePart = (first.part ?? '') === (second.part ?? '');
+    return samePart && only(first, ['part']) && only(second, ['n', 'part']) && Number(second.n ?? 1) === 1 ? 'reroll' : null;
+  }
+  if (ops.length !== 1 || !first) return null;
+  const kind = String(first.op);
+  if (kind === 'reroll') return only(first, ['n', 'part']) ? 'reroll' : null;
+  if (kind === 'addDie') return only(first, ['count', 'part']) ? 'addDie' : null;
+  if (kind === 'dieStep') return only(first, ['by', 'part']) ? 'dieStep' : null;
+  if (kind === 'shiftVersus' || kind === 'shiftDegree') return only(first, ['by']) ? kind : null;
+  if (kind === 'flip') return only(first, ['prefer', 'part']) ? 'flip' : null;
+  if (kind === 'plus') return 'plus';
   return null;
 }
 
@@ -36,7 +45,7 @@ const template = (key: string): Op => JSON.parse(JSON.stringify(editPalette().fi
 
 export function opsFor(action: Action): Op[] {
   if (action === 'reroll') return [template('addDie'), template('keepBest')];
-  if (action === 'flip') return [template('flipLow')];
+  if (action === 'flip') return [{ op: 'flip' }];
   return [template(action)];
 }
 
@@ -129,6 +138,11 @@ function HowRow({ action, ops, system, parts, setOps }: { action: Action; ops: O
   );
 }
 
+const dropped = (card: { dice: { value: number }[]; kept?: number }, at: number): boolean => {
+  if (card.kept === undefined || card.dice.length < 2) return false;
+  return card.dice.findIndex(die => die.value === card.kept) !== at;
+};
+
 const queue = (numbers: number[]) => { let at = 0; return (sides: number) => { const n = numbers[at++ % numbers.length]!; return 1 + (n % sides); }; };
 
 function EditTrial({ wordKey, edit, system }: { wordKey: string; edit: RollEdit; system: System }) {
@@ -185,7 +199,7 @@ function EditTrial({ wordKey, edit, system }: { wordKey: string; edit: RollEdit;
                 {tried.edited.dice.map((die, at) => (
                   <span key={at} className="roll-trial__pair">
                     {die.was !== undefined ? <s className="roll-trial__die roll-trial__die--gone">{die.was}</s> : null}
-                    <span className="roll-trial__die">{die.value}</span>
+                    <span className={`roll-trial__die${dropped(tried.edited!, at) ? ' roll-trial__die--gone' : ''}`}>{die.value}</span>
                   </span>
                 ))}
                 <span className="roll-trial__total">{t('edits.trial.total', { n: tried.edited.total })}</span>
@@ -238,7 +252,8 @@ export function RollEditDialog({ wordKey, edit, system, editSystem, usage, parts
     all[wordKey]!.cancels = [...new Set([...(all[wordKey]!.cancels ?? []), other])];
     all[other]!.cancels = [...new Set([...(all[other]!.cancels ?? []), wordKey])];
   });
-  const users = usersOf(usage, 'rollEdit', wordKey, system);
+  const users = [...new Set((usage.get(usageKey('rollEdit', wordKey)) ?? []).map(where =>
+    (where.tab === 'effects' && where.effect ? system.effects?.[where.effect]?.label || null : null) ?? usersOf(new Map([[usageKey('rollEdit', wordKey), [where]]]), 'rollEdit', wordKey, system)[0] ?? ''))].filter(Boolean);
   const said = [
     ops.length ? joinReadback(editReadback({ ops: ops as never }, system)) : '',
     edit.stacks ? t('edits.said.stacks') : t('edits.said.once'),
@@ -312,11 +327,11 @@ export function RollEditDialog({ wordKey, edit, system, editSystem, usage, parts
             </div>
             <SettingRow label={t('edits.where.claim')}>
               <Segmented value={edit.once ? 'one' : 'all'} options={[
-                { key: 'never', label: t('edits.where.claimNever'), title: t('edits.where.claimNeverTip'), dim: true },
+                { key: 'never', label: t('edits.where.claimNever'), title: t('edits.where.claimNeverTip'), dim: true, disabled: true },
                 { key: 'one', label: t('edits.cancels.onceOne'), title: t('edits.cancels.onceTip') },
                 { key: 'all', label: t('edits.cancels.onceAll'), title: t('edits.cancels.onceTip') },
               ]}
-                onChange={next => { if (next !== 'never') change(cur => { if (next === 'one') cur.once = true; else delete cur.once; }); }} />
+                onChange={next => change(cur => { if (next === 'one') cur.once = true; else delete cur.once; })} />
             </SettingRow>
             <SettingRow label={t('edits.where.users')}>
               <div className="edit-join">

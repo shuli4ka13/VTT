@@ -246,7 +246,7 @@ export function DangerButton({ children, onConfirm, size, title, keep }: {
 
 export function Segmented<T extends string>({ value, options, onChange }: {
   value: T;
-  options: readonly { key: T; label: string; icon?: string; title?: string; dim?: boolean }[];
+  options: readonly { key: T; label: string; icon?: string; title?: string; dim?: boolean; disabled?: boolean }[];
   onChange: (value: T) => void;
 }) {
   return (
@@ -258,7 +258,8 @@ export function Segmented<T extends string>({ value, options, onChange }: {
           className={option.dim ? 'segmented__item segmented__item--dim' : 'segmented__item'}
           aria-pressed={option.key === value}
           title={option.title}
-          onClick={() => onChange(option.key)}
+          disabled={option.disabled}
+          onClick={() => { if (option.key !== value) onChange(option.key); }}
         >
           {option.icon ? <span aria-hidden>{option.icon}</span> : null}
           {option.label}

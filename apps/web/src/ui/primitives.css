@@ -1181,7 +1181,6 @@
 .popover .setting-row { grid-template-columns: 90px minmax(0, 1fr); padding: var(--s-2) 0; border-top: 0; }
 
 .edit-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-2); }
-.edit-actions__card { padding: 8px 10px; }
 .edit-actions__card .choice-card__title { font-size: var(--fs-3); }
 .edit-actions__card .choice-card__hint { font-size: var(--fs-1); }
 .edit-actions__card:disabled { opacity: .55; cursor: not-allowed; }
@@ -1204,3 +1203,6 @@
 .edit-rolls > .field { display: contents; }
 .edit-rolls > .field > .field__label { color: var(--text-muted); }
 .edit-rolls > .btn { grid-column: 2; justify-self: start; }
+.segmented__item:disabled { cursor: not-allowed; }
+.edit-actions__card { padding: 6px 10px; gap: 2px; }
+.dialog-split .dialog-step { gap: var(--s-2); }

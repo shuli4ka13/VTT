@@ -214,10 +214,14 @@ function RollTrial({ system, roll }: { system: System; roll: SystemRoll }) {
       return null;
     }
   }, [system, compendium, sheet, field, again]);
+  const home = field ? system.tables?.[field.home] : undefined;
+  const column = field && home ? tableColumnsOf(system, home).find(c => c.key === (field.cell ? field.cell.column : field.tag)) : undefined;
+  const expr = typeof column?.expr === 'object' ? column.expr.expr : '';
+  const dieName = dieEntries(system).find(([key]) => key === roll.die)?.[1]?.label ?? '';
   const self = decidesSelf(roll);
   const graded = roll.number === 'under' || roll.number === 'over' || Boolean(roll.success);
   const byEffect = <span className="faint">{t('trial.byEffect')}</span>;
-  const kept = tried ? tried.card.dice.reduce((sum, die) => sum + die.value, 0) : 0;
+  const kept = tried ? tried.card.kept ?? tried.card.hits ?? tried.card.dice.reduce((sum, die) => sum + die.value, 0) : 0;
   const rows: [string, React.ReactNode][] = tried ? [
     [t('trial.total'), tried.card.total],
     [t('trial.rolled'), kept],
@@ -240,7 +244,9 @@ function RollTrial({ system, roll }: { system: System; roll: SystemRoll }) {
             <Select label={t('trial.field')} value={field.tag} options={fields.map(f => [f.tag, f.label] as const) as never} onChange={(next: string) => setPicked(next)} />
             <span className="roll-trial__value">{sign(tried.value)}</span>
           </div>
+          {expr ? <span className="roll-field__expr">{field.label} = {formulaAsLabels(system, expr)}</span> : null}
           <div className="roll-trial__dice">
+            {dieName ? <span className="faint">{dieName}</span> : null}
             {tried.card.dice.map((die, at) => <span key={at} className="roll-trial__die">{die.value}</span>)}
             <span className="spacer" />
             <span className="roll-trial__total">{t('trial.totalIs', { n: tried.card.total })}</span>
@@ -260,8 +266,6 @@ function RollTrial({ system, roll }: { system: System; roll: SystemRoll }) {
           <span className="dialog-step__hint">{t('trial.hint')}</span>
         </>
       ) : null}
-      <span className="dialog-step__hint">{t('row.arrives')}</span>
-      <Arrived words={graded ? degreeWords() : degreeWords().filter(([key]) => key === NAMES.roll || key === NAMES.rolled || key === NAMES.number)} />
     </aside>
   );
 }
@@ -378,6 +382,9 @@ export function RollDialog({ id, roll, system, editSystem, onClose }: { id: stri
                   onChange={next => edit(draft => { const list = next.filter((one): one is string => typeof one === 'string'); if (list.length) draft.tags = list; else delete draft.tags; })} />
               </SettingRow>
               <EditsOnRule system={system} id={id} />
+              <SettingRow label={t('row.arrives')}>
+                <Arrived words={decidesSelf(roll) ? degreeWords() : degreeWords().filter(([key]) => key === NAMES.roll || key === NAMES.rolled || key === NAMES.number)} />
+              </SettingRow>
             </section>
           ) : null}
         </div>

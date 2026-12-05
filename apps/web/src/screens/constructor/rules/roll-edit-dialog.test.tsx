@@ -38,12 +38,17 @@ describe('окно правки броска: действие одним наж
     expect(actionOf([{ op: 'dieStep', by: 1 }])).toBe('dieStep');
     expect(actionOf([{ op: 'explode' }])).toBeNull();
     expect(actionOf([{ op: 'addDie' }, { op: 'flip' }])).toBeNull();
+    expect(actionOf([{ op: 'addDie', count: 2 }, { op: 'keepBest', n: 1 }])).toBeNull();
+    expect(actionOf([{ op: 'dieStep', by: 1, ladder: [4, 6, 8] }])).toBeNull();
   });
 
   it('«Перебросить … и взять» переписывает действия: худший — keepWorst, новый — переброс не выше числа', () => {
     const now = host();
     const card = [...document.body.querySelectorAll('[role="radio"]')].find(b => b.textContent?.startsWith('Перебросить'))!;
     expect(card.getAttribute('aria-checked')).toBe('true');
+    const before = now().roll_edits;
+    press('лучший');
+    expect(now().roll_edits).toBe(before);
     press('худший');
     expect(now().roll_edits!.фора!.ops).toEqual([{ op: 'addDie' }, { op: 'keepWorst', n: 1 }]);
     press('новый');

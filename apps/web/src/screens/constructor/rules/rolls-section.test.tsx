@@ -202,6 +202,7 @@ describe('«Правила → Броски»: ступени и встроен�
 
   it('«Что приходит» называет имена броска со смыслом', () => {
     const { view } = run({ number: 'under' });
+    fireEvent.click([...document.body.querySelectorAll('button')].find(b => b.textContent?.startsWith('Ещё:'))!);
     const names = [...view.container.querySelectorAll<HTMLElement>('.roll-arrived__name')];
     expect(names.map(one => one.textContent)).toEqual(['бросок', 'выпало', 'число поля', 'порог', 'успех', 'степени']);
     expect(names[0]!.title).toContain('как у шага «Бросок»');
