@@ -16,7 +16,7 @@
 .sunw__body { flex: 1; min-height: 0; overflow: auto; padding: var(--s-4) var(--s-5); display: flex; flex-direction: column; gap: var(--s-4); }
 .sunw__foot { display: flex; justify-content: flex-end; gap: var(--s-3); padding: var(--s-4) var(--s-5); border-top: 1px solid var(--border); }
 .sunw__section { display: flex; flex-direction: column; gap: var(--s-3); }
-.sunw__section-title { margin: 0; font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
+.sunw__section-title { margin: 0; font-size: 10px; font-weight: 700; color: var(--text-muted); }
 .sunw__sub { margin: 0; font-family: var(--font-head); font-size: var(--fs-5); }
 .sunw__block { display: flex; flex-direction: column; gap: var(--s-3); padding-bottom: var(--s-4); border-bottom: 1px solid var(--border); }
 .sunw__block:last-child { border-bottom: 0; }

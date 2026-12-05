@@ -57,7 +57,7 @@
 .map-panel__head { display: flex; flex-direction: column; gap: var(--s-2); }
 .map-panel__name { margin: 0; font-family: var(--font-head); font-size: var(--fs-6); }
 .map-panel__part { border-top: 1px solid var(--border); padding-top: var(--s-3); font-size: var(--fs-3); }
-.map-panel__title { margin: 0 0 var(--s-2); font-size: var(--fs-2); color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.map-panel__title { margin: 0 0 var(--s-2); font-size: var(--fs-2); color: var(--text-muted); }
 .map-panel__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-2); }
 .map-panel__contract { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: var(--s-2) var(--s-4); }
 .map-panel__contract dt { color: var(--text-muted); }

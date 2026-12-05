@@ -10,7 +10,7 @@
 .chain__cell { grid-row: 1 / span var(--chain-rows); display: flex; flex-direction: column; gap: var(--s-2); font-size: var(--fs-3); min-width: 0; overflow-wrap: anywhere; }
 .chain__cell--record { grid-column: 1; }
 .chain__cell--effect { grid-column: 2; }
-.chain__head { margin: 0 0 var(--s-2); font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
+.chain__head { margin: 0 0 var(--s-2); font-size: 10px; font-weight: 700; color: var(--text-muted); }
 .chain__head--order { grid-column: 3; grid-row: 1; }
 .chain__head--meddle { grid-column: 4; grid-row: 1; }
 .chain__sub { margin: var(--s-3) 0 0; font-size: var(--fs-2); color: var(--text-muted); font-weight: 600; }

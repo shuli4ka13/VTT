@@ -121,7 +121,7 @@
 .sun-palette__title { font-family: var(--font-head); font-weight: 700; font-size: var(--fs-4); }
 .sun-palette__search { width: 100%; box-sizing: border-box; padding: var(--s-2) var(--s-3); border: 1px solid var(--border-strong); border-radius: var(--r-2); background: var(--bg-sunken); color: var(--text); font: inherit; font-size: var(--fs-3); }
 .sun-palette__zone { display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-3); border: 1px solid var(--border); border-radius: var(--r-3); background: var(--surface-2); }
-.sun-palette__zone-title { margin: 0; font-size: var(--fs-2); font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.sun-palette__zone-title { margin: 0; font-size: var(--fs-2); font-weight: 700; color: var(--text-muted); }
 .sun-palette__group { display: flex; flex-direction: column; gap: var(--s-1); }
 .sun-palette__group-title { font-size: var(--fs-2); color: var(--text-muted); }
 .sun-palette__chips { display: flex; flex-wrap: wrap; gap: var(--s-2); }
