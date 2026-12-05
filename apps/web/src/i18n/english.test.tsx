@@ -97,6 +97,7 @@ describe('пилотные экраны на английском: русски�
 
   it('шапка конструктора: только свои слова; чужие части шапки перечислены с причиной', () => {
     render(<MemoryRouter><SystemBar /></MemoryRouter>);
+    fireEvent.click(screen.getByRole('button', { name: 'more' }));
     expect(screen.getByText('language: English')).toBeTruthy();
     expect(screen.getByText('Publish')).toBeTruthy();
     expect(russian(SHELL_OF_OTHERS)).toEqual([]);
@@ -104,10 +105,13 @@ describe('пилотные экраны на английском: русски�
 
   it('шапка: кнопка языка переключает интерфейс и обратно', () => {
     render(<MemoryRouter><SystemBar /></MemoryRouter>);
+    fireEvent.click(screen.getByRole('button', { name: 'more' }));
     fireEvent.click(screen.getByText('language: English'));
     expect(useLocale.getState().lang).toBe('ru');
+    fireEvent.click(screen.getByRole('button', { name: 'ещё' }));
     expect(screen.getByText('язык: русский')).toBeTruthy();
     fireEvent.click(screen.getByText('язык: русский'));
+    fireEvent.click(screen.getByRole('button', { name: 'more' }));
     expect(useLocale.getState().lang).toBe('en');
     expect(screen.getByText('language: English')).toBeTruthy();
   });

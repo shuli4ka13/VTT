@@ -246,7 +246,12 @@
     "dialog": "Tag",
     "name": "Name",
     "saidOutputs": "results: {{list}}",
-    "saidEmpty": "no contract — just a word"
+    "saidEmpty": "no contract — just a word",
+    "col": {
+      "name": "Tag",
+      "contract": "Contract: what an action with it must have",
+      "where": "Where it is"
+    }
   },
   "desk": {
     "title": "Table rules",

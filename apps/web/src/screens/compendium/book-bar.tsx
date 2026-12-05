@@ -37,21 +37,24 @@ export function BookBar() {
   const saved = saveLabel(saving, origin.compendiumId ? t('bar.idle') : t('bar.notCreated'));
   const details = saving.kind === 'failed' && saving.issues.length ? saving.issues.join('\n') : undefined;
 
-  return <div className="worldbar">
-    <span className="field__label">{t('bar.title')}</span>
-    <div className="worldbar__name">
-      <Input value={origin.compendiumTitle ?? ''}
-        onChange={next => setOrigin({ compendiumTitle: next })} />
+  return <div className="worldbar worldbar--book">
+    <div className="appbar__id">
+      <div className="worldbar__name worldbar__name--quiet" aria-label={t('bar.title')}>
+        <Input value={origin.compendiumTitle ?? ''}
+          onChange={next => setOrigin({ compendiumTitle: next })} />
+      </div>
+      <div className="appbar__sub">
+        <span className="worldbar__state">{t('bar.forSystem', { name: origin.systemTitle ?? '—' })}</span>
+        <span className={`worldbar__state${saving.kind === 'failed' ? ' field__error' : ''}`} title={details}>{saved}</span>
+        <UndoButtons />
+      </div>
     </div>
-    <span className={`worldbar__state${saving.kind === 'failed' ? ' field__error' : ''}`} title={details}>{saved}</span>
-    <UndoButtons />
-    <span className="worldbar__state">{t('bar.forSystem', { name: origin.systemTitle ?? '—' })}</span>
-    <NavLink className="topbar__link" to="/book/start">{t('bar.change')}</NavLink>
 
     <span className="spacer" />
 
     {note ? <span className={`worldbar__note ${note.bad ? 'field__error' : 'muted'}`}>{note.text}</span> : null}
     <span className="muted">{name}</span>
+    <NavLink className="btn btn--sm" to="/book/start">{t('bar.change')}</NavLink>
     <Button size="sm" variant="primary" onClick={() => void publish()}
       disabled={!origin.compendiumId}>{t('bar.publish')}</Button>
   </div>;

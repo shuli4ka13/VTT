@@ -62,6 +62,17 @@
 .appbar:not(.appbar--narrow) .worldbar__name { flex: 0 0 clamp(240px, 20vw, 320px); width: clamp(240px, 20vw, 320px); min-width: 240px; }
 .appbar:not(.appbar--narrow) .appbar__row > .muted { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .appbar:not(.appbar--narrow) .worldbar__note.field__error { order: 1; flex: 1 1 100%; max-width: none; white-space: normal; }
+.appbar--wide .appbar__row { flex-wrap: nowrap; padding: var(--s-2) var(--s-5); }
+.appbar__id { display: flex; flex-direction: column; gap: 0; min-width: 0; }
+.appbar.appbar--wide .appbar__id .worldbar__name { flex: none; width: clamp(200px, 18vw, 300px); min-width: 0; }
+.worldbar__name--quiet .input { height: 26px; padding: 0 var(--s-1); margin-left: calc(-1 * var(--s-1)); border-color: transparent; background: transparent; font-weight: 600; font-size: var(--fs-3); }
+.worldbar__name--quiet .input:hover { border-color: var(--border); }
+.worldbar__name--quiet .input:focus { border-color: var(--accent); background: var(--surface); }
+.appbar__sub { display: flex; align-items: center; gap: var(--s-2); font-size: var(--fs-1); color: var(--text-muted); white-space: nowrap; }
+.appbar__sub .worldbar__state, .appbar__sub .worldbar__publication { font-size: var(--fs-1); }
+.appbar__sub .worldbar__publication::after { content: '·'; margin-left: var(--s-2); color: var(--text-faint); }
+.appbar__sub .worldbar__undo .btn { height: 20px; padding: 0 var(--s-1); font-size: var(--fs-1); }
+.appbar--wide .tabs { margin-left: var(--s-4); }
 .appbar__sep { align-self: stretch; width: 1px; margin: var(--s-2) var(--s-1); background: var(--border); }
 .appbar .tabs { height: 100%; padding: 0; background: transparent; border: 0; gap: 0; }
 .appbar .tabs { align-items: center; gap: 2px; }
@@ -849,3 +860,18 @@ button.origin:hover { border-color: var(--accent); color: var(--text); }
 .add-card:hover { border-color: var(--accent); }
 .add-card__title { font-weight: 600; font-size: var(--fs-4); }
 .add-card__hint { font-size: var(--fs-2); color: var(--text-muted); }
+.appbar--wide .bar-menu__button { min-width: 32px; min-height: 30px; font-size: var(--fs-3); }
+.appbar--wide .bar-menu__list { right: 0; left: auto; }
+.worldbar--book { padding-top: var(--s-2); padding-bottom: var(--s-2); }
+.worldbar--book .appbar__id .worldbar__name { flex: none; width: clamp(220px, 24vw, 360px); }
+.worldbar--book a.btn { text-decoration: none; display: inline-flex; align-items: center; }
+.worldbar--book .appbar__sub > .worldbar__state:first-child::after { content: '·'; margin-left: var(--s-2); color: var(--text-faint); }
+.worldbar--book .appbar__sub { font-size: var(--fs-1); }
+.rules-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-4); align-items: start; }
+.rules-pair > .card { margin: 0; }
+@media (max-width: 1100px) { .rules-pair { grid-template-columns: minmax(0, 1fr); } }
+.tags-table { display: flex; flex-direction: column; }
+.tags-table__row { display: grid; grid-template-columns: minmax(140px, 1fr) minmax(0, 3fr) minmax(120px, 1.4fr); gap: var(--s-3); align-items: baseline; padding: var(--s-2) var(--s-1); border: 0; border-top: 1px solid var(--hairline); background: transparent; color: var(--text); font: inherit; font-size: var(--fs-2); text-align: left; cursor: pointer; }
+.tags-table__row:hover { background: var(--surface-soft); }
+.tags-table__row--head { border-top: 0; color: var(--text-muted); font-size: var(--fs-1); cursor: default; }
+.tags-table__row--head:hover { background: transparent; }

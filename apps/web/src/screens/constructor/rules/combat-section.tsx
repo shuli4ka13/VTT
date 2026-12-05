@@ -40,6 +40,7 @@ export function CombatSection({ system, editSystem }: { system: System; editSyst
   const limits = (system as { limits?: Partial<Limits> }).limits ?? {};
   return (
     <>
+      <div className="rules-pair">
       <Card>
         <CardHead
           title={t('combat.turnTitle')}
@@ -111,20 +112,21 @@ export function CombatSection({ system, editSystem }: { system: System; editSyst
             <SoWill>{grid.unit ? t('combat.soGrid', { step: grid.step, far: far(system), unit: grid.unit }) : t('combat.soGridBare', { far: Math.round(far(system) / grid.step) })}</SoWill>
           </>
         ) : <span className="faint">{t('combat.noGrid')}</span>}
-        <Fold title={t('common:more')} summary={t('combat.limitsSummary')}>
-          <span className="faint">{t('combat.limitsHint')}</span>
-          {(Object.keys(DEFAULT_LIMITS) as (keyof Limits)[]).map(key => (
-            <SettingRow key={key} label={labels[key]}>
-              <NumInput int least={1} value={limits[key] ?? DEFAULT_LIMITS[key]} onCommit={n => editSystem(draft => {
-                const own = { ...((draft as { limits?: Partial<Limits> }).limits ?? {}) };
-                if (n === DEFAULT_LIMITS[key]) delete own[key]; else own[key] = n;
-                if (Object.keys(own).length) (draft as { limits?: Partial<Limits> }).limits = own;
-                else delete (draft as { limits?: unknown }).limits;
-              })} />
-            </SettingRow>
-          ))}
-        </Fold>
       </Card>
+      </div>
+      <Fold title={t('common:more')} summary={t('combat.limitsSummary')}>
+        <span className="faint">{t('combat.limitsHint')}</span>
+        {(Object.keys(DEFAULT_LIMITS) as (keyof Limits)[]).map(key => (
+          <SettingRow key={key} label={labels[key]}>
+            <NumInput int least={1} value={limits[key] ?? DEFAULT_LIMITS[key]} onCommit={n => editSystem(draft => {
+              const own = { ...((draft as { limits?: Partial<Limits> }).limits ?? {}) };
+              if (n === DEFAULT_LIMITS[key]) delete own[key]; else own[key] = n;
+              if (Object.keys(own).length) (draft as { limits?: Partial<Limits> }).limits = own;
+              else delete (draft as { limits?: unknown }).limits;
+            })} />
+          </SettingRow>
+        ))}
+      </Fold>
     </>
   );
 }

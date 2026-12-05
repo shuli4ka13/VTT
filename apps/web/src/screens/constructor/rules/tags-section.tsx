@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { System, TagContract } from '@vtt/schema';
 import { tagWords, rowTables, onSheet } from '@vtt/engine';
-import { Card, CardHead, Field, Fold, Select, Button, Chip, LabelInput, Dialog, SettingRow, SummaryRow } from '../../../ui/primitives.tsx';
+import { Card, CardHead, Field, Fold, Select, Button, Chip, LabelInput, Dialog, SettingRow } from '../../../ui/primitives.tsx';
 import { freeId, slugOf } from '../../../store/world.ts';
 import { KEYS } from '../factory.ts';
 import { dataT, useT, t as tg } from '../../../i18n/author.ts';
@@ -48,16 +48,22 @@ export function TagsSection({ system, editSystem }: { system: System; editSystem
         })}>{t('tag.add')}</Button>}
       />
       {tags.length ? (
-        <div className="summary-list">
-          {tags.map(([key, tag]) => (
-            <SummaryRow
-              key={key}
-              name={tag.label ?? key}
-              said={contractSaid(tag)}
-              tags={whereOf(system, key).filter(Boolean)}
-              onClick={() => setOpen(key)}
-            />
-          ))}
+        <div className="tags-table" role="table" aria-label={t('tag.title')}>
+          <div className="tags-table__row tags-table__row--head" role="row">
+            <span>{t('tag.col.name')}</span>
+            <span>{t('tag.col.contract')}</span>
+            <span>{t('tag.col.where')}</span>
+          </div>
+          {tags.map(([key, tag]) => {
+            const where = whereOf(system, key).filter(Boolean);
+            return (
+              <button key={key} type="button" role="row" className="tags-table__row" onClick={() => setOpen(key)}>
+                <b>{tag.label ?? key}</b>
+                <span>{contractSaid(tag)}</span>
+                <span className="faint">{where.join(', ')}</span>
+              </button>
+            );
+          })}
         </div>
       ) : <span className="faint">{t('tag.empty')}</span>}
       {rows.length ? (

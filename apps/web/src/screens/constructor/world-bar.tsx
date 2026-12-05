@@ -202,33 +202,33 @@ export function SystemBar() {
     </header><ViewingStrip /></>;
   }
 
-  return <><header className="appbar">
+  return <><header className="appbar appbar--wide">
     <div className="appbar__row">
       <NavLink className="topbar__brand" to="/" title={t('bar.brandTitle')}><Trans i18nKey="constructor:bar.brand" components={{ em: <em /> }} /></NavLink>
-      <span className="appbar__sep" aria-hidden />
-      <div className="worldbar__name" title={system.name ?? ''}>
-        <Input value={system.name ?? ''} onChange={next => editSystem(draft => { draft.name = next; })} />
+      <div className="appbar__id">
+        <div className="worldbar__name worldbar__name--quiet" title={system.name ?? ''}>
+          <Input value={system.name ?? ''} onChange={next => editSystem(draft => { draft.name = next; })} />
+        </div>
+        <div className="appbar__sub">
+          {publication}
+          {viewing ? null : <span className={`worldbar__state${saving.kind === 'failed' ? ' field__error' : ''}`} title={details}>{saved}</span>}
+          {versionView}
+          {viewing ? null : <UndoButtons />}
+        </div>
       </div>
-      {viewing ? null : <span className={`worldbar__state${saving.kind === 'failed' ? ' field__error' : ''}`} title={details}>{saved}</span>}
-      {viewing ? null : <UndoButtons />}
-      <NavLink className="topbar__link" to="/author/start">{t('bar.switch')}</NavLink>
-      <span className="appbar__sep" aria-hidden />
-      <Tabs value={tab} options={TAB_LIST} onChange={next => { useFormulaBar.getState().commit(); pick({ activeTab: next }); }} />
+      {tabs}
 
       <span className="spacer" />
 
-      {!viewing && origin.systemId && !origin.lesson ? <span
-        className={`worldbar__publication${origin.publication === 'behind' ? ' worldbar__publication--behind' : ''}`}
-        title={origin.publication === 'behind' ? t('publication.behindTitle') : undefined}
-      >{t(`publication.${origin.publication ?? 'draft'}`)}</span> : null}
-      {versionView}
-      {note ? <span className={`worldbar__note ${note.bad ? 'field__error' : 'muted'}`} title={note.text}>{note.text}</span> : null}
+      {noteView}
       {nextView}
-      <span className="muted">{name}</span>
-      <button type="button" className="worldbar__lang" title={t('bar.langTitle')}
-        onClick={() => { useFormulaBar.getState().commit(); setLang(lang === 'ru' ? 'en' : 'ru'); }}>{t('bar.langButton', { name: langName(lang) })}</button>
       <GuideButton />
       <span data-guide="problems"><ProblemsButton /></span>
+      <PhoneMenu>
+        <NavLink className="bar-menu__item" role="menuitem" to="/author/start">{t('bar.switch')}</NavLink>
+        <button type="button" className="bar-menu__item" role="menuitem" title={t('bar.langTitle')} onClick={switchLang}>{t('bar.langButton', { name: langName(lang) })}</button>
+        <div className="bar-menu__info"><span className="muted">{name}</span></div>
+      </PhoneMenu>
       {publishButton}
     </div>
     {misfitView}

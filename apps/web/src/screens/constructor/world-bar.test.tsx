@@ -172,7 +172,7 @@ describe('шапка на узком экране', () => {
     bar();
     expect(screen.getByRole('button', { name: 'Опубликовать' })).toBeTruthy();
     expect(document.querySelector('.appbar__row > [data-guide="problems"] button')).toBeTruthy();
-    expect(screen.queryByText('сменить')).toBeNull();
+    expect(screen.queryByText('сменить систему')).toBeNull();
     expect(screen.queryByText(/язык:/)).toBeNull();
     const more = screen.getByRole('button', { name: 'ещё' });
     expect(more.getAttribute('aria-haspopup')).toBe('menu');
@@ -180,27 +180,29 @@ describe('шапка на узком экране', () => {
 
     fireEvent.click(more);
     expect(more.getAttribute('aria-expanded')).toBe('true');
-    expect(screen.getByText('сменить')).toBeTruthy();
+    expect(screen.getByText('сменить систему')).toBeTruthy();
     expect(screen.getByText(/язык:/)).toBeTruthy();
 
     fireEvent.keyDown(document, { key: 'Escape' });
-    expect(screen.queryByText('сменить')).toBeNull();
+    expect(screen.queryByText('сменить систему')).toBeNull();
 
     fireEvent.click(more);
     fireEvent.pointerDown(document.body);
-    expect(screen.queryByText('сменить')).toBeNull();
+    expect(screen.queryByText('сменить систему')).toBeNull();
 
     fireEvent.click(more);
     fireEvent.click(screen.getByText(/язык:/));
-    expect(screen.queryByText('сменить')).toBeNull();
+    expect(screen.queryByText('сменить систему')).toBeNull();
     useLocale.getState().setLang('ru');
   });
 
-  it('на широком экране меню нет', () => {
+  it('на широком экране редкое тоже в меню «⋯», а «Обучение», «Проблемы» и «Опубликовать» на виду', () => {
     Reflect.deleteProperty(window, 'matchMedia');
     bar();
-    expect(screen.queryByRole('button', { name: 'ещё' })).toBeNull();
-    expect(screen.getByText('сменить')).toBeTruthy();
+    expect(screen.queryByText('сменить систему')).toBeNull();
+    expect(screen.getByText('Опубликовать')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'ещё' }));
+    expect(screen.getByText('сменить систему')).toBeTruthy();
   });
 });
 

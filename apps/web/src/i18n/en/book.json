@@ -6,7 +6,7 @@
     "idle": "no changes",
     "notCreated": "compendium not created",
     "forSystem": "for system “{{name}}”",
-    "change": "change",
+    "change": "Change system",
     "publish": "Publish compendium"
   },
   "order": {
