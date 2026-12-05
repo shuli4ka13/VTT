@@ -125,8 +125,8 @@ export function ParamsEditor({ id, effect, system, onEdit }: {
   });
 
   return (
-    <Card>
-      <CardHead title={t('card.title')} />
+    <Card className="params-card">
+      <CardHead title={t('card.title')} sub={t('card.sub')} {...(params.length ? { actions: <Button size="sm" variant="ghost" onClick={addParam}>{t('add.more')}</Button> } : {})} />
       {params.length === 0 ? (
         <div className="inline inline--tight">
           <span className="faint">{t('empty')}</span>
@@ -142,6 +142,7 @@ export function ParamsEditor({ id, effect, system, onEdit }: {
           dropTitle={t('drop')}
           summary={param => <>{kindWords(param, system)}{askWords(param, system)}</>}
           head={[t('head.input'), t('head.what')]}
+          tiles
           form={param => (
             <ParamForm param={param} keys={keys} system={system} effect={effect}
               locked={used(param.key)} change={fn => change(param.key, fn)}
@@ -149,11 +150,6 @@ export function ParamsEditor({ id, effect, system, onEdit }: {
           )}
         />
       )}
-      {params.length ? (
-        <div className="inline inline--tight">
-          <Button size="sm" onClick={addParam}>{t('add.more')}</Button>
-        </div>
-      ) : null}
     </Card>
   );
 }

@@ -1,7 +1,8 @@
 {
   "card": {
     "title": "What comes in",
-    "returnsTitle": "What the caller gets back"
+    "returnsTitle": "What the caller gets back",
+    "sub": "what the effect receives or asks for"
   },
   "empty": "No inputs — the effect takes everything from the sheets.",
   "add": {

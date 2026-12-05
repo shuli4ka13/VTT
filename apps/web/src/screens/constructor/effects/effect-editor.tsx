@@ -1,4 +1,7 @@
-import { roleOf, roleWordsOf, unboundHint } from './roles.ts';
+import './effects.css';
+import { roleOf, roleWordsOf, unboundHint, plateOf, plateWord } from './roles.ts';
+import { linksOf } from './effects-overview.tsx';
+import { useUsage } from '../usage.ts';
 import { IconPick } from '../../../ui/icon-pick.tsx';
 import { useState } from 'react';
 import { paramsOf, rolesOf, launchOf, activationFor, DURATIONS, REAPPLY } from '@vtt/engine';
@@ -62,7 +65,7 @@ export function EffectEditor({ id, effect, system }: { id: string; effect: Effec
       {effect.returns?.length || launch.kind === 'manual' ? <ReturnsEditor id={id} effect={effect} system={system} onEdit={edit} /> : null}
 
       {pipeline ? (
-        <>
+        <div className="effect-steps">
           <Chain
             id={id} placeAt={placeOf({ part: 'steps' })}
             effect={effect} system={system} edit={edit}
@@ -72,7 +75,7 @@ export function EffectEditor({ id, effect, system }: { id: string; effect: Effec
             lead={<SelfTrack id={id} at={placeOf({ part: 'cost' })} effect={effect} system={system} edit={edit} onMoveLane={moveLane} onAddCost={cost => edit(draft => { (draft.cost ??= []).push(payStep(system, draft, cost)); })} />}
             {...(effect.cost?.length ? {} : { onAddCost: (cost: string) => edit(draft => { (draft.cost ??= []).push(payStep(system, draft, cost)); }) })}
           />
-        </>
+        </div>
       ) : (
         <WhileWhen id={id} effect={effect} system={system} edit={edit} />
       )}
@@ -93,6 +96,10 @@ export function EffectHead({ id, effect, system, edit }: {
   const more = useOpened(s => Boolean(s.opened[props]));
   const setMore = (open: boolean) => useOpened.getState().setOpen([props], open);
   const pipeline = launch.kind === 'manual';
+  const usage = useUsage();
+  const plate = plateOf(effect, role);
+  const tagNames = (effect.tags ?? []).map(tag => system.tags?.[tag]?.label ?? tag);
+  const links = [linksOf(system, usage, id, effect, plate), tagNames.length ? t('overview.links.tags', { names: tagNames.join(', '), count: tagNames.length }) : ''].filter(Boolean).join(' · ');
 
   const rekey = (next: string) => {
     if (next === id || system.effects[next]) return;
@@ -109,12 +116,14 @@ export function EffectHead({ id, effect, system, edit }: {
   };
 
   return (
-      <Card className="effect-head">
+      <Card className="effect-head effect-head--page">
         <div className="effect-head__top">
           <span className="effect-head__name">
             <LabelInput value={effect.label ?? ''} placeholder={t('common:name.effect')} onCommit={label => relabel(label)} />
           </span>
-          <span className={`effect-head__kind effect-head__kind--${launch.kind}`} title={role === 'unbound' ? unboundHint() : launchHint(launch.kind)}>{roleWordsOf(effect, role)}</span>
+          <span className={`kind-plate kind-plate--${plate}`} title={`${roleWordsOf(effect, role)} — ${launchHint(launch.kind)}`}>{plateWord(plate)}</span>
+          {role === 'unbound' ? <span className="effect-head__unbound" title={unboundHint()}>{roleWordsOf(effect, role)}</span> : null}
+          {links ? <span className="effect-head__links">{links}</span> : null}
           <span className="spacer" />
           <Button size="sm" variant="ghost" title={t('editor.propsTitle')} ariaLabel={more ? t('common:fold.collapse', { name: t('editor.props') }) : t('common:fold.expand', { name: t('editor.props') })} onClick={() => setMore(!more)}>{more ? t('editor.propsCollapse') : t('editor.props')}</Button>
           <DangerButton size="sm" onConfirm={() => {
@@ -128,26 +137,26 @@ export function EffectHead({ id, effect, system, edit }: {
           </DangerButton>
         </div>
 
-        <div data-field={t('editor.descField')} title={t('editor.descTitle')}>
-          <TextArea
-            value={effect.description ?? ''}
-            placeholder={t('editor.descPlaceholder')}
-            onChange={next => edit(draft => { if (next) draft.description = next; else delete draft.description; })}
-          />
-        </div>
-
-        <Field label={t('editor.noteLabel')} hint={t('editor.noteHint')}>
-          <span data-field={t('editor.noteLabel')}>
-            <TextArea
-              value={effect.note ?? ''}
-              placeholder={t('editor.notePlaceholder')}
-              onChange={next => edit(draft => { if (next.trim()) draft.note = next; else delete draft.note; })}
-            />
-          </span>
-        </Field>
-
         {more ? (
           <div className="stack stack--tight effect-head__more">
+            <div data-field={t('editor.descField')} title={t('editor.descTitle')}>
+              <TextArea
+                value={effect.description ?? ''}
+                placeholder={t('editor.descPlaceholder')}
+                onChange={next => edit(draft => { if (next) draft.description = next; else delete draft.description; })}
+              />
+            </div>
+
+            <Field label={t('editor.noteLabel')} hint={t('editor.noteHint')}>
+              <span data-field={t('editor.noteLabel')}>
+                <TextArea
+                  value={effect.note ?? ''}
+                  placeholder={t('editor.notePlaceholder')}
+                  onChange={next => edit(draft => { if (next.trim()) draft.note = next; else delete draft.note; })}
+                />
+              </span>
+            </Field>
+
             <div className="effect-head__row">
               <Field label={t('editor.folder')}>
                 <span data-field={t('editor.blockField')}>

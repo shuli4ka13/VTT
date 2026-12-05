@@ -99,8 +99,7 @@
   },
   "trial": {
     "say": "Check “Strike” with a trial: with the die “maximum”, “What came out” will show the line {{line}} — the damage went through “Damage”.",
-    "open": "In the “Nearby” panel press “Trial”.",
-    "die": "In “Die” choose “maximum”.",
+    "die": "On the right, in “Let’s check”, set “Die” to “maximum”.",
     "result": "The trial showed: the damage went through “Damage”."
   },
   "problems": {

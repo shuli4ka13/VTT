@@ -3,7 +3,7 @@ import { Button } from '../../../ui/primitives.tsx';
 import { useDragList } from '../../../ui/drag-list.ts';
 import { useT } from '../../../i18n/author.ts';
 
-export function ColumnList<T extends { key: string; label?: string }>({ items, isOpen, onToggle, summary, after, head, form, onDrop, onMove, dropTitle }: {
+export function ColumnList<T extends { key: string; label?: string }>({ items, isOpen, onToggle, summary, after, head, form, onDrop, onMove, dropTitle, tiles = false }: {
   items: T[];
   isOpen: (key: string) => boolean;
   onToggle: (key: string) => void;
@@ -14,12 +14,13 @@ export function ColumnList<T extends { key: string; label?: string }>({ items, i
   onDrop: (key: string) => void;
   onMove: (from: string, to: string, after: boolean) => void;
   dropTitle: string;
+  tiles?: boolean;
 }) {
   const t = useT('effects');
   const drag = useDragList(onMove);
   return (
-    <div className={`param-list${head ? ' param-list--table' : ''}`}>
-      {head ? (
+    <div className={`param-list${tiles ? ' param-list--tiles' : head ? ' param-list--table' : ''}`}>
+      {head && !tiles ? (
         <div className="param-head" aria-hidden>
           {head.map(word => <span key={word}>{word}</span>)}
         </div>
@@ -27,7 +28,7 @@ export function ColumnList<T extends { key: string; label?: string }>({ items, i
       {items.map(item => {
         const open = isOpen(item.key);
         return (
-          <div key={item.key} className="param-item">
+          <div key={item.key} className={`param-item${open ? ' param-item--open' : ''}`}>
             <div className={`param-line${drag.mark(item.key)}`} {...(items.length > 1 ? drag.props(item.key) : {})}>
               {items.length > 1 ? <span className="drag-grip" aria-hidden title={t('columnList.drag')}>⋮⋮</span> : null}
               <button type="button" className="param-line__sum" aria-expanded={open} onClick={() => onToggle(item.key)}>

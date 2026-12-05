@@ -138,8 +138,7 @@
   },
   "trial": {
     "say": "Check “Strike” with a trial: with the die on “maximum”, the line B · Hit points: 10 → 5 will appear in “What came out”. The trial does not change the system.",
-    "open": "In the “Nearby” panel press “Trial”.",
-    "die": "In “Die” choose “maximum”.",
+    "die": "On the right, in “Let’s check”, set “Die” to “maximum”.",
     "result": "The trial showed: B loses 5 hit points."
   },
   "heal": {

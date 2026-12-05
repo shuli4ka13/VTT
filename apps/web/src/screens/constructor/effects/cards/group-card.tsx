@@ -24,7 +24,7 @@ import { ShowBody } from './show-body.tsx';
 import { StopStrip, StepHead, FlowActions } from './flow-parts.tsx';
 import { ResultChips } from './result-chips.tsx';
 import type { ResultOutput } from './result-chips.tsx';
-import { titleOf } from '../words.ts';
+import { titleOf, STEP_TITLES, CARD_TITLES } from '../words.ts';
 import { useT, t as say } from '../../../../i18n/author.ts';
 
 
@@ -161,18 +161,24 @@ export function GroupCard({
     );
   }
 
-  const head = onFold ? (
+  const plate = stepPlate(group.kind, step);
+  const shown = folded && plate && called.startsWith(plate.word)
+    ? <>{position} · <span className="step-fold__word">{plate.word}</span>{called.slice(plate.word.length)}</>
+    : title;
+  const fold = onFold ? (
     <button type="button" className="step-fold" aria-expanded={!folded} onClick={onFold}
       title={folded ? t('group.fold.expand') : t('group.fold.collapse')}>
-      <span className="step-fold__arrow" aria-hidden>{folded ? '▸' : '▾'}</span>{title}
+      <span className="step-fold__arrow" aria-hidden>{folded ? '▸' : '▾'}</span>{shown}
     </button>
-  ) : title;
+  ) : shown;
+  const head = fold;
 
   if (folded) {
     return (
       <>
         <Card tone={problem ? 'bad' : toneOf(group.kind)} className="step-card">
           <div className="step-fold__row">
+            {plate ? <span className={`step-plate step-plate--${plate.tone}`} aria-hidden>{plate.word}</span> : null}
             {head}
             <span className="step-fold__summary">{summaryOf(group, system, effect, namesOf(context))}</span>
             <span className="spacer" />
@@ -194,6 +200,20 @@ export function GroupCard({
       </Card>
     </>
   );
+}
+
+type PlateTone = 'roll' | 'table' | 'check' | 'call' | 'change' | 'plain';
+
+function stepPlate(kind: string, step: Step): { word: string; tone: PlateTone } | null {
+  const type = String((step as { type?: unknown }).type ?? '');
+  if (type === 'emit') return { word: STEP_TITLES.call, tone: 'call' };
+  if (type === 'status') return { word: (step as { mode?: unknown }).mode === 'remove' ? STEP_TITLES.take : STEP_TITLES.put, tone: 'call' };
+  if (type === 'apply') return { word: STEP_TITLES.set, tone: 'change' };
+  if (kind === 'roll') return { word: STEP_TITLES.roll, tone: 'roll' };
+  if (kind === 'number') return { word: STEP_TITLES.number, tone: 'roll' };
+  if (kind === 'table') return { word: CARD_TITLES.table!, tone: 'table' };
+  if (kind === 'check') return { word: CARD_TITLES.check!, tone: 'check' };
+  return null;
 }
 
 const toneOf = (kind: string): 'check' | 'change' | 'number' | 'table' => (kind === 'roll' ? 'number' : kind === 'ask' || kind === 'show' ? 'table' : kind as 'check' | 'change' | 'number' | 'table');

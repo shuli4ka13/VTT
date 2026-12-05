@@ -30,7 +30,6 @@ export const links: Lesson = lazyLesson('links', words => {
   const WHAT_IN = t('params:card.title');
   const WHAT_BACK = t('params:card.returnsTitle');
   const FIELD_NAME = t('params:field.name');
-  const NEARBY = t('effects:tab.near');
   const HOW_MUCH = t('stepCards:change.amount.label');
   const WHICH_EFFECT = t('records:call.effect');
   const CALLED = t('lessonLinks:chapter.called.title');
@@ -273,10 +272,8 @@ export const links: Lesson = lazyLesson('links', words => {
         id: 'trial',
         chapter: CALL,
         tab: 'effects',
-        panel: NEARBY,
         say: t('lessonLinks:trial.say', { line: TRIAL_LINE }),
         at: [
-          { at: { text: t('effects:preview.trial'), in: NEARBY }, say: t('lessonLinks:trial.open'), done: () => visible({ text: t('effects:preview.result') }) },
           { at: { text: t('effects:preview.die') }, say: t('lessonLinks:trial.die'), done: view => trialShown(view) },
         ],
         done: view => trialShown(view),

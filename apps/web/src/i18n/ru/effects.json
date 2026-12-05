@@ -285,8 +285,19 @@
       "calls": "вызывает {{names}}",
       "calledBy": "вызывают {{names}}",
       "moment": "момент «{{name}}»",
-      "listens": "слушает {{names}}"
+      "listens": "слушает {{names}}",
+      "tags_one": "метка: {{names}}",
+      "tags_few": "метки: {{names}}",
+      "tags_many": "метки: {{names}}",
+      "tags_other": "метки: {{names}}"
     },
     "idle": "пока ничего не делает"
+  },
+  "trial": {
+    "title": "Проверим",
+    "again": "Прогнать ещё",
+    "againTitle": "Бросить кости заново на новых листах",
+    "pair": "{{actor}} → {{target}}",
+    "unchanged": "листы не изменились"
   }
 }

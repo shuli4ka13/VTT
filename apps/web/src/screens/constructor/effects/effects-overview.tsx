@@ -45,7 +45,8 @@ export function linksOf(system: System, usage: UsageIndex, id: string, effect: E
   const holders = new Set<string>();
   const callers = new Set<string>();
   for (const where of usage.get(usageKey('effect', id)) ?? []) {
-    if (where.tab === 'records' && where.kind) holders.add(system.tables?.[where.kind]?.label ?? where.kind);
+    const holder = where.kind ? system.tables?.[where.kind]?.label ?? system.sheets?.[where.kind]?.label : undefined;
+    if (where.tab === 'records' && holder) holders.add(holder);
   }
   if ((system.grants ?? []).includes(id)) parts.push(tt('effects:overview.links.everyone'));
   if (holders.size) parts.push(tt(plate === 'act' ? 'effects:overview.links.button' : 'effects:overview.links.grantedBy', { names: quoted([...holders]) }));

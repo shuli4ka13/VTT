@@ -636,25 +636,22 @@ describe('плашка вида у названия эффекта', () => {
   const open = (effects: Record<string, Effect>, id: string) => {
     useWorld.setState(state => ({ ...state, system: { ...emptySystem(), effects }, compendium: { ...state.compendium, records: [] }, activeEffectId: id }));
     renderOpen(<EffectsTab />);
-    return document.querySelector('.effect-head__kind')!.textContent;
+    return document.querySelector('.effect-head .kind-plate')!;
   };
 
-  it('действие без кнопки — «не подключён»', () => {
-    expect(open({ strike: { label: 'Удар', activation: 'manual', params: [], steps: [] } as Effect }, 'strike')).toBe('не подключён');
+  it('действие без кнопки — «действие» и пометка «не подключён» с подсказкой', () => {
+    expect(open({ strike: { label: 'Удар', activation: 'manual', params: [], steps: [] } as Effect }, 'strike').textContent).toBe('действие');
+    const mark = document.querySelector('.effect-head__unbound')!;
+    expect(mark.textContent).toBe('не подключён');
+    expect(mark.getAttribute('title')).toBe(unboundHint());
   });
 
-  it('висящий с правкой — «висит · правит»', () => {
+  it('висящий с правкой — «висит», подробность «висит · правит» в подсказке', () => {
     const effect = { label: 'Щит', activation: 'passive', modifiers: [{ target: '@хиты', op: 'add', value: { expr: '1' } }] } as unknown as Effect;
-    expect(open({ shield: effect }, 'shield')).toBe('висит · правит');
-  });
-
-  it('у «не подключён» есть подсказка, у подключённого — нет', () => {
-    open({ strike: { label: 'Удар', activation: 'manual', params: [], steps: [] } as Effect }, 'strike');
-    expect(document.querySelector('.effect-head__kind')!.getAttribute('title')).toBe(unboundHint());
-    cleanup();
-    const effect = { label: 'Щит', activation: 'passive', modifiers: [{ target: '@хиты', op: 'add', value: { expr: '1' } }] } as unknown as Effect;
-    open({ shield: effect }, 'shield');
-    expect(document.querySelector('.effect-head__kind')!.getAttribute('title')).not.toBe(unboundHint());
+    const plate = open({ shield: effect }, 'shield');
+    expect(plate.textContent).toBe('висит');
+    expect(plate.getAttribute('title')).toContain('висит · правит');
+    expect(document.querySelector('.effect-head__unbound')).toBeNull();
   });
 });
 

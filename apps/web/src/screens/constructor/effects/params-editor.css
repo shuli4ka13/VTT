@@ -8,3 +8,17 @@
 .param-tick input { width: 16px; height: 16px; margin: 0; flex: none; }
 .param-tick .field__label { font-size: var(--fs-3); font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--text); }
 @media (max-width: 720px) { .param-grid { grid-template-columns: 1fr; } }
+
+.param-list--tiles { display: flex; flex-direction: row; flex-wrap: wrap; gap: 6px; align-items: flex-start; }
+.param-list--tiles .param-item { display: flex; flex-direction: column; gap: var(--s-3); }
+.param-list--tiles .param-item--open { flex: 1 1 100%; }
+.param-list--tiles .param-line { position: relative; align-self: flex-start; padding: 6px 10px; padding-right: 26px; border: 1px solid var(--hairline); border-radius: 9px; background: var(--surface-soft); }
+.param-list--tiles .param-item--open .param-line { border-color: var(--accent-line); background: var(--accent-faint); }
+.param-list--tiles .param-line > .drag-grip { display: none; }
+.param-list--tiles .param-line__sum { flex-direction: column; align-items: flex-start; gap: 1px; padding: 0; }
+.param-list--tiles .param-line__sum:hover { background: none; }
+.param-list--tiles .param-line__name { font-size: var(--fs-2); }
+.param-list--tiles .param-line__sum > .faint { font-size: 11px; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.param-list--tiles .param-line > :last-child { position: absolute; top: 2px; right: 2px; margin: 0; opacity: 0; }
+.param-list--tiles .param-line:hover > :last-child, .param-list--tiles .param-line:focus-within > :last-child { opacity: 1; }
+.param-list--tiles .param-form { padding: var(--s-3) 0; border-top: 1px solid var(--hairline); }

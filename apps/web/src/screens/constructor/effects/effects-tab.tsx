@@ -5,6 +5,7 @@ import { useLookupPane } from '../lookup-panel.tsx';
 import { PreviewPanel } from './preview-panel.tsx';
 import { EffectEditor } from './effect-editor.tsx';
 import { EffectsOverview } from './effects-overview.tsx';
+import { TrialAside } from './trial-aside.tsx';
 import { useT } from '../../../i18n/author.ts';
 import { useEffectView } from '../../../store/effect-view.ts';
 import { SunScreen } from './sun/sun-screen.tsx';
@@ -45,11 +46,15 @@ export function EffectsTab() {
           : (
             <>
               {crumbs}
-              <EffectEditor key={activeId} id={activeId} effect={active} system={system} />
+              <div className="effect-split">
+                <div className="effect-split__main">
+                  <EffectEditor key={activeId} id={activeId} effect={active} system={system} />
+                </div>
+                <TrialAside effectId={activeId} />
+              </div>
             </>
           ),
       }}
-      right={bubbles ? undefined : right}
     />
   );
 }

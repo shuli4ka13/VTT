@@ -106,6 +106,9 @@
 | Обзор эффектов | Таблица «Эффект / Вид / Что делает / Связи» по группам или по виду, «+ Эффект» с выбором «кнопкой / висит» | `EffectsOverview`, `linksOf`, `.effects-page`, `.effects-table` | `apps/web/src/screens/constructor/effects/effects-overview.tsx` |
 | Плашка вида эффекта | Одно из четырёх: действие, висит, по моменту, вызывается — одна функция для обзора и шапки эффекта | `Plate`, `plateOf`, `plateWord`, `.kind-plate` | `apps/web/src/screens/constructor/effects/roles.ts` |
 | Строка «← Эффекты» | Возврат из эффекта в обзор и группа эффекта | `.effects-crumbs` | `apps/web/src/screens/constructor/effects/effects-tab.tsx` |
+| Входы плитками | Вход эффекта — плитка «название / вид или кого спросит»; щелчок раскрывает форму входа во всю ширину | `ColumnList` с `tiles`, `.param-list--tiles`, `.params-card` | `apps/web/src/screens/constructor/effects/column-list.tsx`, `apps/web/src/screens/constructor/effects/params-editor.tsx` |
+| Плашка вида шага | Слово вида шага (Бросок, Вызов, Изменить, Из таблицы, Проверка) цветной плашкой у свёрнутого шага | `stepPlate`, `.step-plate`, `.step-fold__word` | `apps/web/src/screens/constructor/effects/cards/group-card.tsx` |
+| «Проверим» у эффекта | Правая колонка редактора: кость, «Прогнать ещё», строки хода, «Что вышло» | `TrialAside`, `.effect-split`, `.trial-aside` | `apps/web/src/screens/constructor/effects/trial-aside.tsx` |
 | Лист автора | Лист без шапки и закладок внутри, выбранный блок с рамкой и плашкой | `SheetView` `author` | `apps/web/src/sheet/sheet-view.tsx` |
 | Ссылка в шапке всплывашки | Подпись `more` у `Popover`: ссылка справа от заголовка вместо «Все настройки» внизу | `Popover` `more` | `apps/web/src/ui/primitives.tsx` |
 | Строка проблемы | Пункт панели «Проблемы»: место жирным, вкладка рядом, текст, «перейти и поправить →» | `.problem-row` | `apps/web/src/ui/layout.css` |

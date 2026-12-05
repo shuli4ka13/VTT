@@ -118,7 +118,7 @@ export function ReturnsEditor({ id, effect, system, onEdit }: {
   };
 
   return (
-    <Card>
+    <Card className="params-card">
       <CardHead title={t('card.returnsTitle')} />
       {columns.length === 0 ? (
         <div className="inline inline--tight">

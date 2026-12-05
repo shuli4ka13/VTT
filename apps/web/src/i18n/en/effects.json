@@ -285,8 +285,17 @@
       "calls": "calls {{names}}",
       "calledBy": "called by {{names}}",
       "moment": "moment “{{name}}”",
-      "listens": "listens to {{names}}"
+      "listens": "listens to {{names}}",
+      "tags_one": "tag: {{names}}",
+      "tags_other": "tags: {{names}}"
     },
     "idle": "does nothing yet"
+  },
+  "trial": {
+    "title": "Let’s check",
+    "again": "Run again",
+    "againTitle": "Roll the dice again on fresh sheets",
+    "pair": "{{actor}} → {{target}}",
+    "unchanged": "the sheets did not change"
   }
 }

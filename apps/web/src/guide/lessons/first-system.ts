@@ -33,8 +33,6 @@ export const firstSystem: Lesson = lazyLesson('first-system', words => {
   const BACK = t('effects:overview.back');
   const ADD = t('effects:overview.add');
   const BY_BUTTON = t('effects:tab.addButton');
-  const NEAR = t('effects:tab.near');
-  const RESULT = t('effects:preview.result');
   const AMOUNT = t('stepCards:change.amount.label');
 
   const hp = (view: View) => fieldBy(view.system, HP);
@@ -317,10 +315,8 @@ export const firstSystem: Lesson = lazyLesson('first-system', words => {
         id: 'trial',
         chapter: CHECK_DAMAGE,
         tab: 'effects',
-        panel: NEAR,
         say: t('lessonFirstSystem:trial.say'),
         at: [
-          { at: { text: t('effects:preview.trial'), in: NEAR }, say: t('lessonFirstSystem:trial.open'), done: () => visible({ text: RESULT }) },
           { at: { text: t('effects:preview.die') }, say: t('lessonFirstSystem:trial.die'), done: view => trialShown(view) },
         ],
         done: view => trialShown(view),

@@ -26,3 +26,44 @@ button.effects-table__row:hover { background: var(--accent-faint); }
 .effects-crumbs__back { height: 28px; padding: 0; border: 0; background: transparent; color: var(--accent-strong); font-weight: 500; }
 .effects-crumbs__sep { color: var(--text-faint); }
 .effects-crumbs__group { color: var(--text-muted); }
+
+.effect-head--page { background: transparent; box-shadow: none; border: 0; padding: 0; }
+.effect-head--page .effect-head__top { align-items: baseline; gap: var(--s-4); }
+.effect-head--page .effect-head__name { flex: 0 1 auto; min-width: 160px; }
+.effect-head--page .effect-head__top .effect-head__name input { font-family: var(--font-head); font-size: 26px; font-weight: 700; }
+.effect-head__links { color: var(--text-muted); font-size: var(--fs-2); }
+.effect-head--page .effect-head__more { background: var(--surface); border: 0; border-radius: var(--r-4); box-shadow: var(--shadow-1); padding: var(--s-4) var(--s-5); }
+.effect-head--page .effect-head__top .effect-head__name input { field-sizing: content; min-width: 6ch; max-width: 520px; }
+
+.step-plate { flex: none; width: 88px; text-align: center; font-size: var(--fs-1); font-weight: 600; padding: 3px 0; border-radius: var(--r-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--surface-sunken); color: var(--text-2); }
+.step-plate--roll { background: var(--accent-soft); color: var(--accent-strong); }
+.step-plate--table { background: var(--warn-soft); color: var(--warn-strong); }
+.step-plate--check { background: var(--ask-soft); color: var(--ask); }
+.step-plate--call { background: var(--ok-soft); color: var(--ok-strong); }
+.step-plate--change { background: var(--warn-soft); color: var(--warn-strong); }
+.step-fold__row > .step-plate ~ .step-fold .step-fold__word { display: none; }
+.card.step-card:has(> .step-fold__row) { box-shadow: none; border: 0; border-bottom: 1px solid var(--surface-sunken); border-radius: 0; padding: 5px 8px; background: var(--surface); }
+.step-fold__row { gap: 10px; }
+.effect-steps .steps { gap: 0; background: var(--surface); border-radius: var(--r-4); box-shadow: var(--shadow-1); padding: var(--s-3) var(--s-4); }
+.effect-steps .steps > .card.step-card:not(:has(> .step-fold__row)), .effect-steps .steps > .flow-block, .effect-steps .steps > .steps__split, .effect-steps .steps > .pay-divider { margin: var(--s-2) 0; }
+.card.step-card > .step-fold__row > .spacer ~ * { opacity: 0; transition: opacity .1s; }
+.card.step-card:hover > .step-fold__row > .spacer ~ *, .card.step-card:focus-within > .step-fold__row > .spacer ~ * { opacity: 1; }
+.column__inner > .card.card.params-card, .card.params-card { background: var(--surface); border: 0; border-radius: var(--r-4); box-shadow: var(--shadow-1); padding: 12px 16px; gap: var(--s-3); }
+.card.params-card .card__sub { margin: 0; }
+
+.effect-split { display: flex; gap: 18px; align-items: flex-start; }
+.effect-split__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.trial-aside { position: sticky; top: var(--s-4); width: 360px; flex: none; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; background: var(--surface); border-radius: var(--r-4); box-shadow: var(--shadow-1); max-height: calc(100vh - 140px); overflow: auto; }
+.trial-aside__head { display: flex; align-items: center; }
+.trial-aside__title { font-weight: 600; font-size: var(--fs-5); }
+.trial-aside__chips { display: flex; flex-wrap: wrap; gap: 5px; font-size: var(--fs-1); }
+.trial-aside__chip { padding: 2px 8px; border-radius: var(--r-1); background: var(--surface-sunken); }
+.trial-aside__lines { display: flex; flex-direction: column; }
+.trial-aside__line { display: flex; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--surface-sunken); font-size: var(--fs-2); line-height: 1.4; }
+.trial-aside__line .trial__line { margin: 0; flex: 1; }
+.trial-aside__dot { flex: none; width: 10px; height: 10px; margin-top: 5px; border-radius: 50%; background: var(--accent); }
+.trial-aside__result { background: var(--ok-soft); border-radius: 10px; padding: 10px 12px; }
+.trial-aside__result-head { font-size: var(--fs-1); color: var(--ok-strong); }
+.trial-aside__change { font-weight: 700; color: var(--ok-strong); }
+@media (max-width: 1100px) { .effect-split { flex-direction: column; } .trial-aside { position: static; width: auto; max-height: none; } }
+.effect-head__unbound { font-size: var(--fs-1); color: var(--warn-strong); }

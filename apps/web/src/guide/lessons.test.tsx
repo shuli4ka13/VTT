@@ -238,7 +238,6 @@ const SOLVE: Record<string, Record<string, (() => void) | (() => void)[]>> = {
     ],
     problems: openProblems,
     trial: [
-      () => press(findAnchor({ text: 'Проба' })!),
       () => chooseDice('max'),
     ],
     heal: () => edit(d => {
@@ -387,7 +386,6 @@ const SOLVE: Record<string, Record<string, (() => void) | (() => void)[]>> = {
       () => edit(d => setSteps(d, 'udar', steps('udar').map(step => (step.type === 'emit' ? { ...step, id: 'uron' } : step)))),
     ],
     trial: [
-      () => press(findAnchor({ text: 'Проба' })!),
       () => chooseDice('max'),
     ],
     problems: openProblems,
@@ -986,10 +984,9 @@ describe('уроки конструктора', () => {
     await settleCard();
     expect(at(), 'окно «Проблем» закрыто до перехода — шаг остаётся засчитанным').toBe('problems');
     next('problems');
-    clickAt({ text: 'Проба' });
     await act(async () => { await Promise.resolve(); });
     await act(async () => { vi.advanceTimersByTime(300); });
-    expect(cardText(), 'проба открыта, но без кости «максимум» шаг не засчитан').not.toContain('Проба показала');
+    expect(cardText(), 'без кости «максимум» шаг не засчитан').not.toContain('Проба показала');
     chooseDice('max');
     await act(async () => { await Promise.resolve(); });
     await act(async () => { vi.advanceTimersByTime(300); });
