@@ -216,3 +216,14 @@
 .sun-shared { margin: 0; padding: var(--s-2) var(--s-4); background: var(--warn-soft, var(--surface-2)); border-bottom: 1px solid var(--warn, var(--border)); font-size: var(--fs-2); }
 .sun-bubble--late { border-color: var(--danger); box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--danger); }
 .sun-late { color: var(--danger); font-size: var(--fs-2); margin: 0 0 var(--s-2); }
+
+.sun-bubble.sun-bubble--ray { border: 1.5px solid var(--border-strong); background: var(--surface); color: var(--text); box-shadow: none; }
+.sun-bubble--ray .sun-bubble__num { font-family: var(--font-head); font-size: var(--fs-6); color: var(--text); }
+.sun-bubble--ray .sun-bubble__text { color: var(--text-muted); font-size: 10px; }
+.sun-bubble--ray.sun-bubble--repeat::after { border: 1.5px dashed var(--border-strong); inset: -6px; }
+.sun-bubble--ray.sun-bubble--on { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.sun-bubble--ray.sun-bubble--repeat.sun-bubble--on { box-shadow: 0 0 0 3px var(--accent-soft); }
+.sun-bubble--dot { border-width: 1.5px; }
+.sun-lines line { stroke: var(--border); stroke-width: 1; stroke-dasharray: none; }
+.sun-says { box-shadow: var(--shadow-1); border: 0; opacity: 1; }
+.sun-legend-note__ring { border: 1.5px solid var(--border-strong); box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--border-strong); }

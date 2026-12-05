@@ -23,6 +23,7 @@ export const CENTER_R = 70;
 export const RAY_R = 39;
 export const GAP = 6;
 export const DOT_R = 14;
+export const SPOKE = 50;
 export const LABEL_MAX = 168;
 const LABEL_H = 18;
 const LABEL_GAP = 6;
@@ -88,9 +89,9 @@ const clash = (one: Placed, other: Placed): boolean => {
 };
 
 export function ringOf(count: number): number {
-  const tucked = CENTER_R + RAY_R - 8;
-  if (count < 3) return tucked;
-  return Math.max(tucked, (RAY_R + GAP / 2) / Math.sin(Math.PI / count));
+  const spoke = CENTER_R + RAY_R + SPOKE;
+  if (count < 3) return spoke;
+  return Math.max(spoke, (RAY_R + GAP / 2) / Math.sin(Math.PI / count));
 }
 
 export function layoutOf(sun: Sun, say: Say = plainSay): SunLayout {

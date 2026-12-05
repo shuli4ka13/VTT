@@ -106,13 +106,13 @@ export function Canvas({ sun, layout, selectedId, description, onPick, onEscape,
 
       <div className="sun-notes">
         {description ? (
-          <details className="sun-says" open={!narrow}>
+          <details className="sun-says">
             <summary className="sun-says__head">{t('canvas.says')}</summary>
             <p>{description}</p>
           </details>
         ) : null}
         {kinds.length ? (
-          <details className="sun-says sun-key" open={!narrow && !description}>
+          <details className="sun-says sun-key" open={!narrow}>
             <summary className="sun-says__head">{t('canvas.legend')}</summary>
             <p>{t('canvas.legendLead')}</p>
             <ul className="sun-key__list">
