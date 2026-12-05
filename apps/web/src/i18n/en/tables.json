@@ -67,7 +67,7 @@
     "on": "rows of this table are what is spent each turn",
     "left": "how many are left",
     "row": "show in the turn strip: {{name}}",
-    "elsewhere": "the turn strip is taken from the table \u201c{{name}}\u201d"
+    "elsewhere": "the turn strip is taken from the table “{{name}}”"
   },
   "card": {
     "block": "block \"{{name}}\"",
@@ -202,7 +202,7 @@
     "new": "New tag",
     "empty": "No tags with a contract.",
     "rolls": "Roll tags",
-    "rollsSummary": "from tables: {{n}}",
+    "rollsSummary": "gathered from tables: {{tables}} · {{n}}",
     "rollsNote": "Roll tags are table rows; they are created in \"Tables\".",
     "fromTable": "from table \"{{table}}\"",
     "has": "What an action with this tag has",
@@ -238,7 +238,11 @@
     "removeTrait": "remove the trait",
     "addTrait": "+ trait",
     "trait": "trait {{n}}",
-    "choices": "several to pick"
+    "choices": "several to pick",
+    "dialog": "Tag",
+    "name": "Name",
+    "saidOutputs": "results: {{list}}",
+    "saidEmpty": "no contract — just a word"
   },
   "desk": {
     "title": "Table rules",

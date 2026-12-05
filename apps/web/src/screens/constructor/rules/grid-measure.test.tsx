@@ -21,10 +21,11 @@ describe('поле боя и дистанция', () => {
     fireEvent.click(check);
     expect(useWorld.getState().system.grid).toEqual({ step: 1 });
     fireEvent.change(screen.getByPlaceholderText('м'), { target: { value: 'фт' } });
-    const diagonal = screen.getByDisplayValue('как одна клетка');
-    pickCombo(diagonal, 'line');
+    expect(screen.getByRole('button', { name: 'как одна клетка' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'по прямой' }));
     expect(useWorld.getState().system.grid).toEqual({ step: 1, unit: 'фт', diagonal: 'line' });
-    pickCombo(screen.getByDisplayValue('по прямой'), 'one');
+    expect(screen.getByText(/три клетки по диагонали — 5 фт/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'как одна клетка' }));
     expect(useWorld.getState().system.grid).toEqual({ step: 1, unit: 'фт' });
     fireEvent.click(screen.getByLabelText('Есть поле с клетками'));
     expect(useWorld.getState().system.grid).toBeUndefined();

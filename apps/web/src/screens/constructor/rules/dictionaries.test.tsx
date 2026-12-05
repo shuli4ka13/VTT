@@ -603,8 +603,8 @@ describe('Быстрые настройки: крит и броня пишутс
     useWorld.getState().editSystem(draft => { draft.effects.урон!.params = [...(draft.effects.урон!.params ?? []), { key: 'лист', kind: 'sheet' } as never]; });
     renderOpen(<RulesTab />);
     открыть('Быстрые настройки');
-    pickCombo(comboWith('броня')[0]!, 'броня');
-    pickCombo(comboWith('хиты').at(-1)!, 'хиты');
+    pickCombo(comboWith('броня').at(-1)!, 'броня');
+    pickCombo(comboWith('хиты')[0]!, 'хиты');
     fireEvent.click(screen.getByText('порог'));
     fireEvent.click(screen.getByText('Записать'));
     const tail = useWorld.getState().system.effects?.урон?.steps ?? [];

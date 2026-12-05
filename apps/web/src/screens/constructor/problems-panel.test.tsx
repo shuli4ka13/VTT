@@ -30,7 +30,8 @@ describe('панель проблем', () => {
     const rows = screen.getAllByRole('alert');
     expect(rows.length).toBeGreaterThanOrEqual(2);
     const row = rows.find(r => r.textContent?.includes('нет_поля'))!;
-    expect(row.textContent).toContain('Эффекты · эффект «Удар» · шаг 1');
+    expect(row.querySelector('b')?.textContent).toBe('эффект «Удар» · шаг 1');
+    expect(row.querySelector('.problem-row__tab')?.textContent).toBe('Эффекты');
     fireEvent.click(row.querySelector('button')!);
     const state = useWorld.getState();
     expect(state.activeTab).toBe('effects');

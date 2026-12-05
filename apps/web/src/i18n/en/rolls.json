@@ -255,7 +255,15 @@
       "settleRounds": "recalculation rounds",
       "callDepth": "depth of nested calls",
       "probes": "recalculations in one question window"
-    }
+    },
+    "turnTitle": "Turn order",
+    "soInitiative": "when combat starts everyone rolls {{roll}}; the highest goes first.",
+    "noInitiative": "No initiative — the GM sets the turn order by hand.",
+    "gridTitle": "Battlefield",
+    "cell": "One cell",
+    "soGrid": "a cell is {{step}} {{unit}}; three cells diagonally are {{far}} {{unit}}.",
+    "noGrid": "No grid — distance to the target is not measured.",
+    "soGridBare": "three cells diagonally count as {{far}}."
   },
   "health": {
     "title": "Health",
@@ -281,7 +289,7 @@
   },
   "toggles": {
     "title": "Quick settings",
-    "sub": "Switches that write data for you. What exactly got written is visible on the «Effects» tab.",
+    "sub": "These switches write the data for you: what was written is visible in the effect.",
     "crit": "Crit",
     "needDamage": "Armor needs a common damage effect — create it on the «Effects» tab in the «Common» group, and a switch will appear here.",
     "damage": "Common damage effect",
@@ -293,6 +301,8 @@
     "write": "Write",
     "replaced_one": "The effect «{{name}}» will be rewritten: {{count}} step will be replaced with ready-made ones.",
     "replaced_other": "The effect «{{name}}» will be rewritten: {{count}} steps will be replaced with ready-made ones.",
-    "put": "Ready-made steps will go into the effect «{{name}}»."
+    "put": "Ready-made steps will go into the effect «{{name}}».",
+    "armorTitle": "Damage and armor",
+    "openEffect": "open «{{name}}» →"
   }
 }

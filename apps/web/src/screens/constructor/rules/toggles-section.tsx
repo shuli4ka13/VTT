@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { CRIT_OPTIONS, ARMOR_OPTIONS, critOf, armorOf, setCrit, setArmor, sheetInputOf, calledOf, fieldsOf } from '@vtt/engine';
 import type { ArmorChoice } from '@vtt/engine';
-import { Card, CardHead, Field, Segmented, Select, Verdict, Button, DangerButton } from '../../../ui/primitives.tsx';
+import { Card, CardHead, ChoiceCards, SettingRow, Select, Verdict, Button, DangerButton } from '../../../ui/primitives.tsx';
 import type { System } from '@vtt/schema';
+import { useWorld } from '../../../store/world.ts';
 import type { WorldState } from '../../../store/world.ts';
 import { useT } from '../../../i18n/author.ts';
 
@@ -14,6 +15,7 @@ const numberFields = (system: System) =>
 
 export function TogglesSection({ system, editSystem }: Props) {
   const t = useT('rolls');
+  const pick = useWorld(s => s.pick);
   const crit = critOf(system);
   const events = calledOf(system);
   const [event, setEvent] = useState<string>(events[0]?.[0] ?? '');
@@ -36,76 +38,83 @@ export function TogglesSection({ system, editSystem }: Props) {
     setChoice(null);
   };
 
-  return (
-    <Card>
-      <CardHead
-        title={t('toggles.title')}
-        sub={t('toggles.sub')}
-      />
+  const name = system.effects?.[event]?.label || event;
+  const openEffect = () => pick({ activeTab: 'effects', activeEffectId: event, activeStepIndex: null });
 
-      <Field label={t('toggles.crit')} hint={CRIT_OPTIONS.find(o => o.key === crit)?.hint}>
-        <Segmented
+  return (
+    <>
+      <Card>
+        <CardHead title={t('toggles.crit')} />
+        <ChoiceCards
+          label={t('toggles.crit')}
           value={crit}
-          options={CRIT_OPTIONS.map(o => ({ key: o.key, label: o.label, title: o.hint }))}
+          options={CRIT_OPTIONS.map(o => ({ key: o.key, label: o.label, hint: o.hint }))}
           onChange={next => editSystem(draft => { setCrit(draft, next); })}
         />
-      </Field>
+      </Card>
 
-      {events.length === 0 ? (
-        <Verdict tone="warn">
-          {t('toggles.needDamage')}
-        </Verdict>
-      ) : (
-        <>
-          <div className="row">
-            <Field label={t('toggles.damage')}>
-              <Select
-                value={event}
-                options={events.map(([key, e]) => [key, e.label || key] as const) as never}
-                onChange={next => { setEvent(next); setChoice(null); setArmorTag(''); setHpTag(''); }}
-              />
-            </Field>
-            <Field label={t('toggles.armorField')}>
-              <Select
-                value={armorTag}
-                options={numbers.map(f => [f.tag, f.label] as const) as never}
-                onChange={setArmorTag}
-              />
-            </Field>
-            <Field label={t('toggles.hpField')}>
+      <Card>
+        <CardHead title={t('toggles.armorTitle')} />
+        {events.length === 0 ? (
+          <Verdict tone="warn">
+            {t('toggles.needDamage')}
+          </Verdict>
+        ) : (
+          <>
+            {events.length > 1 ? (
+              <SettingRow label={t('toggles.damage')}>
+                <Select
+                  value={event}
+                  options={events.map(([key, e]) => [key, e.label || key] as const) as never}
+                  onChange={next => { setEvent(next); setChoice(null); setArmorTag(''); setHpTag(''); }}
+                />
+              </SettingRow>
+            ) : null}
+            <SettingRow label={t('toggles.hpField')}>
               <Select
                 value={hpTag}
                 options={numbers.map(f => [f.tag, f.label] as const) as never}
                 onChange={setHpTag}
               />
-            </Field>
-          </div>
-          <Field label={t('toggles.armor')} hint={ARMOR_OPTIONS.find(o => o.key === wanted)?.hint}>
-            <Segmented
+            </SettingRow>
+            <SettingRow label={t('toggles.armorField')}>
+              <Select
+                value={armorTag}
+                options={numbers.map(f => [f.tag, f.label] as const) as never}
+                onChange={setArmorTag}
+              />
+            </SettingRow>
+            <ChoiceCards
+              label={t('toggles.armor')}
               value={wanted}
-              options={ARMOR_OPTIONS.map(o => ({ key: o.key, label: o.label, title: o.hint }))}
+              options={ARMOR_OPTIONS.map(o => ({ key: o.key, label: o.label, hint: o.hint }))}
               onChange={setChoice}
             />
-          </Field>
-          {changed && !whom ? (
-            <Verdict tone="bad">
-              {t('toggles.noInput', { name: system.effects?.[event]?.label || event })}
-            </Verdict>
-          ) : null}
-          {changed && whom ? (
-            <Verdict
-              tone="warn"
-              action={tail.length
-                ? <DangerButton size="sm" onConfirm={write}>{t('toggles.rewrite')}</DangerButton>
-                : <Button size="sm" variant="primary" onClick={write}>{t('toggles.write')}</Button>}
-            >
-              {tail.length
-                ? t('toggles.replaced', { name: system.effects?.[event]?.label || event, count: tail.length })
-                : t('toggles.put', { name: system.effects?.[event]?.label || event })}
-            </Verdict>
-          ) : null}
-        </>
-      )}
-    </Card>
+            {changed && !whom ? (
+              <Verdict tone="bad">
+                {t('toggles.noInput', { name })}
+              </Verdict>
+            ) : null}
+            {changed && whom ? (
+              <Verdict
+                tone="warn"
+                action={tail.length
+                  ? <DangerButton size="sm" onConfirm={write}>{t('toggles.rewrite')}</DangerButton>
+                  : <Button size="sm" variant="primary" onClick={write}>{t('toggles.write')}</Button>}
+              >
+                {tail.length
+                  ? t('toggles.replaced', { name, count: tail.length })
+                  : t('toggles.put', { name })}
+              </Verdict>
+            ) : null}
+          </>
+        )}
+      </Card>
+
+      <p className="rules-note">
+        {t('toggles.sub')}
+        {event ? <> <Button size="sm" variant="ghost" onClick={openEffect}>{t('toggles.openEffect', { name })}</Button></> : null}
+      </p>
+    </>
   );
 }

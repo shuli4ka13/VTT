@@ -320,6 +320,31 @@ export function DialogStep({ n, title, hint, children }: { n: number; title: str
   );
 }
 
+export function ChoiceCards<K extends string>({ value, options, onChange, label }: {
+  value: K;
+  options: readonly { key: K; label: string; hint?: string }[];
+  onChange: (next: K) => void;
+  label?: string;
+}) {
+  const frozen = useFrozen();
+  return (
+    <div className="choice-cards" role="group" aria-label={label}>
+      {options.map(option => (
+        <button key={option.key} type="button" className="choice-card" aria-pressed={option.key === value} disabled={frozen}
+          onClick={() => { if (option.key !== value) onChange(option.key); }}>
+          <span className="choice-card__title">{option.label}</span>
+          {option.hint ? <span className="choice-card__hint">{option.hint}</span> : null}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function SoWill({ children }: { children: ReactNode }) {
+  const t = useT('ui');
+  return <p className="so-will"><b>{t('soWill')}</b> {children}</p>;
+}
+
 export function SummaryRow({ name, said, tags, bad, onClick }: {
   name: ReactNode;
   said?: ReactNode;

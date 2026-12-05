@@ -221,5 +221,6 @@
     "looksKeep": "keep",
     "looksFree": "look name",
     "looksHint": "The look shows the health step to everyone who sees the sheet — even if health is hidden."
-  }
+  },
+  "soWill": "What happens:"
 }

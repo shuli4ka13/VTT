@@ -81,6 +81,14 @@
 @media (prefers-reduced-motion: reduce) { .formula-bar { animation: none; } }
 .problems { position: absolute; right: var(--s-3); top: 100%; z-index: 20; width: min(640px, calc(100vw - 2 * var(--s-3))); max-height: 60vh; overflow: auto; display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-2); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-2); box-shadow: var(--shadow-2); white-space: normal; }
 .problems .empty { border: 0; min-height: 0; padding: var(--s-4); }
+.problems__head { padding: var(--s-2) var(--s-3); font-family: var(--font-head); font-size: var(--fs-4); }
+.problem-row { display: flex; flex-direction: column; gap: var(--s-1); padding: var(--s-3); border-top: 1px solid var(--hairline); border-left: 2px solid var(--warn); }
+.problem-row--bad { border-left-color: var(--danger); }
+.problem-row__where { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-2); }
+.problem-row__tab { color: var(--text-muted); font-size: var(--fs-1); }
+.problem-row__text { color: var(--text-2); }
+.problem-row__go { align-self: flex-start; padding: 0; border: 0; background: none; color: var(--accent); font: inherit; cursor: pointer; }
+.problem-row__go:hover { text-decoration: underline; }
 
 .tabs {
   display: flex;

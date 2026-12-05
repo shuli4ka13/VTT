@@ -166,7 +166,9 @@
     "open": "Open",
     "errors_other": "{{count}} errors",
     "warnings_other": "{{count}} warnings",
-    "places": "in {{count}} places"
+    "places": "in {{count}} places",
+    "before": "{{list}} — before publishing",
+    "go": "go and fix →"
   },
   "cards": {
     "condition": "condition"
