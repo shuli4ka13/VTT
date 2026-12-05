@@ -343,7 +343,7 @@ function FormCard({ id, form, system, editSystem, members }: { id: string; form:
         <Button size="sm" variant="ghost" title={t('rows.addColumn')} onClick={addColumn}>+</Button>
       </div>
       {column ? (
-        <TableColumnCard key={`${instanceOf('column', columnAddress(id, column.key, false))}`} id={id} form={id} table={shell} column={column} system={system} edit={edit} onClose={() => setPicked(null)} onRekey={key => setPicked(key)} />
+        <TableColumnCard key={`${instanceOf('column', columnAddress(id, column.key, false))}`} id={id} form={id} table={shell} column={column} system={system} edit={edit} dialog onClose={() => setPicked(null)} onRekey={key => setPicked(key)} />
       ) : null}
     </Fold>
   );
@@ -404,10 +404,15 @@ export function TableCard({ id, table, system, editSystem, usage, opened, onReke
       : t('card.taken', { list: users.join(', ') }))
     : t('card.nobody');
 
+  const names = rows.map(row => row.label ?? String(row.value ?? '')).filter(Boolean);
+  const peek = names.length > 4 ? `${names.slice(0, 4).join(', ')}, …` : names.join(', ');
+  const readers = users.length ? t('card.usedShort', { list: users.length > 2 ? `${users.slice(0, 2).join(', ')}, …` : users.join(', ') }) : '';
+
   return (
-    <div ref={ref}>
+    <div ref={ref} className="table-line">
     <Fold
       title={table.label || id} count={rows.length} open={openAtStart || undefined}
+      summary={[peek, readers].filter(Boolean).join(' · ') || undefined}
       rename={{ value: table.label ?? '', placeholder: t('common:name.table'), onCommit: relabel }}
       actions={(
         <>
@@ -509,7 +514,7 @@ export function TableCard({ id, table, system, editSystem, usage, opened, onReke
       {broken ? <Verdict tone="warn">{t('card.ranges')}</Verdict> : null}
 
       {picked && columns.some(c => c.key === picked) ? (
-        <TableColumnCard key={`${instanceOf('column', columnAddress(id, picked, false))}:${general}`} id={id} table={table} column={columns.find(c => c.key === picked)!} system={system} edit={edit} more={general} onClose={() => pick(null)} onRekey={key => pick(key)} />
+        <TableColumnCard key={`${instanceOf('column', columnAddress(id, picked, false))}:${general}`} id={id} table={table} column={columns.find(c => c.key === picked)!} system={system} edit={edit} more={general} dialog onClose={() => pick(null)} onRekey={key => pick(key)} />
       ) : null}
 
       <Rows id={id} table={table} system={system} edit={edit} editSystem={editSystem} picked={picked} onPick={pick} />
@@ -572,7 +577,8 @@ export function whose(table: Table, column: TableColumn, id: string): string {
   return holder ? tg('tables:whose.columnHolder', { name, holder: holderWord(holder) }) : tg('tables:whose.columnOwn', { name });
 }
 
-export function TableColumnCard({ id, form, table, column, system, edit, onClose, onRekey, onOpenTable, extra, lead, bounds = true, more = false }: {
+export function TableColumnCard({ id, form, table, column, system, edit, onClose, onRekey, onOpenTable, extra, lead, bounds = true, more = false, dialog = false }: {
+  dialog?: boolean;
   more?: boolean;
   form?: string;
   onRekey?: (key: string) => void;
@@ -673,6 +679,7 @@ export function TableColumnCard({ id, form, table, column, system, edit, onClose
       bounds={bounds}
       more={more}
       hinted
+      {...(dialog ? { dialog: t('column.dialog', { table: table.label || id }) } : {})}
       extra={<>
         {single || onSheet(table) ? <ColumnSheetFields tableId={id} column={column} system={system} /> : null}
         {(column.kind ?? 'number') === 'number' && (single || column.stages) ? (

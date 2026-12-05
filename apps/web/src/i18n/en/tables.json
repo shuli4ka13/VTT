@@ -96,7 +96,8 @@
     "rekeyApply": "change and erase rows",
     "rekeyRange": "Ranges are a different kind of rows: the old rows will be erased.",
     "rekeyWords": "Words and numbers are a different kind of rows: the old rows will be erased.",
-    "ranges": "ranges overlap or have gaps"
+    "ranges": "ranges overlap or have gaps",
+    "usedShort": "read by: {{list}}"
   },
   "column": {
     "byFormula": "by formula",
@@ -147,7 +148,9 @@
     "watching": "watched by:",
     "whichTables": "Which tables",
     "anyTable": "any reference table",
-    "fromForm": "from the set “{{name}}”"
+    "fromForm": "from the set “{{name}}”",
+    "name": "Name",
+    "dialog": "Column of «{{table}}»"
   },
   "whose": {
     "fieldFormula": "field · calculated by formula",

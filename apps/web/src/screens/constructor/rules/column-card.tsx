@@ -1,7 +1,7 @@
 import { BoundFormula } from '../bound-field.tsx';
 import type { Bound } from '../bound-field.tsx';
 import type { ReactNode } from 'react';
-import { Card, CardHead, Field, Button, DangerButton, Fold, Select, LabelInput, TextArea } from '../../../ui/primitives.tsx';
+import { Card, CardHead, Field, Button, DangerButton, Fold, Select, LabelInput, TextArea, Dialog, SettingRow } from '../../../ui/primitives.tsx';
 import { FormulaField } from '../../../ui/formula-field.tsx';
 import type { System, ValueKind } from '@vtt/schema';
 import { TABS } from '../../../words.ts';
@@ -32,7 +32,8 @@ export interface ColumnPatch {
 }
 
 
-export function ColumnCard({ column, kinds, tables, rowsOf, many, formulaHint, where, names, system, onChange, onDelete, onClose, lead, extra, preview, bounds = true, hinted = false, table, sub, noun = 'column', more = false }: {
+export function ColumnCard({ column, kinds, tables, rowsOf, many, formulaHint, where, names, system, onChange, onDelete, onClose, lead, extra, preview, bounds = true, hinted = false, table, sub, noun = 'column', more = false, dialog }: {
+  dialog?: string;
   more?: boolean;
   hinted?: boolean;
   table?: string;
@@ -56,17 +57,9 @@ export function ColumnCard({ column, kinds, tables, rowsOf, many, formulaHint, w
   noun?: 'field' | 'prop' | 'column';
 }) {
   const t = useT('tables');
-  return (
-    <Card>
-      <CardHead
-        title={<LabelInput value={column.label} placeholder={t(`common:name.${noun}`)} onCommit={label => onChange({ label })} />}
-        sub={sub}
-        actions={<>
-          {onDelete ? <DangerButton size="sm" onConfirm={onDelete}>{t('common:delete')}</DangerButton>
-            : <Button size="sm" variant="danger" disabled title={t('column.inUse')}>{t('common:delete')}</Button>}
-          <Button size="sm" variant="ghost" title={t('common:collapse')} onClick={onClose}>×</Button>
-        </>}
-      />
+  const name = <LabelInput value={column.label} placeholder={t(`common:name.${noun}`)} onCommit={label => onChange({ label })} />;
+  const body = (
+    <>
       <div className="row">
         <Field label={t('column.type')}>
           <Select value={column.kind}
@@ -156,6 +149,29 @@ export function ColumnCard({ column, kinds, tables, rowsOf, many, formulaHint, w
           {extra}
         </Fold>
       ) : null}
+    </>
+  );
+  if (dialog) {
+    return (
+      <Dialog open wide live title={column.label || dialog} label={dialog} sub={sub} onClose={onClose}
+        {...(onDelete ? { onDelete } : { deleteLocked: t('column.inUse') })}>
+        <SettingRow label={t('column.name')}>{name}</SettingRow>
+        {body}
+      </Dialog>
+    );
+  }
+  return (
+    <Card>
+      <CardHead
+        title={name}
+        sub={sub}
+        actions={<>
+          {onDelete ? <DangerButton size="sm" onConfirm={onDelete}>{t('common:delete')}</DangerButton>
+            : <Button size="sm" variant="danger" disabled title={t('column.inUse')}>{t('common:delete')}</Button>}
+          <Button size="sm" variant="ghost" title={t('common:collapse')} onClick={onClose}>×</Button>
+        </>}
+      />
+      {body}
     </Card>
   );
 }

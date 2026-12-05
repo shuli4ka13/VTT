@@ -51,7 +51,8 @@ describe('набор таблиц на экране «Правила → Таб�
       expect(now().tables![key]!.columns).toBeUndefined();
       expect(now().tables![key]!.key).toBeUndefined();
     }
-    expect(within(block).getAllByText(/колонка/i).length).toBeGreaterThan(0);
+    expect(within(screen.getByRole('dialog')).getAllByText(/колонка/i).length).toBeGreaterThan(0);
+    fireEvent.click(within(screen.getByRole('dialog')).getByText('Готово'));
 
     fireEvent.click(screen.getAllByText('Вынуть из набора')[1]!);
     const out = Object.values(now().tables!).filter(table => !table.form && table.key === 'range');
