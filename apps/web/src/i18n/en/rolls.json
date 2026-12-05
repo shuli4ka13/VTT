@@ -59,6 +59,12 @@
     "degreeRule": "«Degrees» — the first that fits"
   },
   "edits": {
+    "dialog": "Roll edit settings",
+    "step": {
+      "does": "What it does to the roll",
+      "joins": "How it combines",
+      "where": "Where it applies"
+    },
     "rule": {
       "label": "Edited by",
       "title": "Hanging effects whose roll edits touch the rolls of this rule: by its tag or without tags (all rolls)",
@@ -107,7 +113,27 @@
       "empty": "No roll edits — rolls go as they are. Create your own word: «Advantage», «Head start», «Haste» — as it is called in your world. Or take a ready pair on the right."
     }
   },
+  "dialog": {
+    "label": "Roll settings",
+    "fields": "Which fields roll",
+    "fieldsHint": "Every such field gets a “roll” button on the sheet.",
+    "how": "How we roll",
+    "ends": "How the roll ends",
+    "gives": "Gives a number",
+    "givesHint": "Success is decided by the “Check” step in the effect: it compares with the difficulty, the target's defence and so on.",
+    "self": "Decides itself",
+    "selfHint": "Success, margin and degrees are counted right in the roll, the same for every field.",
+    "more": "more: own total formula, when there are no dice, keep the best, tags"
+  },
+  "list": {
+    "self": "decides itself",
+    "gives": "gives the number to the effect",
+    "degrees": "degrees: {{n}}",
+    "noFields": "no fields chosen",
+    "fieldsMore": "{{list}} and {{n}} more"
+  },
   "row": {
+    "name": "Name",
     "tags": "tags: {{list}}",
     "namePlaceholder": "what the roll is called",
     "notFit": "{{word}} — does not fit this die",
@@ -151,6 +177,10 @@
     "add": "+ die",
     "empty": "No dice. Create the one this world rolls checks with.",
     "namePlaceholder": "die name",
+    "name": "Name",
+    "dialog": "Die settings",
+    "noDice": "no die set",
+    "usedBy": "The die is in use: {{list}}",
     "reads": "From what came up we take",
     "atLeast": "at least",
     "lockedHead": "Cannot remove — the die is in use. First change it here:",

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from 'vitest';
-import { screen, fireEvent, act } from '@testing-library/react';
+import { screen, fireEvent, act, within } from '@testing-library/react';
 import { renderOpen } from '../../../testing/render-open.tsx';
 import { RulesTab } from './rules-tab.tsx';
 import { FormulaBar } from '../../../ui/formula-bar.tsx';
@@ -11,6 +11,13 @@ import { pickCombo, comboOptions } from '../../../testing/cards.ts';
 const comboWith = (value: string): HTMLElement[] => ([...document.querySelectorAll<HTMLElement>('[role="combobox"]')]).filter(el => comboOptions(el).some(o => o.value === value));
 
 const открыть = (раздел: string) => fireEvent.click(screen.getAllByText(раздел)[0]!);
+
+const openRow = (name: string): void => {
+  const row = [...document.body.querySelectorAll<HTMLElement>('.summary-row')]
+    .find(one => !one.closest('[role="dialog"]') && one.querySelector('.summary-row__name')?.textContent === name);
+  if (!row) throw new Error(`нет строки «${name}»`);
+  fireEvent.click(row);
+};
 
 const завести = (вид = 'one') => pickCombo(screen.getByLabelText('добавить кость'), вид);
 
@@ -32,8 +39,11 @@ describe('Словари: кости, правки броска, таблицы'
     expect(edits.advantage?.cancels).toEqual(['disadvantage']);
     expect(edits.disadvantage?.cancels).toEqual(['advantage']);
     expect(edits.advantage?.ops).toEqual([{ op: 'addDie' }, { op: 'keepBest', n: 1 }]);
-    expect(screen.getByText('Добавить кость, оставить лучшую.')).toBeTruthy();
-    expect(screen.getAllByTitle('больше не гасят друг друга')).toHaveLength(2);
+    expect(screen.getAllByText('Добавить кость, оставить лучшую.').length).toBeGreaterThan(0);
+    for (const word of [edits.advantage!, edits.disadvantage!]) {
+      openRow(word.label!);
+      expect(screen.getAllByTitle('больше не гасят друг друга')).toHaveLength(1);
+    }
   });
 
   it('справочник не затирает запись, которую автор уже завёл под тем же ключом', () => {
@@ -82,8 +92,11 @@ describe('Словари: кости, правки броска, таблицы'
     } as never }));
     renderOpen(<RulesTab />);
     открыть('Броски');
+    openRow('набор');
     expect(screen.getAllByPlaceholderText('задаёт бросок')).toHaveLength(1);
     expect((screen.getByPlaceholderText('задаёт бросок') as HTMLInputElement).value).toBe('');
+    openRow('одна');
+    expect(screen.queryByPlaceholderText('задаёт бросок')).toBeNull();
   });
 
   it('«+ ещё часть» превращает бросок в составной и просит имена частей', () => {
@@ -144,7 +157,7 @@ describe('Словари: кости, правки броска, таблицы'
 
     expect(Object.values(useWorld.getState().system.constants ?? {})[0]?.dice?.[0])
       .toEqual({ count: { expr: '@пул' }, sides: 6 });
-    expect(screen.getByText(/по числу «Пул»/)).toBeTruthy();
+    expect(within(screen.getByRole('dialog')).getByText(/по числу «Пул»/)).toBeTruthy();
   });
 
   it('чтение кости выбирается селектом; сумма в данных не оседает', () => {
@@ -236,7 +249,7 @@ describe('Словари: кости, правки броска, таблицы'
     const edits = useWorld.getState().system.roll_edits!;
     const [key] = Object.keys(edits);
     expect(edits[key!]!.ops).toEqual([{ op: 'plus', die: '1d6' }]);
-    expect(screen.getByText('Прибавить 1к6.')).toBeTruthy();
+    expect(within(screen.getByRole('dialog')).getByText('Прибавить 1к6.')).toBeTruthy();
   });
 
   it('палитра правок — готовые фразы, включая оба направления взрыва', () => {
@@ -285,6 +298,7 @@ describe('Словари: кости, правки броска, таблицы'
     }));
     renderOpen(<RulesTab />);
     открыть('Броски');
+    openRow('Вдохновение');
 
     const part = document.querySelector('.chip__part') as HTMLSelectElement;
     expect(part, 'части есть — селектор появился').toBeTruthy();
@@ -294,7 +308,7 @@ describe('Словари: кости, правки броска, таблицы'
     fireEvent.change(part, { target: { value: 'hope' } });
     expect(useWorld.getState().system.roll_edits!.вдох!.ops[0]).toEqual({ op: 'addDie', part: 'hope' });
 
-    const phrase = part.closest('.dict-block')!.querySelector('.roll-word__said')!.textContent;
+    const phrase = part.closest('[role="dialog"]')!.querySelector('.dialog__sub')!.textContent;
     expect(phrase).toBe('Добавить кость (Надежда).');
   });
 
@@ -312,6 +326,7 @@ describe('Словари: кости, правки броска, таблицы'
     }));
     renderOpen(<RulesTab />);
     открыть('Броски');
+    openRow('Фора');
 
     pickCombo(screen.getAllByPlaceholderText('+ слово…')[0]!, 'down');
 
@@ -353,8 +368,9 @@ describe('Словари: кости, правки броска, таблицы'
     renderOpen(<RulesTab />);
     открыть('Броски');
 
-    const [remove] = screen.getAllByText('Убрать') as HTMLButtonElement[];
-    fireEvent.click(remove!);
+    openRow('Фора');
+    fireEvent.click(within(screen.getByRole('dialog')).getByText('Удалить'));
+    fireEvent.click(within(screen.getByRole('dialog')).getByText('точно убрать'));
 
     const edits = useWorld.getState().system.roll_edits!;
     expect(edits.up).toBeUndefined();
@@ -416,6 +432,7 @@ describe('Словари: кости, правки броска, таблицы'
     renderOpen(<RulesTab />);
     открыть('Броски');
 
+    openRow('Кость А');
     const first = screen.getByDisplayValue('Кость А');
     fireEvent.change(first, { target: { value: 'Секира' } });
 
@@ -445,7 +462,10 @@ describe('Словари: кости, правки броска, таблицы'
     const tip = screen.getByRole('tooltip');
     expect(tip.textContent).toContain('Убрать нельзя — кость используется');
     expect(tip.textContent).toContain('«Удар»');
-    expect((tip.closest('.locked')!.querySelector('button') as HTMLButtonElement).disabled).toBe(true);
+    const guarded = within(screen.getByRole('dialog')).getByText('Удалить') as HTMLButtonElement;
+    expect(guarded.disabled).toBe(true);
+    expect(guarded.title).toContain('Кость используется');
+    expect(guarded.title).toContain('«Удар»');
   });
 
   it('таблицу, на которую ссылается поле, удалить нельзя', () => {

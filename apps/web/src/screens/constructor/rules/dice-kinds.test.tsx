@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach } from 'vitest';
-import { render, cleanup } from '@testing-library/react';
+import { cleanup, fireEvent } from '@testing-library/react';
 import { pickCombo, comboOptions } from '../../../testing/cards.ts';
+import { renderOpen as render } from '../../../testing/render-open.tsx';
 import { RollsSection } from './rolls-section.tsx';
 import { DiceSection } from './dice-section.tsx';
 import { RollEditsSection } from './roll-edits-section.tsx';
@@ -26,65 +27,71 @@ const options = (combo: HTMLElement): string[] => {
 describe('виды костей на экране правил', () => {
   afterEach(cleanup);
 
+  const numberRow = (): HTMLElement =>
+    [...document.body.querySelectorAll<HTMLElement>('.setting-row')].find(r => r.querySelector('.setting-row__label')?.textContent === 'Число поля — это')!;
+  const numberChoices = (): string[] => [...numberRow().querySelectorAll('button')].map(b => b.textContent!);
+  const pressedChoice = (): string[] => [...numberRow().querySelectorAll('button[aria-pressed="true"]')].map(b => b.textContent!);
+  const choose = (label: string) => fireEvent.click([...numberRow().querySelectorAll('button')].find(b => b.textContent === label)!);
+
   it('у набора успехов в «Число поля — это» нет граней и «не больше»; чужое значение видно с пометкой', () => {
     const system = make({ h: hits }, { r: { die: 'h', fields: [], number: 'under' } });
-    const view = render(<RollsSection system={system} editSystem={change => change(system as never)} />);
-    const select = view.container.querySelector<HTMLElement>('[role="combobox"][aria-label="Число поля — это"]')!;
-    expect([...options(select)].sort()).toEqual(['порог: выпало не больше — не подходит этой кости', 'порог: выпало не меньше', 'прибавка к выпавшему', 'сколько костей бросить'].sort());
+    render(<RollsSection system={system} editSystem={change => change(system as never)} />);
+    expect([...numberChoices()].sort()).toEqual(['порог: выпало не больше — не подходит этой кости', 'порог: выпало не меньше', 'прибавка к выпавшему', 'сколько костей бросить'].sort());
+    expect(pressedChoice()).toEqual(['порог: выпало не больше — не подходит этой кости']);
     cleanup();
     const sound = make({ h: hits }, { r: { die: 'h', fields: [], number: 'count' } });
-    const again = render(<RollsSection system={sound} editSystem={change => change(sound as never)} />);
-    expect(options(again.container.querySelector<HTMLElement>('[role="combobox"][aria-label="Число поля — это"]')!)).toEqual(['прибавка к выпавшему', 'сколько костей бросить', 'порог: выпало не меньше']);
+    render(<RollsSection system={sound} editSystem={change => change(sound as never)} />);
+    expect(numberChoices()).toEqual(['прибавка к выпавшему', 'сколько костей бросить', 'порог: выпало не меньше']);
+    expect(pressedChoice()).toEqual(['сколько костей бросить']);
   });
 
   it('у кости, число которой задаёт бросок, есть подпись, и вид назван словом', () => {
     const system = make({ h: hits }, { r: { die: 'h', fields: [], number: 'count', label: 'Проверка' } });
-    const view = render(<DiceSection system={system} editSystem={() => {}} usage={new Map()} />);
-    expect(view.container.textContent).toContain('в броске «Проверка» число костей задаёт поле');
-    expect(view.container.textContent).toContain('набор: считаем успехи');
+    render(<DiceSection system={system} editSystem={() => {}} usage={new Map()} />);
+    expect(document.body.textContent).toContain('в броске «Проверка» число костей задаёт поле');
+    expect(document.body.textContent).toContain('набор: считаем успехи');
   });
 
   it('у кости нет «ещё» у части и строки «Если костей ноль»', () => {
     const system = make({ h: hits, d: d20 });
-    const view = render(<DiceSection system={system} editSystem={() => {}} usage={new Map()} />);
-    expect(view.container.textContent).not.toContain('Если костей ноль');
-    expect(view.container.querySelector('.dice-term .fold')).toBeNull();
-    expect(view.container.textContent).not.toContain('сверх');
+    render(<DiceSection system={system} editSystem={() => {}} usage={new Map()} />);
+    expect(document.body.textContent).not.toContain('Если костей ноль');
+    expect(document.body.querySelector('.dice-term .fold')).toBeNull();
+    expect(document.body.textContent).not.toContain('сверх');
   });
 
   const zeroRow = (root: HTMLElement) => root.querySelector<HTMLElement>('[role="combobox"][aria-label="Если костей ноль"]');
-  const numberSelect = (root: HTMLElement) => root.querySelector<HTMLElement>('[role="combobox"][aria-label="Число поля — это"]')!;
 
   it('у броска «сколько костей бросить» есть «Если костей ноль»: пишется и снимается', () => {
     const system = make({ h: hits }, { r: { die: 'h', fields: [], number: 'count' } });
-    const view = render(<RollsSection system={system} editSystem={change => change(system as never)} />);
-    pickCombo(zeroRow(view.container)!, 'worst');
+    render(<RollsSection system={system} editSystem={change => change(system as never)} />);
+    pickCombo(zeroRow(document.body)!, 'worst');
     expect(system.rolls!.r!.zero).toEqual({ count: 2 });
-    pickCombo(zeroRow(view.container)!, 'best');
+    pickCombo(zeroRow(document.body)!, 'best');
     expect(system.rolls!.r!.zero).toEqual({ count: 2, keep: 'best' });
     cleanup();
     const set = make({ h: hits }, { r: { die: 'h', fields: [], number: 'count', zero: { count: 2 } } });
-    const again = render(<RollsSection system={set} editSystem={change => change(set as never)} />);
-    pickCombo(zeroRow(again.container)!, '');
+    render(<RollsSection system={set} editSystem={change => change(set as never)} />);
+    pickCombo(zeroRow(document.body)!, '');
     expect(set.rolls!.r).not.toHaveProperty('zero');
   });
 
   it('при «прибавка к выпавшему» строки «Если костей ноль» нет; смена числа поля снимает zero и keep', () => {
     const plain = make({ h: hits }, { r: { die: 'h', fields: [] } });
-    const first = render(<RollsSection system={plain} editSystem={change => change(plain as never)} />);
-    expect(zeroRow(first.container)).toBeNull();
+    render(<RollsSection system={plain} editSystem={change => change(plain as never)} />);
+    expect(zeroRow(document.body)).toBeNull();
     cleanup();
     const system = make({ h: hits }, { r: { die: 'h', fields: [], number: 'count', zero: { count: 2 }, keep: { expr: '2' } } });
-    const view = render(<RollsSection system={system} editSystem={change => change(system as never)} />);
-    pickCombo(numberSelect(view.container), 'over');
+    render(<RollsSection system={system} editSystem={change => change(system as never)} />);
+    choose('порог: выпало не меньше');
     expect(system.rolls!.r).not.toHaveProperty('zero');
     expect(system.rolls!.r).not.toHaveProperty('keep');
   });
 
   const palette = (system: System) => {
     const system2 = system;
-    const view = render(<RollEditsSection system={system2} editSystem={change => change(system2 as never)} usage={new Map()} />);
-    const select = [...view.container.querySelectorAll<HTMLElement>('[role="combobox"]')].find(one => (one as HTMLInputElement).placeholder === '+ добавить…')!;
+    render(<RollEditsSection system={system2} editSystem={change => change(system2 as never)} usage={new Map()} />);
+    const select = [...document.body.querySelectorAll<HTMLElement>('[role="combobox"]')].find(one => (one as HTMLInputElement).placeholder === '+ добавить…')!;
     return { select, system: system2 };
   };
   const edit = { label: 'Правка', ops: [] };

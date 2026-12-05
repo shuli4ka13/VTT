@@ -3,7 +3,7 @@ import type { Bound } from '../bound-field.tsx';
 import { useState } from 'react';
 import { editPalette, paletteKeyOf, fitsPlace, dieKindsOf as kindsOf, placesOf, ROLL_KIND_WORDS, ADVANTAGE_METHODS, installMethod, cancels } from '@vtt/engine';
 import { editNotation, editReadback, joinReadback } from '../readback.ts';
-import { Card, CardHead, Input, Button, Select } from '../../../ui/primitives.tsx';
+import { Card, CardHead, Input, Button, Select, Dialog, SummaryRow, DialogStep } from '../../../ui/primitives.tsx';
 import { RollsPick } from '../rolls-pick.tsx';
 import { AddendPick } from '../effects/cards/die-pick.tsx';
 import { newRollEdit } from '../factory.ts';
@@ -20,10 +20,15 @@ const PART_ABLE = ['addDie', 'keepBest', 'keepWorst', 'dieStep', 'explode', 'fli
 
 const PLUS = 'plus';
 
-const addRollEdit = (editSystem: EditSystem) => editSystem(draft => {
-  const made = newRollEdit(draft);
-  (draft.roll_edits ??= {})[made.key] = made.value;
-});
+const addRollEdit = (editSystem: EditSystem): string | null => {
+  let key: string | null = null;
+  editSystem(draft => {
+    const made = newRollEdit(draft);
+    (draft.roll_edits ??= {})[made.key] = made.value;
+    key = made.key;
+  });
+  return key;
+};
 
 const addFromCatalog = (editSystem: EditSystem, methodId: string) => editSystem(draft => {
   installMethod(draft, methodId);
@@ -164,18 +169,15 @@ function OpChip({ op, system, parts, onNumber, onCount, onPart, onChange, onRemo
   );
 }
 
-function WordRow({ wordKey, edit, system, editSystem, parts, used }: {
+function WordRow({ wordKey, edit, system, editSystem, parts }: {
   wordKey: string;
   edit: RollEdit;
   system: System;
   editSystem: EditSystem;
   parts: { name: string; label: string }[];
-  used: boolean;
 }) {
   const t = useT('rolls');
   const ops = (edit.ops ?? []) as Record<string, unknown>[];
-  const narrowed = Boolean(edit.tags?.length || edit.anyTags?.length);
-  const said = ops.length ? (narrowed ? null : editNotation({ ops }, system)) ?? joinReadback(editReadback({ ops }, system)) : t('edits.word.empty');
   const opAt = (i: number) => (draft: System) => draft.roll_edits?.[wordKey]?.ops?.[i] as Record<string, unknown> | undefined;
   return (
     <div className="dict-block roll-word">
@@ -190,19 +192,8 @@ function WordRow({ wordKey, edit, system, editSystem, parts, used }: {
             })}
           />
         </span>
-        <span className={ops.length ? 'roll-word__said' : 'roll-word__said roll-word__said--hole'}>{said}</span>
-        <Button
-          size="sm" variant="danger" disabled={used}
-          title={used ? t('edits.word.usedTitle') : undefined}
-          onClick={() => editSystem(draft => {
-            delete draft.roll_edits?.[wordKey];
-            for (const other of Object.values(draft.roll_edits ?? {})) unlinkFrom(other, wordKey);
-          })}
-        >
-          {t('common:remove')}
-        </Button>
       </div>
-      <Cancels wordKey={wordKey} edit={edit} system={system} editSystem={editSystem} />
+      <DialogStep n={1} title={t('edits.step.does')}>
       <div className="dict-row dict-row--wrap roll-word__ops">
         {ops.map((op, i) => (
           <OpChip
@@ -249,6 +240,11 @@ function WordRow({ wordKey, edit, system, editSystem, parts, used }: {
           }}
         />
       </div>
+      </DialogStep>
+      <DialogStep n={2} title={t('edits.step.joins')}>
+        <Cancels wordKey={wordKey} edit={edit} system={system} editSystem={editSystem} />
+      </DialogStep>
+      <DialogStep n={3} title={t('edits.step.where')}>
       <div className="dict-row dict-row--wrap roll-line">
         <RollsPick
           system={system}
@@ -261,6 +257,7 @@ function WordRow({ wordKey, edit, system, editSystem, parts, used }: {
           })}
         />
       </div>
+      </DialogStep>
     </div>
   );
 }
@@ -326,30 +323,52 @@ function Cancels({ wordKey, edit, system, editSystem }: { wordKey: string; edit:
   );
 }
 
+export const editSaid = (edit: RollEdit, system: System): string => {
+  const ops = (edit.ops ?? []) as Record<string, unknown>[];
+  if (!ops.length) return '';
+  const narrowed = Boolean(edit.tags?.length || edit.anyTags?.length);
+  return (narrowed ? null : editNotation({ ops }, system)) ?? joinReadback(editReadback({ ops }, system));
+};
+
 export function RollEditsSection({ system, editSystem, usage }: Props) {
   const t = useT('rolls');
   const entries = Object.entries(system.roll_edits ?? {});
   const parts = partsOf(system);
+  const [open, setOpen] = useState<string | null>(null);
+  const opened = open ? entries.find(([key]) => key === open) : undefined;
 
   return (
     <Card>
       <CardHead
         title={t('edits.section.title')}
         sub={t('edits.section.sub')}
-        actions={<Button size="sm" onClick={() => addRollEdit(editSystem)}>{t('edits.section.add')}</Button>}
+        actions={<Button size="sm" onClick={() => setOpen(addRollEdit(editSystem))}>{t('edits.section.add')}</Button>}
       />
       {entries.length === 0 ? (
         <span className="faint">{t('edits.section.empty')}</span>
       ) : (
-        <div className="stack">
+        <div className="summary-list">
           {entries.map(([key, edit]) => (
-            <WordRow
-              key={key} wordKey={key} edit={edit} system={system} editSystem={editSystem}
-              parts={parts} used={isUsed(usage, 'rollEdit', key)}
-            />
+            <SummaryRow key={key} name={edit.label || t('edits.word.namePlaceholder')} said={editSaid(edit, system)}
+              {...((edit.ops ?? []).length ? {} : { bad: t('edits.word.empty') })}
+              onClick={() => setOpen(key)} />
           ))}
         </div>
       )}
+      {opened ? (
+        <Dialog open title={opened[1].label || t('edits.word.namePlaceholder')} label={t('edits.dialog')} sub={editSaid(opened[1], system)} wide live onClose={() => setOpen(null)}
+          onDelete={() => {
+            const key = opened[0];
+            setOpen(null);
+            editSystem(draft => {
+              delete draft.roll_edits?.[key];
+              for (const other of Object.values(draft.roll_edits ?? {})) unlinkFrom(other, key);
+            });
+          }}
+          {...(isUsed(usage, 'rollEdit', opened[0]) ? { deleteLocked: t('edits.word.usedTitle') } : {})}>
+          <WordRow wordKey={opened[0]} edit={opened[1]} system={system} editSystem={editSystem} parts={parts} />
+        </Dialog>
+      ) : null}
     </Card>
   );
 }

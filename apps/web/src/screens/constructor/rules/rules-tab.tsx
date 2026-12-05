@@ -84,7 +84,7 @@ export function RulesTab() {
         body: (
           <>
             {section === 'rolls' ? (
-              <div className="stack">
+              <div className="rules-cols">
                 <DiceSection system={system} editSystem={editSystem} usage={usage} />
                 <RollsSection system={system} editSystem={editSystem} />
                 <RollEditsSection system={system} editSystem={editSystem} usage={usage} />

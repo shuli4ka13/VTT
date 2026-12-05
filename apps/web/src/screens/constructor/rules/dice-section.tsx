@@ -1,8 +1,8 @@
 import { readingKinds, kindsOfDie, rollsCounting, ROLL_KIND_WORDS, COUNT_BY_ROLL } from '@vtt/engine';
 import { Readback } from '../effects/cards/group-card.tsx';
-import { dieReadback } from '../readback.ts';
+import { dieReadback, joinReadback } from '../readback.ts';
 import { slugOf } from '../../../store/world.ts';
-import { Card, CardHead, Input, NumInput, Button, Select } from '../../../ui/primitives.tsx';
+import { Card, CardHead, Input, NumInput, Button, Select, Dialog, SettingRow, SummaryRow } from '../../../ui/primitives.tsx';
 import { useState } from 'react';
 import { boundOf, boundText } from '../bound-field.tsx';
 import type { Bound } from '../bound-field.tsx';
@@ -21,10 +21,15 @@ interface Props { system: System; editSystem: EditSystem; usage: UsageIndex }
 export const dieEntries = (system: System): [string, SystemConstant][] =>
   Object.entries(system.constants ?? {}).filter(([, c]) => c.kind === 'die');
 
-const addDie = (editSystem: EditSystem, kind: DieKind) => editSystem(draft => {
-  const made = newDie(draft, kind);
-  (draft.constants ??= {})[made.key] = made.value;
-});
+const addDie = (editSystem: EditSystem, kind: DieKind): string | null => {
+  let key: string | null = null;
+  editSystem(draft => {
+    const made = newDie(draft, kind);
+    (draft.constants ??= {})[made.key] = made.value;
+    key = made.key;
+  });
+  return key;
+};
 
 function readKindOf(constant: SystemConstant): string {
   const read = constant.read;
@@ -37,6 +42,8 @@ const kindWords = (system: System, key: string): string => kindsOfDie(system, ke
 export function DiceSection({ system, editSystem, usage }: Props) {
   const t = useT('rolls');
   const entries = dieEntries(system);
+  const [open, setOpen] = useState<string | null>(null);
+  const opened = open ? entries.find(([key]) => key === open) : undefined;
 
   return (
     <Card>
@@ -47,106 +54,112 @@ export function DiceSection({ system, editSystem, usage }: Props) {
           <span className="head-pick">
             <Select<string> value="" label={t('dice.addLabel')} title={t('dice.addTitle')}
               options={[['', t('dice.add')], ...dieKinds()]}
-              onChange={kind => { if (kind) addDie(editSystem, kind as DieKind); }} />
+              onChange={kind => { if (kind) setOpen(addDie(editSystem, kind as DieKind)); }} />
           </span>
         )}
       />
       {entries.length === 0 ? (
         <span className="faint">{t('dice.empty')}</span>
       ) : (
-        <div className="stack">
+        <div className="summary-list">
           {entries.map(([key, constant]) => {
-            const dice = constant.dice ?? [];
-            const inUse = isUsed(usage, 'constant', key);
-            const total = diceCount(dice);
-
-            const counting = rollsCounting(system, key);
-            const readKind = readKindOf(constant);
             const driven = Object.values(system.rolls ?? {}).some(roll => roll.die === key && roll.number === 'count');
-            const asksReading = total !== 1 || readKind !== 'sum' || driven;
-            const countRead = typeof constant.read === 'object' && constant.read.kind === 'count' ? constant.read : null;
-
-            const editDice = (change: (list: DiceTerm[]) => void) => editSystem(draft => {
-              const cur = draft.constants?.[key];
-              if (!cur) return;
-              cur.dice ??= [];
-              change(cur.dice);
-            });
-
-            const reading = (
-              <>
-                  <div className="dict-row">
-                    <span className="dict-row__label">{t('dice.reads')}</span>
-                    <Select
-                      value={readKind}
-                      options={readingKinds().map(r => [r.kind, r.label] as const) as never}
-                      onChange={kind => editSystem(draft => {
-                        const cur = draft.constants?.[key];
-                        if (!cur) return;
-
-                        if (kind === 'sum') delete cur.read;
-                        else if (kind === 'count') {
-                          cur.read = { kind: 'count', atLeast: (dice[0]?.sides ?? 6) - 1 };
-                        } else cur.read = kind as 'best' | 'worst';
-                      })}
-                    />
-                    {readKind === 'count' ? (
-                      <>
-                        <span className="dict-row__label dict-row__label--tight">{t('dice.atLeast')}</span>
-                        <span className="dict-row__num">
-                          <Input
-                            mono
-                            value={String(countRead?.atLeast ?? '')}
-                            onChange={text => editSystem(draft => {
-                              const cur = draft.constants?.[key];
-                              const n = Number(text);
-                              if (cur && Number.isFinite(n)) cur.read = { kind: 'count', atLeast: n };
-                            })}
-                          />
-                        </span>
-                      </>
-                    ) : null}
-                  </div>
-              </>
-            );
-
+            const kinds = kindWords(system, key);
             return (
-
-              <div key={key} className="dict-block">
-                <div className="dict-row">
-                  <Input
-                    value={constant.label ?? ''}
-                    placeholder={t('dice.namePlaceholder')}
-                    onChange={label => editSystem(draft => {
-                      const cur = draft.constants?.[key];
-                      if (cur) cur.label = label;
-                    })}
-                  />
-                  <span className="locked">
-                    <Button
-                      size="sm" variant="danger" disabled={inUse}
-                      onClick={() => editSystem(draft => { delete draft.constants?.[key]; })}
-                    >
-                      {t('common:remove')}
-                    </Button>
-                    {inUse ? <LockedTip users={usersOf(usage, 'constant', key, system)} /> : null}
-                  </span>
-                </div>
-
-                <Readback segments={dieReadback(constant, system, driven)} />
-                <span className="faint">{kindWords(system, key)}</span>
-
-                <DiceComposer dice={dice} onEdit={editDice} driven={driven} system={system} />
-                {counting.length ? <span className="faint">{COUNT_BY_ROLL(counting)}</span> : null}
-
-                {asksReading ? reading : null}
-              </div>
+              <SummaryRow key={key} name={constant.label || t('dice.namePlaceholder')}
+                said={joinReadback(dieReadback(constant, system, driven))}
+                {...(kinds ? { tags: [kinds] } : {})}
+                {...((constant.dice ?? []).length ? {} : { bad: t('dice.noDice') })}
+                onClick={() => setOpen(key)} />
             );
-
           })}
         </div>
       )}
+      {opened ? (
+        <DieDialog dieKey={opened[0]} constant={opened[1]} system={system} editSystem={editSystem} usage={usage} onClose={() => setOpen(null)} />
+      ) : null}
     </Card>
+  );
+}
+
+function DieDialog({ dieKey: key, constant, system, editSystem, usage, onClose }: Props & { dieKey: string; constant: SystemConstant; onClose: () => void }) {
+  const t = useT('rolls');
+  const dice = constant.dice ?? [];
+  const inUse = isUsed(usage, 'constant', key);
+  const total = diceCount(dice);
+
+  const counting = rollsCounting(system, key);
+  const readKind = readKindOf(constant);
+  const driven = Object.values(system.rolls ?? {}).some(roll => roll.die === key && roll.number === 'count');
+  const asksReading = total !== 1 || readKind !== 'sum' || driven;
+  const countRead = typeof constant.read === 'object' && constant.read.kind === 'count' ? constant.read : null;
+
+  const editDice = (change: (list: DiceTerm[]) => void) => editSystem(draft => {
+    const cur = draft.constants?.[key];
+    if (!cur) return;
+    cur.dice ??= [];
+    change(cur.dice);
+  });
+
+  const reading = (
+    <>
+        <div className="dict-row">
+          <span className="dict-row__label">{t('dice.reads')}</span>
+          <Select
+            value={readKind}
+            options={readingKinds().map(r => [r.kind, r.label] as const) as never}
+            onChange={kind => editSystem(draft => {
+              const cur = draft.constants?.[key];
+              if (!cur) return;
+
+              if (kind === 'sum') delete cur.read;
+              else if (kind === 'count') {
+                cur.read = { kind: 'count', atLeast: (dice[0]?.sides ?? 6) - 1 };
+              } else cur.read = kind as 'best' | 'worst';
+            })}
+          />
+          {readKind === 'count' ? (
+            <>
+              <span className="dict-row__label dict-row__label--tight">{t('dice.atLeast')}</span>
+              <span className="dict-row__num">
+                <Input
+                  mono
+                  value={String(countRead?.atLeast ?? '')}
+                  onChange={text => editSystem(draft => {
+                    const cur = draft.constants?.[key];
+                    const n = Number(text);
+                    if (cur && Number.isFinite(n)) cur.read = { kind: 'count', atLeast: n };
+                  })}
+                />
+              </span>
+            </>
+          ) : null}
+        </div>
+    </>
+  );
+
+  const users = inUse ? usersOf(usage, 'constant', key, system) : [];
+  return (
+    <Dialog open title={constant.label || t('dice.namePlaceholder')} label={t('dice.dialog')} wide live onClose={onClose}
+      onDelete={() => { onClose(); editSystem(draft => { delete draft.constants?.[key]; }); }}
+      {...(inUse ? { deleteLocked: t('dice.usedBy', { list: users.join(', ') }) } : {})}>
+      <SettingRow label={t('dice.name')}>
+        <Input
+          value={constant.label ?? ''}
+          placeholder={t('dice.namePlaceholder')}
+          onChange={label => editSystem(draft => {
+            const cur = draft.constants?.[key];
+            if (cur) cur.label = label;
+          })}
+        />
+      </SettingRow>
+      <Readback segments={dieReadback(constant, system, driven)} />
+      <span className="faint">{kindWords(system, key)}</span>
+      <DiceComposer dice={dice} onEdit={editDice} driven={driven} system={system} />
+      {counting.length ? <span className="faint">{COUNT_BY_ROLL(counting)}</span> : null}
+      {asksReading ? reading : null}
+      {inUse ? <LockedTip users={users} /> : null}
+    </Dialog>
   );
 }
 

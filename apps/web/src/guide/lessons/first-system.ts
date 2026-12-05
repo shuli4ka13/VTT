@@ -163,7 +163,7 @@ export const firstSystem: Lesson = lazyLesson('first-system', words => {
           { at: { text: t('rolls:dice.add') }, say: t('lessonFirstSystem:die.add'), done: view => Object.values(view.system.constants ?? {}).some(constant => constant.kind === 'die') },
           { at: { input: t('rolls:dice.namePlaceholder') }, say: t('lessonFirstSystem:die.name') },
         ],
-        via: { text: t('tables:section.rolls'), in: t('tables:section.title') },
+        via: [{ text: t('rolls:dice.namePlaceholder'), in: t('rolls:dice.title') }, { text: t('tables:section.rolls'), in: t('tables:section.title') }],
         done: view => Object.values(view.system.constants ?? {}).some(constant =>
           constant.kind === 'die' && constant.label?.trim() === DIE && constant.dice?.[0]?.sides === 20),
         result: () => t('lessonFirstSystem:die.result'),
