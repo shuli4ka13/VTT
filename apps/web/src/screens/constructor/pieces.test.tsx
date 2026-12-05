@@ -11,10 +11,10 @@ import { lintSystem, errorsOf, fieldsOf, blockLabel } from '@vtt/engine';
 
 const openPieces = () => {
   fireEvent.click(screen.getByRole('button', { name: '+ Блок' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Из образцов' }));
+  fireEvent.click(screen.getByRole('tab', { name: 'Из образцов' }));
 };
 const allSettings = () => {
-  const more = screen.queryByRole('button', { name: 'Все настройки' });
+  const more = screen.queryByRole('button', { name: 'Свойства поля →' }) ?? screen.queryByRole('button', { name: 'Все настройки' });
   if (more) fireEvent.click(more);
 };
 
@@ -80,26 +80,30 @@ describe('вид поля на листе выбирается в констру
     }));
   });
 
+  const pop = () => document.querySelector<HTMLElement>('.view-pop')!;
   const gallery = (name = 'Вид') => screen.getByRole('radiogroup', { name });
-  const tile = (name: string, group = 'Вид') => within(gallery(group)).getByRole('radio', { name });
+  const tile = (name: string) => within(pop()).getByRole('radio', { name });
   const part = () => useWorld.getState().system.blocks![0]!.parts[0]!;
 
-  it('плитка «Полоса» ложится в блок, а не в таблицу; «Как есть» убирает вид', () => {
+  it('плитка «Крупно» ложится в блок, а не в таблицу; «Как есть» убирает вид', () => {
     renderOpen(<SheetTab />);
-    fireEvent.click(tile('Полоса'));
-    expect(fieldsOf(useWorld.getState().system)[0]!.control).toEqual({ kind: 'bar' });
-    expect(part().views).toEqual({ хиты: { kind: 'bar' } });
+    fireEvent.click(tile('Крупно'));
+    expect(fieldsOf(useWorld.getState().system)[0]!.control).toEqual({ kind: 'big' });
+    expect(part().views).toEqual({ хиты: { kind: 'big' } });
     expect('control' in useWorld.getState().system.tables!.лист!.columns![0]!).toBe(false);
-    expect(tile('Полоса').getAttribute('aria-checked')).toBe('true');
+    expect(tile('Крупно').getAttribute('aria-checked')).toBe('true');
 
     fireEvent.click(tile('Как есть'));
     expect(part().views).toBeUndefined();
   });
 
-  it('«Точки» без верха: плитка и панель говорят, чего не хватает; «+ колонка для максимума» заводит колонку и ссылку', () => {
+  it('«Точки» без верха: окно у поля и панель говорят, чего не хватает; «+ колонка для максимума» заводит колонку и ссылку', () => {
     renderOpen(<SheetTab />);
-    expect(tile('Точки').textContent).toContain('нужен максимум');
-    fireEvent.click(tile('Точки'));
+    expect(pop().textContent).toContain('«Точки»');
+    expect(pop().textContent).toContain('когда у поля будет максимум');
+    allSettings();
+    expect(within(gallery()).getByRole('radio', { name: 'Точки' }).textContent).toContain('нужен максимум');
+    fireEvent.click(within(gallery()).getByRole('radio', { name: 'Точки' }));
     expect(screen.getByText(/не хватает: максимум/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: '+ колонка для максимума' }));
     const columns = useWorld.getState().system.tables!.лист!.columns!;
@@ -129,7 +133,7 @@ describe('вид поля на листе выбирается в констру
       activeFieldTag: 'мод',
     }));
     renderOpen(<SheetTab />);
-    expect(within(gallery()).queryByRole('radio', { name: 'Минус и плюс' })).toBeNull();
+    expect(within(pop()).queryByRole('radio', { name: 'Минус и плюс' })).toBeNull();
     fireEvent.click(tile('Со знаком'));
     expect(part().views).toEqual({ мод: { kind: 'signed' } });
   });
@@ -146,6 +150,7 @@ describe('вид поля на листе выбирается в констру
       activeFieldTag: 'навыки.атлетика.ранг',
     }));
     renderOpen(<SheetTab />);
+    allSettings();
     expect(screen.queryAllByRole('radiogroup').some(el => /^Вид «/.test(el.getAttribute('aria-label') ?? ''))).toBe(false);
     fireEvent.click(screen.getByText('Для этой строки'));
     expect(part().views).toEqual({ ранг: { kind: 'stepper', step: 2 }, 'атлетика.ранг': { kind: 'stepper', step: 2 } });
@@ -169,11 +174,10 @@ describe('вид поля на листе выбирается в констру
       activeIn: 'Навыки',
     }));
     renderOpen(<SheetTab />);
-    allSettings();
-    fireEvent.click(tile('Полоса'));
+    fireEvent.click(tile('Крупно'));
     const parts = useWorld.getState().system.blocks![0]!.parts;
     expect(parts[0]!.views).toBeUndefined();
-    expect(parts[1]!.views).toEqual({ ранг: { kind: 'bar' } });
-    expect(fieldsOf(useWorld.getState().system).find(f => f.tag === 'навыки.скрытность.ранг')!.control).toEqual({ kind: 'bar' });
+    expect(parts[1]!.views).toEqual({ ранг: { kind: 'big' } });
+    expect(fieldsOf(useWorld.getState().system).find(f => f.tag === 'навыки.скрытность.ранг')!.control).toEqual({ kind: 'big' });
   });
 });

@@ -38,6 +38,7 @@ export const tables: Lesson = lazyLesson('tables', words => {
   const KINDS = t('sheetTab:tab.viewKinds');
   const SAMPLE = t('sheetTab:tab.viewSample');
   const ALL = t('ui:dialog.allSettings');
+  const PROPS = t('sheetTab:view.props');
   const NAME_BLOCK = t('common:name.block');
   const NAME_TABLE = t('common:name.table');
   const NAME_ROW = t('common:name.row');
@@ -105,7 +106,7 @@ export const tables: Lesson = lazyLesson('tables', words => {
   };
 
   const sampleShown = (): boolean =>
-    [...document.querySelectorAll('.segmented__item[aria-pressed="true"]')].some(el => same(el.textContent, SAMPLE));
+    [...document.querySelectorAll('.segmented__item[aria-pressed="true"], .sheet-sub__link[aria-pressed="true"]')].some(el => same(el.textContent, SAMPLE));
 
   const kindsFirst: Move = { at: { text: KINDS }, say: t('lessonTables:kindsFirst'), done: () => visible({ text: ADD_BLOCK, in: SHEETS }), maybe: true };
 
@@ -266,7 +267,7 @@ export const tables: Lesson = lazyLesson('tables', words => {
           },
           { at: [FORMULA_DONE, { text: FOR_SHEETS }], say: t('lessonTables:armor.enter') },
         ],
-        via: [{ text: ALL }, { text: ARMOR }, { text: COMBAT, in: SHEETS }],
+        via: [{ text: PROPS }, { text: ALL }, { text: ARMOR }, { text: COMBAT, in: SHEETS }],
         done: view => armorRight(view, armorExpr(view)),
         result: () => t('lessonTables:armor.result'),
       },

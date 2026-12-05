@@ -21,6 +21,7 @@ export const ready: Lesson = lazyLesson('ready', words => {
   const READY = t('sheetTab:add.ready');
   const ADD = t('sheetTab:tab.addBlock');
   const ALL = t('ui:dialog.allSettings');
+  const PROPS = t('sheetTab:view.props');
   const NEAR = t('effects:tab.near');
   const DONORS = t('effects:preview.donors');
   const EFFECTS = t('records:donors.effects');
@@ -81,7 +82,7 @@ export const ready: Lesson = lazyLesson('ready', words => {
           { at: { text: DELETE }, say: t('lessonReady:drop.delete'), done: () => visible({ text: SURE }) },
           { at: { text: SURE }, say: t('lessonReady:drop.confirm') },
         ],
-        via: [{ text: ALL }],
+        via: [{ text: PROPS }, { text: ALL }],
         done: view => Boolean(stats(view)) && Boolean(fieldBy(view.system, CLASS)) && !fieldBy(view.system, INSPIRATION),
         traps: [{
           when: view => Boolean(stats(view)) && !hasRow(view, CHARISMA) && errorsOf(view.system) > 0,

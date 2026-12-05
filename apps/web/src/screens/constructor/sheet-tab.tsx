@@ -1,21 +1,22 @@
 import { useWorld } from '../../store/world.ts';
 import { Columns } from '../../ui/layout.tsx';
-import { Button, Empty, DangerButton, Card, Dialog, Popover, SettingRow, Select } from '../../ui/primitives.tsx';
+import { Button, DangerButton, Card, Dialog, Popover } from '../../ui/primitives.tsx';
 import { takesBounds } from '../../sheet/views/index.tsx';
 import { DonorPalette } from './donors.tsx';
-import { CharacterSection, addSheetBlock } from './rules/character-section.tsx';
+import { CharacterSection, addSheetBlock, addSheetField } from './rules/character-section.tsx';
 import { blockLabel, pageLabel, cellHead, setWidth, widthWords, GRID } from '@vtt/engine';
+import { removeBlock } from './block-panel.tsx';
+import { FieldViewPop } from './field-view-pop.tsx';
 import { useState, useRef, useEffect, Fragment } from 'react';
 import type { ReactNode } from 'react';
 import { useUsage } from './usage.ts';
-import { Segmented } from '../../ui/primitives.tsx';
 import { BlockViewField, holds } from './table-field.tsx';
 import { TableColumnCard, TableCard } from './rules/tables-section.tsx';
 import { BlockPanel } from './block-panel.tsx';
 import { PagePanel, PageBar } from './page-panel.tsx';
 import { ThingPanel } from './thing-panel.tsx';
 import { RowPanel } from './row-panel.tsx';
-import { SheetSample } from './sheet-sample.tsx';
+import { SheetSample, SampleSwitches, useSampleMode } from './sheet-sample.tsx';
 import type { System } from '@vtt/schema';
 import { fieldOf, rowKeyOf, isSingle, tableColumnsOf } from '@vtt/engine';
 import type { Field as FieldModel } from '@vtt/engine';
@@ -52,6 +53,8 @@ export function SheetTab() {
   const [full, setFull] = useState<string | null>(null);
   const [pageSettings, setPageSettings] = useState(false);
   const [adding, setAdding] = useState<'empty' | 'ready' | null>(null);
+  const mode = useSampleMode();
+  const activeIn = useWorld(s => s.activeIn);
   const usage = useUsage();
   const narrow = useNarrow();
   const [, setTick] = useState(0);
@@ -65,7 +68,9 @@ export function SheetTab() {
   const close = () => { setFull(null); pick(CLOSED); };
   const settings = t('tab.settings');
   const fieldAnchor = active && full !== active.tag ? anchorOf('.sheet-pick--on') : null;
-  const blockAnchor = blockOpen && full !== `block:${activeBlock}` ? anchorOf(`[data-block="${CSS.escape(activeBlock!)}"]`) : null;
+  const barBlock = view === 'sample' && mode.who === 'author'
+    ? (blockOpen && full !== `block:${activeBlock}` ? activeBlock : active && activeIn && full !== active.tag ? activeIn : null)
+    : null;
   const pageOpen = pageSettings && Boolean(activePage && system.pages?.some(p => p.key === activePage));
 
   const dialog = (title: string, body: ReactNode, wide = false) => (
@@ -77,7 +82,7 @@ export function SheetTab() {
       const homes = (active.placements ?? []).map(place => place.group);
       if (fieldAnchor && homes.length) {
         return (
-          <Popover anchor={fieldAnchor} open onClose={close} title={t('view.popTitle', { name: active.label || active.tag })} onMore={() => setFull(active.tag)}>
+          <Popover anchor={fieldAnchor} open onClose={close} title={t('view.popTitle', { name: active.label || active.tag })} more={t('view.props')} onMore={() => setFull(active.tag)}>
             <FieldViewPick field={active} system={system} />
           </Popover>
         );
@@ -87,13 +92,7 @@ export function SheetTab() {
     if (rowOpen) return dialog(t('tab.rowTitle'), <Docked kind="row" id={`${activeRow!.table}|${activeRow!.row}`}><RowPanel table={activeRow!.table} row={activeRow!.row} system={system} /></Docked>, true);
     if (columnOpen) return dialog(t('tab.columnTitle'), <Docked kind="column" id={columnAddress(activeColumn!.table, activeColumn!.column, isSingle(system.tables?.[activeColumn!.table]))}><ColumnPanel table={activeColumn!.table} column={activeColumn!.column} system={system} /></Docked>, true);
     if (blockOpen) {
-      if (blockAnchor) {
-        return (
-          <Popover anchor={blockAnchor} open onClose={close} title={blockLabel(system, activeBlock!)} onMore={() => setFull(`block:${activeBlock}`)}>
-            <BlockQuick name={activeBlock!} system={system} />
-          </Popover>
-        );
-      }
+      if (barBlock === activeBlock) return null;
       return dialog(blockLabel(system, activeBlock!), <Docked kind="block" id={activeBlock!}><BlockPanel name={activeBlock!} system={system} /></Docked>, true);
     }
     if (thingOpen) return dialog(system.tables?.[activeThing!]?.label || activeThing!, <Docked kind="kind" id={activeThing!}><ThingPanel table={activeThing!} system={system} /></Docked>, true);
@@ -102,39 +101,107 @@ export function SheetTab() {
     return null;
   })();
 
+  const hint = view !== 'sample' ? null
+    : mode.who !== 'author' ? t('hint.player')
+      : barBlock ? t('hint.picked') : t('hint.idle');
+  const bar = barBlock ? (
+    <BlockBar name={barBlock} system={system}
+      onField={tag => setFull(tag)}
+      onMore={() => { pick({ activeBlock: barBlock, activeFieldTag: null, activeColumn: null, activeRow: null, activeSheetTable: null }); setFull(`block:${barBlock}`); }} />
+  ) : null;
+
   return (
     <Columns main={{ body: (
-    <div className="sheet-tab">
-      <div className="sheet-tab__bar">
-        <Segmented
-          value={view}
-          options={[{ key: 'sample', label: t('tab.viewSample') }, { key: 'kinds', label: t('tab.viewKinds') }]}
-          onChange={next => setView(next as 'sample' | 'kinds')}
-        />
-        {view === 'sample' ? <PageBar system={system} onSettings={() => setPageSettings(true)} /> : null}
+    <div className="sheet-tab" onClick={event => { if (event.target === event.currentTarget) close(); }}>
+      <div className="sheet-sub">
+        {view === 'sample' ? <PageBar system={system} onSettings={() => setPageSettings(true)} /> : <span />}
+        <div className="sheet-sub__end">
+          {view === 'sample' ? <SampleSwitches mode={mode} system={system} /> : null}
+          <div className="sheet-sub__views">
+            {(['sample', 'kinds'] as const).map(key => (
+              <button key={key} type="button" aria-pressed={view === key}
+                className={`sheet-sub__link${view === key ? ' sheet-sub__link--on' : ''}`}
+                onClick={() => setView(key)}>{key === 'sample' ? t('tab.viewSample') : t('tab.viewKinds')}</button>
+            ))}
+          </div>
+        </div>
       </div>
+      {hint ? <p className="sheet-hint">{hint}</p> : null}
       {view === 'sample'
-        ? <SheetSample system={system} picked={activeTag}
+        ? <SheetSample system={system} picked={activeTag} mode={mode}
+            author={{ block: barBlock, bar }}
             onPick={(tag, block) => { setFull(null); pick({ activeFieldTag: tag, activeIn: block ?? null, activeThing: null, activeGroupName: null, activeColumn: null, activeBlock: null, activeRow: null, activeSheetTable: null }); }}
             onPickBlock={name => { setFull(null); pick({ activeBlock: name, activeThing: null, activeFieldTag: null, activeColumn: null, activeRow: null, activeSheetTable: null }); }}
             onPickRow={(table, row) => pick({ activeRow: { table, row }, activeThing: null, activeFieldTag: null, activeColumn: null, activeBlock: null, activeSheetTable: null })} />
         : <CharacterSection docked system={system} editSystem={editSystem} usage={usage} onTable={id => pick({ activeTab: 'dictionaries', activeTableId: id })} />}
-      {view === 'sample' && !(system.blocks ?? []).length
-        ? <Empty title={t('tab.emptyTitle')} hint={t('tab.emptyHint')} action={<Button variant="add" onClick={() => setAdding('empty')}>{t('tab.addBlock')}</Button>} />
-        : view === 'sample' ? <Button variant="add" onClick={() => setAdding('empty')}>{t('tab.addBlock')}</Button> : null}
+      {view === 'sample' && mode.who === 'author' ? (
+        <>
+          {!(system.blocks ?? []).length ? <p className="sheet-hint">{t('tab.emptyHint')}</p> : null}
+          <button type="button" className="sheet-add" onClick={() => setAdding('empty')}>{t('tab.addBlock')}</button>
+        </>
+      ) : null}
       <Dialog open={adding !== null} title={t('add.title')} label={t('tab.lookup')} onClose={() => setAdding(null)} wide>
-        <Segmented value={adding ?? 'empty'} onChange={next => setAdding(next)}
-          options={[{ key: 'empty', label: t('add.empty') }, { key: 'ready', label: t('add.ready') }]} />
+        <div className="under-tabs" role="tablist">
+          {(['empty', 'ready'] as const).map(key => (
+            <button key={key} type="button" role="tab" aria-selected={adding === key}
+              className={`under-tabs__tab${adding === key ? ' under-tabs__tab--on' : ''}`}
+              onClick={() => setAdding(key)}>{t(`add.${key}`)}</button>
+          ))}
+        </div>
         {adding === 'ready' ? <DonorPalette kind="blocks" /> : (
-          <button type="button" className="card card--pick" onClick={() => { setAdding(null); addSheetBlock(system, editSystem, pick); }}>
-            <span className="card__title">{t('add.emptyTitle')}</span>
-            <span className="card__sub">{t('add.emptyHint')}</span>
-          </button>
+          <div className="add-cards">
+            <button type="button" className="add-card" onClick={() => {
+              setAdding(null);
+              addSheetBlock(system, editSystem, pick);
+              const made = useWorld.getState().activeBlock;
+              if (made) setFull(addSheetField(useWorld.getState().system, editSystem, pick, made));
+            }}>
+              <span className="add-card__title">{t('add.fields')}</span>
+              <span className="add-card__hint">{t('add.fieldsHint')}</span>
+            </button>
+            <button type="button" className="add-card" onClick={() => {
+              setAdding(null);
+              addSheetBlock(system, editSystem, pick);
+              const made = useWorld.getState().activeBlock;
+              if (made) setFull(`block:${made}`);
+            }}>
+              <span className="add-card__title">{t('add.table')}</span>
+              <span className="add-card__hint">{t('add.tableHint')}</span>
+            </button>
+          </div>
         )}
       </Dialog>
       {overlay}
     </div>
     ) }} />
+  );
+}
+
+const WIDTHS: readonly (readonly [number, string])[] = [[4, '⅓'], [6, '½'], [8, '⅔'], [GRID, '']];
+
+function BlockBar({ name, system, onField, onMore }: { name: string; system: System; onField: (tag: string) => void; onMore: () => void }) {
+  const t = useT('sheetTab');
+  const editSystem = useWorld(s => s.editSystem);
+  const pick = useWorld(s => s.pick);
+  const [sure, setSure] = useState(false);
+  const width = cellHead(system, name)?.width ?? GRID;
+  return (
+    <div className="block-bar" role="toolbar" aria-label={t('bar.aria', { name: blockLabel(system, name) })} onClick={event => event.stopPropagation()}>
+      <span className="block-bar__label">{t('bar.width')}</span>
+      {WIDTHS.map(([n, mark]) => (
+        <button key={n} type="button" aria-pressed={width === n} title={widthWords(n)}
+          className={`block-bar__btn${width === n ? ' block-bar__btn--on' : ''}`}
+          onClick={() => editSystem(draft => setWidth(draft, name, n))}>{mark || t('bar.full')}</button>
+      ))}
+      {WIDTHS.some(([n]) => n === width) ? null : <span className="block-bar__label">{widthWords(width)}</span>}
+      <span className="block-bar__rule" aria-hidden="true" />
+      <button type="button" className="block-bar__btn" onClick={() => onField(addSheetField(system, editSystem, pick, name))}>{t('bar.addField')}</button>
+      <button type="button" className="block-bar__btn block-bar__btn--danger"
+        onClick={() => { if (!sure) { setSure(true); return; } editSystem(draft => removeBlock(draft, name)); pick({ activeBlock: null, activeFieldTag: null }); }}>
+        {sure ? t('bar.sure') : t('bar.remove')}
+      </button>
+      <button type="button" className="block-bar__btn" aria-label={t('bar.more')} title={t('bar.more')} onClick={onMore}>⋯</button>
+    </div>
   );
 }
 
@@ -146,20 +213,7 @@ function FieldViewPick({ field, system }: { field: FieldModel; system: System })
   const homes = (field.placements ?? []).map(place => place.group);
   const block = activeIn && homes.includes(activeIn) ? activeIn : homes[0];
   if (!block) return null;
-  return <BlockViewField tableId={field.home} column={column} system={system} block={block} {...(field.cell ? { row: field.cell.row } : {})} />;
-}
-
-function BlockQuick({ name, system }: { name: string; system: System }) {
-  const t = useT('sheetTab');
-  const editSystem = useWorld(s => s.editSystem);
-  const head = cellHead(system, name);
-  return (
-    <SettingRow label={t('block.width.label')}>
-      <Select<string> label={t('block.width.aria')} value={String(head?.width ?? GRID)}
-        options={Array.from({ length: GRID }, (_, at) => [String(at + 1), widthWords(at + 1)] as const).reverse()}
-        onChange={next => editSystem(draft => setWidth(draft, name, Number(next)))} />
-    </SettingRow>
-  );
+  return <FieldViewPop tableId={field.home} column={column} system={system} block={block} {...(field.cell ? { row: field.cell.row } : {})} />;
 }
 
 function TablePanel({ id, system }: { id: string; system: System }) {

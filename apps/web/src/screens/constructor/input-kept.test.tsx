@@ -257,9 +257,9 @@ describe('ввод не пропадает: редактор живёт у су�
     expect(Object.keys(system().sheets ?? {})).toHaveLength(2);
 
     press('образец листа');
-    press('+ страница');
+    press('+ Страница');
     expectTyping('как зовётся страница');
-    press('+ страница');
+    press('+ Страница');
     expectTyping('как зовётся страница');
     expect(focused()).toHaveProperty('value', 'Страница 2');
   });

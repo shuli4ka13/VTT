@@ -33,12 +33,12 @@ describe('страницы листа в конструкторе', () => {
   it('«+ страница»: первая зовётся «Основное», дальше «Страница N», новая открывается', () => {
     load(undefined);
     render(<LiveBar />);
-    fireEvent.click(screen.getByText('+ страница'));
+    fireEvent.click(screen.getByText('+ Страница'));
     expect(sys().pages).toEqual([{ key: 'osnovnoe', label: 'Основное' }]);
     expect(useWorld.getState().activePage).toBe('osnovnoe');
     cleanup();
     render(<LiveBar />);
-    fireEvent.click(screen.getByText('+ страница'));
+    fireEvent.click(screen.getByText('+ Страница'));
     expect(sys().pages!.map(p => p.key)).toEqual(['osnovnoe', 'stranica_2']);
     expect(sys().pages!.map(p => p.label)).toEqual(['Основное', 'Страница 2']);
   });

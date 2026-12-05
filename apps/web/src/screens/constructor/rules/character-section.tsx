@@ -55,6 +55,14 @@ export function addSheetBlock(system: System, editSystem: WorldState['editSystem
   pick({ activeBlock: key, activeFieldTag: null, activeColumn: null, activeRow: null });
 }
 
+export function addSheetField(system: System, editSystem: WorldState['editSystem'], pick: WorldState['pick'], block?: string): string {
+  focusNew(tPlain('common:name.field'));
+  const made = newColumn(system);
+  editSystem(draft => addColumn(draft, made.value, 'sheet', block));
+  pick({ activeFieldTag: made.key, activeIn: block ?? null, activeBlock: null, activeColumn: null, activeRow: null });
+  return made.key;
+}
+
 export function CharacterSection({ system, editSystem, docked }: {
   docked?: boolean;
   system: System;

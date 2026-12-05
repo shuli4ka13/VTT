@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { useWorld, useBook } from '../../store/world.ts';
 import { useReader } from '../../engine/use-calc.ts';
 import { SheetView } from '../../sheet/sheet-view.tsx';
-import { Card, Chip, Field, Select, Button, Fold, Segmented } from '../../ui/primitives.tsx';
+import { Chip, Select, Button, Fold, Segmented } from '../../ui/primitives.tsx';
 import { recordDetails } from '../../sheet/record-view.tsx';
 import { ThingsList, ThingLine } from '../../sheet/things-list.tsx';
 import { shows, sheetKinds, shownOn, recordKinds, recordKindOf, availableActions, pageOfBlock, placeBlock, setWidth, setHeight, SHEET_LISTS, dice, fieldsOf, fieldOf, listOf, optionsOf, freshSheet, tableColumnsOf } from '@vtt/engine';
@@ -100,9 +100,51 @@ export function SamplePreview({ system, who, of }: { system: System; who: Previe
   );
 }
 
-export function SheetSample({ system, picked, onPick, onPickBlock, onPickRow }: {
+export interface SampleMode {
+  who: 'author' | PreviewWho;
+  size: 'desktop' | 'phone';
+  of: string;
+  setWho: (next: 'author' | PreviewWho) => void;
+  setSize: (next: 'desktop' | 'phone') => void;
+  setOf: (next: string) => void;
+}
+
+export function useSampleMode(): SampleMode {
+  const [who, setWhoNow] = useState<'author' | PreviewWho>('author');
+  const [size, setSizeNow] = useState<'desktop' | 'phone'>('desktop');
+  const [of, setOf] = useState('');
+  return {
+    who, size, of, setOf,
+    setWho: next => { setWhoNow(next); if (next === 'author') setSizeNow('desktop'); },
+    setSize: next => { setSizeNow(next); if (next === 'phone' && who === 'author') setWhoNow('player'); },
+  };
+}
+
+export function SampleSwitches({ mode, system }: { mode: SampleMode; system: System }) {
+  const t = useT('sheetTab');
+  const narrow = useNarrow();
+  const kinds = sheetKinds(system);
+  return (
+    <div className="inline sample-switch">
+      {kinds.length ? (
+        <Select label={t('sample.sheetKind')} value={mode.of}
+          options={[['', t('sample.allBlocks')], ...kinds.map(([key, k]) => [key, k.label ?? key] as const)] as never}
+          onChange={mode.setOf} />
+      ) : null}
+      <Segmented value={mode.who} onChange={mode.setWho}
+        options={[{ key: 'author', label: t('preview.author') }, { key: 'player', label: t('preview.player') }, { key: 'gm', label: t('preview.gm') }]} />
+      {narrow ? null : (
+        <Segmented value={mode.size} onChange={mode.setSize}
+          options={[{ key: 'desktop', label: t('preview.desktop') }, { key: 'phone', label: t('preview.phone') }]} />
+      )}
+    </div>
+  );
+}
+
+export function SheetSample({ system, picked, onPick, onPickBlock, onPickRow, mode: given, author }: {
   system: System; picked?: string | null; onPick?: (tag: string, block?: string) => void;
   onPickBlock?: (name: string) => void; onPickRow?: (table: string, row: string) => void;
+  mode?: SampleMode; author?: { block: string | null; bar?: ReactNode };
 }) {
   const t = useT('sheetTab');
   const compendium = useBook();
@@ -110,10 +152,9 @@ export function SheetSample({ system, picked, onPick, onPickBlock, onPickRow }: 
   const pick = useWorld(s => s.pick);
   const activePage = useWorld(s => s.activePage);
   const activeBlock = useWorld(s => s.activeBlock);
-  const kinds = sheetKinds(system);
-  const [of, setOf] = useState('');
-  const [who, setWho] = useState<'author' | PreviewWho>('author');
-  const [size, setSize] = useState<'desktop' | 'phone'>('desktop');
+  const own = useSampleMode();
+  const mode = given ?? own;
+  const { of, who, size } = mode;
   const narrow = useNarrow();
   const phone = size === 'phone' && !narrow;
   const [bag, setBag] = useState<{ table: string; label?: string; cells: Record<string, CellValue> }[]>([]);
@@ -175,16 +216,6 @@ export function SheetSample({ system, picked, onPick, onPickBlock, onPickRow }: 
     hanging: <span className="faint">{t('sample.nothingHangs')}</span>,
   };
 
-  const switches = (
-    <div className="inline sample-switch">
-      <Segmented value={who} onChange={next => { setWho(next); if (next === 'author') setSize('desktop'); }}
-        options={[{ key: 'author', label: t('preview.author') }, { key: 'player', label: t('preview.player') }, { key: 'gm', label: t('preview.gm') }]} />
-      {narrow ? null : (
-        <Segmented value={size} onChange={next => { setSize(next); if (next === 'phone' && who === 'author') setWho('player'); }}
-          options={[{ key: 'desktop', label: t('preview.desktop') }, { key: 'phone', label: t('preview.phone') }]} />
-      )}
-    </div>
-  );
   const asked = who === 'author' ? 'player' : who;
 
   const authored = (
@@ -207,13 +238,14 @@ export function SheetSample({ system, picked, onPick, onPickBlock, onPickRow }: 
         {...(onPickBlock ? { onPickBlock } : {})}
         {...(onPickRow ? { onPickRow } : {})}
         picked={picked ?? null}
+        {...(author ? { author } : {})}
         onChange={(tag, value) => {
           const now = reader.valueOf(tag);
           if (now.ok && now.value === value) return;
           editSystem(draft => setSample(draft, tag, value, base[tag]));
         }}
       />
-      <span className="faint">{t('sample.note')}</span>
+      {author ? null : <span className="faint">{t('sample.note')}</span>}
       {service.length ? (
         <Fold title={t('sample.service')} count={service.length}>
           <div className="inline inline--tight">{service.map(f => <Chip key={f.tag}>{f.label || f.tag}</Chip>)}</div>
@@ -224,18 +256,7 @@ export function SheetSample({ system, picked, onPick, onPickBlock, onPickRow }: 
 
   return (
     <>
-      {switches}
-      {kinds.length ? (
-        <Card>
-          <Field label={t('sample.sheetKind')}>
-            <Select
-              value={of}
-              options={[['', t('sample.allBlocks')], ...kinds.map(([key, k]) => [key, k.label ?? key] as const)] as never}
-              onChange={setOf}
-            />
-          </Field>
-        </Card>
-      ) : null}
+      {given ? null : <SampleSwitches mode={mode} system={system} />}
       {phone ? (
         <div className="sample-phone">
           <iframe title={t('preview.frame')} src={`${PREVIEW_PATH}?as=${asked}${of ? `&of=${encodeURIComponent(of)}` : ''}`} width={390} height={760} />

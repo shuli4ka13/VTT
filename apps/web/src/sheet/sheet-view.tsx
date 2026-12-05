@@ -16,7 +16,8 @@ import type { GridEdit } from './sheet-grid.tsx';
 import { GrowthBar } from './growth-bar.tsx';
 import type { GrowthControls } from './growth-bar.tsx';
 
-export function SheetView({ system, sheet, reader, onChange, onShift, mayEdit, marks, onRoll, badge, only, fields, onPick, picked, onPickBlock, onPickRow, pages, lists, edit, editing, onLook, grow }: {
+export function SheetView({ system, sheet, reader, onChange, onShift, mayEdit, marks, onRoll, badge, only, fields, onPick, picked, onPickBlock, onPickRow, pages, lists, edit, editing, onLook, grow, author }: {
+  author?: { block: string | null; bar?: ReactNode };
   grow?: GrowthControls;
   onLook?: (id: string) => void;
   editing?: boolean;
@@ -86,7 +87,7 @@ export function SheetView({ system, sheet, reader, onChange, onShift, mayEdit, m
       />
     );
     return onPick ? (
-      <div key={field.tag} className={`sheet-pick${picked === field.tag ? ' sheet-pick--on' : ''}${isNoteField(field) ? ' sheet-pick--wide' : ''}`} onClick={() => onPick(field.tag, field.group)}>
+      <div key={field.tag} className={`sheet-pick${picked === field.tag ? ' sheet-pick--on' : ''}${isNoteField(field) ? ' sheet-pick--wide' : ''}`} onClick={event => { if (author) event.stopPropagation(); onPick(field.tag, field.group); }}>
         {view}
       </div>
     ) : view;
@@ -111,8 +112,8 @@ export function SheetView({ system, sheet, reader, onChange, onShift, mayEdit, m
     );
     const title = onPickBlock ? <button type="button" className="sheet-pick__head" data-block={group} title={t('view.blockSettings')} onClick={() => onPickBlock(group)}>{blockLabel(system, group)}</button> : blockLabel(system, group);
     if (phoning && phone === 'fold') return <PhoneFold key={group} title={blockLabel(system, group)}>{body}</PhoneFold>;
-    return (
-    <Card key={group}>
+    const drawn = (
+    <Card key={group} {...(author?.block === group ? { className: 'card--picked' } : {})}>
       {own?.bare && !edit ? null : (
         <div className={own?.bare ? 'sheet-bare-head' : undefined}>
           <CardHead title={title} {...(edit && phone ? { badge: <Chip>{t(`view.phone.${phone}`)}</Chip> } : {})} />
@@ -120,6 +121,13 @@ export function SheetView({ system, sheet, reader, onChange, onShift, mayEdit, m
       )}
       {body}
     </Card>
+    );
+    if (!author) return drawn;
+    return (
+      <div key={group} className="sheet-block" onClick={event => { event.stopPropagation(); onPickBlock?.(group); }}>
+        {author.block === group ? author.bar : null}
+        {drawn}
+      </div>
     );
   };
 
@@ -187,7 +195,7 @@ export function SheetView({ system, sheet, reader, onChange, onShift, mayEdit, m
   if (!pages || !pagesOf(system).length) {
     return (
       <div className="sheet">
-        {stick}
+        {author ? null : stick}
         {grid(undefined, shown.map(([group]) => group))}
       </div>
     );
@@ -223,6 +231,15 @@ export function SheetView({ system, sheet, reader, onChange, onShift, mayEdit, m
         >
           {page}
         </Badges>
+      </div>
+    );
+  }
+
+  if (author) {
+    return (
+      <div className="sheet sheet--paged">
+        {top ? body(top) : null}
+        {current && current.key !== top?.key ? page : null}
       </div>
     );
   }
@@ -358,7 +375,7 @@ function TableBlock({ system, tableId, sections, cell, onPickRow, split, minor }
           {part.rows.map(row => (
             <Fragment key={row}>
               {onPickRow
-                ? <button type="button" className="sheet-table__row sheet-pick__head" data-row={`${tableId}|${row}`} title={t('view.rowOfTable')} onClick={() => onPickRow(tableId, row)}>{rowLabel(row)}</button>
+                ? <button type="button" className="sheet-table__row sheet-pick__head" data-row={`${tableId}|${row}`} title={t('view.rowOfTable')} onClick={event => { event.stopPropagation(); onPickRow(tableId, row); }}>{rowLabel(row)}</button>
                 : <span className={`sheet-table__row${folding ? ' sheet-table__row--tap' : ''}`} {...(folding ? { onClick: () => toggle(row) } : {})}>{rowLabel(row)}</span>}
               {visible.map(column => {
                 const field = at.get(`${row}.${column}`);

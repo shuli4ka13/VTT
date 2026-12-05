@@ -1121,7 +1121,11 @@
 @media (max-width: 900px) { .dialog-split { grid-template-columns: minmax(0, 1fr); } }
 .dialog__foot { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-5) var(--s-6); border-top: 1px solid var(--hairline); }
 
-.popover { position: fixed; z-index: 67; width: 360px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow-y: auto; display: flex; flex-direction: column; gap: var(--s-4); padding: 20px; background: var(--surface); border-radius: var(--r-4); box-shadow: var(--shadow-2); }
+.popover { position: fixed; z-index: 67; width: 360px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-4); box-shadow: var(--shadow-2); }
+.popover__head { display: flex; align-items: center; gap: var(--s-3); }
+.popover__head .popover__title { font-family: var(--font); font-size: var(--fs-3); line-height: 20px; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.popover__more { margin-left: auto; flex: none; padding: 0; border: 0; background: transparent; color: var(--accent-strong); font: inherit; font-size: var(--fs-2); font-weight: 500; cursor: pointer; }
+.popover__more:hover { text-decoration: underline; }
 .popover__title { margin: 0; font-family: var(--font-head); font-size: var(--fs-5); line-height: 22px; font-weight: 700; }
 .popover__sub { margin: -8px 0 0; color: var(--text-2); }
 .popover > .btn--quiet { align-self: flex-start; padding: 0; }

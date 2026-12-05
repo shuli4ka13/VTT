@@ -92,10 +92,9 @@ describe('пустой лист: у пустого состояния есть �
     render(<SheetTab />);
     const fold = document.querySelector('.column--side.column--folded .column__fold');
     if (fold) fireEvent.click(fold);
-    expect(screen.getByText('Лист пока пуст')).toBeTruthy();
-    const empty = document.querySelector('.empty') as HTMLElement;
-    fireEvent.click(empty.querySelector('button')!);
-    fireEvent.click(screen.getByText('Пустой блок').closest('button')!);
+    expect(screen.getByText(/Лист пока пуст/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '+ Блок' }));
+    fireEvent.click(screen.getByText('Из таблицы').closest('button')!);
     expect(useWorld.getState().system.blocks).toHaveLength(1);
     expect(useWorld.getState().activeBlock).toBe(useWorld.getState().system.blocks![0]!.key);
   });

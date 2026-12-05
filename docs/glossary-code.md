@@ -96,6 +96,11 @@
 | Окно колонки | Настройка колонки окном «Колонка таблицы «…»»: название строкой, «Удалить» в подвале; тот же редактор, что карточкой на листе и в книге | `ColumnCard` с `dialog`, `TableColumnCard` с `dialog` | `apps/web/src/screens/constructor/rules/column-card.tsx` |
 | Строка таблицы в обзоре | Свёрнутая таблица одной строкой: название, что внутри, кто читает, число строк | `.table-line` | `apps/web/src/screens/constructor/rules/tables-section.tsx` |
 | «Так выйдет» | Строка под настройками, которая пересказывает словами, что получится за столом | `SoWill` | `apps/web/src/ui/primitives.tsx` |
+| Окно вида у поля | Плитки видов поля группами «Число / Запас / Ступени / Вид», ссылка «Свойства поля →» | `FieldViewPop`, `.view-pop` | `apps/web/src/screens/constructor/field-view-pop.tsx` |
+| Плашка блока | Тёмная полоска над выбранным блоком: ширина, «+ поле», «Удалить», «⋯» | `BlockBar`, `.block-bar` | `apps/web/src/screens/constructor/sheet-tab.tsx` |
+| Полоса над листом | Закладки страниц, «+ Страница», кто смотрит и на чём | `PageBar`, `SampleSwitches`, `useSampleMode`, `.sheet-sub` | `apps/web/src/screens/constructor/page-panel.tsx`, `sheet-sample.tsx` |
+| Лист автора | Лист без шапки и закладок внутри, выбранный блок с рамкой и плашкой | `SheetView` `author` | `apps/web/src/sheet/sheet-view.tsx` |
+| Ссылка в шапке всплывашки | Подпись `more` у `Popover`: ссылка справа от заголовка вместо «Все настройки» внизу | `Popover` `more` | `apps/web/src/ui/primitives.tsx` |
 | Строка проблемы | Пункт панели «Проблемы»: место жирным, вкладка рядом, текст, «перейти и поправить →» | `.problem-row` | `apps/web/src/ui/layout.css` |
 | Строка договора | Вход, итог или признак договора метки в одну строку: имя · вид · таблица · × | `.contract-row` | `apps/web/src/ui/primitives.css` |
 | Решает сам | Бросок считает успех, степени или ступени сам: «не больше / не меньше», формула успеха или степеней, ступени; иначе отдаёт число эффекту | `decidesSelf` | `apps/web/src/screens/constructor/rules/rolls-section.tsx` |

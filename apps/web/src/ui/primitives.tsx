@@ -556,13 +556,14 @@ export function Dialog({ open, title, label, sub, onClose, onSave, saveLabel, on
 const POPOVER_W = 360;
 const POPOVER_GAP = 6;
 
-export function Popover({ anchor, open, onClose, title, sub, onMore, children }: {
+export function Popover({ anchor, open, onClose, title, sub, onMore, more, children }: {
   anchor: HTMLElement | null;
   open: boolean;
   onClose: () => void;
   title?: ReactNode;
   sub?: ReactNode;
   onMore?: () => void;
+  more?: string;
   children: ReactNode;
 }) {
   const t = useT('ui');
@@ -607,10 +608,15 @@ export function Popover({ anchor, open, onClose, title, sub, onMore, children }:
       aria-label={typeof title === 'string' ? title : undefined}
       style={at ? { left: at.left, top: at.top } : { visibility: 'hidden' }}
     >
-      {title ? <h3 className="popover__title">{title}</h3> : null}
+      {title && onMore && more ? (
+        <div className="popover__head">
+          <h3 className="popover__title">{title}</h3>
+          <button type="button" className="popover__more" onClick={onMore}>{more}</button>
+        </div>
+      ) : title ? <h3 className="popover__title">{title}</h3> : null}
       {sub ? <p className="popover__sub">{sub}</p> : null}
       {children}
-      {onMore ? <Button variant="quiet" onClick={onMore}>{t('dialog.allSettings')}</Button> : null}
+      {onMore && !(title && more) ? <Button variant="quiet" onClick={onMore}>{more ?? t('dialog.allSettings')}</Button> : null}
     </div>,
     document.body,
   );

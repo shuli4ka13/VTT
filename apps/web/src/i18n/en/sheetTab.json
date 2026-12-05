@@ -101,7 +101,7 @@
     "reorder": "drag to change the order of the tabs",
     "remove": "Delete page",
     "barTop": "above the tabs: {{name}}",
-    "add": "+ page",
+    "add": "+ Page",
     "settings": "Set up page “{{name}}”"
   },
   "new": {
@@ -129,7 +129,7 @@
     "clickTitle": "Click a field on the sheet",
     "clickHint": "Its view, settings and formula will open here.",
     "emptyTitle": "The sheet is empty",
-    "emptyHint": "Press “+ Block”: “From samples” gives ready-made pieces, “Empty” gives a block where “+ field” is one value and “+ table” is rows and columns.",
+    "emptyHint": "The sheet is empty. Click «+ Block»: «Empty» for fields or a table, «From samples» for ready pieces.",
     "viewSample": "sheet sample",
     "viewKinds": "blocks and sheet types",
     "addBlock": "+ Block",
@@ -144,7 +144,18 @@
     "removeTable": "Remove the table from the sheet",
     "rulesField": "Rules: field “{{name}}” →",
     "rulesColumn": "Rules: column “{{name}}” →",
-    "popTitle": "View of “{{name}}”"
+    "popTitle": "View of “{{name}}”",
+    "props": "Field properties →",
+    "popAria": "view in the «{{block}}» block",
+    "group": {
+      "number": "Number",
+      "stock": "Pool",
+      "steps": "Steps",
+      "other": "View"
+    },
+    "later": "{{views}} appear once the field has {{what}}.",
+    "needs": "needs: {{what}}",
+    "miniDie": "d6"
   },
   "row": {
     "title": "Row “{{name}}”",
@@ -193,6 +204,24 @@
     "empty": "Empty",
     "ready": "From samples",
     "emptyTitle": "Empty block",
-    "emptyHint": "A block with no fields: “+ field” adds one value, “+ table” adds rows and columns."
+    "emptyHint": "A block with no fields: “+ field” adds one value, “+ table” adds rows and columns.",
+    "fields": "Fields",
+    "fieldsHint": "One value each: hit points, level, name",
+    "table": "From a table",
+    "tableHint": "Table rows on the sheet: skills, attributes"
+  },
+  "hint": {
+    "idle": "Click a block to set it up. Click an empty spot to clear the selection.",
+    "picked": "Drag blocks by ⋮⋮ to reorder. Click a field to pick its view.",
+    "player": "This is how a player or the GM sees the sheet: changes here are not saved."
+  },
+  "bar": {
+    "aria": "block «{{name}}»",
+    "width": "Width",
+    "full": "full",
+    "addField": "+ field",
+    "remove": "Delete",
+    "sure": "Really delete?",
+    "more": "All settings"
   }
 }

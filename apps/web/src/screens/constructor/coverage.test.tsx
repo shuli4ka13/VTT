@@ -199,7 +199,7 @@ function setTo(el: Element, texts: string[]): void {
 }
 
 const allSettings = () => {
-  const more = [...document.querySelectorAll<HTMLButtonElement>('button')].find(b => b.textContent?.trim() === 'Все настройки');
+  const more = [...document.querySelectorAll<HTMLButtonElement>('button')].find(b => b.textContent?.trim() === 'Свойства поля →' || b.textContent?.trim() === 'Все настройки');
   if (more) fireEvent.click(more);
 };
 

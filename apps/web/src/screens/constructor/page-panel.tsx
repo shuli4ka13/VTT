@@ -85,25 +85,33 @@ export function PageBar({ system, onSettings }: { system: System; onSettings?: (
   const pick = useWorld(s => s.pick);
   const activePage = useWorld(s => s.activePage);
   const activeBlock = useWorld(s => s.activeBlock);
-  const shown = activeBlock ? pageOfBlock(system, activeBlock) : activePage;
   const pages = pagesOf(system);
+  const tabs = [...pages.filter(page => page.top), ...pages.filter(page => !page.top)];
+  const shown = (activeBlock ? pageOfBlock(system, activeBlock) : activePage) ?? tabs.find(page => !page.top)?.key ?? tabs[0]?.key;
+  const drag = useDragList((key, to, after) => editSystem(draft => movePage(draft, key, to, after)), 'x');
   return (
-    <div className="inline inline--tight page-bar">
-      {pages.filter(page => page.top).map(page => (
-        <Button key={page.key} size="sm" variant={page.key === shown ? 'primary' : 'ghost'}
-          onClick={() => pick({ ...OPEN_PAGE, activePage: page.key })}>
-          {t('page.barTop', { name: pageLabel(system, page.key) })}
-        </Button>
-      ))}
-      <Button size="sm" onClick={() => {
+    <div className="page-tabs" role="tablist" aria-label={t('page.order')}>
+      {tabs.map(page => {
+        const on = page.key === shown;
+        const name = pageLabel(system, page.key);
+        return (
+          <button key={page.key} type="button" role="tab" aria-selected={on}
+            className={`page-tabs__tab${on ? ' page-tabs__tab--on' : ''}${drag.mark(page.key)}`}
+            title={on && onSettings ? t('page.settings', { name }) : undefined}
+            {...drag.props(page.key)}
+            onClick={() => { if (on && onSettings) onSettings(); else pick({ ...OPEN_PAGE, activePage: page.key }); }}>
+            {page.top ? t('page.barTop', { name }) : name}
+          </button>
+        );
+      })}
+      <button type="button" className="page-tabs__add" onClick={() => {
         focusNew(t('common:name.page'));
         const title = freePageTitle(useWorld.getState().system);
         let key = '';
         editSystem(draft => { key = addPage(draft, title); });
         pick({ ...OPEN_PAGE, activePage: key });
         onSettings?.();
-      }}>{t('page.add')}</Button>
-      {onSettings && shown ? <Button size="sm" variant="quiet" onClick={onSettings}>{t('page.settings', { name: pageLabel(system, shown) })}</Button> : null}
+      }}>{t('page.add')}</button>
     </div>
   );
 }
