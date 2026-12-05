@@ -68,6 +68,8 @@
     "cancel": "Cancel",
     "save": "Save",
     "delete": "Delete",
+    "live": "Saved as you go",
+    "done": "Done",
     "allSettings": "All settings",
     "close": "Close"
   },

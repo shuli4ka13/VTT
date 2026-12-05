@@ -1075,6 +1075,41 @@
 .dialog__title { margin: 0; font-family: var(--font-head); font-size: var(--fs-7); line-height: 30px; font-weight: 700; }
 .dialog__sub { margin: 0; color: var(--text-2); }
 .dialog__body { flex: 1 1 auto; overflow: auto; padding: 0 var(--s-6) var(--s-5); display: flex; flex-direction: column; gap: var(--s-4); }
+.dialog__live { color: var(--text-muted); font-size: var(--fs-2); }
+.dialog-step { display: flex; flex-direction: column; gap: var(--s-3); padding-bottom: var(--s-5); border-bottom: 1px solid var(--hairline); }
+.dialog-step:last-child { border-bottom: 0; padding-bottom: 0; }
+.dialog-step__head { display: flex; align-items: center; gap: var(--s-3); font-weight: 600; font-size: var(--fs-4); }
+.dialog-step__n { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: var(--r-full); background: var(--accent-soft); color: var(--accent-strong); font-size: var(--fs-2); font-weight: 700; }
+.dialog-step__hint { color: var(--text-2); font-size: var(--fs-3); }
+.choice-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--s-3); }
+.choice-card { display: flex; flex-direction: column; gap: var(--s-1); text-align: left; padding: 12px 14px; border-radius: var(--r-3); border: 1px solid var(--border); background: var(--surface); cursor: pointer; font: inherit; color: var(--text); }
+.choice-card[aria-pressed="true"] { border: 2px solid var(--accent); padding: 11px 13px; background: var(--accent-soft); }
+.choice-card__title { font-weight: 600; }
+.choice-card__hint { color: var(--text-2); font-size: var(--fs-3); }
+.summary-list { display: flex; flex-direction: column; gap: var(--s-2); }
+.summary-row { display: flex; flex-direction: column; gap: 6px; width: 100%; text-align: left; padding: 12px 14px; border-radius: var(--r-3); background: color-mix(in srgb, var(--surface-sunken) 45%, var(--surface)); border: 1px solid var(--hairline); color: var(--text); font: inherit; cursor: pointer; }
+.summary-row:hover { border-color: var(--accent-line); }
+.summary-row--bad { border-color: var(--danger); background: color-mix(in srgb, var(--danger-soft) 35%, var(--surface)); }
+.summary-row__head { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--s-2); }
+.summary-row__name { font-weight: 600; }
+.summary-row__bad { color: var(--danger); font-size: var(--fs-2); font-weight: 500; }
+.summary-row__said { color: var(--text-2); font-size: var(--fs-3); }
+.summary-row__tags { display: flex; flex-wrap: wrap; gap: var(--s-1); }
+.summary-row__tag { padding: 1px 8px; border-radius: var(--r-full); background: var(--surface-sunken); color: var(--text-2); font-size: var(--fs-2); }
+.rules-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s-5); align-items: start; }
+@media (max-width: 1100px) { .rules-cols { grid-template-columns: minmax(0, 1fr); } }
+.dialog-split { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: var(--s-6); align-items: start; }
+.dialog-split__aside { display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-4); border-radius: var(--r-3); background: var(--surface-sunken); }
+.dialog-split__aside-title { font-weight: 600; }
+.dialog-split .setting-row { grid-template-columns: minmax(110px, 170px) minmax(0, 1fr); }
+.dialog-split .setting-row__hint { grid-column: 2; }
+.dialog-split .setting-row__control > .segmented { flex-wrap: wrap; height: auto; }
+.dialog-split .setting-row__control > * { min-width: 0; }
+.dialog-split .setting-row__control > .formula-field, .dialog-split .setting-row__control > .stack { flex: 1 1 auto; }
+.dialog-split__aside .roll-flow__said { display: none; }
+.dialog-split__aside .roll-flow__name { white-space: normal; width: auto; }
+.dialog-split__aside .roll-flow td { border-bottom-color: var(--hairline); }
+@media (max-width: 900px) { .dialog-split { grid-template-columns: minmax(0, 1fr); } }
 .dialog__foot { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-5) var(--s-6); border-top: 1px solid var(--hairline); }
 
 .popover { position: fixed; z-index: 67; width: 360px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow-y: auto; display: flex; flex-direction: column; gap: var(--s-4); padding: 20px; background: var(--surface); border-radius: var(--r-4); box-shadow: var(--shadow-2); }

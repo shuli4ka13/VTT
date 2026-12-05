@@ -310,6 +310,32 @@ export function NamePill({ children, onClick, title }: {
   return <button type="button" className="name-pill name-pill--action" title={title} onClick={onClick}>{children}</button>;
 }
 
+export function DialogStep({ n, title, hint, children }: { n: number; title: string; hint?: string; children: ReactNode }) {
+  return (
+    <section className="dialog-step">
+      <div className="dialog-step__head"><span className="dialog-step__n">{n}</span><span>{title}</span></div>
+      {hint ? <div className="dialog-step__hint">{hint}</div> : null}
+      {children}
+    </section>
+  );
+}
+
+export function SummaryRow({ name, said, tags, bad, onClick }: {
+  name: ReactNode;
+  said?: ReactNode;
+  tags?: readonly string[];
+  bad?: string;
+  onClick: () => void;
+}) {
+  return (
+    <button type="button" className={bad ? 'summary-row summary-row--bad' : 'summary-row'} onClick={onClick}>
+      <span className="summary-row__head"><span className="summary-row__name">{name}</span>{bad ? <span className="summary-row__bad">{bad}</span> : null}</span>
+      {said ? <span className="summary-row__said">{said}</span> : null}
+      {tags?.length ? <span className="summary-row__tags">{tags.map(tag => <span key={tag} className="summary-row__tag">{tag}</span>)}</span> : null}
+    </button>
+  );
+}
+
 export function Chip({ children, onClick, onRemove, active, title }: {
   children: ReactNode;
   onClick?: () => void;
@@ -447,7 +473,7 @@ function useEscape(open: boolean, close: () => void) {
   }, [open, close]);
 }
 
-export function Dialog({ open, title, label, sub, onClose, onSave, saveLabel, onDelete, wide, children, footer }: {
+export function Dialog({ open, title, label, sub, onClose, onSave, saveLabel, onDelete, deleteLocked, live, wide, children, footer }: {
   open: boolean;
   title: ReactNode;
   label?: string;
@@ -456,6 +482,8 @@ export function Dialog({ open, title, label, sub, onClose, onSave, saveLabel, on
   onSave?: () => void;
   saveLabel?: string;
   onDelete?: () => void;
+  deleteLocked?: string;
+  live?: boolean;
   wide?: boolean;
   children: ReactNode;
   footer?: ReactNode;
@@ -463,7 +491,17 @@ export function Dialog({ open, title, label, sub, onClose, onSave, saveLabel, on
   const t = useT('ui');
   useEscape(open, onClose);
   if (!open) return null;
-  const foot = footer ?? (onSave || onDelete ? (
+  const remove = deleteLocked
+    ? <Button variant="danger" disabled title={deleteLocked}>{t('dialog.delete')}</Button>
+    : onDelete ? <DangerButton onConfirm={onDelete}>{t('dialog.delete')}</DangerButton> : null;
+  const foot = footer ?? (live ? (
+    <>
+      {remove}
+      <span className="spacer" />
+      <span className="dialog__live">{t('dialog.live')}</span>
+      <Button variant="primary" onClick={onClose}>{t('dialog.done')}</Button>
+    </>
+  ) : onSave || onDelete ? (
     <>
       {onDelete ? <DangerButton onConfirm={onDelete}>{t('dialog.delete')}</DangerButton> : null}
       <span className="spacer" />

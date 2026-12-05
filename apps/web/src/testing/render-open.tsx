@@ -7,7 +7,12 @@ const closedFolds = (): string => {
   return [...prefixes.map(prefix => `[aria-label^="${prefix.replace(/"/g, '\\"')}"]`), '.step-fold[aria-expanded="false"]'].join(', ');
 };
 
+export function openRows(): void {
+  for (const row of [...document.querySelectorAll<HTMLElement>('.summary-row')]) if (!row.closest('[role="dialog"]')) fireEvent.click(row);
+}
+
 export function openAll(): void {
+  openRows();
   for (let pass = 0; pass < 4; pass++) {
     const closed = [...document.querySelectorAll<HTMLElement>(closedFolds())];
     if (!closed.length) return;
