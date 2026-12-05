@@ -62,7 +62,7 @@ export function CombatBar({ room, onError }: { room: RoomState; onError: (messag
   const rare = tools.length ? tools : null;
 
   return (
-    <Card className="fight">
+    <Card className={fighting ? 'fight fight--on' : 'fight'}>
       <CardHead
         title={fighting ? t('combat.turnOf', { round: clock!.round, name: nameOf(String(clock!.active)) }) : t('combat.idle')}
         actions={<span className="fight__time num" title={t('combat.gameTime')}>{dayTime(Number(clock?.sec ?? 0))}</span>}

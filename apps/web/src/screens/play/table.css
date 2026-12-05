@@ -424,3 +424,50 @@
   .scene__who, .scene__more-btn { min-height: 44px; }
   .scene__more-btn { min-width: 44px; }
 }
+
+.card.fight.fight--on.fight--on { flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--s-3) var(--s-4); padding: 10px var(--s-5); background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.fight--on > .card__headline { flex: none; margin: 0; gap: var(--s-4); }
+.fight--on .card__title { color: var(--surface); font-size: var(--fs-4); }
+.fight--on .fight__time { color: color-mix(in srgb, var(--surface) 70%, transparent); }
+.fight--on .fight__order { flex: 0 1 auto; }
+.fight--on .fight__turn { background: color-mix(in srgb, var(--surface) 12%, transparent); border-color: transparent; color: var(--surface); }
+.fight--on .fight__turn--now { background: var(--turn-now); color: var(--ink); }
+.fight--on .fight__score { color: inherit; }
+.fight--on .fight__out { color: inherit; opacity: 0.7; }
+.fight--on .fight__tools { margin-left: auto; }
+.fight--on .fight__tools .btn:not(.btn--primary) { background: var(--surface); color: var(--ink); border-color: var(--surface); }
+.fight--on .fight__tools .btn--primary { background: var(--surface); color: var(--ink); border-color: var(--surface); font-weight: 600; }
+.fight--on .fight__tools .input, .fight--on .fight__tools .select { background: var(--surface); color: var(--ink); }
+
+.cast__row:not(.cast__row--dense) .token--cast { width: 176px; display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 10px; row-gap: 4px; align-items: center; justify-items: start; padding: 12px; background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--r-3); box-shadow: var(--shadow-1); text-align: left; color: var(--text); }
+.cast__row:not(.cast__row--dense) .token--cast:hover { border-color: var(--border-strong); background: var(--surface); }
+.cast__row:not(.cast__row--dense) .token--cast .token__face { grid-row: 1 / span 2; width: 40px; height: 40px; font-size: var(--fs-3); }
+.cast__row:not(.cast__row--dense) .token--cast .token__name { grid-column: 2; font-weight: 700; font-size: var(--fs-3); }
+.cast__row:not(.cast__row--dense) .token--cast .token__turn,
+.cast__row:not(.cast__row--dense) .token--cast .token__step,
+.cast__row:not(.cast__row--dense) .token--cast .token__shift { grid-column: 2; text-align: left; }
+.cast__row:not(.cast__row--dense) .token--cast .token__hp { grid-column: 2; font-size: var(--fs-2); color: var(--text-muted); }
+.cast__row:not(.cast__row--dense) .token--cast .token__bar { grid-column: 1 / -1; max-width: none; height: 6px; border-radius: 3px; }
+.cast__row:not(.cast__row--dense) .token--cast .hang--compact { position: static; grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; align-items: center; }
+.cast__row:not(.cast__row--dense) .token--cast .token__tags { top: -9px; left: 10px; right: auto; justify-content: flex-start; }
+.cast__row:not(.cast__row--dense) .token--cast.token--from { border: 2px solid var(--accent); box-shadow: var(--shadow-2); }
+.cast__row:not(.cast__row--dense) .token--cast.token--to { border: 2px solid var(--danger); }
+.cast__row:not(.cast__row--dense) .token--cast.token--from .token__face,
+.cast__row:not(.cast__row--dense) .token--cast.token--to .token__face { box-shadow: none; }
+.cast__row:not(.cast__row--dense) .token--cast.token--turn .token__face { outline: 0; }
+
+.column__inner > .card.card.dock-card, .column__inner > .card.card.result { background: var(--surface); box-shadow: var(--shadow-1); border-color: var(--hairline); padding: var(--s-4) var(--s-5); }
+.dock-card .actions { gap: var(--s-2); }
+.action-form { padding: var(--s-4) var(--s-5); background: var(--surface-soft); border: 1px solid var(--hairline); border-radius: var(--r-3); }
+.action-form > .field { display: grid; grid-template-columns: 180px minmax(0, 260px) minmax(0, 1fr); align-items: center; column-gap: var(--s-4); row-gap: 2px; }
+.action-form > .field > .field__label { grid-column: 1; }
+.action-form > .field > .field__hint, .action-form > .field > .field__error { grid-column: 3; grid-row: 1; }
+.action-form > .inline:last-child .btn--primary { min-width: 220px; height: 40px; font-size: var(--fs-4); }
+@media (max-width: 900px) {
+  .action-form > .field { grid-template-columns: minmax(0, 1fr); }
+  .action-form > .field > .field__hint, .action-form > .field > .field__error { grid-column: 1; grid-row: auto; }
+}
+
+.log-line--act { margin: var(--s-2) 0; padding: var(--s-3) var(--s-4); background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--r-3); box-shadow: var(--shadow-1); }
+.log-line--act .log-line__head { font-weight: 600; }
+.log-line--act .log-line__outcome { font-size: var(--fs-3); }

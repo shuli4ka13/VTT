@@ -273,7 +273,7 @@ export function Dock(props: DockProps) {
   return (
     <>
       {resultCard}
-      <Card>
+      <Card className="dock-card">
         <CardHead
           title={t('table.actions.acts', { name: sender.name })}
           badge={targets.length ? targetChips(repeating) : <span className="faint">{t('table.actions.noTargets')}</span>}
