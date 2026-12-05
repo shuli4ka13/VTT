@@ -316,8 +316,8 @@ export function RollEditDialog({ wordKey, edit, system, editSystem, usage, parts
               </div>
             </SettingRow>
             <SettingRow label={t('edits.cancels.many')}>
-              <Segmented value={edit.stacks ? 'each' : 'one'} options={[{ key: 'one', label: t('edits.cancels.stackOne'), title: t('edits.cancels.stackTip') }, { key: 'each', label: t('edits.cancels.stackEach'), title: t('edits.cancels.stackTip') }]}
-                onChange={next => change(cur => { if (next === 'each') cur.stacks = true; else delete cur.stacks; })} />
+              <Segmented value={edit.stacks ? 'every' : 'one'} options={[{ key: 'one', label: t('edits.cancels.stackOne'), title: t('edits.cancels.stackTip') }, { key: 'every', label: t('edits.cancels.stackEach'), title: t('edits.cancels.stackTip') }]}
+                onChange={next => change(cur => { if (next === 'every') cur.stacks = true; else delete cur.stacks; })} />
             </SettingRow>
           </DialogStep>
           <DialogStep n={3} title={t('edits.step.where')}>
