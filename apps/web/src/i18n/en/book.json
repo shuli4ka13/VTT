@@ -55,7 +55,7 @@
   "list": {
     "head": "Records",
     "emptyTitle": "The compendium is empty",
-    "emptyHint": "Create a record by choosing a type on the right.",
+    "emptyHint": "Add a record with «+ Record» below.",
     "emptyAction": "Add a record: {{name}}",
     "unknownKind": "unknown type"
   },
@@ -65,7 +65,8 @@
   },
   "add": {
     "head": "Create a record",
-    "asks": "will ask: {{n}}"
+    "asks": "will ask: {{n}}",
+    "button": "+ Record"
   },
   "noBooks": {
     "title": "No books yet",
@@ -82,28 +83,32 @@
     },
     "description": "Description",
     "missing": "There is no table “{{name}}” in the system — the record does not know what to ask about itself.",
-    "owns": "the holder will get: {{list}}",
     "apply": "Use",
-    "props": "Numbers",
+    "props": "Properties",
     "buttons": {
-      "title": "Own buttons",
-      "sub": "Buttons of this record only — on top of the type's shared buttons.",
-      "add": "+ button",
-      "none": "No own buttons — the record has only its type's buttons."
+      "title": "Owner buttons",
+      "add": "+ own button on this record",
+      "none": "No buttons — neither on the type nor on this record.",
+      "fromKind": "from the type"
     },
     "grants": {
       "title": "What it gives the holder",
-      "sub": "While the record is worn or learned."
+      "sub": "while worn or learned"
     },
     "preview": {
-      "title": "What the player will see",
-      "sub": "This is how the record looks on the character sheet: label, description, “on sheet” numbers and buttons."
+      "title": "What the player sees",
+      "sub": "on the character sheet",
+      "block": "block «{{name}}» on the sheet"
     },
     "modifiers": {
-      "item": "What this item modifies",
-      "other": "What this record modifies",
+      "item": "What it changes",
+      "other": "What it changes",
       "emptyTitle": "This item has no modifiers of its own",
       "emptyHint": "An addition on top of the type's shared ones: a ring gives +1 to defense, a cursed blade gives disadvantage. What is common to all items of the type lives on the record type itself and is not repeated here."
-    }
+    },
+    "delete": "Delete record",
+    "propsLead": "— what the type «{{name}}» asks",
+    "neededFor": "without «{{name}}» there is no «{{list}}» button",
+    "kindNote": "<b>The type «{{name}}»</b> is set by the system author: which properties to ask and which button to give. Here you only fill it in."
   }
 }

@@ -34,24 +34,25 @@ describe('CompendiumScreen: запись говорит, что даст вла�
     }));
   });
 
-  it('показывает «владелец получит: Удар» для рода с привязкой', () => {
+  it('кнопку типа показывает плашкой «от типа»', () => {
     renderOpen(<CompendiumScreen />);
-    expect(screen.getByText('владелец получит: Удар')).toBeTruthy();
+    expect(screen.getByText('от типа')).toBeTruthy();
+    expect(screen.getAllByText('Удар').length).toBeGreaterThan(0);
   });
 
   it('свою кнопку записи можно завести и назвать тем же редактором, что у типа', () => {
     renderOpen(<CompendiumScreen />);
-    fireEvent.click(screen.getByText('+ кнопка'));
+    fireEvent.click(screen.getByText('+ своя кнопка у этой записи'));
     const record = useWorld.getState().compendium.records!.find(r => r.id === 'sword')!;
     expect(record.bindings).toHaveLength(1);
-    expect(screen.getByText('Свои кнопки')).toBeTruthy();
+    expect(screen.getByText('Кнопки у владельца')).toBeTruthy();
     expect(screen.getAllByPlaceholderText('как назвать кнопку').length).toBeGreaterThan(0);
   });
 
   it('ничего не показывает у рода без привязок', () => {
     useWorld.setState({ activeRecordId: 'bauble' });
     renderOpen(<CompendiumScreen />);
-    expect(screen.queryByText(/владелец получит/)).toBeNull();
+    expect(screen.queryByText('от типа')).toBeNull();
   });
 });
 
@@ -144,8 +145,12 @@ describe('CompendiumScreen: id новой записи не завязан то�
   });
 
   it('первая запись рода в двух разных компендиумах получает разные id', () => {
-    const { container } = renderOpen(<CompendiumScreen />);
-    const pick = () => fireEvent.click(container.querySelector('.card--pick')!);
+    renderOpen(<CompendiumScreen />);
+    const pick = () => {
+      fireEvent.click(screen.getByRole('button', { name: '+ Запись' }));
+      const kinds = screen.queryAllByRole('group', { name: 'Завести запись' });
+      if (kinds.length) fireEvent.click(kinds[0]!.querySelector('button')!);
+    };
 
     pick();
     const first = useWorld.getState().compendium.records![0]!.id;
@@ -187,7 +192,7 @@ describe('CompendiumScreen: превью «как увидит игрок»', ()
 
   it('показывает подпись, описание, циферки «на лист» и кнопки; служебное скрыто, ссылка на запись подписана', () => {
     renderOpen(<CompendiumScreen />);
-    expect(screen.getByText('Как увидит игрок')).toBeTruthy();
+    expect(screen.getByText('Так увидит игрок')).toBeTruthy();
     const view = document.querySelector('.record-view')!;
     expect(view.textContent).toContain('Пистолет');
     expect(view.textContent).toContain('Тяжёлый.');

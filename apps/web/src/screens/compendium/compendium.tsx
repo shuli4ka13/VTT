@@ -1,26 +1,48 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import type { CellValue } from '@vtt/schema';
-import { ButtonEditor } from '../constructor/button-editor.tsx';
+import { ButtonEditor, namesOf } from '../constructor/button-editor.tsx';
 import { newBinding } from '../constructor/factory.ts';
-import { chainOf, bindingsOf, bindingsShown, recordsOf, isItem, propsNeeded, recordKindOf, recordKinds, flattenSystem, tableColumnsOf } from '@vtt/engine';
+import { chainOf, bindingsOf, bindingsShown, recordsOf, isItem, propsNeeded, recordKindOf, recordKinds, flattenSystem, tableColumnsOf, blockLabel } from '@vtt/engine';
 import type { RecordKind } from '@vtt/engine';
 import { GrantsEditor } from '../constructor/grants-editor.tsx';
 import { CallSummary } from '../constructor/call-editor.tsx';
-import { namesOf } from '../constructor/button-editor.tsx';
 import { TABS } from '../../words.ts';
 import { useWorld, freeId, randomTag } from '../../store/world.ts';
-import { Columns, List, ListItem } from '../../ui/layout.tsx';
-import { blockTree, BlockBranches } from '../constructor/block-tree.tsx';
+import { Columns } from '../../ui/layout.tsx';
+import { blockTree, type BlockNode } from '../constructor/block-tree.tsx';
 import {
-  Card, CardHead, Field, Empty, Verdict, DangerButton, LabelInput, Button, Select,
+  Field, Empty, Verdict, DangerButton, LabelInput, Button, Select, AddDashed, Fold,
 } from '../../ui/primitives.tsx';
 import { ModifiersEditor } from '../constructor/modifiers.tsx';
-import { RecordView } from '../../sheet/record-view.tsx';
+import { RecordView, recordDetails } from '../../sheet/record-view.tsx';
 import { ValueEditor } from '../../ui/value-editor.tsx';
 import { useTableTools } from '../constructor/table-tools.ts';
 import type { CompendiumRecord, System, Compendium } from '@vtt/schema';
-import { dataT, useT } from '../../i18n/author.ts';
+import { Trans, dataT, useT } from '../../i18n/author.ts';
 import { useEffectView } from '../../store/effect-view.ts';
+import '../constructor/effects/effects.css';
+import './book.css';
+
+type Entry = { record: CompendiumRecord; basis: 'item' | 'action' };
+type Shelf = { key: string; title: string; rows: Entry[] };
+
+const shelvesOf = (nodes: BlockNode<Entry>[], trail: string[] = []): Shelf[] => nodes.flatMap(node => {
+  const path = [...trail, node.label];
+  return [
+    ...(node.items.length ? [{ key: node.name, title: path.join(' › '), rows: node.items }] : []),
+    ...shelvesOf(node.children, path),
+  ];
+});
+
+const BRIEF_CELLS = 2;
+
+function briefOf(record: CompendiumRecord, system: System, compendium: Compendium, kindLabel: string): string {
+  const lines = recordDetails(record, system, compendium)
+    .filter(line => line.value !== '')
+    .slice(0, BRIEF_CELLS)
+    .map(line => /^-?\d+([.,]\d+)?$/.test(line.value) ? `${line.label.toLowerCase()} ${line.value}` : line.value);
+  return [kindLabel, ...lines].join(' · ');
+}
 
 export function CompendiumScreen() {
   const t = useT('book');
@@ -31,9 +53,10 @@ export function CompendiumScreen() {
   const activeId = useWorld(s => s.activeRecordId);
   const pick = useWorld(s => s.pick);
   const editCompendium = useWorld(s => s.editCompendium);
+  const [choosing, setChoosing] = useState(false);
 
   const kinds = recordKinds(system);
-  const all = recordsOf(compendium).map(r => ({ record: r, basis: isItem(system, r) ? 'item' as const : 'action' as const }));
+  const all: Entry[] = recordsOf(compendium).map(r => ({ record: r, basis: isItem(system, r) ? 'item' as const : 'action' as const }));
   const active = all.find(entry => entry.record.id === activeId) ?? null;
 
   const add = (rk: string, kind: RecordKind) => {
@@ -44,63 +67,85 @@ export function CompendiumScreen() {
       (draft.records ??= []).push({ id, table: rk, label: td('book:new.record', { name: kind.label ?? rk }), cells: {} });
     });
     pick({ activeRecordId: id });
+    setChoosing(false);
   };
 
-  const tree = blockTree(system, all, entry => recordKindOf(system, entry.record.table)?.block);
+  const shelves = shelvesOf(blockTree(system, all, entry => recordKindOf(system, entry.record.table)?.block));
+  const kindOf = (record: CompendiumRecord) => recordKindOf(system, record.table);
+
+  const adder = kinds.length === 0 ? null : (
+    <div className="book-list__add">
+      {choosing && kinds.length > 1 ? (
+        <div className="book-list__kinds" role="group" aria-label={t('add.head')}>
+          {kinds.map(([rk, kind]) => (
+            <button key={rk} type="button" className="book-list__kind" onClick={() => add(rk, kind)}>
+              <b>{kind.label ?? rk}</b>
+              <span className="faint">{kind.hint ?? t('add.asks', { n: tableColumnsOf(system, kind)?.length ?? 0 })}</span>
+            </button>
+          ))}
+        </div>
+      ) : null}
+      <AddDashed onClick={() => { if (kinds.length === 1) add(kinds[0]![0], kinds[0]![1]); else setChoosing(open => !open); }}>{t('add.button')}</AddDashed>
+    </div>
+  );
+
+  const list = kinds.length === 0
+    ? <Empty
+        title={t('noBooks.title')}
+        hint={origin.systemMine
+          ? t('noBooks.mine', { tab: TABS.records })
+          : t('noBooks.foreign', { name: origin.systemTitle ?? system.name })}
+      />
+    : (
+      <div className="book-list">
+        {all.length === 0 ? <Empty title={t('list.emptyTitle')} hint={t('list.emptyHint')} /> : null}
+        {shelves.map(shelf => (
+          <div key={shelf.key} role="group" aria-label={shelf.title}>
+            <div className="book-list__shelf">{shelf.title}</div>
+            {shelf.rows.map(({ record }) => (
+              <button
+                key={record.id}
+                type="button"
+                className={`book-list__item${record.id === activeId ? ' book-list__item--on' : ''}`}
+                aria-current={record.id === activeId ? 'true' : undefined}
+                onClick={() => pick({ activeRecordId: record.id })}
+              >
+                <b>{record.label ?? record.id}</b>
+                <span className="book-list__meta">{briefOf(record, system, compendium, kindOf(record)?.label ?? t('list.unknownKind'))}</span>
+              </button>
+            ))}
+          </div>
+        ))}
+        {adder}
+      </div>
+    );
+
+  const kind = active ? kindOf(active.record) : undefined;
+  const block = kind?.block ? blockLabel(system, kind.block) : null;
 
   return (
     <Columns
-      left={{
-        head: t('list.head'),
-        body: all.length === 0
-          ? <Empty title={t('list.emptyTitle')} hint={t('list.emptyHint')}
-            action={kinds[0] ? <Button variant="primary" onClick={() => add(kinds[0]![0], kinds[0]![1])}>{t('list.emptyAction', { name: kinds[0]![1].label ?? kinds[0]![0] })}</Button> : undefined} />
-          : (
-            <List>
-              <BlockBranches
-                list="book"
-                nodes={tree}
-                isActive={({ record }) => record.id === activeId}
-                render={({ record }) => (
-                  <ListItem
-                    key={record.id}
-                    name={record.label ?? record.id}
-                    meta={recordKindOf(system, record.table)?.label ?? t('list.unknownKind')}
-                    active={record.id === activeId}
-                    onClick={() => pick({ activeRecordId: record.id })}
-                  />
-                )}
-              />
-            </List>
-          ),
-      }}
+      left={{ head: t('list.head'), pinned: true, body: list }}
       main={{
         body: active
-          ? <RecordEditor record={active.record} system={system} compendium={compendium} />
-          : <Empty
-              title={t('pick.title')}
-              hint={t('pick.hint')}
-            />,
-      }}
-      right={{
-        head: t('add.head'),
-        body: kinds.length === 0
-          ? <Empty
-            title={t('noBooks.title')}
-            hint={origin.systemMine
-              ? t('noBooks.mine', { tab: TABS.records })
-              : t('noBooks.foreign', { name: origin.systemTitle ?? system.name })}
-          />
-          : (
-            <div className="stack stack--tight">
-              {kinds.map(([rk, kind]) => (
-                <button key={rk} type="button" className="card card--pick" onClick={() => add(rk, kind)}>
-                  <span className="card__title" style={{ fontSize: 'var(--fs-4)' }}>{kind.label ?? rk}</span>
-                  <span className="card__sub">{kind.hint ?? t('add.asks', { n: tableColumnsOf(system, kind)?.length ?? 0 })}</span>
-                </button>
-              ))}
+          ? (
+            <div className="book-split">
+              <RecordEditor record={active.record} system={system} compendium={compendium} />
+              {kind ? (
+                <aside className="book-split__aside">
+                  <section className="book-aside">
+                    <div className="book-aside__title">{t('record.preview.title')}</div>
+                    <div className="book-aside__sub">{block ? t('record.preview.block', { name: block }) : t('record.preview.sub')}</div>
+                    <RecordView record={active.record} system={system} compendium={compendium} />
+                  </section>
+                  <section className="book-aside book-aside--note">
+                    <Trans i18nKey="book:record.kindNote" values={{ name: kind.label ?? active.record.table }} components={{ b: <b /> }} />
+                  </section>
+                </aside>
+              ) : null}
             </div>
-          ),
+          )
+          : <Empty title={t('pick.title')} hint={t('pick.hint')} />,
       }}
     />
   );
@@ -127,38 +172,39 @@ function RecordEditor({ record, system, compendium }: { record: CompendiumRecord
     pick({ activeRecordId: null });
   };
 
-  const bindings = bindingsOf(record, system);
   const ts = useT('sunChain');
   const tableTools = useTableTools(record.label);
   const hasChain = (chainOf(system, compendium, record.id)?.buttons.length ?? 0) > 0;
-
+  const own = new Set(record.bindings ?? []);
+  const fromKind = bindingsOf(record, system).filter(binding => !own.has(binding));
+  const shown = new Set(bindingsShown(record, system));
   const mustFill = propsNeeded(system, kind, bindingsShown(record, system));
-
+  const columns = tableColumnsOf(system, kind) ?? [];
+  const propKeys = new Set(columns.map(prop => prop.key));
   const apply = t('record.apply');
+  const kindName = kind?.label ?? t('list.unknownKind');
+  const emptyCell = (key: string) => {
+    const value = record.cells?.[key];
+    return value === undefined || value === '' || (Array.isArray(value) && !value.length);
+  };
 
   return (
-    <>
-      <Card>
-        <CardHead
-          title={<LabelInput value={record.label ?? ''} placeholder={t('common:name.record')} onCommit={label => edit(draft => { draft.label = label; })} />}
-          badge={<span className="chip">{kind?.label ?? t('list.unknownKind')}</span>}
-          actions={<>{hasChain ? <Button size="sm" title={ts('enterHint')} onClick={() => useEffectView.getState().openChain(record.id)}>{ts('enter')}</Button> : null}<DangerButton size="sm" onConfirm={remove}>{t('common:delete')}</DangerButton></>}
-        />
-        <Field label={t('record.table.label')} hint={t('record.table.hint')}>
-          <Select<string>
-            value={String(record.table ?? '')}
-            options={recordKinds(system).map(([key, other]) => [key, other.label || key] as const)}
-            onChange={next => edit(draft => { draft.table = next; })}
-          />
-        </Field>
-        <Field label={t('record.description')}>
-          <textarea
-            className="textarea"
-            value={record.description ?? ''}
-            onChange={e => edit(draft => { if (e.target.value) draft.description = e.target.value; else delete draft.description; })}
-          />
-        </Field>
-      </Card>
+    <section className="book-record">
+      <div className="book-record__head">
+        <span className="book-record__name"><LabelInput value={record.label ?? ''} placeholder={t('common:name.record')} onCommit={label => edit(draft => { draft.label = label; })} /></span>
+        <span className="kind-plate kind-plate--when">{kindName}</span>
+        <span className="spacer" />
+        {hasChain ? <Button size="sm" title={ts('enterHint')} onClick={() => useEffectView.getState().openChain(record.id)}>{ts('enter')}</Button> : null}
+        <DangerButton size="sm" onConfirm={remove}>{t('record.delete')}</DangerButton>
+      </div>
+
+      <textarea
+        className="textarea book-record__about"
+        aria-label={t('record.description')}
+        placeholder={t('record.description')}
+        value={record.description ?? ''}
+        onChange={e => edit(draft => { if (e.target.value) draft.description = e.target.value; else delete draft.description; })}
+      />
 
       {!kind ? (
         <Verdict tone="bad">
@@ -166,105 +212,102 @@ function RecordEditor({ record, system, compendium }: { record: CompendiumRecord
         </Verdict>
       ) : null}
 
-      {}
-      {bindings.length ? (
-        <span className="faint">
-          {t('record.owns', { list: bindings.map(b => b.label ?? apply).join(' · ') })}
-        </span>
-      ) : null}
-
-      {tableColumnsOf(system, kind)?.length ? (
-        <Card>
-          <CardHead title={t('record.props')} />
-          <div className="row">
-            {tableColumnsOf(system, kind).map(prop => (
-              <Field
-                key={prop.key}
-                label={prop.label ?? prop.key}
-                needed={mustFill.has(prop.key)
-                  && (record.cells?.[prop.key] === undefined || record.cells[prop.key] === ''
-                    || (Array.isArray(record.cells[prop.key]) && !(record.cells[prop.key] as unknown[]).length))}
-              >
-                <ValueEditor
-                  type={prop}
-                  tableTools={tableTools}
-                  value={record.cells?.[prop.key]}
-                  system={system}
-                  compendium={compendium}
-                  onlyWorn
-                  except={record.id}
-                  onChange={next => edit(draft => {
-                    if (next === undefined || next === '' || (Array.isArray(next) && !next.length)) {
-                      if (draft.cells) delete draft.cells[prop.key];
-                    } else (draft.cells ??= {})[prop.key] = next as CellValue;
-                  })}
-                />
-              </Field>
-            ))}
-          </div>
-          {bindings.map((binding, index) => (
-            <CallSummary key={index} system={system} effect={binding.effect} args={binding.args as Record<string, unknown> | undefined}
-              props={new Set(tableColumnsOf(system, kind).map(prop => prop.key))} names={namesOf(system, record.table)} label={binding.label ?? apply} />
-          ))}
-        </Card>
+      {columns.length ? (
+        <div className="book-props">
+          <div className="book-record__part">{t('record.props')} <span className="book-record__lead">{t('record.propsLead', { name: kindName })}</span></div>
+          {columns.map(prop => {
+            const needed = mustFill.has(prop.key);
+            const lost = fromKind.filter(binding => !shown.has(binding) || needed).map(binding => binding.label ?? apply);
+            return (
+              <label key={prop.key} className={`book-props__row${needed && emptyCell(prop.key) ? ' field--needed' : ''}`}>
+                <span className="book-props__name">{prop.label ?? prop.key}</span>
+                <span className="book-props__value">
+                  <ValueEditor
+                    type={prop}
+                    tableTools={tableTools}
+                    value={record.cells?.[prop.key]}
+                    system={system}
+                    compendium={compendium}
+                    onlyWorn
+                    except={record.id}
+                    onChange={next => edit(draft => {
+                      if (next === undefined || next === '' || (Array.isArray(next) && !next.length)) {
+                        if (draft.cells) delete draft.cells[prop.key];
+                      } else (draft.cells ??= {})[prop.key] = next as CellValue;
+                    })}
+                  />
+                  {needed && lost.length && emptyCell(prop.key) ? <span className="book-props__hint">{t('record.neededFor', { name: (prop.label ?? prop.key).toLowerCase(), list: lost.join(', ') })}</span> : null}
+                </span>
+              </label>
+            );
+          })}
+        </div>
       ) : null}
 
       {kind ? (
-        <Card>
-          <CardHead
-            title={t('record.buttons.title')}
-            sub={t('record.buttons.sub')}
-            actions={<Button size="sm" onClick={() => edit(draft => { (draft.bindings ??= []).push(newBinding()); })}>{t('record.buttons.add')}</Button>}
-          />
-          {(record.bindings ?? []).length ? (record.bindings ?? []).map((binding, index) => (
+        <>
+          <div className="book-record__part">{t('record.buttons.title')}</div>
+          {fromKind.length ? fromKind.map((binding, index) => (
+            <div key={index} className="book-button">
+              <span className="book-button__chip">{binding.label ?? apply}</span>
+              <span className="book-button__said">
+                {t('record.buttons.fromKind')}
+                <CallSummary system={system} effect={binding.effect} args={binding.args as Record<string, unknown> | undefined}
+                  props={propKeys} names={namesOf(system, record.table)} label={binding.label ?? apply} />
+              </span>
+            </div>
+          )) : null}
+          {(record.bindings ?? []).map((binding, index) => (
             <ButtonEditor
               key={index}
               binding={binding}
               system={system}
               recordKind={kind}
               {...(record.table ? { kindId: record.table } : {})}
-              onEdit={change => edit(draft => { const own = draft.bindings?.[index]; if (own) change(own); })}
+              onEdit={change => edit(draft => { const mine = draft.bindings?.[index]; if (mine) change(mine); })}
               onDelete={() => edit(draft => {
                 draft.bindings = (draft.bindings ?? []).filter((_, at) => at !== index);
                 if (!draft.bindings.length) delete draft.bindings;
               })}
             />
-          )) : <span className="faint">{t('record.buttons.none')}</span>}
-        </Card>
+          ))}
+          {!fromKind.length && !(record.bindings ?? []).length ? <span className="faint">{t('record.buttons.none')}</span> : null}
+          <button type="button" className="book-record__more" onClick={() => edit(draft => { (draft.bindings ??= []).push(newBinding()); })}>{t('record.buttons.add')}</button>
+
+          <div className="book-record__pair">
+            <div className="book-box">
+              <b>{t('record.grants.title')}</b>
+              <span className="faint">{t('record.grants.sub')}</span>
+              <GrantsEditor system={system} value={record.grants} withArgs kindId={record.table}
+                onChange={next => edit(draft => { if (next) draft.grants = next; else delete draft.grants; })} />
+            </div>
+            <div className="book-box">
+              <ModifiersEditor
+                system={system}
+                table={record.table}
+                title={kind.use === 'item' ? t('record.modifiers.item') : t('record.modifiers.other')}
+                empty={{
+                  title: t('record.modifiers.emptyTitle'),
+                  hint: t('record.modifiers.emptyHint'),
+                }}
+                modifiers={record.modifiers ?? []}
+                onEdit={change => edit(draft => { change(draft.modifiers ??= []); if (!draft.modifiers.length) delete draft.modifiers; })}
+              />
+            </div>
+          </div>
+
+        </>
       ) : null}
 
-      {kind ? (
-        <Card>
-          <CardHead
-            title={t('record.grants.title')}
-            sub={t('record.grants.sub')}
+      <Fold title={t('common:more')} open={!kind}>
+        <Field label={t('record.table.label')} hint={t('record.table.hint')}>
+          <Select<string>
+            value={String(record.table ?? '')}
+            options={recordKinds(system).map(([key, other]) => [key, other.label || key] as const)}
+            onChange={next => edit(draft => { draft.table = next; })}
           />
-          <GrantsEditor system={system} value={record.grants} withArgs kindId={record.table}
-            onChange={next => edit(draft => { if (next) draft.grants = next; else delete draft.grants; })} />
-        </Card>
-      ) : null}
-
-      {kind ? (
-        <Card>
-          <CardHead title={t('record.preview.title')} sub={t('record.preview.sub')} />
-          <RecordView record={record} system={system} compendium={compendium} />
-        </Card>
-      ) : null}
-
-      {kind ? (
-        <ModifiersEditor
-          system={system}
-          table={record.table}
-          title={kind.use === 'item' ? t('record.modifiers.item') : t('record.modifiers.other')}
-          empty={{
-            title: t('record.modifiers.emptyTitle'),
-            hint: t('record.modifiers.emptyHint'),
-          }}
-          modifiers={record.modifiers ?? []}
-          onEdit={change => edit(draft => { change(draft.modifiers ??= []); if (!draft.modifiers.length) delete draft.modifiers; })}
-        />
-      ) : null}
-    </>
+        </Field>
+      </Fold>
+    </section>
   );
 }
-
