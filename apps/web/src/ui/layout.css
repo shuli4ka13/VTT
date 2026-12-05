@@ -71,7 +71,7 @@
   display: flex; align-items: flex-start; gap: var(--s-3);
   padding: var(--s-2) var(--s-5);
   background: var(--surface-2); border-bottom: 1px solid var(--accent);
-  box-shadow: 0 10px 24px rgba(0, 0, 0, .4);
+  box-shadow: var(--shadow-2);
   animation: formula-bar-in 120ms ease-out;
 }
 .formula-bar > .chips { flex: 1; min-width: 0; }
@@ -79,7 +79,7 @@
 .formula-bar__where { max-width: 32ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-2); color: var(--text-muted); padding-top: var(--s-2); }
 @keyframes formula-bar-in { from { transform: translateY(-6px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .formula-bar { animation: none; } }
-.problems { position: absolute; right: var(--s-3); top: 100%; z-index: 20; width: min(640px, calc(100vw - 2 * var(--s-3))); max-height: 60vh; overflow: auto; display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-2); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-2, 8px); box-shadow: 0 8px 24px rgba(0,0,0,.35); white-space: normal; }
+.problems { position: absolute; right: var(--s-3); top: 100%; z-index: 20; width: min(640px, calc(100vw - 2 * var(--s-3))); max-height: 60vh; overflow: auto; display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-2); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-2); box-shadow: var(--shadow-2); white-space: normal; }
 .problems .empty { border: 0; min-height: 0; padding: var(--s-4); }
 
 .tabs {
@@ -190,7 +190,7 @@
 }
 .list__item:hover { background: var(--surface-2); }
 .list__item[aria-current='true'] {
-  background: rgb(129 140 248 / 0.12);
+  background: var(--accent-soft);
   border-color: var(--accent);
   color: var(--accent);
 }
@@ -378,7 +378,7 @@
 .rows-table__head { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; padding: 0 var(--s-2) var(--s-2); border-bottom: 1px solid var(--border-strong); font-size: var(--fs-1); color: var(--text-muted); }
 .rows-table__row { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; min-height: 44px; padding: 0 var(--s-2); border-bottom: 1px solid var(--border); }
 .rows-table__row:hover { background: var(--surface-2); }
-.rows-table__row[aria-current='true'] { background: rgb(129 140 248 / 0.12); box-shadow: inset 3px 0 0 var(--accent); color: var(--accent); }
+.rows-table__row[aria-current='true'] { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); color: var(--accent-strong); }
 .rows-table__cell { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rows-table__acts { display: flex; justify-content: flex-end; align-items: center; gap: var(--s-2); overflow: visible; }
 .rows-table__open { display: block; max-width: 100%; padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: inherit; text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -734,7 +734,7 @@ button.origin:hover { border-color: var(--accent); color: var(--text); }
 .bar-menu { position: relative; flex: none; }
 .bar-menu__button { min-width: 44px; min-height: 44px; border: 1px solid var(--border); border-radius: var(--r-2); background: transparent; color: var(--text); font: inherit; font-size: var(--fs-4); line-height: 1; cursor: pointer; }
 .bar-menu__button:hover, .bar-menu__button[aria-expanded='true'] { border-color: var(--border-strong); background: var(--surface-2); }
-.bar-menu__list { position: absolute; right: 0; top: calc(100% + var(--s-1)); z-index: 40; display: flex; flex-direction: column; min-width: 220px; max-width: calc(100vw - 2 * var(--s-3)); padding: var(--s-2); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-2, 8px); box-shadow: 0 8px 24px rgba(0,0,0,.35); white-space: normal; }
+.bar-menu__list { position: absolute; right: 0; top: calc(100% + var(--s-1)); z-index: 40; display: flex; flex-direction: column; min-width: 220px; max-width: calc(100vw - 2 * var(--s-3)); padding: var(--s-2); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-2); box-shadow: var(--shadow-2); white-space: normal; }
 .bar-menu__item { display: flex; align-items: center; min-height: 44px; padding: 0 var(--s-3); border: 0; background: transparent; color: var(--text); font: inherit; font-size: var(--fs-3); text-align: left; text-decoration: none; cursor: pointer; }
 .bar-menu__item:hover { background: var(--surface-2); }
 .bar-menu__info { display: flex; flex-direction: column; gap: var(--s-1); padding: var(--s-2) var(--s-3); border-top: 1px solid var(--border); font-size: var(--fs-2); color: var(--text-muted); }

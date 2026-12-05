@@ -9,16 +9,16 @@ export const INK = {
   edge: 'rgba(120, 120, 150, 0.7)',
   turn: 'rgb(224, 165, 38)',
   target: 'rgb(26, 166, 166)',
-  picked: 'rgb(91, 95, 214)',
-  near: 'rgba(91, 95, 214, 0.9)',
-  nearFill: 'rgba(91, 95, 214, 0.12)',
+  picked: 'rgb(51, 70, 211)',
+  near: 'rgba(51, 70, 211, 0.9)',
+  nearFill: 'rgba(51, 70, 211, 0.12)',
   measure: 'rgb(26, 166, 166)',
   barBack: 'rgba(20, 20, 40, 0.55)',
   good: 'rgb(58, 167, 90)',
   warn: 'rgb(224, 165, 38)',
   bad: 'rgb(210, 74, 74)',
   shadow: 'rgba(20, 20, 40, 0.35)',
-  landing: 'rgba(91, 95, 214, 0.25)',
+  landing: 'rgba(51, 70, 211, 0.25)',
 } as const;
 
 export interface Carry { id: string; x: number; y: number; cell: { x: number; y: number } | null }

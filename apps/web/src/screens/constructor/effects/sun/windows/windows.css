@@ -1,5 +1,5 @@
 .sunw { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: var(--s-5); }
-.sunw__veil { position: absolute; inset: 0; background: rgb(0 0 0 / 0.55); }
+.sunw__veil { position: absolute; inset: 0; background: var(--scrim); }
 .sunw__box {
   position: relative; display: flex; flex-direction: column; width: min(720px, 100%); max-height: min(86vh, 860px);
   background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--r-3); box-shadow: var(--shadow-2); outline: none;

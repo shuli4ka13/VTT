@@ -31,7 +31,7 @@
 .token--ally { --ring: var(--kind-check); }
 .token--foe { --ring: var(--danger); }
 .token--from { color: var(--text); }
-.token--from .token__face { border-color: var(--warn); box-shadow: 0 0 0 3px var(--warn-soft), 0 0 18px rgb(251 191 36 / 0.35); }
+.token--from .token__face { border-color: var(--warn); box-shadow: 0 0 0 3px var(--warn-soft); }
 .token--to { color: var(--text); }
 .token--to .token__face { box-shadow: 0 0 0 3px color-mix(in srgb, var(--ring) 30%, transparent), 0 0 18px color-mix(in srgb, var(--ring) 45%, transparent); }
 .token__face { position: relative; }
@@ -158,7 +158,7 @@
 }
 
 .aim-count { align-self: center; }
-.aim-count--over { color: var(--bad, #b3261e); }
+.aim-count--over { color: var(--danger); }
 .aim-chips .chip__x { min-width: 44px; min-height: 44px; }
 .token__shift { font-size: var(--fs-1); line-height: 1.2; padding: 0 4px; border-radius: var(--r-1, 4px); color: var(--kind-number); background: color-mix(in srgb, var(--kind-number) 12%, transparent); white-space: nowrap; }
 
@@ -387,7 +387,7 @@
 .modules__swatch { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--border); padding: 0; cursor: pointer; }
 .modules__swatch--on { border-color: var(--text); box-shadow: 0 0 0 2px var(--accent); }
 
-.sheet-peek { position: fixed; top: 56px; right: 0; bottom: 0; width: min(440px, 92vw); z-index: 30; display: flex; flex-direction: column; background: var(--surface-1, var(--bg)); border-left: 1px solid var(--border); box-shadow: -8px 0 24px rgba(0, 0, 0, 0.12); }
+.sheet-peek { position: fixed; top: 56px; right: 0; bottom: 0; width: min(440px, 92vw); z-index: 30; display: flex; flex-direction: column; background: var(--surface-1, var(--bg)); border-left: 1px solid var(--border); box-shadow: var(--shadow-2); }
 .sheet-peek__head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--border); }
 .sheet-peek__title { font-family: var(--serif, inherit); font-weight: 600; }
 .sheet-peek__body { flex: 1; min-height: 0; overflow-y: auto; padding: var(--s-3); }

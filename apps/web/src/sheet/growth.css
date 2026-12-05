@@ -1,15 +1,15 @@
 .grow-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
 .grow-bar__ask { display: inline-flex; align-items: center; gap: var(--s-2); }
 .grow-line { display: flex; gap: var(--s-2); }
-.class-sun { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; background: var(--bg, #fff); }
+.class-sun { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; background: var(--surface); }
 .class-sun__head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: var(--s-3) var(--s-4); border-bottom: 1px solid var(--border); }
 .class-sun__title { font-family: var(--font-head); font-size: 18px; }
 .class-sun__scroll { flex: 1 1 auto; overflow: auto; }
 .class-sun__canvas { display: block; }
 .class-sun__line { stroke: var(--border); stroke-width: 1; }
-.class-sun__line.is-on { stroke: var(--accent, #4f46e5); stroke-width: 2; }
-.class-sun__core { display: flex; align-items: center; justify-content: center; height: 100%; border: 2px solid var(--accent, #4f46e5); border-radius: var(--r-full, 999px); background: var(--bg, #fff); font-family: var(--font-head); font-size: 18px; text-align: center; }
-.class-sun__ray { box-sizing: border-box; height: 100%; padding: var(--s-2); overflow: hidden; border: 1px solid var(--border); border-radius: var(--r-2, 8px); background: var(--bg, #fff); font-size: var(--fs-2); }
-.class-sun__ray.is-on { border-color: var(--accent, #4f46e5); background: color-mix(in srgb, var(--accent, #4f46e5) 12%, var(--bg, #fff)); }
+.class-sun__line.is-on { stroke: var(--accent); stroke-width: 2; }
+.class-sun__core { display: flex; align-items: center; justify-content: center; height: 100%; border: 2px solid var(--accent); border-radius: var(--r-full); background: var(--surface); font-family: var(--font-head); font-size: 18px; text-align: center; }
+.class-sun__ray { box-sizing: border-box; height: 100%; padding: var(--s-2); overflow: hidden; border: 1px solid var(--border); border-radius: var(--r-2); background: var(--surface); font-size: var(--fs-2); }
+.class-sun__ray.is-on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
 .class-sun__level { font-family: var(--font-head); }
-.class-sun__pick { color: var(--accent, #4f46e5); }
+.class-sun__pick { color: var(--accent); }
