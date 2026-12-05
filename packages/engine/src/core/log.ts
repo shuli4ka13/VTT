@@ -51,6 +51,7 @@ export interface CardRoll {
   total: number;
   parts: { label: string; value: number }[];
   verdict?: string;
+  judged?: { threshold?: number; success?: boolean; margin?: number; degree?: string };
   gone?: string;
 }
 

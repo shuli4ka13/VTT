@@ -223,6 +223,7 @@ const cardRoll = z.object({
   total: z.number(),
   parts: z.array(z.object({ label: z.string(), value: z.number() })),
   verdict: z.string().optional(),
+  judged: z.object({ threshold: z.number().optional(), success: z.boolean().optional(), margin: z.number().optional(), degree: z.string().optional() }).strict().optional(),
   gone: z.string().optional(),
 });
 const cardLanded = z.object({ label: z.string(), amount: z.string().optional(), details: z.array(z.string()) });

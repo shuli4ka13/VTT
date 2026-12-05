@@ -232,6 +232,13 @@ const OPS: { [K in Op['op']]: Handler<K> } = {
     const closed = [tag, ...(second ? [second] : [])].some(name => isSecret(fieldOf(run.system, name)));
     const plain = verdictText({ success, degree });
     const counted = thrown.roll.claim.read.kind === 'count';
+    const judgedParts = {
+      ...(threshold === null ? {} : { threshold }),
+      ...(success === null ? {} : { success }),
+      ...(margin === null ? {} : { margin }),
+      ...(degree ? { degree } : {}),
+    };
+    const judged = Object.keys(judgedParts).length ? judgedParts : null;
     const row: CardRoll = {
       kind: 'roll', title: check.label,
       dice: rolled.dice.rolls.map(value => ({ value })),
@@ -242,6 +249,7 @@ const OPS: { [K in Op['op']]: Handler<K> } = {
       ...(!counted && check.bonus ? { bonus: { value: bonus } } : {}),
       total, parts: [],
       ...(verdict.trim() ? { verdict } : {}),
+      ...(judged ? { judged } : {}),
       ...(gone ? { gone } : {}),
     };
     run.state.write({
