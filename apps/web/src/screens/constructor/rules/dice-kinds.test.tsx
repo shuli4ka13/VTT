@@ -29,9 +29,10 @@ describe('виды костей на экране правил', () => {
 
   const numberRow = (): HTMLElement =>
     [...document.body.querySelectorAll<HTMLElement>('.setting-row')].find(r => r.querySelector('.setting-row__label')?.textContent === 'Число поля — это')!;
-  const numberChoices = (): string[] => [...numberRow().querySelectorAll('button')].map(b => b.textContent!);
-  const pressedChoice = (): string[] => [...numberRow().querySelectorAll('button[aria-pressed="true"]')].map(b => b.textContent!);
-  const choose = (label: string) => fireEvent.click([...numberRow().querySelectorAll('button')].find(b => b.textContent === label)!);
+  const numberChoices = (): string[] => [...numberRow().querySelectorAll('button')].map(b => b.title);
+  const pressedChoice = (): string[] => [...numberRow().querySelectorAll<HTMLElement>('button[aria-pressed="true"]')].map(b => b.title);
+  const choose = (label: string) => fireEvent.click([...numberRow().querySelectorAll('button')].find(b => b.title === label)!);
+  const ещё = () => fireEvent.click([...document.body.querySelectorAll('button')].find(b => b.textContent?.startsWith('Ещё:'))!);
 
   it('у набора успехов в «Число поля — это» нет граней и «не больше»; чужое значение видно с пометкой', () => {
     const system = make({ h: hits }, { r: { die: 'h', fields: [], number: 'under' } });
@@ -65,6 +66,7 @@ describe('виды костей на экране правил', () => {
   it('у броска «сколько костей бросить» есть «Если костей ноль»: пишется и снимается', () => {
     const system = make({ h: hits }, { r: { die: 'h', fields: [], number: 'count' } });
     render(<RollsSection system={system} editSystem={change => change(system as never)} />);
+    ещё();
     pickCombo(zeroRow(document.body)!, 'worst');
     expect(system.rolls!.r!.zero).toEqual({ count: 2 });
     pickCombo(zeroRow(document.body)!, 'best');
@@ -72,6 +74,7 @@ describe('виды костей на экране правил', () => {
     cleanup();
     const set = make({ h: hits }, { r: { die: 'h', fields: [], number: 'count', zero: { count: 2 } } });
     render(<RollsSection system={set} editSystem={change => change(set as never)} />);
+    ещё();
     pickCombo(zeroRow(document.body)!, '');
     expect(set.rolls!.r).not.toHaveProperty('zero');
   });
@@ -79,6 +82,7 @@ describe('виды костей на экране правил', () => {
   it('при «прибавка к выпавшему» строки «Если костей ноль» нет; смена числа поля снимает zero и keep', () => {
     const plain = make({ h: hits }, { r: { die: 'h', fields: [] } });
     render(<RollsSection system={plain} editSystem={change => change(plain as never)} />);
+    ещё();
     expect(zeroRow(document.body)).toBeNull();
     cleanup();
     const system = make({ h: hits }, { r: { die: 'h', fields: [], number: 'count', zero: { count: 2 }, keep: { expr: '2' } } });

@@ -2,7 +2,7 @@ import { readingKinds, kindsOfDie, rollsCounting, ROLL_KIND_WORDS, COUNT_BY_ROLL
 import { Readback } from '../effects/cards/group-card.tsx';
 import { dieReadback, joinReadback } from '../readback.ts';
 import { slugOf } from '../../../store/world.ts';
-import { Card, CardHead, Input, NumInput, Button, Select, Dialog, SettingRow, SummaryRow } from '../../../ui/primitives.tsx';
+import { Card, CardHead, Input, NumInput, Button, Select, Dialog, SettingRow, SummaryRow, AddDashed } from '../../../ui/primitives.tsx';
 import { useState } from 'react';
 import { boundOf, boundText } from '../bound-field.tsx';
 import type { Bound } from '../bound-field.tsx';
@@ -43,20 +43,14 @@ export function DiceSection({ system, editSystem, usage }: Props) {
   const t = useT('rolls');
   const entries = dieEntries(system);
   const [open, setOpen] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
   const opened = open ? entries.find(([key]) => key === open) : undefined;
 
   return (
     <Card>
       <CardHead
-        title={t('dice.title')}
+        title={<>{t('dice.title')}{entries.length ? <span className="card__count">{entries.length}</span> : null}</>}
         sub={t('dice.sub')}
-        actions={(
-          <span className="head-pick">
-            <Select<string> value="" label={t('dice.addLabel')} title={t('dice.addTitle')}
-              options={[['', t('dice.add')], ...dieKinds()]}
-              onChange={kind => { if (kind) setOpen(addDie(editSystem, kind as DieKind)); }} />
-          </span>
-        )}
       />
       {entries.length === 0 ? (
         <span className="faint">{t('dice.empty')}</span>
@@ -75,6 +69,20 @@ export function DiceSection({ system, editSystem, usage }: Props) {
           })}
         </div>
       )}
+      <AddDashed onClick={() => setAdding(true)}>{t('dice.add')}</AddDashed>
+      <Dialog open={adding} title={t('dice.newTitle')} label={t('dice.addLabel')} onClose={() => setAdding(false)}>
+        <div className="add-cards">
+          {dieKinds().map(([kind, label]) => {
+            const [title, hint] = label.split(' — ');
+            return (
+              <button key={kind} type="button" className="add-card" onClick={() => { setAdding(false); setOpen(addDie(editSystem, kind as DieKind)); }}>
+                <span className="add-card__title">{title}</span>
+                {hint ? <span className="add-card__hint">{hint}</span> : null}
+              </button>
+            );
+          })}
+        </div>
+      </Dialog>
       {opened ? (
         <DieDialog dieKey={opened[0]} constant={opened[1]} system={system} editSystem={editSystem} usage={usage} onClose={() => setOpen(null)} />
       ) : null}

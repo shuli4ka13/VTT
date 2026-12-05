@@ -136,7 +136,7 @@ describe('«Правила → Броски»: какое поле бросаю�
     ],
     rolls: { r: { die: 'd', fields: [] } },
   }) as unknown as System;
-  const pick = (root: HTMLElement) => root.querySelector<HTMLElement>('[role="combobox"][aria-label="+ поле…"]')!;
+  const pick = (root: HTMLElement) => root.querySelector<HTMLElement>('[role="combobox"][aria-label="+ поля из таблицы…"]')!;
   const listed = (root: HTMLElement) => {
     const lines: { group: string; labels: string[] }[] = [];
     for (const node of pick(root).closest('.combo')!.querySelectorAll<HTMLElement>('.combo__group, .slot__option')) {
@@ -152,7 +152,7 @@ describe('«Правила → Броски»: какое поле бросаю�
     const view = { container: document.body };
     render(<RollsSection system={system} editSystem={change => change(system as never)} />);
     openRows();
-    expect(pick(view.container).getAttribute('placeholder')).toBe('+ поле…');
+    expect(pick(view.container).getAttribute('placeholder')).toBe('+ поля из таблицы…');
     act(() => { fireEvent.focus(pick(view.container)); });
     expect(listed(view.container)).toEqual([
       'Характеристики: Сила',
@@ -164,6 +164,19 @@ describe('«Правила → Броски»: какое поле бросаю�
     expect(listed(view.container).at(-1)).toBe('служебные поля, которых нет на листе: Нельзя действовать');
     act(() => { fireEvent.blur(pick(view.container)); });
     expect(system.rolls!.r!.fields).toEqual([]);
+  });
+
+  it('«Проверим» бросает поле движком: итог виден, успех без правила броска считает эффект', () => {
+    const system = sheet();
+    system.rolls!.r!.fields = [{ table: 'лист', column: 'сила' }];
+    render(<RollsSection system={system} editSystem={change => change(system as never)} />);
+    openRows();
+    const aside = document.body.querySelector<HTMLElement>('.roll-trial')!;
+    expect(aside.textContent).toContain('Проверим');
+    expect(aside.textContent).toMatch(/итог \d+/);
+    expect(aside.querySelectorAll('.roll-trial__die')).toHaveLength(1);
+    const outcome = [...aside.querySelectorAll('tr')].find(tr => tr.textContent?.startsWith('пройден'))!;
+    expect(outcome.textContent).toContain('считает эффект');
   });
 
   it('выбранное поле встаёт в бросок', () => {

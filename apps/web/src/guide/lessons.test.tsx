@@ -197,7 +197,8 @@ const SOLVE: Record<string, Record<string, (() => void) | (() => void)[]>> = {
       () => { act(() => { useWorld.getState().editColumn(sheetKey(), 'klass_broni', c => { c.default = 12; }); }); pick({ activeFieldTag: null, activeBlock: null }); },
     ],
     die: [
-      () => edit(d => { (d.constants ??= {}).kost = { label: '', kind: 'die', dice: [{ sides: 20 }] }; }),
+      () => press(screen.getByText('+ Кость')),
+      () => press(screen.getByText('одна кость').closest('button')!),
       () => edit(d => { d.constants!.kost!.label = 'Кость проверки'; }),
     ],
     strike: [
@@ -930,7 +931,8 @@ describe('уроки конструктора', () => {
       ui.click(TABS.rules);
       openAll();
       clickAt({ text: 'Броски', in: 'Разделы правил' });
-      ui.select(screen.getByLabelText('добавить кость'), 'one');
+      ui.click('+ Кость');
+      clickAt({ text: 'одна кость', in: 'добавить кость' });
       ui.type(screen.getByPlaceholderText('название кости'), 'Кость проверки');
     });
     await pass('strike', () => {

@@ -489,17 +489,28 @@ export function Drawer({ open, title, sub, onClose, children, footer }: {
   );
 }
 
+const escapes: object[] = [];
+
 function useEscape(open: boolean, close: () => void) {
+  const latest = useRef(close);
+  latest.current = close;
   useEffect(() => {
     if (!open) return undefined;
-    const onKey = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented) close(); };
+    const mine = {};
+    escapes.push(mine);
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || escapes[escapes.length - 1] !== mine) return;
+      e.preventDefault();
+      latest.current();
+    };
     document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [open, close]);
+    return () => { document.removeEventListener('keydown', onKey); escapes.splice(escapes.indexOf(mine), 1); };
+  }, [open]);
 }
 
-export function Dialog({ open, title, label, sub, onClose, onSave, saveLabel, onDelete, deleteLocked, live, wide, children, footer }: {
+export function Dialog({ open, eyebrow, title, label, sub, onClose, onSave, saveLabel, onDelete, deleteLocked, live, wide, children, footer }: {
   open: boolean;
+  eyebrow?: ReactNode;
   title: ReactNode;
   label?: string;
   sub?: ReactNode;
@@ -540,6 +551,7 @@ export function Dialog({ open, title, label, sub, onClose, onSave, saveLabel, on
       <section className={wide ? 'dialog__panel dialog__panel--wide' : 'dialog__panel'} role="dialog" aria-modal="true" aria-label={label ?? (typeof title === 'string' ? title : undefined)}>
         <header className="dialog__head">
           <div className="stack stack--tight">
+            {eyebrow ? <span className="dialog__eyebrow">{eyebrow}</span> : null}
             <h2 className="dialog__title">{title}</h2>
             {sub ? <p className="dialog__sub">{sub}</p> : null}
           </div>
@@ -620,6 +632,10 @@ export function Popover({ anchor, open, onClose, title, sub, onMore, more, child
     </div>,
     document.body,
   );
+}
+
+export function AddDashed({ children, onClick }: { children: ReactNode; onClick: () => void }) {
+  return <button type="button" className="add-dashed" onClick={onClick}>{children}</button>;
 }
 
 export function Empty({ title, hint, action }: {

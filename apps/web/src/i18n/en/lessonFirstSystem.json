@@ -67,7 +67,8 @@
   "die": {
     "say": "Create a d20 die for checks.",
     "hint": "Create the die before the check: a new check takes the first die of the system.",
-    "add": "In the “Rolls” section, under “Dice”, expand “+ die” and choose “one die — d20”.",
+    "add": "In the “Rolls” section, under “Dice”, press “+ Die”.",
+    "kind": "Choose “one die” — d20.",
     "name": "Type the name “Check die”. Leave the 20 sides as they are.",
     "result": "“Check die” is a d20."
   },

@@ -89,6 +89,7 @@ describe('правка броска говорит, что складывает�
     } as unknown as System;
     render(<RollsSection system={pools} editSystem={vi.fn()} />);
     openRows();
+    fireEvent.click([...document.body.querySelectorAll('button')].find(b => b.textContent?.startsWith('Ещё:'))!);
     const row = [...document.body.querySelectorAll<HTMLElement>('.dict-row')].find(one => one.textContent?.startsWith('Правят эти броски'))!;
     expect(row.textContent).toContain('«Поддержание» — кубики − 2');
     expect(row.textContent).toContain('на любые броски: «Удача»');

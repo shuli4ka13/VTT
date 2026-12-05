@@ -10,6 +10,7 @@ export const firstSystem: Lesson = lazyLesson('first-system', words => {
   const HP = t('lessonFirstSystem:name.hp');
   const AC = t('lessonFirstSystem:name.ac');
   const DIE = t('lessonFirstSystem:name.die');
+  const ONE_DIE = t('constructor:die.one').split(' — ')[0]!;
   const STRIKE = t('lessonFirstSystem:name.strike');
   const TARGETS = t('lessonFirstSystem:name.targets');
   const TARGET = t('lessonFirstSystem:name.target');
@@ -161,7 +162,8 @@ export const firstSystem: Lesson = lazyLesson('first-system', words => {
         say: t('lessonFirstSystem:die.say'),
         hint: t('lessonFirstSystem:die.hint'),
         at: [
-          { at: { text: t('rolls:dice.add') }, say: t('lessonFirstSystem:die.add'), done: view => Object.values(view.system.constants ?? {}).some(constant => constant.kind === 'die') },
+          { at: { text: t('rolls:dice.add') }, say: t('lessonFirstSystem:die.add'), done: view => Object.values(view.system.constants ?? {}).some(constant => constant.kind === 'die') || visible({ text: ONE_DIE, in: t('rolls:dice.addLabel') }) },
+          { at: { text: ONE_DIE, in: t('rolls:dice.addLabel') }, say: t('lessonFirstSystem:die.kind'), done: view => Object.values(view.system.constants ?? {}).some(constant => constant.kind === 'die') },
           { at: { input: t('rolls:dice.namePlaceholder') }, say: t('lessonFirstSystem:die.name') },
         ],
         via: [{ text: t('rolls:dice.namePlaceholder'), in: t('rolls:dice.title') }, { text: t('tables:section.rolls'), in: t('tables:section.title') }],

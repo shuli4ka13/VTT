@@ -9,7 +9,8 @@
     "combat": "Combat",
     "toggles": "Quick settings",
     "langs": "Languages",
-    "desk": "Table"
+    "desk": "Table",
+    "broken": "this section has errors"
   },
   "rowKey": {
     "word": "word",

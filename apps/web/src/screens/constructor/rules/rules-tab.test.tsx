@@ -30,14 +30,14 @@ describe('вкладка «Правила»: раздел из «Проблем�
     expect(useWorld.getState().activeRulesSection).toBe('desk');
   });
 
-  it('счётчик «Стола» считает здоровье, счётчик «Боя» — сетку поля', () => {
+  it('число стоит только у «Таблиц»: остальные разделы — одним названием', () => {
     useWorld.setState(state => ({
       ...state,
       system: { ...emptySystem(), health: { value: 'hp', max: 'hp' }, tableRules: { payment: 'strict' }, grid: { step: 5 } } as unknown as System,
     }));
     render(<MemoryRouter><RulesTab /></MemoryRouter>);
-    const meta = (name: string) => [...document.querySelectorAll('.list__item')].find(el => el.textContent?.includes(name))?.textContent ?? '';
-    expect(meta('Стол')).toContain('записей: 2');
-    expect(meta('Бой')).toContain('записей: 1');
+    const tab = (name: string) => screen.getByRole('tab', { name }).textContent ?? '';
+    expect(tab('Стол')).not.toContain('·');
+    expect(tab('Бой')).not.toContain('·');
   });
 });

@@ -99,6 +99,9 @@
 | Окно вида у поля | Плитки видов поля группами «Число / Запас / Ступени / Вид», ссылка «Свойства поля →» | `FieldViewPop`, `.view-pop` | `apps/web/src/screens/constructor/field-view-pop.tsx` |
 | Плашка блока | Тёмная полоска над выбранным блоком: ширина, «+ поле», «Удалить», «⋯» | `BlockBar`, `.block-bar` | `apps/web/src/screens/constructor/sheet-tab.tsx` |
 | Полоса над листом | Закладки страниц, «+ Страница», кто смотрит и на чём | `PageBar`, `SampleSwitches`, `useSampleMode`, `.sheet-sub` | `apps/web/src/screens/constructor/page-panel.tsx`, `sheet-sample.tsx` |
+| Окно броска | Строки полей с ручкой и «метки, порог…», «+ поля из таблицы…», «Проверим» с настоящим броском, «Ещё» в подвале | `RollDialog`, `FieldRows`, `RollTrial`, `.roll-field`, `.roll-trial` | `apps/web/src/screens/constructor/rules/roll-dialog.tsx` |
+| Строка над заголовком окна | Мелкая строка «Бросок · система» над названием | `Dialog.eyebrow`, `.dialog__eyebrow` | `apps/web/src/ui/primitives.tsx` |
+| Escape по слоям | Escape закрывает только верхнее: всплывашку в окне, а не окно | `escapes`, `useEscape` | `apps/web/src/ui/primitives.tsx` |
 | Лист автора | Лист без шапки и закладок внутри, выбранный блок с рамкой и плашкой | `SheetView` `author` | `apps/web/src/sheet/sheet-view.tsx` |
 | Ссылка в шапке всплывашки | Подпись `more` у `Popover`: ссылка справа от заголовка вместо «Все настройки» внизу | `Popover` `more` | `apps/web/src/ui/primitives.tsx` |
 | Строка проблемы | Пункт панели «Проблемы»: место жирным, вкладка рядом, текст, «перейти и поправить →» | `.problem-row` | `apps/web/src/ui/layout.css` |

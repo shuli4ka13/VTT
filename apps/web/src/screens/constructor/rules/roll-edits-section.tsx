@@ -3,7 +3,7 @@ import type { Bound } from '../bound-field.tsx';
 import { useState } from 'react';
 import { editPalette, paletteKeyOf, fitsPlace, dieKindsOf as kindsOf, placesOf, ROLL_KIND_WORDS, ADVANTAGE_METHODS, installMethod, cancels } from '@vtt/engine';
 import { editNotation, editReadback, joinReadback } from '../readback.ts';
-import { Card, CardHead, Input, Button, Select, Dialog, SummaryRow, DialogStep } from '../../../ui/primitives.tsx';
+import { Card, CardHead, Input, Select, Dialog, SummaryRow, DialogStep, AddDashed } from '../../../ui/primitives.tsx';
 import { RollsPick } from '../rolls-pick.tsx';
 import { AddendPick } from '../effects/cards/die-pick.tsx';
 import { newRollEdit } from '../factory.ts';
@@ -335,14 +335,14 @@ export function RollEditsSection({ system, editSystem, usage }: Props) {
   const entries = Object.entries(system.roll_edits ?? {});
   const parts = partsOf(system);
   const [open, setOpen] = useState<string | null>(null);
+  const [adding, setAdding] = useState<'empty' | 'ready' | null>(null);
   const opened = open ? entries.find(([key]) => key === open) : undefined;
 
   return (
     <Card>
       <CardHead
-        title={t('edits.section.title')}
+        title={<>{t('edits.section.title')}{entries.length ? <span className="card__count">{entries.length}</span> : null}</>}
         sub={t('edits.section.sub')}
-        actions={<Button size="sm" onClick={() => setOpen(addRollEdit(editSystem))}>{t('edits.section.add')}</Button>}
       />
       {entries.length === 0 ? (
         <span className="faint">{t('edits.section.empty')}</span>
@@ -355,6 +355,24 @@ export function RollEditsSection({ system, editSystem, usage }: Props) {
           ))}
         </div>
       )}
+      <AddDashed onClick={() => setAdding('empty')}>{t('edits.section.add')}</AddDashed>
+      <Dialog open={adding !== null} title={t('edits.section.newTitle')} label={t('edits.section.newLabel')} onClose={() => setAdding(null)} wide>
+        <div className="under-tabs" role="tablist">
+          {(['empty', 'ready'] as const).map(key => (
+            <button key={key} type="button" role="tab" aria-selected={adding === key}
+              className={`under-tabs__tab${adding === key ? ' under-tabs__tab--on' : ''}`}
+              onClick={() => setAdding(key)}>{t(`edits.section.tab.${key}`)}</button>
+          ))}
+        </div>
+        {adding === 'ready' ? <AdvantagePalette system={system} editSystem={editSystem} onAdded={() => setAdding(null)} /> : (
+          <div className="add-cards">
+            <button type="button" className="add-card" onClick={() => { setAdding(null); setOpen(addRollEdit(editSystem)); }}>
+              <span className="add-card__title">{t('edits.section.emptyTitle')}</span>
+              <span className="add-card__hint">{t('edits.section.emptyHint')}</span>
+            </button>
+          </div>
+        )}
+      </Dialog>
       {opened ? (
         <Dialog open title={opened[1].label || t('edits.word.namePlaceholder')} label={t('edits.dialog')} sub={editSaid(opened[1], system)} wide live onClose={() => setOpen(null)}
           onDelete={() => {

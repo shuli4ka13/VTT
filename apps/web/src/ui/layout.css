@@ -787,12 +787,16 @@ button.origin:hover { border-color: var(--accent); color: var(--text); }
 .page-tabs__tab--on { border-bottom-color: var(--accent); color: var(--text); font-weight: 600; }
 .page-tabs__tab.drag--before { box-shadow: inset 2px 0 0 var(--accent); }
 .page-tabs__tab.drag--after { box-shadow: inset -2px 0 0 var(--accent); }
+.page-tabs__count { color: var(--text-muted); font-weight: 400; }
+.page-tabs__bad { display: inline-grid; place-items: center; width: 16px; height: 16px; margin-left: 6px; border-radius: 50%; background: var(--danger); color: var(--on-accent); font-size: 11px; font-weight: 700; }
+.rules-tab { display: flex; flex-direction: column; }
+.rules-tab__body { margin-top: 22px; }
 .page-tabs__add { height: 34px; padding: 0 12px; border: 0; background: transparent; color: var(--accent-strong); font: inherit; font-weight: 500; cursor: pointer; }
 .sheet-hint { margin: 0; padding: 10px 0 0; min-height: 20px; font-size: var(--fs-2); color: var(--text-muted); }
 .sheet-tab > .sheet, .sheet-tab > .stack { margin-top: 22px; }
 .sheet-tab .sheet-layout--edit { gap: 28px 20px; }
-.sheet-add { margin-top: 28px; height: 56px; width: 100%; border: 1.5px dashed var(--field-line); border-radius: var(--r-4); background: transparent; color: var(--text-muted); font: inherit; font-weight: 500; cursor: pointer; }
-.sheet-add:hover { border-color: var(--accent); color: var(--accent-strong); }
+.sheet-add { margin-top: 28px; }
+.sheet-add > .add-dashed { height: 56px; border-radius: var(--r-4); }
 .sheet-block { position: relative; height: 100%; }
 .sheet-block > .card { cursor: default; }
 .sheet-slot > .sheet-block > .card { background: var(--surface); border: 0; border-radius: var(--r-4); box-shadow: var(--shadow-1); padding: 16px 20px; gap: 10px; overflow-x: auto; }

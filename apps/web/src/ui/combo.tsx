@@ -157,13 +157,14 @@ export function MultiCombo({ value, options, onChange, prompt, more }: {
   );
 }
 
-export function AddCombo({ options, onPick, prompt, label }: {
+export function AddCombo({ options, onPick, prompt, label, more }: {
   options: readonly ComboOption[];
   onPick: (value: string) => void;
   prompt: string;
   label?: string;
+  more?: ComboMore | undefined;
 }) {
-  const { open, menu, input, said } = useMenu(options, option => onPick(option.value));
+  const { open, menu, input, said } = useMenu(options, option => onPick(option.value), more);
   return (
     <div className="slot combo combo--add">
       <input

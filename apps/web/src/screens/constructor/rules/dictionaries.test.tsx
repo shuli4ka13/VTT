@@ -19,7 +19,16 @@ const openRow = (name: string): void => {
   fireEvent.click(row);
 };
 
-const завести = (вид = 'one') => pickCombo(screen.getByLabelText('добавить кость'), вид);
+const ВИДЫ: Record<string, string> = { one: 'одна кость', sum: 'несколько костей, сумма', hits: 'набор костей (пул): считаем успехи', best: 'набор костей (пул): берём лучшую', percent: 'процентная', parts: 'две кости с именами' };
+const завести = (вид = 'one') => {
+  fireEvent.click(screen.getByText('+ Кость'));
+  const dialog = screen.getByRole('dialog', { name: 'добавить кость' });
+  fireEvent.click(within(dialog).getByText(ВИДЫ[вид] ?? вид));
+};
+const изОбразцов = () => {
+  fireEvent.click(screen.getByText('+ Правка'));
+  fireEvent.click(screen.getByText('Из образцов'));
+};
 
 describe('Словари: кости, правки броска, таблицы', () => {
   beforeEach(() => {
@@ -33,6 +42,7 @@ describe('Словари: кости, правки броска, таблицы'
   it('«+ из справочника» кладёт в словарь готовую пару: преимущество и помеха гасят друг друга', () => {
     renderOpen(<RulesTab />);
     открыть('Броски');
+    изОбразцов();
     fireEvent.click(screen.getByText('Переброс кости и выбор лучшего/худшего броска'));
 
     const edits = useWorld.getState().system.roll_edits ?? {};
@@ -54,6 +64,7 @@ describe('Словари: кости, правки броска, таблицы'
     }));
     renderOpen(<RulesTab />);
     открыть('Броски');
+    изОбразцов();
     fireEvent.click(screen.getByText('Переброс кости и выбор лучшего/худшего броска'));
 
     const edits = useWorld.getState().system.roll_edits ?? {};
@@ -193,7 +204,8 @@ describe('Словари: кости, правки броска, таблицы'
   it('правка броска заводится со своим именем и набором примитивов', () => {
     renderOpen(<RulesTab />);
     открыть('Броски');
-    fireEvent.click(screen.getByText('+ правка'));
+    fireEvent.click(screen.getByText('+ Правка'));
+    fireEvent.click(screen.getByText('Своё слово'));
 
     const name = screen.getByPlaceholderText('как это зовётся в вашем мире');
     fireEvent.change(name, { target: { value: 'Фора' } });
@@ -243,7 +255,8 @@ describe('Словари: кости, правки броска, таблицы'
   it('«прибавить к итогу» — кость: слово кладёт прибавку, а не кость в набор', () => {
     renderOpen(<RulesTab />);
     открыть('Броски');
-    fireEvent.click(screen.getByText('+ правка'));
+    fireEvent.click(screen.getByText('+ Правка'));
+    fireEvent.click(screen.getByText('Своё слово'));
     pickCombo(screen.getAllByPlaceholderText('+ добавить…')[0]!, 'plus');
 
     const edits = useWorld.getState().system.roll_edits!;
@@ -255,7 +268,8 @@ describe('Словари: кости, правки броска, таблицы'
   it('палитра правок — готовые фразы, включая оба направления взрыва', () => {
     renderOpen(<RulesTab />);
     открыть('Броски');
-    fireEvent.click(screen.getByText('+ правка'));
+    fireEvent.click(screen.getByText('+ Правка'));
+    fireEvent.click(screen.getByText('Своё слово'));
     const [add] = screen.getAllByPlaceholderText('+ добавить…');
     const options = comboOptions(add!).map(o => o.label);
     expect(options).toContain('взрывать на максимуме');

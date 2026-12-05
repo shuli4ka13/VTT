@@ -108,9 +108,17 @@
     },
     "section": {
       "title": "Roll edits",
-      "sub": "Rule words: what «with advantage», «with disadvantage» mean. An effect or a claim at the table turns them on. A single effect's addend («+ d4») is written in the effect itself.",
-      "add": "+ roll edit",
-      "empty": "No roll edits — rolls go as they are. Create your own word: «Advantage», «Head start», «Haste» — as it is called in your world. Or take a ready pair on the right."
+      "sub": "Rule words like «with advantage». Turned on by an effect or at the table.",
+      "add": "+ Roll edit",
+      "empty": "No roll edits — rolls go as they are. «+ Roll edit»: your own word or a ready one from samples.",
+      "newTitle": "New roll edit",
+      "newLabel": "Ready from samples",
+      "emptyTitle": "Your own word",
+      "emptyHint": "An empty edit: you set its name and what it does to the roll",
+      "tab": {
+        "empty": "Empty",
+        "ready": "From samples"
+      }
     }
   },
   "dialog": {
@@ -123,7 +131,9 @@
     "givesHint": "Success is decided by the “Check” step in the effect: it compares with the difficulty, the target's defence and so on.",
     "self": "Decides itself",
     "selfHint": "Success, margin and degrees are counted right in the roll, the same for every field.",
-    "more": "more: own total formula, when there are no dice, keep the best, tags"
+    "more": "More: own total formula, zero dice, keep best, tags",
+    "eyebrow": "Roll · {{system}}",
+    "delete": "Delete roll"
   },
   "list": {
     "self": "decides itself",
@@ -162,19 +172,19 @@
     "moreTags": "More tags"
   },
   "section": {
-    "title": "Rolls",
-    "sub": "How the sheet's fields are rolled: a click on a field and a «Roll» step with a field.",
-    "add": "+ roll",
+    "title": "Rolls from the sheet",
+    "sub": "What happens when a player clicks a sheet field.",
+    "add": "+ Roll",
     "emptyTitle": "No rolls from the sheet",
     "emptyWithDie": "They are optional: success can be counted by a «Check» step in the effect. To give a sheet field a «roll» button — create a die above and press «+ roll».",
     "emptyNoDie": "They are optional: success can be counted by a «Check» step in the effect. To give a sheet field a «roll» button — first create a die in «Dice» above."
   },
   "dice": {
     "title": "Dice",
-    "sub": "What checks are rolled with in this world. Usually there is one entry here; item dice live in the records themselves.",
+    "sub": "What this world rolls with.",
     "addLabel": "add a die",
     "addTitle": "Which die: the preset will be placed in the list, then you can edit it",
-    "add": "+ die",
+    "add": "+ Die",
     "empty": "No dice. Create the one this world rolls checks with.",
     "namePlaceholder": "die name",
     "name": "Name",
@@ -190,7 +200,8 @@
     "letter": "d",
     "dropPart": "remove the part",
     "addPartTitle": "A roll of named halves: Hope and Fear in Daggerheart",
-    "addPart": "+ another part"
+    "addPart": "+ another part",
+    "newTitle": "New die"
   },
   "character": {
     "title": "Sheets",
@@ -304,5 +315,43 @@
     "put": "Ready-made steps will go into the effect «{{name}}».",
     "armorTitle": "Damage and armor",
     "openEffect": "open «{{name}}» →"
+  },
+  "fields": {
+    "sheet": "Sheet",
+    "count_one": "— {{count}} field",
+    "count_other": "— {{count}} fields",
+    "more": "tags, threshold…",
+    "moreTitle": "{{name}}: tags and threshold",
+    "remove": "Remove “{{name}}” from the roll",
+    "tags": "Tags",
+    "threshold": "Own threshold",
+    "thresholdEmpty": "as the roll",
+    "where": "{{name}} · {{what}}",
+    "add": "+ fields from a table…",
+    "others": "Rolled separately: {{list}}"
+  },
+  "number": {
+    "bonus": "bonus",
+    "count": "dice count",
+    "sides": "sides",
+    "under": "at most",
+    "over": "at least"
+  },
+  "trial": {
+    "sheet": "Trial",
+    "title": "Try it",
+    "again": "Roll again",
+    "field": "field to try",
+    "totalIs": "total {{n}}",
+    "empty": "Pick a field — it is rolled here for real.",
+    "gives": "What effects get",
+    "total": "total",
+    "rolled": "rolled",
+    "dice": "dice count",
+    "edited": "edited",
+    "yes": "yes",
+    "no": "no",
+    "byEffect": "the effect decides",
+    "hint": "Read as “roll.…”. Grey — what the effect decides, not the roll."
   }
 }

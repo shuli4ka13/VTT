@@ -1,6 +1,6 @@
 import { useWorld } from '../../store/world.ts';
 import { Columns } from '../../ui/layout.tsx';
-import { Button, DangerButton, Card, Dialog, Popover } from '../../ui/primitives.tsx';
+import { Button, DangerButton, Card, Dialog, Popover, AddDashed } from '../../ui/primitives.tsx';
 import { takesBounds } from '../../sheet/views/index.tsx';
 import { DonorPalette } from './donors.tsx';
 import { CharacterSection, addSheetBlock, addSheetField } from './rules/character-section.tsx';
@@ -137,7 +137,7 @@ export function SheetTab() {
       {view === 'sample' && mode.who === 'author' ? (
         <>
           {!(system.blocks ?? []).length ? <p className="sheet-hint">{t('tab.emptyHint')}</p> : null}
-          <button type="button" className="sheet-add" onClick={() => setAdding('empty')}>{t('tab.addBlock')}</button>
+          <div className="sheet-add"><AddDashed onClick={() => setAdding('empty')}>{t('tab.addBlock')}</AddDashed></div>
         </>
       ) : null}
       <Dialog open={adding !== null} title={t('add.title')} label={t('tab.lookup')} onClose={() => setAdding(null)} wide>
