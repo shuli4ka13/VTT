@@ -26,7 +26,7 @@ import { usersOf, useUsage, insideTable } from '../usage.ts';
 import type { UsageIndex } from '../usage.ts';
 import { freeId, slugOf, useBook } from '../../../store/world.ts';
 import { useWorld } from '../../../store/world.ts';
-import { useState, useRef, useEffect, useId } from 'react';
+import { useState, useRef, useEffect, useId, useLayoutEffect } from 'react';
 import type { ReactNode } from 'react';
 import type { System, Table, TableRow, TableKey } from '@vtt/schema';
 import { StagesEditor } from '../stages-editor.tsx';
@@ -167,9 +167,8 @@ export function TablesSection({ system, editSystem, usage }: Props) {
   const entries = rowTables(system);
   const plain = entries.filter(([, table]) => !table.form);
   const forms = Object.entries(system.tableForms ?? {}).sort((a, b) => (a[1].label || a[0]).localeCompare(b[1].label || b[0], 'ru'));
-  const refTitle = t('group.ref');
   const groups = groupsOfTables(plain);
-  if (forms.length && !groups.some(([title]) => title === refTitle)) groups.push([refTitle, []]);
+  const hintOf: Record<string, string> = Object.fromEntries((['sheet', 'group', 'desk', 'ref'] as const).map(key => [t(`group.${key}`), t(`group.hint.${key}`)]));
 
   return (
     <Card>
@@ -182,7 +181,12 @@ export function TablesSection({ system, editSystem, usage }: Props) {
           </>
         ) : null}
       />
-      <div className="stack stack--tight">
+      <div className="stack stack--tight tables-list">
+        {entries.length || forms.length ? (
+          <div className="tables-list__head" aria-hidden="true">
+            <span>{t('list.col.name')}</span><span>{t('list.col.size')}</span><span>{t('list.col.inside')}</span><span>{t('list.col.used')}</span>
+          </div>
+        ) : null}
         {entries.length === 0 && forms.length === 0 ? (
           <Empty
             title={t('list.emptyTitle')}
@@ -193,18 +197,27 @@ export function TablesSection({ system, editSystem, usage }: Props) {
           const folders = foldersInGroup(list);
           const foldered = folders.some(([folder]) => folder !== NO_FOLDER);
           return [
-            <span key={`group|${title}`} className="table-group__title">{title}</span>,
+            <div key={`group|${title}`} className="table-group">
+              <span className="table-group__title">{title}</span>
+              {hintOf[title] ? <span className="table-group__hint">{hintOf[title]}</span> : null}
+            </div>,
             ...folders.flatMap(([folder, items]) => [
               ...(foldered ? [<span key={`folder|${title}|${folder}`} className="table-folder__title">{folder || t('folder.none')}</span>] : []),
               ...items.map(([key, table]) => (
                 <TableCard key={instanceOf('table', key)} id={key} table={table} system={system} editSystem={editSystem} usage={usage} />
               )),
             ]),
-            ...(title === refTitle ? forms.map(([formKey, form]) => (
-              <FormBlock key={`form|${formKey}`} id={formKey} form={form} system={system} editSystem={editSystem} usage={usage} />
-            )) : []),
           ];
         })}
+        {forms.length ? (
+          <div className="table-group">
+            <span className="table-group__title">{t('group.forms')}</span>
+            <span className="table-group__hint">{t('group.hint.forms')}</span>
+          </div>
+        ) : null}
+        {forms.map(([formKey, form]) => (
+          <FormBlock key={`form|${formKey}`} id={formKey} form={form} system={system} editSystem={editSystem} usage={usage} />
+        ))}
       </div>
     </Card>
   );
@@ -276,6 +289,7 @@ function FormCard({ id, form, system, editSystem, members }: { id: string; form:
   const t = useT('tables');
   const [picked, setPicked] = useState<string | null>(null);
   const [rekey, setRekey] = useState<TableKey | null>(null);
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [openAtStart] = useState(useWorld(s => s.activeTableId) === id);
   const shell = { label: form.label, ...(form.key ? { key: form.key } : {}), columns: form.columns } as Table;
   const was: TableKey = form.key ?? 'word';
@@ -299,6 +313,7 @@ function FormCard({ id, form, system, editSystem, members }: { id: string; form:
     focusNew(t('common:name.column'));
     const key = freeId(form.columns.map(c => c.key), KEYS.column);
     editSystem(draft => { draft.tableForms?.[id]?.columns.push({ key, label: '', kind: 'number' }); });
+    setAnchor(null);
     setPicked(key);
   };
   const column = form.columns.find(c => c.key === picked);
@@ -336,14 +351,14 @@ function FormCard({ id, form, system, editSystem, members }: { id: string; form:
           {rekey === 'range' ? t('card.rekeyRange') : t('card.rekeyWords')}
         </Verdict>
       ) : null}
-      <div className="inline inline--tight">
+      <div className="inline inline--tight" onClickCapture={e => setAnchor((e.target as HTMLElement).closest('button'))}>
         {form.columns.map(c => (
           <Button key={c.key} size="sm" variant={picked === c.key ? undefined : 'ghost'} onClick={() => setPicked(picked === c.key ? null : c.key)}>{c.label || c.key}</Button>
         ))}
         <Button size="sm" variant="ghost" title={t('rows.addColumn')} onClick={addColumn}>+</Button>
       </div>
       {column ? (
-        <TableColumnCard key={`${instanceOf('column', columnAddress(id, column.key, false))}`} id={id} form={id} table={shell} column={column} system={system} edit={edit} dialog onClose={() => setPicked(null)} onRekey={key => setPicked(key)} />
+        <TableColumnCard key={`${instanceOf('column', columnAddress(id, column.key, false))}`} id={id} form={id} table={shell} column={column} system={system} edit={edit} {...(anchor ? { dock: anchor } : { dialog: true })} onClose={() => setPicked(null)} onRekey={key => setPicked(key)} />
       ) : null}
     </Fold>
   );
@@ -369,6 +384,10 @@ export function TableCard({ id, table, system, editSystem, usage, opened, onReke
   const [general, setGeneral] = useState(false);
   const pick = (key: string | null, toGeneral = false) => { setPicked(key); setGeneral(toGeneral); };
   const [rekey, setRekey] = useState<TableKey | null>(null);
+  const [headOf, setHeadOf] = useState<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    setHeadOf(picked ? ref.current?.querySelector<HTMLElement>('.sheet-grid__head--active') ?? null : null);
+  }, [picked, general]);
   const broken = byRange && rangesBroken(rows);
   const shared = table.form ? system.tableForms?.[table.form] : undefined;
   const applyKey = (next: TableKey) => edit(draft => {
@@ -404,15 +423,21 @@ export function TableCard({ id, table, system, editSystem, usage, opened, onReke
       : t('card.taken', { list: users.join(', ') }))
     : t('card.nobody');
 
-  const names = rows.map(row => row.label ?? String(row.value ?? '')).filter(Boolean);
-  const peek = names.length > 4 ? `${names.slice(0, 4).join(', ')}, …` : names.join(', ');
+  const span = (row: TableRow) => (row.from === undefined ? '' : row.from === row.to || row.to === undefined ? String(row.from) : `${row.from}–${row.to}`);
+  const names = rows.map(row => row.label ?? (span(row) || String(row.value ?? ''))).filter(Boolean);
   const readers = users.length ? t('card.usedShort', { list: users.length > 2 ? `${users.slice(0, 2).join(', ')}, …` : users.join(', ') }) : '';
 
   return (
     <div ref={ref} className="table-line">
     <Fold
-      title={table.label || id} count={rows.length} open={openAtStart || undefined}
-      summary={[peek, readers].filter(Boolean).join(' · ') || undefined}
+      title={table.label || id} open={openAtStart || undefined}
+      summary={(
+        <>
+          <span className="table-line__size">{[t('size.rows', { count: rows.length }), ...(columns.length ? [t('size.cols', { count: columns.length })] : [])].join(' · ')}</span>
+          <span className="table-line__inside">{names.slice(0, 4).map(name => <span key={name} className="table-line__chip">{name}</span>)}{names.length > 4 ? <span className="faint">…</span> : null}</span>
+          <span className="table-line__used">{readers}</span>
+        </>
+      )}
       rename={{ value: table.label ?? '', placeholder: t('common:name.table'), onCommit: relabel }}
       actions={(
         <>
@@ -513,8 +538,8 @@ export function TableCard({ id, table, system, editSystem, usage, opened, onReke
       ) : null}
       {broken ? <Verdict tone="warn">{t('card.ranges')}</Verdict> : null}
 
-      {picked && columns.some(c => c.key === picked) ? (
-        <TableColumnCard key={`${instanceOf('column', columnAddress(id, picked, false))}:${general}`} id={id} table={table} column={columns.find(c => c.key === picked)!} system={system} edit={edit} more={general} dialog onClose={() => pick(null)} onRekey={key => pick(key)} />
+      {picked && headOf && columns.some(c => c.key === picked) ? (
+        <TableColumnCard key={`${instanceOf('column', columnAddress(id, picked, false))}:${general}`} id={id} table={table} column={columns.find(c => c.key === picked)!} system={system} edit={edit} more={general} dock={headOf} onClose={() => pick(null)} onRekey={key => pick(key)} />
       ) : null}
 
       <Rows id={id} table={table} system={system} edit={edit} editSystem={editSystem} picked={picked} onPick={pick} />
@@ -577,8 +602,9 @@ export function whose(table: Table, column: TableColumn, id: string): string {
   return holder ? tg('tables:whose.columnHolder', { name, holder: holderWord(holder) }) : tg('tables:whose.columnOwn', { name });
 }
 
-export function TableColumnCard({ id, form, table, column, system, edit, onClose, onRekey, onOpenTable, extra, lead, bounds = true, more = false, dialog = false }: {
+export function TableColumnCard({ id, form, table, column, system, edit, onClose, onRekey, onOpenTable, extra, lead, bounds = true, more = false, dialog = false, dock }: {
   dialog?: boolean;
+  dock?: HTMLElement | null;
   more?: boolean;
   form?: string;
   onRekey?: (key: string) => void;
@@ -679,7 +705,7 @@ export function TableColumnCard({ id, form, table, column, system, edit, onClose
       bounds={bounds}
       more={more}
       hinted
-      {...(dialog ? { dialog: t('column.dialog', { table: table.label || id }) } : {})}
+      {...(dock !== undefined ? { dock: { anchor: dock, label: t('column.dialog', { table: table.label || id }) } } : dialog ? { dialog: t('column.dialog', { table: table.label || id }) } : {})}
       extra={<>
         {single || onSheet(table) ? <ColumnSheetFields tableId={id} column={column} system={system} /> : null}
         {(column.kind ?? 'number') === 'number' && (single || column.stages) ? (

@@ -27,6 +27,8 @@
 | Одиночный лист | Таблица формы «одна строка» — поля листа | `shape: 'single'`, `isSingle` | `packages/engine/src/model/sheet-columns.ts` |
 | Набор таблиц | Общие колонки один раз, у таблиц набора только строки | `tableForms`, `TableForm` | `packages/schema/src/world.ts`, `packages/engine/src/model/table-forms.ts` |
 | Правило броска | Что значат успех и степени для поля | `system.rolls`, `SystemRoll` | `packages/schema/src/world.ts` |
+| Панель под колонкой | Немодальная панель под якорем: закрывается крестиком или Esc, соседний щелчок переносит её | `Dock` | `apps/web/src/ui/primitives.tsx` |
+| Значение поля в пробе | Проба броска со своим числом вместо значения пустого листа | `withFieldValue`, `TrialNumber` | `apps/web/src/screens/constructor/rules/trial-value.tsx` |
 
 ## Эффекты и ход действия
 

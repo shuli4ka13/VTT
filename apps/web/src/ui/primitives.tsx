@@ -635,6 +635,46 @@ export function Popover({ anchor, open, onClose, title, sub, onMore, more, child
   );
 }
 
+const DOCK_W = 460;
+
+export function Dock({ anchor, label, head, onClose, children }: {
+  anchor: HTMLElement | null;
+  label: string;
+  head: ReactNode;
+  onClose: () => void;
+  children: ReactNode;
+}) {
+  const t = useT('ui');
+  const box = useRef<HTMLDivElement>(null);
+  const [at, setAt] = useState<{ left: number; top: number; arrow: number } | null>(null);
+  useEscape(true, onClose);
+  useLayoutEffect(() => {
+    if (!anchor) return;
+    const place = () => {
+      const rect = anchor.getBoundingClientRect();
+      const left = Math.max(8, Math.min(rect.left, window.innerWidth - DOCK_W - 8));
+      setAt({ left, top: rect.bottom + POPOVER_GAP, arrow: Math.max(12, Math.min(DOCK_W - 24, rect.left + Math.min(rect.width, 120) / 2 - left)) });
+    };
+    place();
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
+    return () => { window.removeEventListener('resize', place); window.removeEventListener('scroll', place, true); };
+  }, [anchor]);
+  if (!anchor) return null;
+  return createPortal(
+    <section ref={box} className="dock" role="region" aria-label={label}
+      style={at ? { left: at.left, top: at.top, maxHeight: `calc(100vh - ${at.top + 8}px)` } : { visibility: 'hidden' }}>
+      {at ? <span className="dock__arrow" style={{ left: at.arrow }} aria-hidden="true" /> : null}
+      <div className="dock__head">
+        <div className="dock__title">{head}</div>
+        <button type="button" className="dock__x" aria-label={t('dialog.close')} title={t('dialog.close')} onClick={onClose}>×</button>
+      </div>
+      {children}
+    </section>,
+    document.body,
+  );
+}
+
 export function AddDashed({ children, onClick }: { children: ReactNode; onClick: () => void }) {
   return <button type="button" className="add-dashed" onClick={onClick}>{children}</button>;
 }

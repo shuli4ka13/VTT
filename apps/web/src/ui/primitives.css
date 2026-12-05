@@ -278,7 +278,19 @@
 .fold[open] > .fold__head::before { transform: rotate(90deg); }
 .fold__title { font-weight: 600; color: var(--text); }
 .table-line > .fold > .fold__head > .fold__title:not(.fold__title--edit) { flex: 0 0 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.table-line > .fold > .fold__head > .summary { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.table-line > .fold > .fold__head > .summary { flex: 1 1 0; min-width: 0; display: grid; grid-template-columns: 170px minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-3); align-items: center; }
+.table-line > .fold > .fold__head > .summary > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.table-line__size { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.table-line__inside { display: flex; gap: var(--s-2); }
+.table-line__chip { padding: 0 var(--s-2); border-radius: var(--r-1); background: var(--surface-2); color: var(--text); font-size: var(--fs-1); line-height: 20px; white-space: nowrap; }
+.table-line__used { color: var(--text-muted); }
+.tables-list { gap: 0; border: 1px solid var(--hairline); border-radius: var(--r-3); overflow: hidden; }
+.tables-list__head { display: grid; grid-template-columns: 216px 170px minmax(0, 1fr) minmax(0, 1fr) 90px; gap: var(--s-3); padding: var(--s-2) var(--s-4); font-size: var(--fs-1); color: var(--text-muted); border-bottom: 1px solid var(--hairline); }
+.tables-list > .table-group { margin: 0; padding: var(--s-3) var(--s-4) var(--s-2); background: var(--surface-sunken); border-bottom: 1px solid var(--hairline); }
+.tables-list .table-line > .fold, .tables-list .stack > .fold { border: 0; border-radius: 0; border-bottom: 1px solid var(--hairline); }
+.tables-list .fold + .fold { margin-top: 0; }
+.tables-list .table-line > .fold:not([open]) > .fold__head .fold__actions { visibility: hidden; }
+.tables-list .table-line > .fold > .fold__head:hover .fold__actions { visibility: visible; }
 .fold__actions { margin-left: auto; display: inline-flex; gap: var(--s-2); }
 .fold__count + .fold__actions { margin-left: 0; }
 .fold__count {
@@ -835,7 +847,9 @@
 .drag-item.drag--before { box-shadow: inset 2px 0 0 var(--accent); }
 .drag-item.drag--after { box-shadow: inset -2px 0 0 var(--accent); }
 .table-folder__title { font-size: var(--fs-2); color: var(--text-muted); padding-left: var(--s-2); border-left: 2px solid var(--border); }
-.table-group__title { margin-top: var(--s-3); font-size: var(--fs-1); color: var(--text-muted); }
+.table-group { display: flex; align-items: baseline; gap: var(--s-3); margin-top: var(--s-4); padding-bottom: var(--s-1); border-bottom: 1px solid var(--border); }
+.table-group__title { font-family: var(--font-head); font-size: var(--fs-6); font-weight: 700; color: var(--text); }
+.table-group__hint { font-size: var(--fs-1); color: var(--text-muted); }
 .chips__chip--lookup { border-style: dashed; }
 .chips__lookup { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); padding: var(--s-2) 0; font-size: var(--fs-1); }
 .chips__lookup select { max-width: 100%; }
@@ -1227,3 +1241,11 @@
 .roll-trial__value-input { width: 72px; flex: none; text-align: right; font-weight: 700; font-size: var(--fs-4); }
 .roll-grades__lead { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
 .edit-how__count .input { width: 100%; }
+.dock { position: fixed; z-index: 55; width: 460px; max-width: calc(100vw - 16px); overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-4); box-shadow: var(--shadow-2); }
+.dock__arrow { position: absolute; top: -6px; width: 10px; height: 10px; background: var(--surface); border-left: 1px solid var(--border); border-top: 1px solid var(--border); transform: rotate(45deg); }
+.dock__head { display: flex; align-items: center; gap: var(--s-3); }
+.dock__title { display: flex; align-items: center; gap: var(--s-3); flex: 1; min-width: 0; font-weight: 600; }
+.dock__x { flex: none; border: 0; background: none; font-size: 18px; line-height: 1; color: var(--text-muted); cursor: pointer; padding: 2px 4px; }
+.dock__x:hover { color: var(--text); }
+.dock .setting-row { grid-template-columns: 110px minmax(0, 1fr); padding: var(--s-2) 0; }
+.dock .row { flex-wrap: wrap; }

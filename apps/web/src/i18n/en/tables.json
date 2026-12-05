@@ -21,7 +21,15 @@
     "sheet": "Own for each sheet",
     "group": "Shared by the group",
     "desk": "Shared at the table",
-    "ref": "Reference tables"
+    "ref": "Reference tables",
+    "forms": "Table sets",
+    "hint": {
+      "sheet": "rows are shared, each hero has their own values",
+      "group": "one value for the whole group",
+      "desk": "one value for the whole table",
+      "ref": "the same for everyone, the sheet only reads",
+      "forms": "several tables with the same columns — a step picks one by key"
+    }
   },
   "holder": {
     "sheet": "own for each sheet",
@@ -60,7 +68,13 @@
     "title": "Tables",
     "add": "+ table",
     "emptyTitle": "No tables yet",
-    "emptyHint": "Reference tables, progression by level, choice lists — all of these are tables."
+    "emptyHint": "Reference tables, progression by level, choice lists — all of these are tables.",
+    "col": {
+      "name": "Table",
+      "size": "Size",
+      "inside": "Inside",
+      "used": "Where used"
+    }
   },
   "turn": {
     "title": "Turn strip",
@@ -256,5 +270,11 @@
   "desk": {
     "title": "Table rules",
     "sub": "How the table rules work by default in every new room; the game master can change them in their own room."
+  },
+  "size": {
+    "rows_one": "{{count}} row",
+    "rows_other": "{{count}} rows",
+    "cols_one": "{{count}} column",
+    "cols_other": "{{count}} columns"
   }
 }

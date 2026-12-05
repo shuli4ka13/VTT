@@ -1,7 +1,7 @@
 import { BoundFormula } from '../bound-field.tsx';
 import type { Bound } from '../bound-field.tsx';
 import type { ReactNode } from 'react';
-import { Card, CardHead, Field, Button, DangerButton, Fold, Select, LabelInput, TextArea, Dialog, SettingRow } from '../../../ui/primitives.tsx';
+import { Card, CardHead, Field, Button, DangerButton, Fold, Select, LabelInput, TextArea, Dialog, SettingRow, Dock } from '../../../ui/primitives.tsx';
 import { FormulaField } from '../../../ui/formula-field.tsx';
 import type { System, ValueKind } from '@vtt/schema';
 import { TABS } from '../../../words.ts';
@@ -32,8 +32,9 @@ export interface ColumnPatch {
 }
 
 
-export function ColumnCard({ column, kinds, tables, rowsOf, many, formulaHint, where, names, system, onChange, onDelete, onClose, lead, extra, preview, bounds = true, hinted = false, table, sub, noun = 'column', more = false, dialog }: {
+export function ColumnCard({ column, kinds, tables, rowsOf, many, formulaHint, where, names, system, onChange, onDelete, onClose, lead, extra, preview, bounds = true, hinted = false, table, sub, noun = 'column', more = false, dialog, dock }: {
   dialog?: string;
+  dock?: { anchor: HTMLElement | null; label: string };
   more?: boolean;
   hinted?: boolean;
   table?: string;
@@ -151,6 +152,19 @@ export function ColumnCard({ column, kinds, tables, rowsOf, many, formulaHint, w
       ) : null}
     </>
   );
+  if (dock) {
+    return (
+      <Dock anchor={dock.anchor} label={dock.label} onClose={onClose}
+        head={<>
+          <span className="dock__name">{name}</span>
+          {onDelete ? <DangerButton size="sm" onConfirm={onDelete}>{t('common:delete')}</DangerButton>
+            : <Button size="sm" variant="danger" disabled title={t('column.inUse')}>{t('common:delete')}</Button>}
+        </>}>
+        {sub ? <p className="dock__sub">{sub}</p> : null}
+        {body}
+      </Dock>
+    );
+  }
   if (dialog) {
     return (
       <Dialog open wide live title={column.label || dialog} label={dialog} sub={sub} onClose={onClose}

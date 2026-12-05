@@ -209,7 +209,7 @@ describe('ввод не пропадает: редактор живёт у су�
     click(findAnchor({ guide: 'add-column' })!.querySelector('button')!);
     expectTyping('как зовётся колонка');
     type('Модификатор');
-    click([...focused().closest('[role="dialog"]')!.querySelectorAll<HTMLElement>('button')].find(button => button.textContent === 'Готово')!);
+    click(focused().closest('.dock')!.querySelector<HTMLElement>('.dock__x')!);
     expect((tables()[0]!.columns ?? []).map(column => column.label)).toContain('Модификатор');
     expect(inputs('как зовётся колонка'), 'панель колонки закрыта своей кнопкой').toHaveLength(0);
   });
