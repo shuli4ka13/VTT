@@ -90,6 +90,10 @@
     "common": "common conditions"
   },
   "degree": {
+    "elseRest": "in every other case",
+    "caught": "{{n}} of {{of}}",
+    "missed": "catches none",
+    "caughtTip": "how many rolls from «Let's try» this degree caught",
     "placeholder": "rolled <= number",
     "expr": "rolled <= number",
     "first": "The first one that fits from the top is taken.",
@@ -103,6 +107,7 @@
     "addElse": "+ otherwise"
   },
   "degrees": {
+    "tableMode": "from a table by total or margin",
     "label": "Degrees",
     "list": "as a list",
     "fromTable": "from table “{{name}}”",

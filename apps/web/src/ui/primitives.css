@@ -1210,3 +1210,16 @@
 .dialog-split .dialog-step.dialog-step { padding: var(--s-4); border: 1px solid var(--hairline); border-radius: var(--r-3); }
 .dialog-split .dialog-step + .dialog-step { margin-top: var(--s-3); }
 @media (min-width: 1101px) { .dialog__panel--wide .dialog-split { grid-template-columns: minmax(0, 1fr) 360px; } }
+.dialog__back { border: 0; background: none; padding: 0; color: var(--accent); font: inherit; cursor: pointer; }
+.dialog__back:hover { text-decoration: underline; }
+.roll-degree__grip { cursor: grab; padding: 0 2px; color: var(--text-muted); user-select: none; }
+.roll-degree__caught { white-space: nowrap; font-size: var(--fs-1); color: var(--text-muted); min-width: 64px; text-align: right; }
+.roll-degree__caught--none { color: var(--text-faint); }
+.roll-grades th { text-align: left; padding: 6px 10px; font-weight: 600; color: var(--text-muted); font-size: var(--fs-1); }
+.roll-grades td:first-child { font-variant-numeric: tabular-nums; }
+.roll-grades--yes td:last-child { color: var(--ok); }
+.roll-grades--no td:last-child { color: var(--danger); }
+.grades-levels { position: relative; }
+.grades-levels > .degrees-mode { position: absolute; top: var(--s-4); right: var(--s-4); }
+.roll-degree--caught { padding: 2px 0; border-bottom: 1px solid var(--hairline); }
+.roll-degree--caught > .input:not(:hover):not(:focus) { background: transparent; border-color: transparent; box-shadow: none; }

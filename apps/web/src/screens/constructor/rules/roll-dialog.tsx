@@ -7,7 +7,7 @@ import { TagsField } from '../tags-field.tsx';
 import { FormulaField } from '../../../ui/formula-field.tsx';
 import { formulaAsLabels } from '../../../ui/formula-labels.ts';
 import { dieEntries } from './dice-section.tsx';
-import { DegreesEditor } from '../degrees-editor.tsx';
+import { GradesDialog, presetOf } from './grades-dialog.tsx';
 import { blockOfColumn, byBlock } from '../field-groups.ts';
 import type { Grouped } from '../field-groups.ts';
 import type { System, SystemRoll, Sheet } from '@vtt/schema';
@@ -276,6 +276,7 @@ export function RollDialog({ id, roll, system, editSystem, onClose }: { id: stri
   const edit = (change: (draft: SystemRoll) => void) => editSystem(draft => { const one = draft.rolls?.[id]; if (one) change(one); });
   const [selfShown, setSelfShown] = useState(false);
   const [more, setMore] = useState(false);
+  const [grades, setGrades] = useState(false);
   const dice = dieEntries(system);
   const die = dice.find(([key]) => key === roll.die)?.[1] as DieConstant | undefined;
   const allowed: readonly string[] = die ? numbersOf(die, roll.pair === true) : ROLL_NUMBER_WORDS.map(([key]) => key);
@@ -311,6 +312,19 @@ export function RollDialog({ id, roll, system, editSystem, onClose }: { id: stri
       <Button variant="primary" onClick={onClose}>{tu('dialog.done')}</Button>
     </>
   );
+  const preset = presetOf(roll);
+  const levels = degreesOf(roll);
+  const gradesSaid = [
+    preset ? t(`grades.preset.${preset}`) : t('grades.noMargin'),
+    Array.isArray(roll.degrees) ? t('grades.levels', { count: levels }) : roll.degrees ? t('grades.byTable') : t('grades.noLevels'),
+  ].join(' · ');
+  if (grades) {
+    return (
+      <GradesDialog roll={roll} system={system} fields={roll.fields.flatMap(one => fieldsOfRoll(system, one))} edit={edit}
+        shared={{ extraNames: degreeNames, meanings }} marginShared={{ extraNames: ruleNames, meanings }} back={t('grades.back', { name, system: system.name ?? '' })}
+        onBack={() => setGrades(false)} onClose={onClose} />
+    );
+  }
   return (
     <Dialog open eyebrow={t('dialog.eyebrow', { system: system.name ?? '' })} title={title} label={t('dialog.label')} sub={rollSaid(system, roll)} wide onClose={onClose} footer={footer}>
       <div className="dialog-split">
@@ -348,12 +362,11 @@ export function RollDialog({ id, roll, system, editSystem, onClose }: { id: stri
             {self ? (
               <>
                 {formula('success', t('row.success'), t('row.successWhere', { name }))}
-                {formula('margin', t('row.margin'), t('row.marginWhere', { name }))}
-                <SettingRow label={t('row.degrees')}>
-                  <div className="stack">
-                    <DegreesEditor value={roll.degrees} system={system} where={t('row.degreesWhere', { name })} shared={{ extraNames: degreeNames, meanings }}
-                      set={next => edit(draft => { if (next === undefined) delete draft.degrees; else draft.degrees = next; })} />
-                  </div>
+                <SettingRow label={t('grades.row')}>
+                  <span className="inline inline--tight">
+                    <span className="faint">{gradesSaid}</span>
+                    <Button size="sm" onClick={() => setGrades(true)}>{t('grades.open')}</Button>
+                  </span>
                 </SettingRow>
               </>
             ) : null}

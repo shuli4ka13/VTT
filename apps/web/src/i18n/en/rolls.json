@@ -31,7 +31,7 @@
     "number": "the rolled field's number as is — for example, «Result: Athletics»",
     "threshold": "what the result is compared with: the field number adjusted by the «Roll» step",
     "success": "yes or no — the result of this roll's «Success if» row",
-    "margin": "a number — the result of this roll's «Margin as a number» row",
+    "margin": "a number — this roll's degrees from the «How well it went» window",
     "meaning": "{{meaning}}; the name exists in every roll, no need to declare it"
   },
   "kind": {
@@ -52,7 +52,7 @@
     "underSaid": "result no more than the threshold",
     "overSaid": "result no less than the threshold{{gate}}",
     "margin": "margin",
-    "marginRule": "«Margin as a number»",
+    "marginRule": "«How well it went» → degrees",
     "marginUnder": "threshold minus result",
     "marginOver": "result minus threshold{{gate}}",
     "degree": "degree",
@@ -442,5 +442,37 @@
     "no": "no",
     "byEffect": "the effect decides",
     "hint": "Read as “roll.…”. Grey — what the effect decides, not the roll."
+  },
+  "grades": {
+    "row": "How well",
+    "open": "Margin and degrees…",
+    "noMargin": "margin is not counted",
+    "noLevels": "no degrees",
+    "byTable": "degrees from a table",
+    "levels_one": "{{count}} degree",
+    "levels_other": "{{count}} degrees",
+    "back": "← {{name}} · {{system}}",
+    "title": "How well it went",
+    "sub": "Margin is a number. Degrees name the result: the first matching from the top wins.",
+    "marginNote": "«margin» in formulas",
+    "marginTitle": "Margin",
+    "marginHead": "Margin — a number, «margin» in formulas",
+    "preset": {
+      "over": "rolled − threshold",
+      "under": "threshold − rolled",
+      "tens": "difference of tens",
+      "tensTip": "tens of the threshold minus tens of the roll",
+      "own": "own formula"
+    },
+    "insert": "Insert: rolled, threshold, field number, roll parts — click the formula field.",
+    "trial": {
+      "title": "Let's try",
+      "lead": "«{{field}}», threshold {{threshold}}. What different rolls give:",
+      "leadBare": "«{{field}}». What different rolls give:",
+      "rolled": "rolled",
+      "margin": "margin",
+      "degree": "degree",
+      "note": "On the right of each degree — how many of these rolls it caught. A degree that catches nothing sits below one that covers it."
+    }
   }
 }
