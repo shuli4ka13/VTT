@@ -200,7 +200,7 @@ export function Button({ children, onClick, onMouseEnter, variant, size, wide, d
   ariaLabel?: string;
   onClick?: () => void;
   onMouseEnter?: () => void;
-  variant?: 'primary' | 'ghost' | 'danger';
+  variant?: 'primary' | 'action' | 'quiet' | 'ghost' | 'danger' | 'add';
   size?: 'sm';
   wide?: boolean;
   disabled?: boolean;
@@ -266,6 +266,48 @@ export function Segmented<T extends string>({ value, options, onChange }: {
       ))}
     </div>
   );
+}
+
+export function Toggle({ on, onChange, label, disabled }: {
+  on: boolean;
+  onChange: (on: boolean) => void;
+  label: string;
+  disabled?: boolean;
+}) {
+  const frozen = useFrozen();
+  return (
+    <button
+      type="button" role="switch" aria-checked={on} aria-label={label}
+      className={on ? 'toggle toggle--on' : 'toggle'}
+      disabled={disabled || frozen}
+      onClick={() => onChange(!on)}
+    >
+      <span className="toggle__knob" />
+    </button>
+  );
+}
+
+export function SettingRow({ label, hint, children }: {
+  label: ReactNode;
+  hint?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div className="setting-row">
+      <span className="setting-row__label">{label}</span>
+      <span className="setting-row__control">{children}</span>
+      {hint ? <span className="setting-row__hint">{hint}</span> : null}
+    </div>
+  );
+}
+
+export function NamePill({ children, onClick, title }: {
+  children: ReactNode;
+  onClick?: () => void;
+  title?: string;
+}) {
+  if (!onClick) return <span className="name-pill" title={title}>{children}</span>;
+  return <button type="button" className="name-pill name-pill--action" title={title} onClick={onClick}>{children}</button>;
 }
 
 export function Chip({ children, onClick, onRemove, active, title }: {
@@ -391,6 +433,117 @@ export function Drawer({ open, title, sub, onClose, children, footer }: {
         <div className="drawer__body">{children}</div>
         {footer ? <footer className="drawer__foot">{footer}</footer> : null}
       </aside>
+    </div>,
+    document.body,
+  );
+}
+
+function useEscape(open: boolean, close: () => void) {
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [open, close]);
+}
+
+export function Dialog({ open, title, sub, onClose, onSave, saveLabel, onDelete, wide, children, footer }: {
+  open: boolean;
+  title: ReactNode;
+  sub?: ReactNode;
+  onClose: () => void;
+  onSave?: () => void;
+  saveLabel?: string;
+  onDelete?: () => void;
+  wide?: boolean;
+  children: ReactNode;
+  footer?: ReactNode;
+}) {
+  const t = useT('ui');
+  useEscape(open, onClose);
+  if (!open) return null;
+  const foot = footer ?? (onSave || onDelete ? (
+    <>
+      {onDelete ? <DangerButton onConfirm={onDelete}>{t('dialog.delete')}</DangerButton> : null}
+      <span className="spacer" />
+      <Button onClick={onClose}>{t('dialog.cancel')}</Button>
+      {onSave ? <Button variant="primary" onClick={onSave}>{saveLabel ?? t('dialog.save')}</Button> : null}
+    </>
+  ) : null);
+  return createPortal(
+    <div className="dialog">
+      <div className="dialog__veil" onClick={onClose} />
+      <section className={wide ? 'dialog__panel dialog__panel--wide' : 'dialog__panel'} role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : undefined}>
+        <header className="dialog__head">
+          <div className="stack stack--tight">
+            <h2 className="dialog__title">{title}</h2>
+            {sub ? <p className="dialog__sub">{sub}</p> : null}
+          </div>
+          <button type="button" className="drawer__x" aria-label={t('dialog.close')} onClick={onClose}>×</button>
+        </header>
+        <div className="dialog__body">{children}</div>
+        {foot ? <footer className="dialog__foot">{foot}</footer> : null}
+      </section>
+    </div>,
+    document.body,
+  );
+}
+
+const POPOVER_W = 360;
+const POPOVER_GAP = 6;
+
+export function Popover({ anchor, open, onClose, title, sub, onMore, children }: {
+  anchor: HTMLElement | null;
+  open: boolean;
+  onClose: () => void;
+  title?: ReactNode;
+  sub?: ReactNode;
+  onMore?: () => void;
+  children: ReactNode;
+}) {
+  const t = useT('ui');
+  const box = useRef<HTMLDivElement>(null);
+  const [at, setAt] = useState<{ left: number; top: number } | null>(null);
+  useEscape(open, onClose);
+
+  useLayoutEffect(() => {
+    if (!open || !anchor) return;
+    const place = () => {
+      const rect = anchor.getBoundingClientRect();
+      const height = box.current?.offsetHeight ?? 0;
+      const left = Math.max(8, Math.min(rect.left, window.innerWidth - POPOVER_W - 8));
+      const below = rect.bottom + POPOVER_GAP;
+      const top = below + height > window.innerHeight - 8 && rect.top - POPOVER_GAP - height > 8 ? rect.top - POPOVER_GAP - height : below;
+      setAt({ left, top });
+    };
+    place();
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
+    return () => { window.removeEventListener('resize', place); window.removeEventListener('scroll', place, true); };
+  }, [open, anchor]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onDown = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (box.current?.contains(target) || anchor?.contains(target)) return;
+      onClose();
+    };
+    document.addEventListener('mousedown', onDown);
+    return () => document.removeEventListener('mousedown', onDown);
+  }, [open, anchor, onClose]);
+
+  if (!open || !anchor) return null;
+  return createPortal(
+    <div
+      ref={box} className="popover" role="dialog"
+      aria-label={typeof title === 'string' ? title : undefined}
+      style={at ? { left: at.left, top: at.top } : { visibility: 'hidden' }}
+    >
+      {title ? <h3 className="popover__title">{title}</h3> : null}
+      {sub ? <p className="popover__sub">{sub}</p> : null}
+      {children}
+      {onMore ? <Button variant="quiet" onClick={onMore}>{t('dialog.allSettings')}</Button> : null}
     </div>,
     document.body,
   );

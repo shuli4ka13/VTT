@@ -64,6 +64,13 @@
   "field": {
     "needed": "·fill in"
   },
+  "dialog": {
+    "cancel": "Cancel",
+    "save": "Save",
+    "delete": "Delete",
+    "allSettings": "All settings",
+    "close": "Close"
+  },
   "danger": {
     "withSteps": "with its steps",
     "sure": "really remove"

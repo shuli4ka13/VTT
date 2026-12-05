@@ -78,6 +78,18 @@
 | Часть (при переносе) | Единица переноса: поле, блок, эффект, таблица и т. д. | `Part`, `PartKind` | `packages/engine/src/model/bring.ts` |
 | Кусок | Готовый набор частей из образцов, который берут в систему | `Piece`, `closure` | `packages/engine/src/model/pieces.ts` |
 
+## Облик экрана
+
+| Слово | Что это | Имя в данных и коде | Где |
+|---|---|---|---|
+| Токены облика | Цвета, шрифты, размеры «Бумаги»; в компонентах только они | `--bg`, `--surface`, `--field`, `--accent`… | `apps/web/src/ui/tokens.css`, свод — `docs/design-system.md` |
+| Всплывающее окно у места | Настройка элемента рядом с ним, 2–5 настроек, «Все настройки» ведёт в диалог | `Popover` | `apps/web/src/ui/primitives.tsx` |
+| Диалог | Длинные настройки: заголовок, сводка, подвал «Отмена» / «Сохранить», «Удалить» слева | `Dialog` | `apps/web/src/ui/primitives.tsx` |
+| Строка настройки | Подпись слева, поле 240, пояснение справа | `SettingRow` | `apps/web/src/ui/primitives.tsx` |
+| Плашка-имя | Ссылка на поле, таблицу, колонку, параметр в тексте | `NamePill` | `apps/web/src/ui/primitives.tsx` |
+| Тумблер | Да / нет | `Toggle` | `apps/web/src/ui/primitives.tsx` |
+| Виды кнопки | Главная, действие на листе, вторичная, тихая, опасная, добавить | `Button variant`: `primary`, `action`, —, `quiet`, `danger`, `add` | `apps/web/src/ui/primitives.tsx` |
+
 ## Модули и уроки
 
 | Слово | Что это | Имя | Где |
