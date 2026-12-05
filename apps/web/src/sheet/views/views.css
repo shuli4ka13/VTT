@@ -205,7 +205,7 @@ span.v-signed { background: var(--surface-2); border-color: transparent; }
 .v-bar__fill {
   position: absolute;
   inset: 0 auto 0 0;
-  background: linear-gradient(90deg, color-mix(in srgb, var(--tone) 55%, transparent), var(--tone));
+  background: color-mix(in srgb, var(--tone) 38%, var(--surface));
   transition: width 200ms ease, background 200ms ease;
 }
 .v-bar__text {
@@ -216,7 +216,7 @@ span.v-signed { background: var(--surface-2); border-color: transparent; }
   font-weight: 650;
   line-height: 24px;
   font-variant-numeric: tabular-nums;
-  text-shadow: var(--shadow-thumb);
+  color: var(--text);
 }
 
 .v-toggle {
@@ -475,41 +475,56 @@ span.v-chip { cursor: default; }
 .sheet > .card:nth-of-type(6n + 5) { --dot: var(--pink); }
 .sheet > .card:nth-of-type(6n) { --dot: var(--kind-number); }
 
-.sheet .row { gap: 9px; }
+.sheet .row { gap: 2px 22px; }
+.sheet .row > .sheet-pick { padding: 0; margin: 0; }
 .sheet .row > .field,
 .sheet .row > .sheet-pick > .field {
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: 9px;
-  padding: 7px 11px;
-  gap: 3px;
-  min-height: 58px;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
+  gap: var(--s-2) var(--s-3);
+  min-height: 40px;
+  padding: 4px 10px;
+  border-bottom: 1px solid var(--hairline);
+  border-radius: var(--r-2);
 }
 .sheet .row > .field .field__label,
 .sheet .row > .sheet-pick > .field .field__label {
-  font-size: 9px;
+  font-size: var(--fs-3);
+  font-weight: 400;
+  color: var(--text-2);
 }
+.sheet .row > .field > .inline,
+.sheet .row > .sheet-pick > .field > .inline { flex-wrap: nowrap; justify-content: flex-end; }
+.sheet .row > .field > .v-cell--bar,
+.sheet .row > .sheet-pick > .field > .v-cell--bar { flex: 1 1 160px; max-width: 280px; }
 .sheet .row > .field > .inline > .input,
 .sheet .row > .field > .inline > .select,
 .sheet .row > .sheet-pick > .field > .inline > .input,
 .sheet .row > .sheet-pick > .field > .inline > .select {
   background: transparent;
   border-color: transparent;
-  padding: 0;
-  min-height: 24px;
+  padding: 0 4px;
+  min-height: 28px;
+  width: auto;
+  max-width: 18ch;
+  text-align: right;
   font-size: var(--fs-4);
-  font-weight: 600;
+  font-weight: 700;
 }
+.sheet .row > .field > .inline > .input { field-sizing: content; min-width: 3ch; }
+.sheet .row > .sheet-pick > .field > .inline > .input { field-sizing: content; min-width: 3ch; }
+.sheet .row > .field > .inline > .input:hover,
+.sheet .row > .sheet-pick > .field > .inline > .input:hover { border-color: var(--field-line); }
 .sheet .row > .field > .inline > .input:focus,
 .sheet .row > .sheet-pick > .field > .inline > .input:focus { color: var(--accent); }
-.sheet .row > .field > .inline > .select option { background: var(--surface-2); }
+.sheet .row > .field > .inline > .select option { background: var(--surface); }
 .sheet .row .input.input--shown {
   border: 0;
   padding: 0;
   min-height: 24px;
-  font-family: var(--font-mono);
-  font-size: 20px;
+  font-size: var(--fs-4);
   font-weight: 700;
   color: var(--kind-number);
 }
@@ -520,13 +535,12 @@ span.v-chip { cursor: default; }
   color: var(--text);
 }
 .sheet .sheet-table .input--shown {
-  font-family: var(--font-mono);
   font-weight: 700;
   color: var(--kind-number);
   border-color: transparent;
 }
 .sheet .sheet-table__row { font-size: var(--fs-3); }
-.sheet .sheet-table > .field__label { font-size: 9px; }
+.sheet .sheet-table > .field__label { font-size: var(--fs-2); }
 
 .v-missing {
   display: inline-flex;
@@ -627,7 +641,7 @@ span.v-chip { cursor: default; }
   .sheet__stick .sheet__name { font-size: 20px; }
   .sheet__stick .chip { display: none; }
   .sheet__pins { gap: var(--s-4); }
-  .sheet__pin .field__label { font-size: 9px; }
+  .sheet__pin .field__label { font-size: var(--fs-1); }
   .sheet .row:not(.row--per) { grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); grid-auto-flow: dense; gap: 6px; }
   .sheet .row > .field:has(> .inline),
   .sheet .row > .sheet-pick > .field:has(> .inline) { flex-direction: row; align-items: center; gap: var(--s-3); min-height: 44px; padding: 0 11px; }
