@@ -66,7 +66,7 @@ function viewsFor(world: World, path: Key[]): View[] {
   const rules = (section: string, pick: Record<string, unknown> = {}, then?: () => void): View => ({
     name: `Правила · ${section}`, ui: () => <RulesTab />, pick, prepare: () => { press(section); reveal(); then?.(); reveal(); },
   });
-  const sheet = (pick: Record<string, unknown> = {}): View => ({ name: 'Лист', ui: () => <SheetTab />, pick });
+  const sheet = (pick: Record<string, unknown> = {}): View => ({ name: 'Лист', ui: () => <SheetTab />, pick, prepare: allSettings });
   const kinds = sheetKinds(world.system).map(([key]) => sheet({ activeSheetKind: key }));
   if (root === 'compendium') {
     const record = world.compendium.records?.[Number(id)];
@@ -197,6 +197,11 @@ function setTo(el: Element, texts: string[]): void {
   fireEvent.keyDown(input, { key: 'Enter' });
   fireEvent.blur(input);
 }
+
+const allSettings = () => {
+  const more = [...document.querySelectorAll<HTMLButtonElement>('button')].find(b => b.textContent?.trim() === 'Все настройки');
+  if (more) fireEvent.click(more);
+};
 
 const mount = (world: World, view: View): boolean => {
   load(world, view.pick);

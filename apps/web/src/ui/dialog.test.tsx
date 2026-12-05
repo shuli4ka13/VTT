@@ -22,6 +22,13 @@ describe('диалог', () => {
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(onClose).toHaveBeenCalledOnce();
   });
+
+  it('Escape, который уже забрала строка формулы, окно не закрывает', () => {
+    const onClose = vi.fn();
+    render(<Dialog open title="Бросок" onClose={onClose}><input aria-label="строка" onKeyDown={e => { if (e.key === 'Escape') e.preventDefault(); }} /></Dialog>);
+    fireEvent.keyDown(screen.getByLabelText('строка'), { key: 'Escape' });
+    expect(onClose).not.toHaveBeenCalled();
+  });
 });
 
 describe('всплывающее окно у места', () => {

@@ -47,7 +47,7 @@
   },
   "hpStart": {
     "say": "So that a new hero starts with 10 hit points, open “more” on the “Hit points” field and type 10 into “In a new sheet”.",
-    "hint": "Did the “Hit points” field close? Click “Hit points” in the “Combat” block.",
+    "hint": "Did the window close? Click “Hit points” in the “Combat” block.",
     "result": "Hit points: 10 in a new sheet."
   },
   "hpMin": {
@@ -61,7 +61,7 @@
     "addHint": "Can't see the “+ field” button? Click the block name “Combat”.",
     "name": "Type the name “Armor class” and press Enter.",
     "start": "Open “more” and type 12 into “In a new sheet”.",
-    "startHint": "Did the “Armor class” field close? Click “Armor class” in the “Combat” block.",
+    "startHint": "Did the window close? Click “Armor class” in the “Combat” block.",
     "result": "Armor class: 12 in a new sheet."
   },
   "die": {

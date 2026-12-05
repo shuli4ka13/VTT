@@ -7,7 +7,7 @@ import { BoundFormula } from './bound-field.tsx';
 import { rowNames } from './row-names.ts';
 import { Field, Input, Select, Chip, Button, TextArea, Segmented } from '../../ui/primitives.tsx';
 import { useState } from 'react';
-import { NOTE_LIMIT, cellSource, onSheet, isSingle, fieldsOf, rowKeyOf, isFormulaCell } from '@vtt/engine';
+import { NOTE_LIMIT, cellSource, onSheet, isSingle, fieldsOf, rowKeyOf, isFormulaCell, blockLabel } from '@vtt/engine';
 import type { System, Column, Control, SheetPart } from '@vtt/schema';
 import { useT, t as tr, dataT } from '../../i18n/author.ts';
 
@@ -155,9 +155,10 @@ export function BlockViewField({ tableId, column, system, block, row, cell = row
     change(views);
     if (Object.keys(views).length) target.views = views; else delete target.views;
   });
+  const where = blockLabel(system, block);
   const title = row
-    ? t('table.viewRow', { name: own?.label ?? row, block })
-    : single ? t('table.viewRow', { name: column.label || column.key, block }) : t('table.viewColumn', { name: column.label || column.key, block });
+    ? t('table.viewRow', { name: own?.label ?? row, block: where })
+    : single ? t('table.viewRow', { name: column.label || column.key, block: where }) : t('table.viewColumn', { name: column.label || column.key, block: where });
   if (column.kind === 'note') return <span className="faint">{t('table.note')}</span>;
   const ownView = row !== undefined && (asked || control !== undefined);
   const editor = (

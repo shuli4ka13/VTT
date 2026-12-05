@@ -109,7 +109,7 @@ export function SheetView({ system, sheet, reader, onChange, onShift, mayEdit, m
         {own?.list && lists?.[own.list] != null ? lists[own.list] : null}
       </>
     );
-    const title = onPickBlock ? <button type="button" className="sheet-pick__head" title={t('view.blockSettings')} onClick={() => onPickBlock(group)}>{blockLabel(system, group)}</button> : blockLabel(system, group);
+    const title = onPickBlock ? <button type="button" className="sheet-pick__head" data-block={group} title={t('view.blockSettings')} onClick={() => onPickBlock(group)}>{blockLabel(system, group)}</button> : blockLabel(system, group);
     if (phoning && phone === 'fold') return <PhoneFold key={group} title={blockLabel(system, group)}>{body}</PhoneFold>;
     return (
     <Card key={group}>
@@ -358,7 +358,7 @@ function TableBlock({ system, tableId, sections, cell, onPickRow, split, minor }
           {part.rows.map(row => (
             <Fragment key={row}>
               {onPickRow
-                ? <button type="button" className="sheet-table__row sheet-pick__head" title={t('view.rowOfTable')} onClick={() => onPickRow(tableId, row)}>{rowLabel(row)}</button>
+                ? <button type="button" className="sheet-table__row sheet-pick__head" data-row={`${tableId}|${row}`} title={t('view.rowOfTable')} onClick={() => onPickRow(tableId, row)}>{rowLabel(row)}</button>
                 : <span className={`sheet-table__row${folding ? ' sheet-table__row--tap' : ''}`} {...(folding ? { onClick: () => toggle(row) } : {})}>{rowLabel(row)}</span>}
               {visible.map(column => {
                 const field = at.get(`${row}.${column}`);

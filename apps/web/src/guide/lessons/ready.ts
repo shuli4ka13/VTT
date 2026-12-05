@@ -18,6 +18,9 @@ export const ready: Lesson = lazyLesson('ready', words => {
   const STATES = t('lessonReady:name.statesMod');
   const ABILITIES = t('lessonReady:name.abilities');
   const LOOKUP = t('sheetTab:tab.lookup');
+  const READY = t('sheetTab:add.ready');
+  const ADD = t('sheetTab:tab.addBlock');
+  const ALL = t('ui:dialog.allSettings');
   const NEAR = t('effects:tab.near');
   const DONORS = t('effects:preview.donors');
   const EFFECTS = t('records:donors.effects');
@@ -50,7 +53,7 @@ export const ready: Lesson = lazyLesson('ready', words => {
         chapter: PIECE,
         lead: t('lessonReady:take.lead'),
         tab: 'sheet',
-        panel: LOOKUP,
+        via: [{ text: READY, in: LOOKUP }, { text: ADD }],
         say: t('lessonReady:take.say'),
         hint: t('lessonReady:take.hint'),
         at: { text: ABILITIES },
@@ -61,7 +64,7 @@ export const ready: Lesson = lazyLesson('ready', words => {
         id: 'seen',
         chapter: PIECE,
         tab: 'sheet',
-        panel: LOOKUP,
+        via: [{ text: READY, in: LOOKUP }, { text: ADD }],
         say: t('lessonReady:seen.say'),
         at: { text: CAME },
         done: view => view.tab === 'sheet' && foldOpen(CAME),
@@ -78,6 +81,7 @@ export const ready: Lesson = lazyLesson('ready', words => {
           { at: { text: DELETE }, say: t('lessonReady:drop.delete'), done: () => visible({ text: SURE }) },
           { at: { text: SURE }, say: t('lessonReady:drop.confirm') },
         ],
+        via: [{ text: ALL }],
         done: view => Boolean(stats(view)) && Boolean(fieldBy(view.system, CLASS)) && !fieldBy(view.system, INSPIRATION),
         traps: [{
           when: view => Boolean(stats(view)) && !hasRow(view, CHARISMA) && errorsOf(view.system) > 0,

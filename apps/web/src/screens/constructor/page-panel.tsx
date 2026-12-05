@@ -79,7 +79,7 @@ export function PagePanel({ name, system }: { name: string; system: System }) {
 
 export const OPEN_PAGE = { activeThing: null, activeBlock: null, activeFieldTag: null, activeColumn: null, activeRow: null, activeSheetTable: null, activeGroupName: null } as const;
 
-export function PageBar({ system }: { system: System }) {
+export function PageBar({ system, onSettings }: { system: System; onSettings?: () => void }) {
   const t = useT('sheetTab');
   const editSystem = useWorld(s => s.editSystem);
   const pick = useWorld(s => s.pick);
@@ -101,7 +101,9 @@ export function PageBar({ system }: { system: System }) {
         let key = '';
         editSystem(draft => { key = addPage(draft, title); });
         pick({ ...OPEN_PAGE, activePage: key });
+        onSettings?.();
       }}>{t('page.add')}</Button>
+      {onSettings && shown ? <Button size="sm" variant="quiet" onClick={onSettings}>{t('page.settings', { name: pageLabel(system, shown) })}</Button> : null}
     </div>
   );
 }

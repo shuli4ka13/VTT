@@ -23,7 +23,8 @@ export const firstSystem: Lesson = lazyLesson('first-system', words => {
   const ADD_BLOCK = t('rolls:character.addBlock');
   const ADD_FIELD = t('rolls:character.addField');
   const MORE = t('common:more');
-  const SHEET_TAB = t('sheetTab:tab.head');
+  const SHEET_TAB = t('sheetTab:tab.settings');
+  const ALL = t('ui:dialog.allSettings');
   const START = t('records:table.start');
   const NOT_BELOW = t('records:table.notBelow');
   const LIBRARY = t('effects:tab.library');
@@ -122,7 +123,7 @@ export const firstSystem: Lesson = lazyLesson('first-system', words => {
         say: t('lessonFirstSystem:hpStart.say'),
         hint: t('lessonFirstSystem:hpStart.hint'),
         at: { text: START },
-        via: [{ text: MORE, in: SHEET_TAB }, { text: HP, in: SHEETS }, { text: BLOCK, in: SHEETS }, { text: KINDS }],
+        via: [{ text: MORE, in: SHEET_TAB }, { text: ALL }, { text: HP, in: SHEETS }, { text: BLOCK, in: SHEETS }, { text: KINDS }],
         done: view => numberOf(columnOf(view.system, hp(view))?.default) === 10,
         result: () => t('lessonFirstSystem:hpStart.result'),
       },
@@ -133,7 +134,7 @@ export const firstSystem: Lesson = lazyLesson('first-system', words => {
         say: t('lessonFirstSystem:hpMin.say'),
         hint: t('lessonFirstSystem:hpMin.hint'),
         at: { text: NOT_BELOW },
-        via: [{ text: MORE, in: SHEET_TAB }, { text: HP, in: SHEETS }, { text: BLOCK, in: SHEETS }, { text: KINDS }],
+        via: [{ text: MORE, in: SHEET_TAB }, { text: ALL }, { text: HP, in: SHEETS }, { text: BLOCK, in: SHEETS }, { text: KINDS }],
         done: view => numberOf(columnOf(view.system, hp(view))?.min) === 0,
         result: () => t('lessonFirstSystem:hpMin.result'),
       },
@@ -145,7 +146,7 @@ export const firstSystem: Lesson = lazyLesson('first-system', words => {
         at: [
           { at: { text: ADD_FIELD, in: SHEETS }, say: t('lessonFirstSystem:ac.add'), hint: t('lessonFirstSystem:ac.addHint'), done: view => inFight(view).length > 1 },
           { at: { input: t('common:name.field') }, say: t('lessonFirstSystem:ac.name'), done: view => Boolean(ac(view)) },
-          { at: [{ text: START }, { text: MORE, in: SHEET_TAB }, { text: AC, in: SHEETS }], say: t('lessonFirstSystem:ac.start'), hint: t('lessonFirstSystem:ac.startHint') },
+          { at: [{ text: START }, { text: MORE, in: SHEET_TAB }, { text: ALL }, { text: AC, in: SHEETS }], say: t('lessonFirstSystem:ac.start'), hint: t('lessonFirstSystem:ac.startHint') },
         ],
         via: [{ text: BLOCK, in: SHEETS }, { text: KINDS }],
         done: view => inBlock(view.system, ac(view), BLOCK) && numberOf(columnOf(view.system, ac(view))?.default) === 12,

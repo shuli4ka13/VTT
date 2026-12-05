@@ -9,6 +9,15 @@ import { world as W } from '@vtt/schema';
 import { PIECES } from '@vtt/engine/samples';
 import { lintSystem, errorsOf, fieldsOf, blockLabel } from '@vtt/engine';
 
+const openPieces = () => {
+  fireEvent.click(screen.getByRole('button', { name: '+ Блок' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Из образцов' }));
+};
+const allSettings = () => {
+  const more = screen.queryByRole('button', { name: 'Все настройки' });
+  if (more) fireEvent.click(more);
+};
+
 describe('куски на пустом листе', () => {
   beforeEach(() => {
     useWorld.setState(state => ({ ...state, system: emptySystem(), activeFieldTag: null, activeGroupName: null }));
@@ -17,6 +26,7 @@ describe('куски на пустом листе', () => {
 
   it('пустой лист предлагает все куски систем', () => {
     renderOpen(<SheetTab />);
+    openPieces();
     const donors = screen.getAllByRole('combobox').find(node => comboOptions(node).some(option => option.value === '*'))!;
     pickCombo(donors, '*');
     const titles = [...document.querySelectorAll('.card--pick .card__title')].map(node => node.textContent ?? '');
@@ -25,6 +35,7 @@ describe('куски на пустом листе', () => {
 
   it('после вставки видно, что пришло, и вставку можно отменить', () => {
     renderOpen(<SheetTab />);
+    openPieces();
     fireEvent.click(screen.getAllByText('Характеристики к20')[0]!);
     expect(screen.getByText('что пришло')).toBeTruthy();
     expect(screen.getAllByText('Сила').length).toBeGreaterThan(0);
@@ -36,7 +47,7 @@ describe('куски на пустом листе', () => {
 
   it('клик по куску кладёт его со всем, от чего он зависит, и система остаётся без ошибок', () => {
     renderOpen(<SheetTab />);
-
+    openPieces();
     fireEvent.click(screen.getAllByText('Характеристики к20')[0]!);
 
     const system = useWorld.getState().system;
@@ -47,6 +58,7 @@ describe('куски на пустом листе', () => {
 
   it('образец показывает посчитанное, а не формулы', () => {
     renderOpen(<SheetTab />);
+    openPieces();
     fireEvent.click(screen.getAllByText('Защита')[0]!);
     expect(fieldsOf(useWorld.getState().system).some(f => f.value.kind === 'formula')).toBe(true);
     expect(screen.getAllByText('Класс брони').length).toBeGreaterThan(0);
@@ -96,15 +108,14 @@ describe('вид поля на листе выбирается в констру
     expect(screen.queryByText(/не хватает: максимум/)).toBeNull();
   });
 
-  it('в «блоках и типах листов» редактор поля открывается слева, а не в общем списке', () => {
+  it('в «блоках и типах листов» редактор поля открывается окном, а не в общем списке', () => {
     renderOpen(<SheetTab />);
     fireEvent.click(screen.getByRole('button', { name: 'блоки и типы листов' }));
     act(() => { useWorld.setState(state => ({ ...state, activeFieldTag: null })); });
-    fireEvent.click(screen.getAllByRole('button', { name: 'Хиты' }).find(b => b.closest('.column--main'))!);
-    const side = document.querySelector('.column--side')!;
-    const main = document.querySelector('.column--main')!;
-    expect(side.querySelector('[role="radiogroup"][aria-label="Вид"]')).toBeTruthy();
-    expect(main.querySelector('[role="radiogroup"][aria-label="Вид"]')).toBeNull();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Хиты' }).find(b => !b.closest('[role="dialog"]'))!);
+    const dialog = screen.getByRole('dialog');
+    expect(dialog.querySelector('[role="radiogroup"][aria-label="Вид"]')).toBeTruthy();
+    expect([...document.querySelectorAll('[role="radiogroup"][aria-label="Вид"]')].filter(el => !el.closest('[role="dialog"]'))).toEqual([]);
   });
 
   it('посчитанному полю предлагают только виды показа', () => {
@@ -158,6 +169,7 @@ describe('вид поля на листе выбирается в констру
       activeIn: 'Навыки',
     }));
     renderOpen(<SheetTab />);
+    allSettings();
     fireEvent.click(tile('Полоса'));
     const parts = useWorld.getState().system.blocks![0]!.parts;
     expect(parts[0]!.views).toBeUndefined();

@@ -75,7 +75,7 @@
   "armor": {
     "lead": "A sheet field can take a number from any cell of a table — for example, the dexterity modifier.",
     "say": "Make armor class grow with dexterity: 10 plus the dexterity modifier.",
-    "ten": "In the “Armor class” field click “Formula for all sheets” and type “10 + ”.",
+    "ten": "In the “Armor class” window click “Formula for all sheets” and type “10 + ”.",
     "pick": "Start typing “modifier” and pick the “Modifier” of “dexterity” in the list.",
     "enter": "Press Enter or “done”.",
     "result": "Armor class: 10 + the dexterity modifier."

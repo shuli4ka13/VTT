@@ -227,7 +227,7 @@ describe('ввод не пропадает: редактор живёт у су�
     expect(labels()).toEqual(['Хиты', 'Броня']);
     openFold('Бой');
     press('Хиты', 'Бой');
-    press('Удалить', 'Лист');
+    press('Удалить', 'Настройка на листе');
     expect(findAnchor({ text: 'точно убрать' }), 'удаление «Хитов» взведено').not.toBeNull();
     press('Броня', 'Бой');
     expect(inputs('как зовётся поле').map(el => el.value)).toEqual(['Броня']);

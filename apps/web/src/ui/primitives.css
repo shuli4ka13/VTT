@@ -1067,7 +1067,7 @@
   .looks-row .btn, .looks-row .input, .looks-art__close { min-height: 44px; }
 }
 
-.dialog { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: var(--s-6); }
+.dialog { position: fixed; inset: 0; z-index: 66; display: flex; align-items: center; justify-content: center; padding: var(--s-6); }
 .dialog__veil { position: absolute; inset: 0; background: var(--scrim); animation: veil-in 0.18s ease-out both; }
 .dialog__panel { position: relative; display: flex; flex-direction: column; width: min(560px, 100%); max-height: calc(100vh - 2 * var(--s-6)); background: var(--surface); border-radius: var(--r-4); box-shadow: var(--shadow-2); }
 .dialog__panel--wide { width: min(960px, 100%); }
@@ -1077,7 +1077,7 @@
 .dialog__body { flex: 1 1 auto; overflow: auto; padding: 0 var(--s-6) var(--s-5); display: flex; flex-direction: column; gap: var(--s-4); }
 .dialog__foot { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-5) var(--s-6); border-top: 1px solid var(--hairline); }
 
-.popover { position: fixed; z-index: 65; width: 360px; max-width: calc(100vw - 16px); display: flex; flex-direction: column; gap: var(--s-4); padding: 20px; background: var(--surface); border-radius: var(--r-4); box-shadow: var(--shadow-2); }
+.popover { position: fixed; z-index: 67; width: 360px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow-y: auto; display: flex; flex-direction: column; gap: var(--s-4); padding: 20px; background: var(--surface); border-radius: var(--r-4); box-shadow: var(--shadow-2); }
 .popover__title { margin: 0; font-family: var(--font-head); font-size: var(--fs-5); line-height: 22px; font-weight: 700; }
 .popover__sub { margin: -8px 0 0; color: var(--text-2); }
 .popover > .btn--quiet { align-self: flex-start; padding: 0; }
@@ -1087,3 +1087,5 @@
   .dialog { padding: 0; align-items: flex-end; }
   .dialog__panel, .dialog__panel--wide { width: 100%; max-height: 92vh; border-radius: var(--r-4) var(--r-4) 0 0; }
 }
+
+.dialog__body > .card, .dialog__body > .stack > .card { padding: 0; border: 0; box-shadow: none; }

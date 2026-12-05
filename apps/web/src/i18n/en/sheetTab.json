@@ -101,7 +101,8 @@
     "reorder": "drag to change the order of the tabs",
     "remove": "Delete page",
     "barTop": "above the tabs: {{name}}",
-    "add": "+ page"
+    "add": "+ page",
+    "settings": "Set up page “{{name}}”"
   },
   "new": {
     "pageFirst": "Main",
@@ -128,10 +129,13 @@
     "clickTitle": "Click a field on the sheet",
     "clickHint": "Its view, settings and formula will open here.",
     "emptyTitle": "The sheet is empty",
-    "emptyHint": "Take ready-made pieces from “Ready-made from samples” or add a block: in it “+ field” is one value, “+ table” is rows and columns.",
+    "emptyHint": "Press “+ Block”: “From samples” gives ready-made pieces, “Empty” gives a block where “+ field” is one value and “+ table” is rows and columns.",
     "viewSample": "sheet sample",
     "viewKinds": "blocks and sheet types",
-    "addBlock": "+ block"
+    "addBlock": "+ Block",
+    "settings": "Sheet settings",
+    "rowTitle": "Table row",
+    "columnTitle": "Table column"
   },
   "view": {
     "alsoIn": "The field is also in other blocks: {{blocks}} — each has its own view.",
@@ -139,7 +143,8 @@
     "openTable": "Open the table “{{name}}”",
     "removeTable": "Remove the table from the sheet",
     "rulesField": "Rules: field “{{name}}” →",
-    "rulesColumn": "Rules: column “{{name}}” →"
+    "rulesColumn": "Rules: column “{{name}}” →",
+    "popTitle": "View of “{{name}}”"
   },
   "row": {
     "title": "Row “{{name}}”",
@@ -182,5 +187,12 @@
     "desktop": "computer",
     "phone": "phone",
     "frame": "Sheet on a phone screen"
+  },
+  "add": {
+    "title": "New block",
+    "empty": "Empty",
+    "ready": "From samples",
+    "emptyTitle": "Empty block",
+    "emptyHint": "A block with no fields: “+ field” adds one value, “+ table” adds rows and columns."
   }
 }

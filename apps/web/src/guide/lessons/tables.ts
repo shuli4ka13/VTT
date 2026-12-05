@@ -37,6 +37,7 @@ export const tables: Lesson = lazyLesson('tables', words => {
   const ADD_ROW = t('tables:rows.add');
   const KINDS = t('sheetTab:tab.viewKinds');
   const SAMPLE = t('sheetTab:tab.viewSample');
+  const ALL = t('ui:dialog.allSettings');
   const NAME_BLOCK = t('common:name.block');
   const NAME_TABLE = t('common:name.table');
   const NAME_ROW = t('common:name.row');
@@ -265,7 +266,7 @@ export const tables: Lesson = lazyLesson('tables', words => {
           },
           { at: [FORMULA_DONE, { text: FOR_SHEETS }], say: t('lessonTables:armor.enter') },
         ],
-        via: [{ text: ARMOR }, { text: COMBAT, in: SHEETS }],
+        via: [{ text: ALL }, { text: ARMOR }, { text: COMBAT, in: SHEETS }],
         done: view => armorRight(view, armorExpr(view)),
         result: () => t('lessonTables:armor.result'),
       },

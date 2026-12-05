@@ -441,15 +441,16 @@ export function Drawer({ open, title, sub, onClose, children, footer }: {
 function useEscape(open: boolean, close: () => void) {
   useEffect(() => {
     if (!open) return undefined;
-    const onKey = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape') close(); };
+    const onKey = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape' && !e.defaultPrevented) close(); };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [open, close]);
 }
 
-export function Dialog({ open, title, sub, onClose, onSave, saveLabel, onDelete, wide, children, footer }: {
+export function Dialog({ open, title, label, sub, onClose, onSave, saveLabel, onDelete, wide, children, footer }: {
   open: boolean;
   title: ReactNode;
+  label?: string;
   sub?: ReactNode;
   onClose: () => void;
   onSave?: () => void;
@@ -473,7 +474,7 @@ export function Dialog({ open, title, sub, onClose, onSave, saveLabel, onDelete,
   return createPortal(
     <div className="dialog">
       <div className="dialog__veil" onClick={onClose} />
-      <section className={wide ? 'dialog__panel dialog__panel--wide' : 'dialog__panel'} role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : undefined}>
+      <section className={wide ? 'dialog__panel dialog__panel--wide' : 'dialog__panel'} role="dialog" aria-modal="true" aria-label={label ?? (typeof title === 'string' ? title : undefined)}>
         <header className="dialog__head">
           <div className="stack stack--tight">
             <h2 className="dialog__title">{title}</h2>
@@ -513,7 +514,10 @@ export function Popover({ anchor, open, onClose, title, sub, onMore, children }:
       const height = box.current?.offsetHeight ?? 0;
       const left = Math.max(8, Math.min(rect.left, window.innerWidth - POPOVER_W - 8));
       const below = rect.bottom + POPOVER_GAP;
-      const top = below + height > window.innerHeight - 8 && rect.top - POPOVER_GAP - height > 8 ? rect.top - POPOVER_GAP - height : below;
+      const room = window.innerHeight - 8;
+      const top = below + height <= room ? below
+        : rect.top - POPOVER_GAP - height >= 8 ? rect.top - POPOVER_GAP - height
+          : Math.max(8, room - height);
       setAt({ left, top });
     };
     place();
@@ -526,7 +530,7 @@ export function Popover({ anchor, open, onClose, title, sub, onMore, children }:
     if (!open) return undefined;
     const onDown = (e: MouseEvent) => {
       const target = e.target as Node;
-      if (box.current?.contains(target) || anchor?.contains(target)) return;
+      if (box.current?.contains(target) || anchor?.contains(target) || (target instanceof Element && target.closest('.guide, .dialog'))) return;
       onClose();
     };
     document.addEventListener('mousedown', onDown);
