@@ -42,7 +42,7 @@ export function EffectsTab() {
     <Columns
       main={{
         body: bubbles
-          ? <>{crumbs}<SunScreen key={activeId} id={activeId} /></>
+          ? <SunScreen key={activeId} id={activeId} />
           : (
             <>
               {crumbs}

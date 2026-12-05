@@ -3,6 +3,7 @@ import { LAUNCHES, blockLabel, blockOf, tagSaid, type Sun, type System } from '@
 import { Button } from '../../../../ui/primitives.tsx';
 import { useT } from '../../../../i18n/author.ts';
 import { useEffectView } from '../../../../store/effect-view.ts';
+import { useWorld } from '../../../../store/world.ts';
 import { useProblems } from '../../problems.ts';
 import { ViewSwitch } from './view-switch.tsx';
 
@@ -17,6 +18,8 @@ export interface SunHeadProps {
 export function SunHead({ system, sun, effectId, onBack, undo }: SunHeadProps): ReactElement {
   const t = useT('sun');
   const e = useT('sunEdit');
+  const f = useT('effects');
+  const pick = useWorld(s => s.pick);
   const trail = useEffectView(s => s.trail);
   const problems = useProblems().filter(one => one.where.effect === effectId).length;
   const effect = system.effects[effectId];
@@ -25,7 +28,9 @@ export function SunHead({ system, sun, effectId, onBack, undo }: SunHeadProps): 
   const path = [system.name || t('head.system'), block ? blockLabel(system, block) : null, sun.label].filter(Boolean) as string[];
   return (
     <div className="sun-head">
-      {trail.length ? <Button size="sm" variant="ghost" title={t('head.backTitle')} onClick={onBack}>{t('head.back')}</Button> : null}
+      {trail.length
+        ? <Button size="sm" variant="ghost" title={t('head.backTitle')} onClick={onBack}>{t('head.back')}</Button>
+        : <button type="button" className="effects-crumbs__back" onClick={() => pick({ activeEffectId: null })}>{f('overview.back')}</button>}
       <nav className="sun-head__path" aria-label={t('head.path')}>
         {path.map((part, at) => (
           <span key={at} className={at === path.length - 1 ? 'sun-head__here' : 'muted'}>{at ? ' › ' : ''}{part}</span>

@@ -45,8 +45,9 @@ export function SunDock({ system, effectId, sun, onOpenEffect, onOpenForm, onLit
   const t = useT('sunWindow');
   const found = useProblems().filter(problem => problem.where.effect === effectId);
   const [chosen, setChosen] = useState<Tab | null>(null);
-  const [folded, setFolded] = useState(false);
+  const [fold, setFolded] = useState<boolean | null>(null);
   const tab: Tab = chosen ?? (found.length ? 'problems' : 'trial');
+  const folded = fold ?? found.length === 0;
   const tabs: { key: Tab; label: string }[] = [
     { key: 'trial', label: t('dock.trial') },
     { key: 'says', label: t('dock.says') },

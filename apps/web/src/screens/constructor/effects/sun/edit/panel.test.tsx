@@ -40,6 +40,7 @@ const open = (id: string): void => {
   useEffectView.setState({ view: 'sun', trail: [] });
   useEffectUndo.setState({ stacks: {} });
   render(<EffectsTab />);
+  fireEvent.click(document.querySelector<HTMLElement>('.sun-palette--closed button')!);
 };
 
 describe('правка в пузырях: панель', () => {
@@ -86,7 +87,7 @@ describe('правка в пузырях: панель', () => {
     pick('steps:13');
     const own = stepCards()[0]!.querySelector<HTMLElement>('button[title="ниже"]')!;
     fireEvent.click(own);
-    expect(panel().getAttribute('data-panel')).toBe('center');
+    expect(document.querySelector('.sun-panel')).toBeNull();
     expect(canvas().querySelector('.sun-bubble--ray[aria-pressed="true"]')).toBeNull();
   });
 
@@ -98,7 +99,7 @@ describe('правка в пузырях: панель', () => {
     fireEvent.click(panel().querySelector<HTMLElement>('.sun-panel__row .danger-confirm button')!);
     expect(effectNow('strike').steps!.length).toBe(original.steps!.length - 1);
     expect(screen.getByText(/Шаг удалён/)).toBeTruthy();
-    expect(panel().querySelector('.sun-panel__step')).toBeNull();
+    expect(document.querySelector('.sun-panel__step')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Вернуть' }));
     expect(effectNow('strike')).toEqual(original);
     expect(screen.queryByText(/Шаг удалён/)).toBeNull();

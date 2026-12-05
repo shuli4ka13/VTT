@@ -29,6 +29,7 @@ const open = (id: string): void => {
   useEffectView.setState({ view: 'sun', trail: [] });
   useEffectUndo.setState({ stacks: {} });
   render(<EffectsTab />);
+  fireEvent.click(document.querySelector<HTMLElement>('.sun-palette--closed button')!);
   canvas().getBoundingClientRect = () => ({ left: 0, top: 0, right: 800, bottom: 600, width: 800, height: 600, x: 0, y: 0, toJSON: () => ({}) });
 };
 
@@ -52,7 +53,7 @@ const drag = (from: Element, start: { x: number; y: number }, end: { x: number; 
 
 describe('перетаскивание в пузырях', () => {
   beforeEach(() => { localStorage.clear(); useLocale.getState().setLang('ru'); });
-  afterEach(() => { cleanup(); useEffectView.setState({ view: 'form', trail: [] }); });
+  afterEach(async () => { cleanup(); useEffectView.setState({ view: 'form', trail: [] }); await new Promise(done => setTimeout(done, 0)); });
 
   it('нажатие и отпускание без сдвига на пузыре — обычный выбор', () => {
     open('strike');

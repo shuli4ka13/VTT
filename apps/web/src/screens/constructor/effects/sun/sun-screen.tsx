@@ -6,6 +6,7 @@ import { useWorld } from '../../../../store/world.ts';
 import { useEffectView } from '../../../../store/effect-view.ts';
 import { useLocale } from '../../../../store/locale.ts';
 import { Canvas } from './canvas.tsx';
+import { groupText } from './bubble.tsx';
 import { SunHead } from './head.tsx';
 import { Inspector } from './inspector.tsx';
 import { layoutOf, type Placed } from './layout.ts';
@@ -35,7 +36,7 @@ export function SunScreen({ id }: { id: string }): ReactElement | null {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [opened, setOpened] = useState(false);
   const [mode, setMode] = useState<Mode>('inside');
-  const [shut, setShut] = useState(() => typeof window !== 'undefined' && window.innerWidth < 900);
+  const [shut, setShut] = useState(true);
   const [notice, setNotice] = useState<unknown>(null);
   const [lit, setLit] = useState<Lit | null>(null);
   const e = useT('sunEdit');
@@ -46,7 +47,7 @@ export function SunScreen({ id }: { id: string }): ReactElement | null {
 
   const lang = useLocale(state => state.lang);
   const sun = useMemo(() => sunOf(system, id, compendium), [system, id, compendium, lang]);
-  const layout = useMemo(() => (sun ? layoutOf(sun) : null), [sun]);
+  const layout = useMemo(() => (sun ? layoutOf(sun, group => groupText(group, t, false)) : null), [sun, t]);
   const early = useMemo(() => (sun ? earlyReads(system, sun) : new Map()), [sun, system]);
   const sharedCount = useMemo(() => callMap(system, id).usedBy.length, [system, id]);
   const found = layout ? layout.placed.some(one => one.id === selectedId) : false;
@@ -120,7 +121,7 @@ export function SunScreen({ id }: { id: string }): ReactElement | null {
       {trail.length > 0 || sharedCount > 0 ? (
         <p className="sun-shared" role="note">{sharedCount > 0 ? t('head.shared', { count: sharedCount }) : t('head.shared')}</p>
       ) : null}
-      <div className={`sun__body${shut ? ' sun__body--shut' : ''}`}>
+      <div className={`sun__body${shut ? ' sun__body--shut' : ''}${selected || narrow ? '' : ' sun__body--bare'}`}>
         {effect ? (
           <Palette
             system={system} sun={sun} effectId={id} effect={effect} ray={ray} mode={mode}
@@ -141,7 +142,7 @@ export function SunScreen({ id }: { id: string }): ReactElement | null {
             selectedId={selectedId}
             description={system.effects[id]?.description}
             onPick={onPick}
-            onEscape={() => setOpened(false)}
+            onEscape={() => { if (opened) setOpened(false); else setSelectedId(null); }}
             geometry={geometry}
             drop={dropping}
             narrow={narrow}
@@ -162,7 +163,7 @@ export function SunScreen({ id }: { id: string }): ReactElement | null {
             />
           ) : null}
         </div>
-        {panel && narrow ? <div className="sun__fold"><Fold title={t('panelFold')}>{panel}</Fold></div> : panel}
+        {panel && narrow ? <div className="sun__fold"><Fold title={t('panelFold')}>{panel}</Fold></div> : selected ? panel : null}
       </div>
       {drag ? (
         <div className={`sun-ghost${dropping && !dropping.ok ? ' sun-ghost--no' : ''}`} style={{ left: drag.x + 14, top: drag.y + 14 }} aria-hidden>

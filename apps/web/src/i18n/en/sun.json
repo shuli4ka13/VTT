@@ -37,7 +37,9 @@
     "fitTitle": "Fit the whole effect into the visible area",
     "says": "In words",
     "repeat": "ring: repeats for every target",
-    "empty": "This effect has no steps yet. Add them from the palette on the left."
+    "empty": "This effect has no steps yet. Add them from the palette on the left.",
+    "legend": "How to read",
+    "legendLead": "Big circles are steps, clockwise from 12 o'clock. Small ones say what a step does:"
   },
   "panelFold": "Edit",
   "bubble": {

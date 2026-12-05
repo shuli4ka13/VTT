@@ -61,9 +61,11 @@ describe('вид «Пузыри»', () => {
     expect(within(canvas()).getAllByRole('button', { name: /Щит/ }).length).toBeGreaterThan(0);
   });
 
-  it('инспектор без выбора: «Кто цепляется сейчас»; имя открывает тот эффект, «назад» возвращает', () => {
+  it('без выбора панели нет; щелчок по середине: «Кто цепляется сейчас»; имя открывает тот эффект, «назад» возвращает', () => {
     useEffectView.setState({ view: 'sun' });
     render(<EffectsTab />);
+    expect(document.querySelector('.sun-panel')).toBeNull();
+    fireEvent.click(document.querySelector<HTMLElement>('.sun-bubble--center')!);
     expect(screen.getByText('Кто цепляется сейчас')).toBeTruthy();
     const inspector = document.querySelector<HTMLElement>('.sun-inspector')!;
     expect(within(inspector).getByRole('button', { name: /Пламя клинка/ })).toBeTruthy();

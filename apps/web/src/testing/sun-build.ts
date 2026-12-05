@@ -51,7 +51,13 @@ export const pickCenter = (): void => {
 
 export const selectedRay = (): HTMLElement | null => canvas().querySelector<HTMLElement>('.sun-bubble--ray[aria-pressed="true"]');
 
-export const panel = (): HTMLElement => document.querySelector<HTMLElement>('.sun-panel')!;
+export const panel = (): HTMLElement => {
+  const open = document.querySelector<HTMLElement>('.sun-panel');
+  if (open) return open;
+  const center = document.querySelector<HTMLElement>('.sun-bubble--center');
+  if (center) fireEvent.click(center);
+  return document.querySelector<HTMLElement>('.sun-panel')!;
+};
 
 export const stepRoot = (): HTMLElement => {
   const own = panel().querySelector<HTMLElement>('.sun-panel__step');
@@ -72,6 +78,8 @@ export const headIn = (): ReturnType<typeof within> => {
 };
 
 export const chip = (label: string, kind?: string): HTMLElement => {
+  const closed = document.querySelector<HTMLElement>('.sun-palette--closed button');
+  if (closed) fireEvent.click(closed);
   const all = [...document.querySelectorAll<HTMLElement>('.sun-palette [data-palette]')]
     .filter(one => !kind || (one.dataset.palette ?? '').startsWith(`${kind}:`));
   const found = all.find(one => textOf(one).replace(/^◆ /, '') === label);

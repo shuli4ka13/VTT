@@ -1,5 +1,6 @@
 import type { KeyboardEvent, PointerEvent as ReactPointerEvent, ReactElement, RefObject } from 'react';
-import type { Lit, Sun } from '@vtt/engine';
+import { SUN_KINDS, type Lit, type Sun, type SunKind } from '@vtt/engine';
+import { KIND_ORDER, lookOf } from './kinds.ts';
 import { useT } from '../../../../i18n/author.ts';
 import { Bubble } from './bubble.tsx';
 import type { Early } from './early.ts';
@@ -52,6 +53,8 @@ export function Canvas({ sun, layout, selectedId, description, onPick, onEscape,
   if (geometry) geometry.current = { node: port.ref, view };
   const l = useT('sunTrial');
   const repeats = sun.rays.some(ray => ray.repeat);
+  const present = new Set<SunKind>(layout.placed.flatMap(one => (one.group ? [one.group.kind] : [])));
+  const kinds = KIND_ORDER.filter(kind => present.has(kind));
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === 'Escape') { onEscape(); return; }
@@ -78,6 +81,12 @@ export function Canvas({ sun, layout, selectedId, description, onPick, onEscape,
         {...port.grab}
       >
         <div className="sun-layer" style={{ transform: `translate(${view.x}px, ${view.y}px) scale(${view.k})` }}>
+          <svg className="sun-lines" width="1" height="1" aria-hidden>
+            {layout.placed.filter(one => one.what !== 'center').map(one => {
+              const from = one.what === 'ray' ? { x: 0, y: 0 } : layout.placed.find(other => other.what === 'ray' && other.ray === one.ray) ?? { x: 0, y: 0 };
+              return <line key={one.id} x1={from.x} y1={from.y} x2={one.x} y2={one.y} />;
+            })}
+          </svg>
           {layout.placed.map(one => (
             <Bubble key={one.id} placed={one} sun={sun} selected={one.id === selectedId} onPick={onPick}
               drop={drop && drop.id === one.id ? drop : null} onGrab={onGrab} lit={lit ?? null} early={early?.get(one.id) ?? null}
@@ -95,12 +104,26 @@ export function Canvas({ sun, layout, selectedId, description, onPick, onEscape,
 
       {sun.rays.length === 0 ? <p className="sun-empty">{t('canvas.empty')}</p> : null}
 
-      {description ? (
-        <details className="sun-says" open={!narrow}>
-          <summary className="sun-says__head">{t('canvas.says')}</summary>
-          <p>{description}</p>
-        </details>
-      ) : null}
+      <div className="sun-notes">
+        {description ? (
+          <details className="sun-says" open={!narrow}>
+            <summary className="sun-says__head">{t('canvas.says')}</summary>
+            <p>{description}</p>
+          </details>
+        ) : null}
+        {kinds.length ? (
+          <details className="sun-says sun-key" open={!narrow && !description}>
+            <summary className="sun-says__head">{t('canvas.legend')}</summary>
+            <p>{t('canvas.legendLead')}</p>
+            <ul className="sun-key__list">
+              {kinds.map(kind => (
+                <li key={kind} className={`sun-key__item ${lookOf(kind).cls}`}><span className="sun-key__dot" aria-hidden />{SUN_KINDS[kind]}</li>
+              ))}
+              {repeats ? <li className="sun-key__item"><span className="sun-legend-note__ring" aria-hidden />{t('canvas.repeat')}</li> : null}
+            </ul>
+          </details>
+        ) : null}
+      </div>
 
       {lit ? (
         <div className="sun-lit-legend" role="group" aria-label={l('legend.title')}>
@@ -112,7 +135,6 @@ export function Canvas({ sun, layout, selectedId, description, onPick, onEscape,
         </div>
       ) : null}
 
-      {repeats ? <span className="sun-legend-note"><span className="sun-legend-note__ring" aria-hidden />{t('canvas.repeat')}</span> : null}
     </div>
   );
 }

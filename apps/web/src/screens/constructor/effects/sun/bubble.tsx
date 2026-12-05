@@ -78,12 +78,18 @@ export function Bubble({ placed, sun, selected, onPick, drop, onGrab, lit, early
   } else {
     const group = placed.group!;
     const look = lookOf(group.kind);
-    classes.push('sun-bubble--group', look.cls, `sun-bubble--${look.frame}`);
+    classes.push('sun-bubble--group', 'sun-bubble--dot', look.cls);
     const long = groupText(group, t, true);
     if (lit && group.role === 'seam' && group.items.some(item => item.seam && lit.seams.includes(item.seam.by))) classes.push('sun-bubble--seamlit');
     const told = group.role === 'meddle' || group.role === 'seam' || group.role === 'stand';
     full = told ? long : t('bubble.named', { kind: SUN_KINDS[group.kind], names: long });
-    body = <><span className="sun-bubble__icon" aria-hidden>{look.icon}</span><span className="sun-bubble__text">{groupText(group, t, false)}</span></>;
+    const side = placed.label?.side ?? 'right';
+    body = (
+      <>
+        <span className="sun-bubble__icon" aria-hidden>{look.icon}</span>
+        <span className={`sun-bubble__label sun-bubble__label--${side}`} style={{ maxWidth: placed.label?.w }}>{groupText(group, t, false)}</span>
+      </>
+    );
   }
 
   return (

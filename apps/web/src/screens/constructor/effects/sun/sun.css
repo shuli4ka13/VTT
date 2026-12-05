@@ -31,7 +31,11 @@
 
 .sun-zoom { position: absolute; top: var(--s-4); right: var(--s-4); display: flex; gap: var(--s-2); }
 .sun-empty { position: absolute; left: 0; right: 0; bottom: var(--s-6); margin: 0; text-align: center; color: var(--text-muted); }
-.sun-says { position: absolute; left: var(--s-4); top: var(--s-4); max-width: min(300px, 45%); max-height: 34%; opacity: 0.94; overflow: auto; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--r-3); padding: var(--s-3) var(--s-4); }
+.sun-notes { position: absolute; left: var(--s-4); top: var(--s-4); max-width: min(300px, 45%); max-height: calc(100% - 80px); display: flex; flex-direction: column; gap: var(--s-3); overflow: auto; }
+.sun-key__list { list-style: none; margin: var(--s-2) 0 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-1); font-size: var(--fs-2); }
+.sun-key__item { display: flex; align-items: center; gap: var(--s-2); }
+.sun-key__dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--k-line); background: var(--surface); flex: none; }
+.sun-says { box-shadow: var(--shadow-1); opacity: 0.96; overflow: auto; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--r-3); padding: var(--s-3) var(--s-4); }
 .sun-says__head { font-family: var(--font-head); font-weight: 700; font-size: var(--fs-3); }
 .sun-says p { margin: var(--s-2) 0 0; font-size: var(--fs-3); color: var(--text-muted); }
 .sun-legend-note { position: absolute; right: var(--s-4); bottom: var(--s-4); display: inline-flex; align-items: center; gap: var(--s-3); font-size: var(--fs-2); color: var(--text-muted); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-full); padding: var(--s-2) var(--s-4); }
@@ -80,7 +84,18 @@
 .sun-bubble--dotted { border-style: dotted; border-width: 3px; }
 .sun-bubble--repeat::after { content: ''; position: absolute; inset: -7px; border-radius: 50%; border: 2px solid var(--k-line); pointer-events: none; }
 .sun-bubble--repeat.sun-bubble--on { box-shadow: 0 0 0 11px var(--bg), 0 0 0 14px var(--accent); }
-.sun-bubble--center { --k-bg: var(--surface-3); --k-line: var(--accent); --k-text: var(--text); border-width: 3px; }
+.sun-bubble--center { --k-bg: var(--ink); --k-line: var(--ink); --k-text: var(--surface); border-width: 3px; box-shadow: var(--shadow-2); }
+.sun-bubble--center .sun-bubble__sub { color: var(--surface); opacity: 0.8; }
+.sun-bubble--ray { box-shadow: var(--shadow-1); }
+.sun-bubble--dot { padding: 0; overflow: visible; background: var(--surface); border-width: 2px; }
+.sun-bubble--dot .sun-bubble__icon { font-size: var(--fs-1); color: var(--k-line); }
+.sun-bubble--dot:hover { filter: none; }
+.sun-bubble--dot:hover .sun-bubble__label { color: var(--accent-strong); }
+.sun-bubble__label { position: absolute; top: 50%; transform: translateY(-50%); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); font-size: 11px; line-height: 18px; }
+.sun-bubble__label--right { left: calc(100% + 6px); text-align: left; }
+.sun-bubble__label--left { right: calc(100% + 6px); text-align: right; }
+.sun-lines { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.sun-lines line { stroke: var(--border-strong); stroke-width: 1; stroke-dasharray: 2 3; }
 .sun-bubble__name { font-family: var(--font-head); font-weight: 700; font-size: var(--fs-4); max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
 .sun-bubble__sub { color: var(--text-muted); font-size: var(--fs-1); }
 .sun-bubble__num { font-weight: 800; font-size: var(--fs-5); }
@@ -114,6 +129,8 @@
 
 .sun__body { grid-template-columns: minmax(170px, 17%) minmax(0, 1fr) minmax(380px, 34%); }
 .sun__body--shut { grid-template-columns: auto minmax(0, 1fr) minmax(380px, 34%); }
+.sun__body--bare { grid-template-columns: minmax(170px, 17%) minmax(0, 1fr); }
+.sun__body--shut.sun__body--bare { grid-template-columns: auto minmax(0, 1fr); }
 
 .sun-palette { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-3); background: var(--surface); border-right: 1px solid var(--border); }
 .sun-palette--closed { padding: var(--s-2); }
