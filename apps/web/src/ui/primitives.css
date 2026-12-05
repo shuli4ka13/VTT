@@ -1206,3 +1206,7 @@
 .segmented__item:disabled { cursor: not-allowed; }
 .edit-actions__card { padding: 6px 10px; gap: 2px; }
 .dialog-split .dialog-step { gap: var(--s-2); }
+.dialog__panel--wide:has(.dialog-split) { width: min(1200px, 100%); }
+.dialog-split .dialog-step.dialog-step { padding: var(--s-4); border: 1px solid var(--hairline); border-radius: var(--r-3); }
+.dialog-split .dialog-step + .dialog-step { margin-top: var(--s-3); }
+@media (min-width: 1101px) { .dialog__panel--wide .dialog-split { grid-template-columns: minmax(0, 1fr) 360px; } }
