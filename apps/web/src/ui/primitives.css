@@ -1110,7 +1110,7 @@
 .dialog-split { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: var(--s-6); align-items: start; }
 .dialog-split__aside { display: flex; flex-direction: column; gap: var(--s-3); padding: var(--s-4); border-radius: var(--r-3); background: var(--surface-sunken); }
 .dialog-split__aside-title { font-weight: 600; }
-.dialog-split .setting-row { grid-template-columns: minmax(80px, 120px) minmax(0, 1fr); padding: var(--s-2) 0; border-top: 0; }
+.dialog-split .setting-row { grid-template-columns: minmax(80px, 130px) minmax(0, 1fr); padding: var(--s-2) 0; border-top: 0; }
 .dialog-split .setting-row__hint { grid-column: 2; }
 .dialog-split .setting-row__control > .segmented { flex-wrap: wrap; height: auto; }
 .dialog-split .setting-row__control > * { min-width: 0; }
@@ -1179,3 +1179,28 @@
 .roll-trial__out td:last-child { text-align: right; font-weight: 600; }
 .roll-trial__out .faint { font-weight: 400; }
 .popover .setting-row { grid-template-columns: 90px minmax(0, 1fr); padding: var(--s-2) 0; border-top: 0; }
+
+.edit-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-2); }
+.edit-actions__card { padding: 8px 10px; }
+.edit-actions__card .choice-card__title { font-size: var(--fs-3); }
+.edit-actions__card .choice-card__hint { font-size: var(--fs-1); }
+.edit-actions__card:disabled { opacity: .55; cursor: not-allowed; }
+.edit-actions__card--on { border-color: var(--accent); background: var(--accent-faint); }
+.edit-how { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-3); }
+.edit-how__word { color: var(--text-muted); font-size: var(--fs-2); }
+.edit-how__num { width: 56px; }
+.edit-how__count { width: 64px; }
+.edit-join { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2); }
+.edit-join .combo--add { width: auto; }
+.edit-join .combo--add .combo__input { border-color: transparent; background: none; color: var(--accent); min-width: 80px; padding-left: 0; }
+.edit-join .combo--add .combo__input::placeholder { color: var(--accent); }
+.roll-trial__card--on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.roll-trial__pair { display: inline-flex; gap: var(--s-1); align-items: center; }
+.roll-trial__die--plain { background: var(--surface); color: var(--text); border: 1px solid var(--border); }
+.roll-trial__die--gone { background: var(--surface); color: var(--text-faint); border: 1px solid var(--hairline); text-decoration: line-through; }
+.edit-own { align-self: flex-start; margin-top: var(--s-3); font-size: var(--fs-2); }
+.chip--cancel { background: var(--warn-soft); border-color: transparent; color: var(--warn-strong); }
+.edit-rolls { display: grid; grid-template-columns: minmax(80px, 130px) minmax(0, 1fr); gap: var(--s-2) var(--s-4); align-items: center; padding: var(--s-2) 0; }
+.edit-rolls > .field { display: contents; }
+.edit-rolls > .field > .field__label { color: var(--text-muted); }
+.edit-rolls > .btn { grid-column: 2; justify-self: start; }

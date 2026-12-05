@@ -210,8 +210,7 @@ describe('Словари: кости, правки броска, таблицы'
     const name = screen.getByPlaceholderText('как это зовётся в вашем мире');
     fireEvent.change(name, { target: { value: 'Фора' } });
 
-    pickCombo(screen.getAllByPlaceholderText('+ добавить…')[0]!, 'addDie');
-    pickCombo(screen.getAllByPlaceholderText('+ добавить…')[0]!, 'keepBest');
+    fireEvent.click(screen.getByText('Перебросить').closest('button')!);
 
     const edits = useWorld.getState().system.roll_edits!;
     const [key] = Object.keys(edits);
@@ -257,12 +256,12 @@ describe('Словари: кости, правки броска, таблицы'
     открыть('Броски');
     fireEvent.click(screen.getByText('+ Правка'));
     fireEvent.click(screen.getByText('Своё слово'));
-    pickCombo(screen.getAllByPlaceholderText('+ добавить…')[0]!, 'plus');
+    fireEvent.click(screen.getByText('Прибавить').closest('button')!);
 
     const edits = useWorld.getState().system.roll_edits!;
     const [key] = Object.keys(edits);
     expect(edits[key!]!.ops).toEqual([{ op: 'plus', die: '1d6' }]);
-    expect(within(screen.getByRole('dialog')).getByText('Прибавить 1к6.')).toBeTruthy();
+    expect(screen.getByRole('dialog').querySelector('.dialog__sub')!.textContent).toMatch(/^Прибавить 1к6\./);
   });
 
   it('палитра правок — готовые фразы, включая оба направления взрыва', () => {
@@ -270,6 +269,7 @@ describe('Словари: кости, правки броска, таблицы'
     открыть('Броски');
     fireEvent.click(screen.getByText('+ Правка'));
     fireEvent.click(screen.getByText('Своё слово'));
+    fireEvent.click(screen.getByText(/^Своё:/));
     const [add] = screen.getAllByPlaceholderText('+ добавить…');
     const options = comboOptions(add!).map(o => o.label);
     expect(options).toContain('взрывать на максимуме');
@@ -292,7 +292,7 @@ describe('Словари: кости, правки броска, таблицы'
     expect(document.querySelectorAll('.chip__part').length).toBe(0);
   });
 
-  it('в мире с составной костью часть выбирается прямо на фишке', () => {
+  it('в мире с составной костью часть выбирается в строке действия', () => {
     useWorld.setState(state => ({
       ...state,
       system: {
@@ -314,16 +314,14 @@ describe('Словари: кости, правки броска, таблицы'
     открыть('Броски');
     openRow('Вдохновение');
 
-    const part = document.querySelector('.chip__part') as HTMLSelectElement;
-    expect(part, 'части есть — селектор появился').toBeTruthy();
-    expect([...part.options].map(o => o.textContent))
-      .toEqual(['всему броску', 'Надежда', 'Страх']);
+    const part = screen.getByLabelText('чему именно');
+    expect(comboOptions(part).map(o => o.label)).toEqual(['весь бросок', 'Надежда', 'Страх']);
 
-    fireEvent.change(part, { target: { value: 'hope' } });
+    pickCombo(part, 'hope');
     expect(useWorld.getState().system.roll_edits!.вдох!.ops[0]).toEqual({ op: 'addDie', part: 'hope' });
 
     const phrase = part.closest('[role="dialog"]')!.querySelector('.dialog__sub')!.textContent;
-    expect(phrase).toBe('Добавить кость (Надежда).');
+    expect(phrase).toMatch(/^Добавить кость \(Надежда\)\./);
   });
 
   it('«гасится» ссылается на другую правку — закон гашения это данные', () => {
@@ -342,7 +340,7 @@ describe('Словари: кости, правки броска, таблицы'
     открыть('Броски');
     openRow('Фора');
 
-    pickCombo(screen.getAllByPlaceholderText('+ слово…')[0]!, 'down');
+    pickCombo(screen.getAllByPlaceholderText('+ слово')[0]!, 'down');
 
     const edits = useWorld.getState().system.roll_edits!;
     expect(edits.up!.cancels).toEqual(['down']);
@@ -383,7 +381,7 @@ describe('Словари: кости, правки броска, таблицы'
     открыть('Броски');
 
     openRow('Фора');
-    fireEvent.click(within(screen.getByRole('dialog')).getByText('Удалить'));
+    fireEvent.click(within(screen.getByRole('dialog')).getByText('Удалить правку'));
     fireEvent.click(within(screen.getByRole('dialog')).getByText('точно убрать'));
 
     const edits = useWorld.getState().system.roll_edits!;

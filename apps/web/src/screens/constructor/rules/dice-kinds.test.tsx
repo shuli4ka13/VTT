@@ -95,6 +95,7 @@ describe('виды костей на экране правил', () => {
   const palette = (system: System) => {
     const system2 = system;
     render(<RollEditsSection system={system2} editSystem={change => change(system2 as never)} usage={new Map()} />);
+    fireEvent.click([...document.body.querySelectorAll('button')].find(b => b.textContent?.startsWith('Своё:'))!);
     const select = [...document.body.querySelectorAll<HTMLElement>('[role="combobox"]')].find(one => (one as HTMLInputElement).placeholder === '+ добавить…')!;
     return { select, system: system2 };
   };

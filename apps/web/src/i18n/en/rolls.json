@@ -91,20 +91,24 @@
       "empty": "what does it do to the roll?",
       "namePlaceholder": "what it is called in your world",
       "usedTitle": "the roll edit is used by an effect",
-      "add": "+ add…"
+      "add": "+ add…",
+      "name": "Name",
+      "delete": "Delete edit"
     },
     "cancels": {
       "label": "Cancels",
       "unlink": "no longer cancel each other",
       "missing": "{{name}} — no such word",
       "dropLink": "remove the link",
-      "addWord": "+ word…",
+      "addWord": "+ word",
       "stackOne": "one per roll",
-      "stackEach": "once per each different effect",
-      "onceAll": "claim — for all rolls of the action",
-      "onceOne": "claim — for one check",
+      "stackEach": "once from each",
+      "onceAll": "to every roll of the action",
+      "onceOne": "to one check",
       "onceTip": "Claimed at the table for an action: for all rolls of the claimant that the word fits, or only the first of them. Effect and item edits are not affected.",
-      "stackTip": "One per roll — however many effects give the word. Once per each different effect — copies of the same effect count as one: two «Sustains» give the word once. «For each copy» — a number in the effect itself."
+      "stackTip": "One per roll — however many effects give the word. Once per each different effect — copies of the same effect count as one: two «Sustains» give the word once. «For each copy» — a number in the effect itself.",
+      "both": "both present — the roll goes as is",
+      "many": "If several effects give it"
     },
     "section": {
       "title": "Roll edits",
@@ -119,6 +123,91 @@
         "empty": "Empty",
         "ready": "From samples"
       }
+    },
+    "eyebrow": "Roll edit · {{system}}",
+    "action": {
+      "reroll": {
+        "title": "Reroll",
+        "hint": "take best or worst"
+      },
+      "addDie": {
+        "title": "Add a die",
+        "hint": "+1d to the pool"
+      },
+      "dieStep": {
+        "title": "Change die",
+        "hint": "d6 → d8"
+      },
+      "plus": {
+        "title": "Add",
+        "hint": "+2 or +d4"
+      },
+      "shiftVersus": {
+        "title": "Shift threshold",
+        "hint": "hard: ½ skill"
+      },
+      "shiftDegree": {
+        "title": "Shift degree",
+        "hint": "success → crit"
+      },
+      "flip": {
+        "title": "Flip digits",
+        "hint": "71 → 17"
+      },
+      "dropDie": {
+        "title": "Drop a die",
+        "hint": "−1d from the pool"
+      },
+      "lacking": "The engine cannot drop a die from a pool yet",
+      "own": "Own: explode, “at least”, wild die, several actions"
+    },
+    "how": {
+      "whole": "whole roll",
+      "andTake": "and take",
+      "take": {
+        "best": "best",
+        "worst": "worst",
+        "fresh": "new"
+      },
+      "takeTip": {
+        "best": "roll one more die and keep the best",
+        "worst": "roll one more die and keep the worst",
+        "fresh": "reroll dice up to the number and take the new result"
+      },
+      "upTo": "dice up to",
+      "into": "into",
+      "by": "by",
+      "prefer": {
+        "low": "to lower",
+        "high": "to higher"
+      },
+      "byHint": {
+        "dieStep": "steps: +1 — d6 → d8",
+        "shiftVersus": "to threshold: −2 — easier",
+        "shiftDegree": "degrees: +1 — success → crit"
+      }
+    },
+    "said": {
+      "stacks": "Stacks: once from each effect.",
+      "once": "Does not stack with itself.",
+      "cancels": "Cancelled by {{list}}."
+    },
+    "where": {
+      "rolls": "Which rolls",
+      "claim": "Claim at the table",
+      "claimNever": "never",
+      "claimNeverTip": "The engine cannot forbid table claims yet",
+      "users": "Turned on by effects",
+      "noUsers": "none yet"
+    },
+    "trial": {
+      "plain": "Without the edit",
+      "with": "With “{{name}}”",
+      "total": "→ total {{n}}",
+      "notHere": "the edit does not fit this roll",
+      "knows": "The roll knows about the edit",
+      "which": "which edits",
+      "noRoll": "No sheet rolls — nothing to try on."
     }
   },
   "dialog": {

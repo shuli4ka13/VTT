@@ -97,13 +97,13 @@ describe('правка броска говорит, что складывает�
     expect(row.textContent).not.toContain('Мимо');
   });
 
-  it('в словаре выбор говорит «одно на бросок» и «по разу от каждого разного эффекта», подсказка — про копии', () => {
+  it('в словаре выбор говорит «одно на бросок» и «по разу от каждого», подсказка — про копии', () => {
     render(<RollEditsSection system={system} editSystem={vi.fn()} usage={new Map()} />);
     openRows();
-    const combo = [...document.body.querySelectorAll<HTMLElement>('[role="combobox"]')]
-      .find(one => comboOptions(one).some(item => item.label === 'по разу от каждого разного эффекта'))!;
-    expect(comboOptions(combo).map(one => one.label)).toEqual(['одно на бросок', 'по разу от каждого разного эффекта']);
-    expect(combo.closest('[title]')?.getAttribute('title') ?? combo.getAttribute('title')).toContain('копии одного и того же эффекта считаются одним');
+    const group = [...document.body.querySelectorAll<HTMLElement>('.segmented')]
+      .find(one => [...one.querySelectorAll('button')].some(b => b.textContent === 'по разу от каждого'))!;
+    expect([...group.querySelectorAll('button')].map(b => b.textContent)).toEqual(['одно на бросок', 'по разу от каждого']);
+    expect(group.querySelector('button')!.getAttribute('title')).toContain('копии одного и того же эффекта считаются одним');
   });
 
   it('у слова без выбора в «Какие броски» стоит «все броски»', () => {
@@ -154,10 +154,10 @@ describe('правка броска говорит, что складывает�
     };
     render(<Host />);
     openRows();
-    const combo = () => document.body.querySelector<HTMLElement>('[title^="Заявленное за столом"] [role="combobox"]')!;
-    pickCombo(combo(), 'заявка — к одной проверке');
+    const press = (label: string) => fireEvent.click([...document.body.querySelectorAll<HTMLButtonElement>('.segmented button')].find(b => b.textContent === label)!);
+    press('к одной проверке');
     expect(current.roll_edits!.фора!.once).toBe(true);
-    pickCombo(combo(), 'заявка — ко всем броскам действия');
+    press('ко всем броскам действия');
     expect(current.roll_edits!.фора).not.toHaveProperty('once');
   });
 
@@ -166,8 +166,8 @@ describe('правка броска говорит, что складывает�
     render(<RollEditsSection system={dnd} editSystem={vi.fn()} usage={new Map()} />);
     const listed = [...document.body.querySelectorAll<HTMLElement>('.summary-row')].find(one => one.querySelector('.summary-row__name')?.textContent === 'Бой большим оружием')!;
     fireEvent.click(listed);
-    const row = [...document.body.querySelectorAll<HTMLElement>('.roll-word')]
-      .find(one => (one.querySelector('input') as HTMLInputElement | null)?.value === 'Бой большим оружием')!;
+    const row = document.body.querySelector<HTMLElement>('[role="dialog"]')!;
+    expect((row.querySelector('.dialog__title-input') as HTMLInputElement).value).toBe('Бой большим оружием');
     const text = fieldOf(row, 'Какие броски').textContent ?? '';
     for (const word of ['урон', 'оружие', 'ближний']) expect(text).toContain(word);
   });
