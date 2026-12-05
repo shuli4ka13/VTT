@@ -44,6 +44,13 @@ button.effects-table__row:hover { background: var(--accent-faint); }
 .step-fold__row > .step-plate ~ .step-fold .step-fold__word { display: none; }
 .card.step-card:has(> .step-fold__row) { box-shadow: none; border: 0; border-bottom: 1px solid var(--surface-sunken); border-radius: 0; padding: 5px 8px; background: var(--surface); }
 .step-fold__row { gap: 10px; }
+.card.step-card > .step-fold__row { cursor: pointer; }
+.card.step-card:has(> .step-fold__row):hover { background: var(--surface-sunken); }
+.effect-steps .flow-block { border: 0; border-radius: 0; background: transparent; border-bottom: 1px solid var(--surface-sunken); }
+.effect-steps .flow-block__part + .flow-block__part { border-top: 0; }
+.effect-steps .flow-block__arm { gap: 0; margin: 0 0 var(--s-2) var(--s-5); padding-left: var(--s-3); border-left: 1px solid var(--border); }
+.effect-steps .flow-block__arm > .card.step-card:has(> .step-fold__row) { border-top: 0; border-left: 0; padding-top: 5px; }
+.effect-steps .flow-block__arm > .card.step-card:not(:has(> .step-fold__row)) { margin: var(--s-2) 0; }
 .effect-steps .steps { gap: 0; background: var(--surface); border-radius: var(--r-4); box-shadow: var(--shadow-1); padding: var(--s-3) var(--s-4); }
 .effect-steps .steps > .card.step-card:not(:has(> .step-fold__row)), .effect-steps .steps > .flow-block, .effect-steps .steps > .steps__split, .effect-steps .steps > .pay-divider { margin: var(--s-2) 0; }
 .card.step-card > .step-fold__row > .spacer ~ * { opacity: 0; transition: opacity .1s; }
@@ -104,3 +111,4 @@ button.effects-table__row:hover { background: var(--accent-faint); }
 @media (max-width: 1100px) {
   .type-split, .type-pair, .type-head__notes { grid-template-columns: minmax(0, 1fr); }
 }
+.effect-steps .card.step-card:not(:has(> .step-fold__row)):not(.sun-panel *) { border: 1.5px solid var(--accent); border-radius: var(--r-3); box-shadow: none; }

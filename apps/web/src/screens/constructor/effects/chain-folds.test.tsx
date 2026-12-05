@@ -57,4 +57,14 @@ describe('раскрытость шагов цепочки', () => {
     expect(opened[KEY(1)]).toBe(true);
     expect(opened[KEY(2)]).toBeUndefined();
   });
+
+  it('свёрнутый шаг раскрывается щелчком по строке, а не только по стрелке; кнопки строки шаг не раскрывают', () => {
+    start();
+    const summary = () => document.querySelectorAll<HTMLElement>('.step-fold__summary')[1]!;
+    const row = summary().closest('.step-fold__row')!;
+    act(() => { fireEvent.click([...row.querySelectorAll<HTMLElement>('button')].find(b => b.textContent === 'Удалить')!); });
+    expect(useOpened.getState().opened[KEY(1)]).toBeFalsy();
+    act(() => { fireEvent.click(summary()); });
+    expect(useOpened.getState().opened[KEY(1)]).toBe(true);
+  });
 });

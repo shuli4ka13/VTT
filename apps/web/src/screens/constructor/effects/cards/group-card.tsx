@@ -177,7 +177,7 @@ export function GroupCard({
     return (
       <>
         <Card tone={problem ? 'bad' : toneOf(group.kind)} className="step-card">
-          <div className="step-fold__row">
+          <div className="step-fold__row" onClick={onFold ? event => { if (!(event.target as HTMLElement).closest('button, input, select, textarea, a, [role="button"], [role="combobox"]')) onFold(); } : undefined}>
             {plate ? <span className={`step-plate step-plate--${plate.tone}`} aria-hidden>{plate.word}</span> : null}
             {head}
             <span className="step-fold__summary">{summaryOf(group, system, effect, namesOf(context))}</span>
