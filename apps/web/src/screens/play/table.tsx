@@ -346,28 +346,63 @@ function useParts(room: RoomState, aim: Aim, narrow: boolean): Parts {
 
 function WideTable({ room, parts }: { room: RoomState; parts: Parts }) {
   const t = useT('play');
+  const [open, setOpen] = useState(false);
   return (
     <div className="at-table">
       <Columns
-        left={{
-          head: room.title,
-          tools: <><LangSwitch /><Button size="sm" variant="ghost" onClick={parts.leave}>{t('table.leave')}</Button></>,
+        main={{
           body: (
-            <div className="stack stack--tight">
-              {parts.members}
-              {parts.itemRights}
-              {parts.upgrade}
-              {parts.cast}
-              {parts.backdrop}
-              {parts.modules}
-              {parts.rules}
-              {parts.health}
-            </div>
+            <>
+              <div className="table-top">
+                <span className="table-top__title">{room.title}</span>
+                <span className="spacer" />
+                <LangSwitch />
+                <Button size="sm" onClick={() => setOpen(true)}>{t('table.settings.open')}</Button>
+                <Button size="sm" variant="ghost" onClick={parts.leave}>{t('table.leave')}</Button>
+              </div>
+              {parts.scene}
+            </>
           ),
         }}
-        main={{ body: parts.scene }}
         right={{ head: t('table.journal'), pinned: true, body: parts.journal }}
       />
+      {open ? <TableSettings parts={parts} onClose={() => setOpen(false)} /> : null}
+    </div>
+  );
+}
+
+type SettingsAt = 'scene' | 'backdrop' | 'visible' | 'rules' | 'people' | 'modules';
+
+function TableSettings({ parts, onClose }: { parts: Parts; onClose: () => void }) {
+  const t = useT('play');
+  const items: { key: SettingsAt; label: string; body: ReactNode }[] = [
+    { key: 'scene' as const, label: t('shell.desk.scene'), body: parts.cast },
+    { key: 'backdrop' as const, label: t('shell.desk.backdrop'), body: parts.backdrop },
+    { key: 'visible' as const, label: t('shell.desk.health'), body: parts.hasHealth ? parts.health : null },
+    { key: 'rules' as const, label: t('shell.desk.rules'), body: parts.rules || parts.itemRights || parts.upgrade ? <>{parts.itemRights}{parts.upgrade}{parts.rules}</> : null },
+    { key: 'people' as const, label: t('table.settings.people'), body: parts.members },
+    { key: 'modules' as const, label: t('shell.desk.modules'), body: parts.modules },
+  ].filter(item => Boolean(item.body));
+  const [at, setAt] = useState<SettingsAt>(items[0]?.key ?? 'modules');
+  const shown = items.find(item => item.key === at) ?? items[0];
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  return (
+    <div className="table-settings" role="presentation" onClick={event => { if (event.target === event.currentTarget) onClose(); }}>
+      <section className="table-settings__box" role="dialog" aria-modal="true" aria-label={t('table.settings.title')}>
+        <div className="table-settings__head">
+          <h2 className="table-settings__title">{t('table.settings.title')}</h2>
+          {parts.gm ? <span className="faint">{t('table.settings.gmOnly')}</span> : null}
+          <span className="spacer" />
+          <Button size="sm" variant="ghost" aria-label={t('table.settings.close')} onClick={onClose}>×</Button>
+        </div>
+        <Badges items={items.map(({ key, label }) => ({ key, label }))} value={shown?.key ?? 'modules'} onChange={setAt} label={t('table.settings.title')}>
+          <div className="stack stack--tight table-settings__body">{shown?.body}</div>
+        </Badges>
+      </section>
     </div>
   );
 }

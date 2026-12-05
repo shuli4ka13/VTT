@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { screen, cleanup, fireEvent } from '@testing-library/react';
 import { renderOpen } from '../../testing/render-open.tsx';
 import { pickCombo } from '../../testing/cards.ts';
+import { openSettings } from '../../testing/table-settings.ts';
 import { useRoom, listenToRoom } from '../../store/room.ts';
 import { useSession } from '../../store/session.ts';
 import { tableSocket } from '../../api/socket.ts';
@@ -105,14 +106,18 @@ describe('сцена: раздел ведущего и правила здоро
 
   it('без сцены: пояснение и «Собрать сцену» шлёт развёрнутый состав; здоровье ждёт сцены', () => {
     open(base('gm'));
+    openSettings('Сцена');
     expect(screen.getByText(/Пока сцена не собрана/)).toBeTruthy();
+    openSettings('Здоровье');
     expect(screen.getByText('действует после «Собрать сцену»')).toBeTruthy();
+    openSettings('Сцена');
     fireEvent.click(screen.getByText('Собрать сцену'));
     expect(sentScene).toEqual([{ roomId: 'к', scene: { cast: [{ sheet: 'а', as: 'foe' }, { sheet: 'о', as: 'foe' }, { sheet: 'г', as: 'foe' }, { sheet: 'р', as: 'foe' }] } }]);
   });
 
   it('со сценой: сторона, скрытие, порядок, убрать, на сцену, разобрать', () => {
     open({ ...base('gm'), scene } as RoomState);
+    openSettings('Сцена');
     expect(screen.getByText('В запасе')).toBeTruthy();
     pickCombo(screen.getByLabelText('Кто это: Огр'), 'pc');
     expect(sentScene.at(-1)).toEqual({ roomId: 'к', scene: { cast: [{ sheet: 'о', as: 'pc' }, { sheet: 'г', as: 'npc' }] } });
@@ -135,20 +140,24 @@ describe('сцена: раздел ведущего и правила здоро
 
   it('здоровье: отметка шлёт правила, умолчание снимает ключ, «ничего» шлёт пустой набор', () => {
     open({ ...base('gm'), scene } as RoomState);
+    openSettings('Здоровье');
     fireEvent.click(screen.getByLabelText('Враги: число'));
     expect(sentRules.at(-1)).toEqual({ roomId: 'к', rules: { health: { foe: ['number', 'words', 'dot'] } } });
     cleanup();
     open({ ...base('gm'), scene, rules: { payment: 'trust', health: { foe: ['number', 'words', 'dot'] } } } as RoomState);
+    openSettings('Здоровье');
     fireEvent.click(screen.getByLabelText('Враги: число'));
     expect(sentRules.at(-1)).toEqual({ roomId: 'к', rules: { payment: 'trust' } });
     cleanup();
     open({ ...base('gm'), scene, rules: { health: { npc: ['dot'] } } } as RoomState);
+    openSettings('Здоровье');
     fireEvent.click(screen.getByLabelText('NPC: точка'));
     expect(sentRules.at(-1)).toEqual({ roomId: 'к', rules: { health: { npc: [] } } });
   });
 
   it('две быстрые правки подряд: вторая содержит первую', () => {
     open({ ...base('gm'), scene } as RoomState);
+    openSettings('Здоровье');
     fireEvent.click(screen.getByLabelText('Враги: число'));
     fireEvent.click(screen.getByLabelText('NPC: точка'));
     expect(sentRules.at(-1)).toEqual({ roomId: 'к', rules: { health: { foe: ['number', 'words', 'dot'], npc: ['words'] } } });

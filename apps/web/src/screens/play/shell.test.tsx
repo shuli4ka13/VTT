@@ -142,7 +142,7 @@ describe('нижняя панель и разделы на узком экран
   });
 });
 
-describe('широкий экран: три колонки, панели нет', () => {
+describe('широкий экран: две колонки и «Настройки стола», панели нет', () => {
   afterEach(() => { cleanup(); useSession.setState(state => ({ ...state, userId: '' })); });
   it('без нижней панели', () => {
     narrow(false);
@@ -150,7 +150,8 @@ describe('широкий экран: три колонки, панели нет'
     useRoom.setState(state => ({ ...state, room: room(), log: [], error: null }));
     mount('/play/table');
     expect(document.querySelector('.botbar')).toBeNull();
-    expect(document.querySelectorAll('.column').length).toBe(3);
+    expect(document.querySelectorAll('.column').length).toBe(2);
+    expect(screen.getByRole('button', { name: 'Настройки стола' })).toBeTruthy();
   });
 });
 

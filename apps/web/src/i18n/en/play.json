@@ -263,6 +263,7 @@
     }
   },
   "table": {
+    "settings": { "open": "Table settings", "title": "Table settings", "gmOnly": "only the GM sees this", "close": "Close settings", "people": "Members" },
     "peek": { "open": "Sheet", "close": "Close sheet" },
     "tab": {
       "table": "Table",

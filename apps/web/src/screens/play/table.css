@@ -471,3 +471,11 @@
 .log-line--act { margin: var(--s-2) 0; padding: var(--s-3) var(--s-4); background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--r-3); box-shadow: var(--shadow-1); }
 .log-line--act .log-line__head { font-weight: 600; }
 .log-line--act .log-line__outcome { font-size: var(--fs-3); }
+
+.table-top { display: flex; align-items: center; gap: var(--s-3); }
+.table-top__title { font-family: var(--font-head); font-weight: 700; font-size: var(--fs-4); }
+.table-settings { position: fixed; inset: 0; z-index: 60; display: grid; place-items: start center; padding: 6vh var(--s-5); background: color-mix(in srgb, var(--ink) 35%, transparent); }
+.table-settings__box { width: min(980px, 100%); max-height: 86vh; overflow: auto; display: flex; flex-direction: column; gap: var(--s-4); padding: var(--s-5) var(--s-6); background: var(--surface); border-radius: var(--r-4); box-shadow: var(--shadow-2); }
+.table-settings__head { display: flex; align-items: baseline; gap: var(--s-3); }
+.table-settings__title { margin: 0; font-family: var(--font-head); font-size: 24px; }
+.table-settings__body > .card { background: transparent; box-shadow: none; border: 0; padding: 0; }

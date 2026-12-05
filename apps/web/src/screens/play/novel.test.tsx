@@ -4,6 +4,7 @@ import { render, screen, cleanup, fireEvent, act } from '@testing-library/react'
 import { MemoryRouter } from 'react-router';
 import { renderOpen } from '../../testing/render-open.tsx';
 import { pickCombo } from '../../testing/cards.ts';
+import { openSettings } from '../../testing/table-settings.ts';
 import { useRoom } from '../../store/room.ts';
 import { useSession } from '../../store/session.ts';
 import { tableSocket } from '../../api/socket.ts';
@@ -311,6 +312,7 @@ describe('новелла: раздел ведущего', () => {
 
   it('без сцены переключатель выключен с подсказкой', () => {
     mount(world(undefined, basic), 'g');
+    openSettings('Сцена');
     const novel = screen.getByRole('button', { name: 'новелла' }) as HTMLButtonElement;
     expect(novel.title).toBe('сначала соберите сцену');
     expect(screen.getAllByText('сначала соберите сцену').length).toBeGreaterThan(0);
@@ -322,10 +324,12 @@ describe('новелла: раздел ведущего', () => {
 
   it('со сценой «новелла» шлёт сцену с режимом, «фишки» снимает его', () => {
     mount(world(plain, basic), 'g');
+    openSettings('Сцена');
     fireEvent.click(screen.getByRole('button', { name: 'новелла' }));
     expect(sentScene.at(-1)).toEqual({ roomId: 'к', scene: { ...plain, mode: 'novel' } });
     cleanup();
     mount(world({ ...plain, mode: 'novel' }, basic), 'g');
+    openSettings('Сцена');
     fireEvent.click(screen.getByRole('button', { name: 'фишки' }));
     expect(sentScene.at(-1)).toEqual({ roomId: 'к', scene: plain });
   });
@@ -333,12 +337,14 @@ describe('новелла: раздел ведущего', () => {
   it('«карта» шлёт сцену с видом «карта», у системы без сетки выключена с подсказкой', () => {
     const gridded = { system: { id: 'x', name: 'x', tables: {}, effects: {}, grid: { step: 1, unit: 'м' } } };
     mount(world(plain, basic, gridded), 'g');
+    openSettings('Сцена');
     const map = screen.getByRole('button', { name: 'карта' }) as HTMLButtonElement;
     expect(map.disabled).toBe(false);
     fireEvent.click(map);
     expect(sentScene.at(-1)).toEqual({ roomId: 'к', scene: { ...plain, mode: 'map' } });
     cleanup();
     mount(world({ ...plain, mode: 'map' }, basic, gridded), 'g');
+    openSettings('Сцена');
     fireEvent.click(screen.getByRole('button', { name: 'фишки' }));
     expect(sentScene.at(-1)).toEqual({ roomId: 'к', scene: plain });
     fireEvent.click(screen.getByRole('button', { name: 'новелла' }));
@@ -346,6 +352,7 @@ describe('новелла: раздел ведущего', () => {
     cleanup();
     sentScene.length = 0;
     mount(world(plain, basic), 'g');
+    openSettings('Сцена');
     const closed = screen.getByRole('button', { name: 'карта' }) as HTMLButtonElement;
     expect(closed.title).toBe('в правилах нет сетки поля');
     fireEvent.click(closed);
@@ -354,10 +361,12 @@ describe('новелла: раздел ведущего', () => {
 
   it('один список «кадр», пресеты и «только выбранные» шлют ожидаемый состав; правки подряд копятся; в режиме фишек списка нет', () => {
     mount(world(plain, basic), 'g');
+    openSettings('Сцена');
     expect(screen.queryByLabelText('Кадр: Огр')).toBeNull();
     cleanup();
     const novel: SceneState = { ...plain, mode: 'novel' };
     mount(world(novel, basic), 'g');
+    openSettings('Сцена');
     expect(screen.queryByLabelText('Сторона кадра: Огр')).toBeNull();
     expect(screen.queryByLabelText('В кадре: Гоблин')).toBeNull();
     unfold('Огр');
@@ -387,6 +396,7 @@ describe('новелла: раздел ведущего', () => {
 
   it('«только выбранные»: отметили двоих — одна отправка, в кадре двое; «Отмена» ничего не шлёт', () => {
     mount(world({ ...plain, mode: 'novel' }, basic), 'g');
+    openSettings('Сцена');
     pickCombo(screen.getByLabelText('Расстановка кадра'), 'chosen');
     fireEvent.click(screen.getByLabelText('В кадре: Гоблин'));
     fireEvent.click(screen.getByText('Отмена'));
@@ -404,6 +414,7 @@ describe('новелла: раздел ведущего', () => {
   it('«выше / ниже» меняют местами с видимым соседом, когда между ними невидимая строка игрока', () => {
     const between: SceneState = { mode: 'novel', cast: [{ sheet: 'о', as: 'foe' }, { sheet: 'а', as: 'pc', aside: true }, { sheet: 'г', as: 'npc' }] };
     mount(world(between, basic), 'g');
+    openSettings('Сцена');
     unfold('Гоблин');
     fireEvent.click(screen.getByLabelText('Выше: Гоблин'));
     expect(sentScene.at(-1)!.scene!.cast.map(entry => entry.sheet)).toEqual(['г', 'а', 'о']);
@@ -412,6 +423,7 @@ describe('новелла: раздел ведущего', () => {
   it('игрок с листом-группой: управления кадром нет, пресет строки группы не заводит', () => {
     const sheets = [sheet('а', 'Арвен'), sheet('з', 'Зверёк', { group: 'а' }), sheet('о', 'Огр')];
     mount(world({ mode: 'novel', cast: [{ sheet: 'о', as: 'foe' }] }, sheets), 'g');
+    openSettings('Сцена');
     unfold('Арвен');
     expect(screen.queryByLabelText('Кадр: Арвен')).toBeNull();
     pickCombo(screen.getByLabelText('Расстановка кадра'), 'party');
@@ -423,6 +435,7 @@ describe('новелла: раздел ведущего', () => {
 
   it('«вперемешку» снимает стороны', () => {
     mount(world({ mode: 'novel', cast: [{ sheet: 'о', as: 'foe', at: 'left' }] }, basic), 'g');
+    openSettings('Сцена');
     pickCombo(screen.getByLabelText('Расстановка кадра'), 'mixed');
     expect(sentScene.at(-1)!.scene).toEqual({ mode: 'novel', cast: [{ sheet: 'о', as: 'foe' }] });
   });

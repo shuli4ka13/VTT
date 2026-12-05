@@ -4,6 +4,7 @@ import { screen, cleanup, fireEvent, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { renderOpen } from '../../testing/render-open.tsx';
 import { pickCombo } from '../../testing/cards.ts';
+import { openSettings } from '../../testing/table-settings.ts';
 import { useRoom } from '../../store/room.ts';
 import { useSession } from '../../store/session.ts';
 import { tableSocket } from '../../api/socket.ts';
@@ -117,23 +118,27 @@ describe('действующие правила', () => {
 describe('стол: редактор правил', () => {
   it('«спросить» при системе «строго» шлёт явное значение, «строго» — без ключа', () => {
     mount(world(system({ payment: 'strict' })));
+    openSettings('Правила');
     expect(value('Строгость платы')).toBe('строго — как в системе');
     pickCombo(screen.getByLabelText('Строгость платы'), 'ask');
     expect(rules.at(-1)).toEqual({ payment: 'ask' });
     cleanup();
     mount(world(system({ payment: 'strict' }), { rules: { payment: 'ask' } }));
+    openSettings('Правила');
     pickCombo(screen.getByLabelText('Строгость платы'), 'strict');
     expect(rules.at(-1)).toEqual({});
   });
 
   it('«игрок на себя» при системе «только ведущий» шлёт явное значение', () => {
     mount(world(system({ states: 'gm' })));
+    openSettings('Правила');
     pickCombo(screen.getByLabelText('Кто ставит состояния'), 'self');
     expect(rules.at(-1)).toEqual({ states: 'self' });
   });
 
   it('выключение при умолчании «да» шлёт false', () => {
     mount(world(system({ reactionRolls: true })));
+    openSettings('Правила');
     expect(value('Показывать бросок в вопросах реакций')).toBe('да — как в системе');
     pickCombo(screen.getByLabelText('Показывать бросок в вопросах реакций'), 'false');
     expect(rules.at(-1)).toEqual({ reactionRolls: false });
@@ -141,11 +146,13 @@ describe('стол: редактор правил', () => {
 
   it('облик по здоровью: выбор подписи шлёт подпись ступени, «не менять» при подписи системы шлёт null', () => {
     mount(world(system()));
+    openSettings('Правила');
     expect(screen.getByText('Облик по здоровью')).toBeTruthy();
     pickCombo(screen.getByLabelText('Облик по здоровью: ранен'), 'Раненый');
     expect(rules.at(-1)).toEqual({ looks: { hurt: 'Раненый' } });
     cleanup();
     mount(world(system({ looks: { hurt: 'Раненый' } })));
+    openSettings('Правила');
     expect(value('Облик по здоровью: ранен')).toBe('Раненый — как в системе');
     pickCombo(screen.getByLabelText('Облик по здоровью: ранен'), '');
     expect(rules.at(-1)).toEqual({ looks: { hurt: null } });
@@ -158,17 +165,21 @@ describe('стол: облик по здоровью — свёрнутый бл
 
   it('без подписей блок свёрнут, с подписью системы или комнаты — раскрыт', () => {
     mount(world(system()));
+    openSettings('Правила');
     expect(fold()!.open).toBe(false);
     cleanup();
     mount(world(system({ looks: { hurt: 'Раненый' } })));
+    openSettings('Правила');
     expect(fold()!.open).toBe(true);
     cleanup();
     mount(world(system(), { rules: { looks: { hurt: 'Раненый' } } }));
+    openSettings('Правила');
     expect(fold()!.open).toBe(true);
   });
 
   it('подпись системы остаётся в списке, даже если ни у одного листа такого облика нет', () => {
     mount(world(system({ looks: { hurt: 'Раненый' } }), bare));
+    openSettings('Правила');
     pickCombo(screen.getByLabelText('Облик по здоровью: ранен'), '');
     expect(rules.at(-1)).toEqual({ looks: { hurt: null } });
     act(() => { useRoom.setState(state => ({ ...state, aheadRules: null, room: { ...state.room!, rules: { looks: { hurt: null } } } })); });
@@ -179,6 +190,7 @@ describe('стол: облик по здоровью — свёрнутый бл
 
   it('ступени больше нет: строка с подписью без ключа и «убрать»', () => {
     mount(world(system(), { ...bare, rules: { payment: 'trust', looks: { gone_step: 'Старый' } } }));
+    openSettings('Правила');
     expect(fold()!.open).toBe(true);
     expect(screen.getByText('ступени больше нет')).toBeTruthy();
     expect(screen.getByText('Старый')).toBeTruthy();
@@ -189,6 +201,7 @@ describe('стол: облик по здоровью — свёрнутый бл
 
   it('две быстрые правки до ответа сервера: вторая отправка содержит первую', () => {
     mount(world(system()));
+    openSettings('Правила');
     pickCombo(screen.getByLabelText('Строгость платы'), 'trust');
     pickCombo(screen.getByLabelText('Кто ставит состояния'), 'gm');
     expect(rules.at(-1)).toEqual({ payment: 'trust', states: 'gm' });
@@ -200,6 +213,7 @@ describe('стол: «Правила системы»', () => {
     const sys = system();
     expect(settingFields(sys).map(field => field.tag)).toEqual(['dalnost']);
     mount(world(sys));
+    openSettings('Правила');
     expect(screen.getByText('Правила системы')).toBeTruthy();
     expect(screen.getAllByText('Спрашивать про дальность').length).toBeGreaterThan(0);
     expect(screen.queryByText('Кость эскалации', { selector: '.table-rules *' })).toBeNull();
@@ -210,6 +224,7 @@ describe('стол: «Правила системы»', () => {
 
   it('у системы без отмеченных колонок блока нет', () => {
     mount(world(system(undefined, false)));
+    openSettings('Правила');
     expect(screen.queryByText('Правила системы')).toBeNull();
   });
 });

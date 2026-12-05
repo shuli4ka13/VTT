@@ -15,6 +15,7 @@ const { TableScreen } = await import('./table.tsx');
 const { renderOpen } = await import('../../testing/render-open.tsx');
 const { useRoom } = await import('../../store/room.ts');
 const { useSession } = await import('../../store/session.ts');
+const { openSettings } = await import('../../testing/table-settings.ts');
 
 const room = (version: RoomState['version'], gm = true): RoomState => ({
   id: 'к', title: 'Стол',
@@ -102,10 +103,15 @@ describe('перевод стола на новую версию правил', 
     cleanup();
     useRoom.setState({ room: room({ n: 1, latest: 2 }, false), log: [], error: null });
     render(<TableScreen />);
-    expect(screen.queryByText('Вышла новая версия правил')).toBeNull();
+    openSettings();
+    for (const tab of screen.getAllByRole('tab')) {
+      fireEvent.click(tab);
+      expect(screen.queryByText('Вышла новая версия правил')).toBeNull();
+    }
     cleanup();
     useRoom.setState({ room: room({ n: 1, latest: 2 }, true) });
     renderOpen(<TableScreen />);
+    openSettings('Правила');
     expect(screen.getByText('Вышла новая версия правил')).toBeTruthy();
   });
 });

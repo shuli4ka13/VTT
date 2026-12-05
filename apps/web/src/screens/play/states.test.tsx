@@ -6,6 +6,7 @@ import { render, screen, cleanup, fireEvent, act, within } from '@testing-librar
 import { MemoryRouter } from 'react-router';
 import { renderOpen } from '../../testing/render-open.tsx';
 import { pickCombo } from '../../testing/cards.ts';
+import { openSettings } from '../../testing/table-settings.ts';
 import { useRoom } from '../../store/room.ts';
 import { useSession } from '../../store/session.ts';
 import { tableSocket } from '../../api/socket.ts';
@@ -364,9 +365,10 @@ describe('как открыть ещё', () => {
     const state = world({ scene: { cast: [{ sheet: 'б', as: 'foe' }] } });
     setup(state);
     mount();
+    openSettings('Сцена');
     fireEvent.click(screen.getByLabelText('Подробности: Мирра'));
     fireEvent.click(screen.getByRole('button', { name: 'Состояния: Мирра' }));
-    expect(dialog().textContent).toContain('Мирра');
+    expect(document.querySelector('.states-win__panel')!.textContent).toContain('Мирра');
   });
 
   it('на листе блок «Висит сейчас» открывает то же окно с раскрытым списком', () => {
@@ -384,6 +386,7 @@ describe('правило стола «кто ставит состояния»',
   it('пишется значением, а на умолчании ключ снимается', () => {
     setup(world({ rules: { reactionRolls: true } }));
     mount();
+    openSettings('Правила');
     const select = screen.getByLabelText('Кто ставит состояния');
     pickCombo(select, 'gm');
     expect(rules.at(-1)).toEqual(['к', { reactionRolls: true, states: 'gm' }]);
@@ -391,6 +394,7 @@ describe('правило стола «кто ставит состояния»',
 
     setup(world({ rules: { reactionRolls: true, states: 'any' } }));
     mount();
+    openSettings('Правила');
     pickCombo(screen.getByLabelText('Кто ставит состояния'), 'self');
     expect(rules.at(-1)).toEqual(['к', { reactionRolls: true }]);
   });
@@ -505,9 +509,10 @@ describe('права и срок', () => {
   it('в «Сцене» кнопка есть и у листа партии', () => {
     setup(world({ scene: { cast: [{ sheet: 'б', as: 'foe' }] } }));
     mount();
+    openSettings('Сцена');
     fireEvent.click(screen.getByLabelText('Подробности: Арвен'));
     fireEvent.click(screen.getByRole('button', { name: 'Состояния: Арвен' }));
-    expect(dialog().textContent).toContain('Арвен');
+    expect(document.querySelector('.states-win__panel')!.textContent).toContain('Арвен');
   });
 
   it('снятая с экрана фишка не открывает окно по таймеру', () => {

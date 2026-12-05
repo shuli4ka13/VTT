@@ -2,6 +2,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { screen, cleanup, fireEvent, act } from '@testing-library/react';
 import { renderOpen } from '../../testing/render-open.tsx';
+import { openSettings } from '../../testing/table-settings.ts';
 import { pickCombo } from '../../testing/cards.ts';
 import { useRoom } from '../../store/room.ts';
 import { useSession } from '../../store/session.ts';
@@ -447,6 +448,7 @@ describe('стол: кто меняет вещи', () => {
   it('ведущий видит фишки игроков, щелчок разрешает', () => {
     useSession.setState(state => ({ ...state, userId: 'g' }));
     renderOpen(<TableScreen />);
+    openSettings('Правила');
     const line = screen.getByText('вещи меняют: ведущий').parentElement!;
     const chips = [...line.querySelectorAll('.chip')].map(node => node.textContent);
     expect(chips).toEqual(['Аня', 'Боря']);
@@ -457,6 +459,7 @@ describe('стол: кто меняет вещи', () => {
   it('игрок видит только имена', () => {
     useSession.setState(state => ({ ...state, userId: 'q' }));
     renderOpen(<TableScreen />);
+    openSettings('Правила');
     const text = screen.getByText('вещи меняют: ведущий, Аня');
     expect(text.querySelector('.chip')).toBeNull();
   });
@@ -729,6 +732,7 @@ describe('стол: правила стола', () => {
   it('ведущему виден блок правил, выбор «да» шлёт правила', () => {
     useRoom.setState(state => ({ ...state, room: as('gm', { reactionUseful: true }), log: [], error: null }));
     renderOpen(<TableScreen />);
+    openSettings('Правила');
     expect(screen.getByText('Правила стола')).toBeTruthy();
     expect((screen.getByLabelText('Показывать бросок в вопросах реакций') as HTMLInputElement).value).toBe('нет — как в системе');
     expect((screen.getByLabelText('Предлагать реакцию, только когда она меняет исход') as HTMLInputElement).value).toBe('да');
@@ -739,11 +743,13 @@ describe('стол: правила стола', () => {
   it('выбор строгости платы шлёт правила, значение по умолчанию снимает ключ', () => {
     useRoom.setState(state => ({ ...state, room: as('gm', { reactionUseful: true }), log: [], error: null }));
     renderOpen(<TableScreen />);
+    openSettings('Правила');
     pickCombo(screen.getByLabelText('Строгость платы'), 'strict');
     expect(sent.at(-1)).toEqual({ roomId: 'к', rules: { reactionUseful: true, payment: 'strict' } });
     cleanup();
     useRoom.setState(state => ({ ...state, room: as('gm', { payment: 'trust' }), log: [], error: null, aheadRules: null }));
     renderOpen(<TableScreen />);
+    openSettings('Правила');
     pickCombo(screen.getByLabelText('Строгость платы'), 'ask');
     expect(sent.at(-1)).toEqual({ roomId: 'к', rules: {} });
   });
@@ -751,7 +757,11 @@ describe('стол: правила стола', () => {
   it('игроку блока нет', () => {
     useRoom.setState(state => ({ ...state, room: as('player'), log: [], error: null }));
     renderOpen(<TableScreen />);
-    expect(screen.queryByText('Правила стола')).toBeNull();
+    openSettings();
+    for (const tab of screen.getAllByRole('tab')) {
+      fireEvent.click(tab);
+      expect(screen.queryByText('Правила стола')).toBeNull();
+    }
   });
 
 });
