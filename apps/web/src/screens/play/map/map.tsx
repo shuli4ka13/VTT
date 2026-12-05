@@ -27,6 +27,8 @@ import type { Brush } from './brush.ts';
 import { paintFrame } from './paint.ts';
 import type { Carry } from './paint.ts';
 
+const ZOOM_STEP = 1.25;
+
 export const isMap = (room: RoomState): boolean => room.scene?.mode === 'map';
 
 const cellStyle = (piece: FramePiece, zoom: number): CSSProperties =>
@@ -274,20 +276,34 @@ export function MapScene({ room, rows, pick, pinned, gm, sender, targets, moving
     })
     : [];
   const zoom = camera.zoom;
+  const whole = fit(view, field, null);
+  const zoomBy = (factor: number) => {
+    live.current = zoomAt(live.current, view.w / 2, view.h / 2, factor, view, field);
+    setMoved(live.current);
+  };
   const pictureW = cell && size ? (size.width / cell) * zoom : frame.cols * zoom;
   const pictureH = cell && size ? (size.height / cell) * zoom : undefined;
   const picture = usePicture(frame.picture?.art);
 
   return (
     <div className="map">
-      {stands ? (
-        <div className="inline inline--tight">
-          <Button size="sm" variant={moving ? 'primary' : 'ghost'} onClick={() => setMoving(!moving)}>
-            {moving ? t('table.field.where', { name: stands.name }) : t('table.field.move', { name: stands.name })}
-          </Button>
-          {places[stands.id] ? <Button size="sm" variant="ghost" onClick={() => { tableSocket.placePiece(room.id, stands.id, null); setMoving(false); }}>{t('table.field.remove')}</Button> : null}
-        </div>
-      ) : null}
+      <div className="map__bar">
+        <span className="faint">{system.grid ? t('table.field.cell', { words: distanceWords(system, system.grid.step) }) : null}</span>
+        <span className="spacer" />
+        {stands ? (
+          <>
+            <Button size="sm" variant={moving ? 'primary' : undefined} onClick={() => setMoving(!moving)}>
+              {moving ? t('table.field.where', { name: stands.name }) : t('table.field.move', { name: stands.name })}
+            </Button>
+            {places[stands.id] ? <Button size="sm" variant="ghost" onClick={() => { tableSocket.placePiece(room.id, stands.id, null); setMoving(false); }}>{t('table.field.remove')}</Button> : null}
+          </>
+        ) : null}
+        <span className="map__zoom" role="group" aria-label={t('table.field.zoomGroup')}>
+          <button type="button" aria-label={t('table.field.zoomOut')} onClick={() => zoomBy(1 / ZOOM_STEP)}>−</button>
+          <button type="button" className="num" title={t('table.field.zoomFit')} onClick={() => setMoved(null)}>{Math.round((camera.zoom / whole.zoom) * 100)}%</button>
+          <button type="button" aria-label={t('table.field.zoomIn')} onClick={() => zoomBy(ZOOM_STEP)}>+</button>
+        </span>
+      </div>
       <div
         ref={ref}
         className="map__view"

@@ -163,6 +163,7 @@ export function NovelScene({ room, pick, pinned }: { room: RoomState; pick: Pick
     <div className="novel">
       <Stage art={room.backdrop?.art}>
         <div className={`novel__frame${solo ? ' novel__frame--solo' : ''}`}>
+          {left.length && right.length ? <span className="novel__sides">{t('novel.sides')}</span> : null}
           {left.length + right.length === 0 ? <span className="faint novel__empty">{t('novel.empty')}</span> : null}
           {([['left', left], ['right', right]] as const).map(([key, list]) => (list.length || left.length + right.length >= 2 ? (
             <div key={key} className={`novel__side novel__side--${key} novel__side--n${list.length}`}>
@@ -171,7 +172,7 @@ export function NovelScene({ room, pick, pinned }: { room: RoomState; pick: Pick
           ) : null))}
         </div>
       </Stage>
-      {narrow && line ? <LogLine text={line} /> : null}
+      {line ? (narrow ? <LogLine text={line} /> : <p className="novel__say">{line}</p>) : null}
       {more.length ? (
         <div className="novel__more cast">
           <span className="faint">{t('novel.more', { n: more.length })}</span>

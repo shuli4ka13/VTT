@@ -40,6 +40,32 @@ function ModeSwitch({ scene, send, grid }: { scene: SceneState | null; send: (ne
   );
 }
 
+export function SceneViewTop({ room }: { room: RoomState }) {
+  const t = useT('play');
+  const scene = room.scene ?? null;
+  if (!scene) return null;
+  const grid = Boolean(room.system.grid);
+  const now = viewOf(scene);
+  return (
+    <span className="table-top__view" role="group" aria-label={t('scene.mode.label')}>
+      <span className="faint">{t('scene.mode.everyone')}</span>
+      <Segmented<View>
+        value={now}
+        options={VIEWS.map(view => ({
+          key: view,
+          label: t(`scene.mode.${view}`),
+          dim: view === 'map' && !grid,
+          title: view === 'map' && !grid ? t('scene.mode.noGrid') : '',
+        }))}
+        onChange={view => {
+          if (now === view || (view === 'map' && !grid)) return;
+          tableSocket.setScene(room.id, setMode(scene, view));
+        }}
+      />
+    </span>
+  );
+}
+
 const FRAMES: readonly Frame[] = ['auto', 'left', 'right', 'out'];
 
 function FrameControls({ scene, id, name, send }: { scene: SceneState; id: string; name: string; send: (next: SceneState) => void }) {

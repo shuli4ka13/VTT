@@ -2,7 +2,7 @@ import { availableActions, isDesk, fieldsFor, fieldsOf, fieldShown, isService, i
 import { UpgradeNote } from './upgrade.tsx';
 import { TableRulesEditor } from '../../ui/table-rules.tsx';
 import type { Field as FieldModel } from '@vtt/engine';
-import { SceneSection, HealthRules } from './scene.tsx';
+import { SceneSection, SceneViewTop, HealthRules } from './scene.tsx';
 import { mayAnswer, mayAllowItems, mayField, seesField } from '../../engine/rights.ts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -71,6 +71,7 @@ interface Parts {
   journal: ReactNode;
   members: ReactNode;
   cast: ReactNode;
+  view: ReactNode;
   rules: ReactNode;
   health: ReactNode;
   backdrop: ReactNode;
@@ -335,6 +336,7 @@ function useParts(room: RoomState, aim: Aim, narrow: boolean): Parts {
     itemRights: <ItemRights room={room} />,
     upgrade: gm ? <UpgradeNote room={room} solo={false} /> : null,
     cast: gm ? <SceneSection room={room} /> : null,
+    view: gm ? <SceneViewTop room={room} /> : null,
     rules: gm ? <TableRules room={room} /> : null,
     health: gm ? <HealthRules room={room} /> : null,
     backdrop: gm ? <BackdropPanel room={room} onAsking={setBackdropAsking} /> : null,
@@ -356,6 +358,7 @@ function WideTable({ room, parts }: { room: RoomState; parts: Parts }) {
               <div className="table-top">
                 <span className="table-top__title">{room.title}</span>
                 <span className="spacer" />
+                {parts.view}
                 <LangSwitch />
                 <Button size="sm" onClick={() => setOpen(true)}>{t('table.settings.open')}</Button>
                 <Button size="sm" variant="ghost" onClick={parts.leave}>{t('table.leave')}</Button>

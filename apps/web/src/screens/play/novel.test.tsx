@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, screen, cleanup, fireEvent, act } from '@testing-library/react';
+import { render, screen, cleanup, fireEvent, act, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { renderOpen } from '../../testing/render-open.tsx';
 import { pickCombo } from '../../testing/cards.ts';
@@ -313,11 +313,11 @@ describe('новелла: раздел ведущего', () => {
   it('без сцены переключатель выключен с подсказкой', () => {
     mount(world(undefined, basic), 'g');
     openSettings('Сцена');
-    const novel = screen.getByRole('button', { name: 'новелла' }) as HTMLButtonElement;
+    const novel = within(screen.getByRole('dialog', { name: 'Настройки стола' })).getByRole('button', { name: 'новелла' }) as HTMLButtonElement;
     expect(novel.title).toBe('сначала соберите сцену');
     expect(screen.getAllByText('сначала соберите сцену').length).toBeGreaterThan(0);
     expect(screen.getByText(/карта откроется, когда автор задаст сетку поля/), 'вторая причина видна сразу, а не после сборки сцены').toBeTruthy();
-    expect((screen.getByRole('button', { name: 'карта' }) as HTMLButtonElement).title).toBe('в правилах нет сетки поля');
+    expect((within(screen.getByRole('dialog', { name: 'Настройки стола' })).getByRole('button', { name: 'карта' }) as HTMLButtonElement).title).toBe('в правилах нет сетки поля');
     fireEvent.click(novel);
     expect(sentScene).toEqual([]);
   });
@@ -325,35 +325,47 @@ describe('новелла: раздел ведущего', () => {
   it('со сценой «новелла» шлёт сцену с режимом, «фишки» снимает его', () => {
     mount(world(plain, basic), 'g');
     openSettings('Сцена');
-    fireEvent.click(screen.getByRole('button', { name: 'новелла' }));
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Настройки стола' })).getByRole('button', { name: 'новелла' }));
     expect(sentScene.at(-1)).toEqual({ roomId: 'к', scene: { ...plain, mode: 'novel' } });
     cleanup();
     mount(world({ ...plain, mode: 'novel' }, basic), 'g');
     openSettings('Сцена');
-    fireEvent.click(screen.getByRole('button', { name: 'фишки' }));
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Настройки стола' })).getByRole('button', { name: 'фишки' }));
     expect(sentScene.at(-1)).toEqual({ roomId: 'к', scene: plain });
+  });
+
+  it('над сценой ведущий переключает вид сцены у всех, без окна настроек', () => {
+    mount(world(plain, basic), 'g');
+    const top = screen.getByRole('group', { name: 'Вид сцены' });
+    fireEvent.click(within(top).getByRole('button', { name: 'новелла' }));
+    expect(sentScene.at(-1)).toEqual({ roomId: 'к', scene: { ...plain, mode: 'novel' } });
+  });
+
+  it('у игрока переключателя вида над сценой нет', () => {
+    mount(world(plain, basic), 'p');
+    expect(screen.queryByRole('group', { name: 'Вид сцены' })).toBeNull();
   });
 
   it('«карта» шлёт сцену с видом «карта», у системы без сетки выключена с подсказкой', () => {
     const gridded = { system: { id: 'x', name: 'x', tables: {}, effects: {}, grid: { step: 1, unit: 'м' } } };
     mount(world(plain, basic, gridded), 'g');
     openSettings('Сцена');
-    const map = screen.getByRole('button', { name: 'карта' }) as HTMLButtonElement;
+    const map = within(screen.getByRole('dialog', { name: 'Настройки стола' })).getByRole('button', { name: 'карта' }) as HTMLButtonElement;
     expect(map.disabled).toBe(false);
     fireEvent.click(map);
     expect(sentScene.at(-1)).toEqual({ roomId: 'к', scene: { ...plain, mode: 'map' } });
     cleanup();
     mount(world({ ...plain, mode: 'map' }, basic, gridded), 'g');
     openSettings('Сцена');
-    fireEvent.click(screen.getByRole('button', { name: 'фишки' }));
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Настройки стола' })).getByRole('button', { name: 'фишки' }));
     expect(sentScene.at(-1)).toEqual({ roomId: 'к', scene: plain });
-    fireEvent.click(screen.getByRole('button', { name: 'новелла' }));
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Настройки стола' })).getByRole('button', { name: 'новелла' }));
     expect(sentScene.at(-1)).toEqual({ roomId: 'к', scene: { ...plain, mode: 'novel' } });
     cleanup();
     sentScene.length = 0;
     mount(world(plain, basic), 'g');
     openSettings('Сцена');
-    const closed = screen.getByRole('button', { name: 'карта' }) as HTMLButtonElement;
+    const closed = within(screen.getByRole('dialog', { name: 'Настройки стола' })).getByRole('button', { name: 'карта' }) as HTMLButtonElement;
     expect(closed.title).toBe('в правилах нет сетки поля');
     fireEvent.click(closed);
     expect(sentScene).toEqual([]);
