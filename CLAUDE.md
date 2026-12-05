@@ -170,7 +170,8 @@ make ts-check   # проверка типов
 
 ## Процесс
 
-- Сознательные упрощения фиксировать в `docs/production-differences.md`.
+- Сознательные упрощения фиксировать в `docs/production-differences.md`; расхождения экрана с макетами редизайна —
+  в `docs/paper-vs-mockups.md` (по экранам).
 - Тесты — четыре места: `packages/schema`, `packages/engine`, `apps/server`, `apps/web`; когда какие — скилл `checks`.
   Снимков «как было» (золотых снимков) нет: тест проверяет правило, а не запоминает прежний вывод.
   «Образцы играются» (`packages/engine/tests/samples.play.test.ts`): в каждом образце каждое действие каждого листа

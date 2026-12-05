@@ -50,6 +50,7 @@
 | `phone-and-looks.md` | Телефон и облики (остаток волны 3: UX P2, INT-10) |  |
 | `plan.md` | VTT: автономная реализация — сильный движок и понятный работающий фронт | устарел: ссылается на файлы, которых больше нет (`packages/engine/src/events/call.ts`, `packages/engine/src/model/unify.ts`) |
 | `production-differences.md` | Где прототип сознательно наивен |  |
+| `paper-vs-mockups.md` | Облик «Бумага»: чем экран расходится с макетами, по экранам |  |
 | `production-split-plan.md` | План разделения: из PoC — в приложение |  |
 | `program-status.md` | Состояние программы: что сделано, что не так, что дальше |  |
 | `progress.md` | Журнал исполнения плана |  |

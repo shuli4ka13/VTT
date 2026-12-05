@@ -97,4 +97,4 @@
 
 - Удалить стили и переменные, которыми больше никто не пользуется.
 - Пройти все уроки (`npx vitest run src/guide` в `apps/web`) и английский обход (`english.test.tsx`).
-- Обновить `docs/README.md` и отметить в `docs/production-differences.md`, что из макетов отложено.
+- Обновить `docs/README.md` и отметить в `docs/paper-vs-mockups.md`, что из макетов отложено.
