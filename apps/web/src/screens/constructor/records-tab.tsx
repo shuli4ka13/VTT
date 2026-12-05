@@ -1,23 +1,22 @@
 import { ButtonEditor } from './button-editor.tsx';
 import { IconPick } from '../../ui/icon-pick.tsx';
-import { useWorld, freeId } from '../../store/world.ts';
+import { useWorld, useBook, freeId } from '../../store/world.ts';
 import { ModifiersEditor } from './modifiers.tsx';
 import { newRecordKind, newBinding, newProp } from './factory.ts';
-import { Columns, List, ListItem } from '../../ui/layout.tsx';
+import { Columns } from '../../ui/layout.tsx';
 import { useLookupPane } from './lookup-panel.tsx';
+import { RecordsOverview } from './records-overview.tsx';
 import {
-  Card, CardHead, Field, Input, Select, Button, Empty, Verdict, Chip, DangerButton, LabelInput, Fold,
+  Card, CardHead, Field, Input, Select, Button, Verdict, Chip, DangerButton, LabelInput, Fold,
 } from '../../ui/primitives.tsx';
 import type { System, SheetKind, Table } from '@vtt/schema';
-import { argsWithProps, propKeysOf, recordKinds, sheetKinds, recordsOf, DESK_ID, kindWord, blockOf, labelBlock, GEAR_BLOCK, gearBlockLabel, blockLabel, flattenSystem, makerOf, tableColumnsOf } from '@vtt/engine';
+import { argsWithProps, propKeysOf, recordKinds, sheetKinds, recordsOf, DESK_ID, kindWord, blockOf, labelBlock, GEAR_BLOCK, gearBlockLabel, blockLabel, makerOf, tableColumnsOf } from '@vtt/engine';
 import type { RecordKind, AnyKind } from '@vtt/engine';
 import { TableColumnCard } from './rules/tables-section.tsx';
 import { useState } from 'react';
 import { BlockPick } from './block-pick.tsx';
 import { GrantsEditor } from './grants-editor.tsx';
 import { createEffect } from './effects/factory.ts';
-import { blockTree, BlockBranches } from './block-tree.tsx';
-import { newGroup } from './groups.ts';
 import { focusNew } from '../../ui/focus-new.ts';
 import { useT, t as tr } from '../../i18n/author.ts';
 
@@ -146,75 +145,24 @@ export function RecordsTab() {
     pick({ activeRecordKind: made.key });
   };
 
-  const addTo = (block: string, title?: string) => {
-    focusNew(t('common:name.kind'));
-    const made = newRecordKind(system);
-    editSystem(draft => {
-      (draft.tables ??= {})[made.key] = { ...made.value, block };
-      if (title) labelBlock(draft, block, title);
-    });
-    pick({ activeRecordKind: made.key });
-  };
-
-  const tree = blockTree<[string, AnyKind]>(system, kinds, ([, kind]) => blockOf(system, kind));
-  const flat = flattenSystem(system, true);
-  const metaOf = (key: string, kind: AnyKind): string => {
-    const ownProps = tableColumnsOf(system, kind)?.length ?? 0;
-    const ownButtons = (kind as RecordKind).bindings?.length ?? 0;
-    const whole = flat.tables?.[key] as RecordKind | undefined;
-    const baseProps = Math.max(0, (tableColumnsOf(system, whole)?.length ?? ownProps) - ownProps);
-    const baseButtons = Math.max(0, (whole?.bindings?.length ?? ownButtons) - ownButtons);
-    if (!kind.extends || (!baseProps && !baseButtons)) return t('list.meta', { props: ownProps, buttons: ownButtons });
-    const props = baseProps ? t('list.propsBased', { own: ownProps, base: baseProps }) : t('list.props', { own: ownProps });
-    const buttons = baseButtons ? t('list.buttonsBased', { own: ownButtons, base: baseButtons }) : t('list.buttons', { own: ownButtons });
-    return t('list.metaParts', { props, buttons });
-  };
-
   const lookup = useLookupPane();
 
+  if (!active || !activeKind) return <Columns {...(lookup ? { right: lookup } : {})} main={{ body: <RecordsOverview onAdd={add} /> }} />;
+
+  const block = blockOf(system, active);
   return (
     <Columns
       {...(lookup ? { right: lookup } : {})}
-      left={{
-        head: t('list.head'),
-        tools: <Button size="sm" onClick={() => { const fresh = newGroup(system); addTo(fresh.key, fresh.title); }}>{t('list.addBlock')}</Button>,
-        body: kinds.length === 0
-          ? <Empty
-              title={t('list.emptyTitle')}
-              hint={t('list.emptyHint')}
-              action={<Button size="sm" onClick={add}>{t('list.addKind')}</Button>}
-            />
-          : (
-            <List>
-              <BlockBranches
-                list="records"
-                nodes={tree}
-                isActive={([key]) => key === activeKind}
-                addTo={addTo}
-                lineage={{
-                  keyOf: ([key]) => key,
-                  baseOf: ([, kind]) => kind.extends,
-                }}
-                render={([key, kind]) => (
-                  <ListItem
-                    key={key}
-                    name={kind.label ?? key}
-                    meta={key === DESK_ID ? t('list.metaDesk') : system.sheets?.[key] ? t('list.metaSheet') : metaOf(key, kind)}
-                    active={key === activeKind}
-                    onClick={() => pick({ activeRecordKind: key })}
-                  />
-                )}
-              />
-            </List>
-          ),
-      }}
       main={{
-        body: active && activeKind
-          ? <KindEditor key={activeKind} id={activeKind} kind={active} system={system} />
-          : <Empty
-              title={t('list.pickTitle')}
-              hint={t('list.pickHint')}
-            />,
+        body: (
+          <>
+            <div className="effects-crumbs">
+              <button type="button" className="effects-crumbs__back" onClick={() => pick({ activeRecordKind: null })}>{t('overview.back')}</button>
+              {block ? <><span className="effects-crumbs__sep" aria-hidden>/</span><span className="effects-crumbs__group">{blockLabel(system, block)}</span></> : null}
+            </div>
+            <KindEditor key={activeKind} id={activeKind} kind={active} system={system} />
+          </>
+        ),
       }}
     />
   );
@@ -279,30 +227,18 @@ function KindEditor({ id, kind, system }: { id: string; kind: AnyKind; system: S
 
   return (
     <>
-      <Card>
-        <CardHead
-
-          title={<LabelInput value={kind.label ?? ''} placeholder={t('common:name.kind')} onCommit={label => edit(draft => { draft.label = label; })} />}
-          actions={
-            <DangerButton size="sm" onConfirm={() => {
-              editSystem(draft => { delete draft.tables?.[id]; });
-              pick({ activeRecordKind: null });
-            }}>{t('common:delete')}</DangerButton>
-          }
-        />
-        <div className="row">
+      <div className="type-head">
+        <div className="type-head__top">
+          <span className="type-head__name"><LabelInput value={kind.label ?? ''} placeholder={t('common:name.kind')} onCommit={label => edit(draft => { draft.label = label; })} /></span>
+          <span className="spacer" />
+          <DangerButton size="sm" onConfirm={() => {
+            editSystem(draft => { delete draft.tables?.[id]; });
+            pick({ activeRecordKind: null });
+          }}>{t('overview.delete')}</DangerButton>
+        </div>
+        <div className="type-head__fields">
           <Field label={t('kind.basis')}>
             <Select value={kind.use ?? 'item'} options={basis()} onChange={next => edit(draft => { draft.use = next; })} />
-          </Field>
-          <Field label={t('kind.block')}>
-            <BlockPick
-              of="records"
-              system={system}
-              value={kind.block}
-              onChange={next => edit(draft => {
-                if (next) draft.block = next; else delete draft.block;
-              })}
-            />
           </Field>
           <Field
             label={t('sheetKind.extends')}
@@ -319,19 +255,34 @@ function KindEditor({ id, kind, system }: { id: string; kind: AnyKind; system: S
               })}
             />
           </Field>
+          <Field label={t('kind.block')}>
+            <BlockPick
+              of="records"
+              system={system}
+              value={kind.block}
+              onChange={next => edit(draft => {
+                if (next) draft.block = next; else delete draft.block;
+              })}
+            />
+          </Field>
+          <Field label={t('sheetKind.icon')}>
+            <IconPick value={kind.icon ?? ''} placeholder="🎲" onChange={next => edit(draft => { if (next.trim()) draft.icon = next.trim(); else delete draft.icon; })} />
+          </Field>
         </div>
-        <Fold title={t('common:more')} summary={moreSummary(kind)}>
-          <div className="row">
-            <Field label={t('sheetKind.icon')}>
-              <IconPick value={kind.icon ?? ''} placeholder="🎲" onChange={next => edit(draft => { if (next.trim()) draft.icon = next.trim(); else delete draft.icon; })} />
-            </Field>
-            <Field label={t('sheetKind.hint')}>
-              <Input value={kind.hint ?? ''} onChange={next => edit(draft => { if (next.trim()) draft.hint = next; else delete draft.hint; })} />
-            </Field>
+        <div className="type-head__notes">
+          <label className="type-note">
+            <span className="type-note__head">{t('overview.hintHead')}</span>
+            <Input value={kind.hint ?? ''} placeholder={t('sheetKind.hint')} onChange={next => edit(draft => { if (next.trim()) draft.hint = next; else delete draft.hint; })} />
+          </label>
+          <div className="type-note type-note--auto">
+            <span className="type-note__head">{t('overview.madeHead')}</span>
+            <span>{madeOf(system, kind)}</span>
           </div>
-        </Fold>
-      </Card>
+        </div>
+      </div>
 
+      <div className="type-split">
+      <div className="type-split__main">
       <BuiltIn kindId={id} system={system} />
 
       <Card>
@@ -349,13 +300,22 @@ function KindEditor({ id, kind, system }: { id: string; kind: AnyKind; system: S
         {props.length === 0
           ? <span className="faint">{t('kind.props.none')}</span>
           : (
-            <div className="inline inline--tight">
+            <div className="type-props" role="table">
+              <div className="type-props__row type-props__row--head" role="row">
+                <span>{t('overview.propCol.name')}</span>
+                <span>{t('overview.propCol.kind')}</span>
+                <span>{t('overview.propCol.where')}</span>
+              </div>
               {props.map(prop => (
-                <Button key={prop.key} size="sm" variant={prop.key === picked ? 'primary' : 'ghost'}
-                  title={[propDestiny(system, kind, prop.key), prop.expr !== undefined ? t('kind.props.byFormula') : ''].filter(Boolean).join(' · ')}
-                  onClick={() => setPicked(prop.key === picked ? null : prop.key)}>
-                  {prop.label || prop.key}<span className="prop-chip__kind" aria-hidden>{propKind(system, prop)}</span>
-                </Button>
+                <div key={prop.key} role="row" className={`type-props__row${prop.key === picked ? ' type-props__row--on' : ''}`}>
+                  <button type="button" className="type-props__name" aria-pressed={prop.key === picked}
+                    title={[propDestiny(system, kind, prop.key), prop.expr !== undefined ? t('kind.props.byFormula') : ''].filter(Boolean).join(' · ')}
+                    onClick={() => setPicked(prop.key === picked ? null : prop.key)}>
+                    {prop.label || prop.key}
+                  </button>
+                  <span className="type-props__cell">{propKind(system, prop)}</span>
+                  <span className="type-props__cell">{prop.onSheet === false ? t('overview.where.service') : t('overview.where.sheet')}{prop.expr !== undefined ? ` · ${t('kind.props.byFormula')}` : ''}</span>
+                </div>
               ))}
             </div>
           )}
@@ -428,6 +388,7 @@ function KindEditor({ id, kind, system }: { id: string; kind: AnyKind; system: S
           ))}
       </Card>
 
+      <div className="type-pair">
       <Card>
         <CardHead title={t('kind.hanging.title')} sub={t('kind.hanging.sub')} />
         <GrantsEditor system={system} value={kind.grants} hanging withArgs kindId={id}
@@ -455,9 +416,46 @@ function KindEditor({ id, kind, system }: { id: string; kind: AnyKind; system: S
           />
         </Card>
       ) : null}
-
+      </div>
+      </div>
+      <TypeBook kindId={id} kind={kind} system={system} />
+      </div>
     </>
   );
+}
+
+function TypeBook({ kindId, kind, system }: { kindId: string; kind: RecordKind; system: System }) {
+  const t = useT('records');
+  const book = useBook();
+  const records = recordsOf(book).filter(record => record.table === kindId);
+  const columns = tableColumnsOf(system, kind).filter(column => column.kind !== 'choice' && !column.from).slice(0, 3);
+  const shown = (value: unknown): string => (value === null || value === undefined || typeof value === 'object' ? '' : String(value));
+  return (
+    <aside className="type-book" aria-label={t('overview.bookHead', { count: records.length })}>
+      <div className="type-book__head">{t('overview.bookHead', { count: records.length })}</div>
+      <div className="type-book__sub">{t('overview.bookSub')}</div>
+      {records.length === 0 ? <p className="faint type-book__empty">{t('overview.bookEmpty')}</p> : null}
+      {records.map(record => (
+        <div key={record.id} className="type-book__row">
+          <span className="type-book__name">{record.label ?? record.id}</span>
+          <span className="type-book__cells">{columns.map(column => shown(record.cells?.[column.key])).filter(Boolean).join(' · ')}</span>
+        </div>
+      ))}
+    </aside>
+  );
+}
+
+function madeOf(system: System, kind: RecordKind): string {
+  const props = tableColumnsOf(system, kind).map(prop => prop.label || prop.key);
+  const buttons = (kind.bindings ?? []).map(binding => tr('records:overview.button', {
+    name: binding.label || system.effects[binding.effect]?.label || binding.effect,
+    effect: system.effects[binding.effect]?.label ?? binding.effect,
+  }));
+  return [
+    tr('records:overview.made', { name: kind.label ?? '', use: tr(`records:overview.use.${kind.use ?? 'item'}`) }),
+    props.length ? tr('records:overview.madeProps', { names: props.join(', ') }) : tr('records:overview.noProps'),
+    buttons.length ? buttons.join(', ') : tr('records:overview.noButtons'),
+  ].join(' · ');
 }
 
 function propKind(system: System, prop: { kind?: string; from?: string }): string {

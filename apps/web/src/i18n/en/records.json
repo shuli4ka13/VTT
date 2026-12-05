@@ -348,5 +348,48 @@
       "cancel": "Cancel",
       "books": "A record type is going away: check the books that hold records of this type separately — they are not visible from here."
     }
+  },
+  "overview": {
+    "title": "Items and abilities",
+    "sub": "record types: what properties an item has and what it gives on the sheet. The items themselves are written in the compendium.",
+    "add": "+ Type",
+    "back": "← Items and abilities",
+    "col": {
+      "kind": "Type",
+      "basis": "Is",
+      "props": "Properties",
+      "sheet": "On the sheet",
+      "book": "In the book"
+    },
+    "use": {
+      "item": "item",
+      "action": "action"
+    },
+    "button": "button «{{name}}» → {{effect}}",
+    "ownButtons": "each record has its own button",
+    "noButtons": "no buttons",
+    "noProps": "no properties",
+    "moreProps_one": "+{{count}}",
+    "moreProps_other": "+{{count}}",
+    "inBook_one": "{{count}} record",
+    "inBook_other": "{{count}} records",
+    "delete": "Delete type",
+    "hintHead": "Hint for whoever fills it · written by the author",
+    "madeHead": "Built from the settings · automatic",
+    "made": "Type «{{name}}» · {{use}}",
+    "madeProps": "Properties: {{names}}",
+    "propCol": {
+      "name": "Property",
+      "kind": "Holds",
+      "where": "On the item on the sheet"
+    },
+    "where": {
+      "sheet": "shown on the sheet",
+      "service": "internal"
+    },
+    "bookHead_one": "Records in the book · {{count}}",
+    "bookHead_other": "Records in the book · {{count}}",
+    "bookSub": "written in the compendium",
+    "bookEmpty": "The book of this world has no records of this type."
   }
 }

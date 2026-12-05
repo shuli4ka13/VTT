@@ -165,8 +165,8 @@ describe('RecordsTab: тип видит входы эффекта', () => {
   });
 });
 
-describe('список типов: свойства основы видны', () => {
-  it('у наследника — свои и от основы, у основы — только свои', () => {
+describe('обзор типов: свойства основы видны', () => {
+  it('у наследника в «Свойствах» — и свойства основы', () => {
     useWorld.setState(state => ({
       ...state,
       system: {
@@ -174,17 +174,23 @@ describe('список типов: свойства основы видны', ()
         effects: {},
         tables: {
           imp: { shape: 'book', use: 'item', label: 'Импланты', block: 'Снаряжение', columns: [{ key: 'kind', label: 'Тип', kind: 'text' }] },
-          imp_x: { shape: 'book', use: 'item', label: 'Импланты X', block: 'Снаряжение', extends: 'imp', columns: [] },
+          imp_x: { shape: 'book', use: 'action', label: 'Импланты X', block: 'Снаряжение', extends: 'imp', columns: [] },
         },
       },
-      activeRecordKind: 'imp',
+      activeRecordKind: null,
     }));
     render(<RecordsTab />);
-    const fold = [...document.querySelectorAll('button')].find(b => b.textContent === '»');
-    if (fold) fireEvent.click(fold);
-    const text = document.body.textContent ?? '';
-    expect(text).toContain('свойств: 0 + 1 от основы · кнопок: 0');
-    expect(text).toContain('свойств: 1 · кнопок: 0');
+    const rowOf = (name: string): string => [...document.querySelectorAll<HTMLElement>('.records-table [role="row"]')]
+      .find(row => row.querySelector('.list__name')?.textContent === name)?.textContent ?? '';
+    expect(rowOf('Импланты')).toContain('вещь');
+    expect(rowOf('Импланты')).toContain('Тип');
+    expect(rowOf('Импланты X')).toContain('действие');
+    expect(rowOf('Импланты X')).toContain('Тип');
+    expect(rowOf('Импланты X')).toContain('без кнопок');
+    fireEvent.click(screen.getByText('Импланты X'));
+    expect(useWorld.getState().activeRecordKind).toBe('imp_x');
+    fireEvent.click(screen.getByText('← Вещи и умения'));
+    expect(useWorld.getState().activeRecordKind).toBeNull();
   });
 });
 
@@ -461,7 +467,7 @@ describe('RecordsTab: тип листа', () => {
   });
 });
 
-describe('RecordsTab: значок и подсказка под «ещё»', () => {
+describe('RecordsTab: значок и подсказка в шапке типа', () => {
   beforeEach(() => {
     useWorld.setState(state => ({
       ...state,
@@ -470,15 +476,14 @@ describe('RecordsTab: значок и подсказка под «ещё»', () 
     }));
   });
 
-  it('пока «ещё» свёрнуто, «Значок» скрыт; после раскрытия виден и правится', () => {
+  it('«Значок» и подсказка заполняющему видны сразу и правятся', () => {
     render(<RecordsTab />);
-    const details = screen.getByText('Значок').closest('details')!;
-    expect(details.open).toBe(false);
-    details.open = true;
-    fireEvent(details, new Event('toggle'));
-    const input = within(details).getAllByRole('textbox')[0] as HTMLInputElement;
-    fireEvent.change(input, { target: { value: '⚔' } });
+    const field = screen.getByText('Значок').closest('.field')!;
+    fireEvent.change(within(field as HTMLElement).getAllByRole('textbox')[0]!, { target: { value: '⚔' } });
     expect(useWorld.getState().system.tables!.weapon!.icon).toBe('⚔');
+    const note = screen.getByText('Подсказка заполняющему · пишет автор').closest('label')!;
+    fireEvent.change(within(note).getByRole('textbox'), { target: { value: 'Ствол или клинок' } });
+    expect(useWorld.getState().system.tables!.weapon!.hint).toBe('Ствол или клинок');
   });
 });
 

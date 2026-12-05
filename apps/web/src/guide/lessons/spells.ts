@@ -98,7 +98,7 @@ export const spells: Lesson = lazyLesson('spells', words => {
         tab: 'records',
         panel: BOOKS,
         say: t('lessonSpells:open.say'),
-        at: { text: SPELL, in: BOOKS },
+        at: [{ at: [{ text: SPELL, in: BOOKS }, { text: t('records:overview.back') }], say: t('lessonSpells:open.say') }],
         done: view => Boolean(spell(view)) && view.record === spell(view)?.[0],
         result: () => t('lessonSpells:open.result'),
       },
@@ -113,7 +113,7 @@ export const spells: Lesson = lazyLesson('spells', words => {
           { at: { text: BUTTON }, say: t('lessonSpells:cast.add'), done: view => buttons(view).length > 0 },
           { at: { text: CALLS }, say: t('lessonSpells:cast.pick') },
         ],
-        via: { text: SPELL, in: BOOKS },
+        via: [{ text: SPELL, in: BOOKS }, { text: t('records:overview.back') }],
         done: view => {
           const binding = cast(view);
           const prop = termColumn(view);

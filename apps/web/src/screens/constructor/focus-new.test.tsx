@@ -101,7 +101,7 @@ describe('новая сущность — фокус в поле её назва
     useWorld.setState({ activeTab: 'records' });
     mount();
     openAll();
-    press('+ тип');
+    press('+ Тип');
     expectNameFocused('как зовётся тип');
   });
 });

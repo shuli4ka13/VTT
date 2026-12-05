@@ -112,6 +112,10 @@
 | Спутник шага в «Пузырях» | Малый кружок вокруг шага с подписью снаружи (слева или справа по стороне луча); раскладка отодвигает его по лучу, пока ни кружок, ни подпись ни на что не налезают | `Label`, `DOT_R`, `layoutOf(sun, say)`, `.sun-bubble--dot`, `.sun-bubble__label` | `apps/web/src/screens/constructor/effects/sun/layout.ts` |
 | «Как читать» в «Пузырях» | Пояснение на холсте: что значат цвета малых кружков, только виды, которые есть у этого эффекта | `.sun-notes`, `.sun-key` | `apps/web/src/screens/constructor/effects/sun/canvas.tsx` |
 | Холст без панели | «Пузыри» без выбранного пузыря — холст во всю ширину; панель правки появляется по щелчку на пузырь или середину | `.sun__body--bare` | `apps/web/src/screens/constructor/effects/sun/sun-screen.tsx` |
+| Обзор типов записей | «Вещи и умения» без выбранного типа: таблица «Тип / Чем является / Свойства / На листе / В книге» по блокам, «+ Тип» | `RecordsOverview`, `.records-table` | `apps/web/src/screens/constructor/records-overview.tsx` |
+| Шапка типа записи | Название крупно, «Чем является», «На основе», «Блок», «Значок», «Удалить тип»; ниже «Подсказка заполняющему» и сводка «Собрано из настроек» | `.type-head`, `.type-note`, `madeOf` | `apps/web/src/screens/constructor/records-tab.tsx` |
+| Свойства типа таблицей | Строки «Свойство / Что хранит / У вещи на листе»; щелчок по названию открывает карточку колонки | `.type-props` | `apps/web/src/screens/constructor/records-tab.tsx` |
+| «Записи в книге» у типа | Правая колонка редактора типа: записи этого типа из книги мира | `TypeBook`, `.type-book`, `.type-split` | `apps/web/src/screens/constructor/records-tab.tsx` |
 | Лист автора | Лист без шапки и закладок внутри, выбранный блок с рамкой и плашкой | `SheetView` `author` | `apps/web/src/sheet/sheet-view.tsx` |
 | Ссылка в шапке всплывашки | Подпись `more` у `Popover`: ссылка справа от заголовка вместо «Все настройки» внизу | `Popover` `more` | `apps/web/src/ui/primitives.tsx` |
 | Строка проблемы | Пункт панели «Проблемы»: место жирным, вкладка рядом, текст, «перейти и поправить →» | `.problem-row` | `apps/web/src/ui/layout.css` |

@@ -27,7 +27,7 @@
   "kind": {
     "lead": "An item type is a common shape for all items of one kind. “Weapon” will have a property that the book author fills in for every sword, a “Strike” button for the owner, and +1 to armor class while the weapon is with them.",
     "say": "Create the item type “Weapon”.",
-    "add": "In the “books” panel press “+ type”.",
+    "add": "Press “+ Type”.",
     "name": "Type the name “Weapon” and press Enter.",
     "hint": "“What it is” must say “item” — it already does.",
     "result": "The “Weapon” type is created."
@@ -75,7 +75,7 @@
     "lead": "The sword itself is created by the book author once the system is published: main screen → “Book author” → “Create a record” → “Weapon”. The book does not see the training copy. The last task has no hints.",
     "say": "Create the item type “Armor” that edits “Armor class”.",
     "goal": "there is an item type “Armor” with an edit of “Armor class”, and “Problems” shows no errors.",
-    "hint": "In the “books” panel press “+ into” under the “Gear” block: a new type is added. On the new type press “+ edits a field”.",
+    "hint": "Press “← Items and abilities” and create a new type there. On the new type press “+ edits a field”.",
     "result": "“Armor” edits armor class."
   }
 }
