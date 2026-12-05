@@ -63,7 +63,7 @@ function PartSelect({ value, parts, onChange }: { value: string; parts: readonly
 function Num({ value, label, onCommit }: { value: number; label: string; onCommit: (n: number) => void }) {
   const [draft, setDraft] = useState<string | null>(null);
   return (
-    <input className="input input--num edit-how__num" aria-label={label} value={draft ?? String(value)}
+    <input className="input input--num edit-how__num" aria-label={label} placeholder={String(value)} value={draft ?? String(value)}
       onChange={e => { setDraft(e.target.value); const n = Number(e.target.value); if (Number.isFinite(n) && e.target.value.trim() !== '') onCommit(n); }}
       onBlur={() => setDraft(null)} />
   );
@@ -101,7 +101,7 @@ function HowRow({ action, ops, system, parts, setOps }: { action: Action; ops: O
     return (
       <div className="edit-how">
         <span className="edit-how__word">{label}</span>
-        <span className="edit-how__count"><BoundField value={(first.count as never) ?? 1} placeholder={t('edits.chip.howMany')}
+        <span className="edit-how__count"><BoundField value={(first.count as never) ?? ''} placeholder={t('edits.chip.howMany')}
           onChange={value => setOps(list => { if (value === null || value === 1) delete list[0]!.count; else list[0]!.count = value; })} /></span>
         <span className="edit-how__word">{t('edits.how.into')}</span>
         <PartSelect value={part} parts={parts} onChange={setPart} />
@@ -162,8 +162,7 @@ function EditTrial({ wordKey, edit, system }: { wordKey: string; edit: RollEdit;
   const sheet = useMemo(() => mannequin(system as never, 'proba_a', t('trial.sheet')) as Sheet, [system, t]);
   const tried = useMemo(() => {
     if (!field) return null;
-    const numbers = Array.from({ length: 64 }, () => Math.floor(Math.random() * 10000));
-    const go = (claims: string[]) => {
+    const go = (claims: string[], numbers: number[]) => {
       try {
         const out = perform({ system: system as never, compendium: compendium as never, clock: null, sheets: [sheet as never], die: queue(numbers) }, { op: 'roll', sheetId: sheet.id, tag: field.tag, claims });
         const card = out.cards.flatMap(one => one?.rows ?? []).find(row => row.kind === 'roll');
@@ -172,7 +171,14 @@ function EditTrial({ wordKey, edit, system }: { wordKey: string; edit: RollEdit;
         return null;
       }
     };
-    return { plain: go([]), edited: go([wordKey]) };
+    let first: { plain: ReturnType<typeof go>; edited: ReturnType<typeof go> } | null = null;
+    for (let tries = 0; tries < 24; tries++) {
+      const numbers = Array.from({ length: 64 }, () => Math.floor(Math.random() * 10000));
+      const pair = { plain: go([], numbers), edited: go([wordKey], numbers) };
+      first ??= pair;
+      if (pair.edited?.edits.length) return { ...pair, tries: tries + 1 };
+    }
+    return { ...(first ?? { plain: null, edited: null }), tries: 0 };
   }, [system, compendium, sheet, field, wordKey, again]);
   const name = edit.label || wordKey;
   const touched = Boolean(tried?.edited?.edits.length);
@@ -206,6 +212,7 @@ function EditTrial({ wordKey, edit, system }: { wordKey: string; edit: RollEdit;
               </div>
             ) : <span className="faint">{t('edits.trial.notHere')}</span>}
           </div>
+          {touched && tried.tries > 1 ? <span className="dialog-step__hint">{t('edits.trial.tries', { count: tried.tries })}</span> : null}
           <span className="roll-trial__sub">{t('edits.trial.knows')}</span>
           <table className="roll-trial__out">
             <tbody>

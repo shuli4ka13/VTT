@@ -140,7 +140,7 @@ function OpChip({ op, system, parts, onNumber, onCount, onPart, onChange, onRemo
         <ChipNum value={Number(op[numeric] ?? templateOf(op)[numeric] ?? 0)} onCommit={onNumber} />
       ) : null}
       {op.op === 'addDie' ? (
-        <span className="chip__count"><BoundField value={op.count ?? 1} placeholder={t('edits.chip.howMany')} onChange={onCount} /></span>
+        <span className="chip__count"><BoundField value={op.count ?? ''} placeholder={t('edits.chip.howMany')} onChange={onCount} /></span>
       ) : null}
       {op.op === 'explode' ? (
         <select

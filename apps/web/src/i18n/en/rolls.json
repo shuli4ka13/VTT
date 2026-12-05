@@ -159,7 +159,7 @@
         "hint": "−1d from the pool"
       },
       "lacking": "The engine cannot drop a die from a pool yet",
-      "own": "Own: explode, “at least”, wild die, several actions"
+      "own": "Other edits: explode, «at least», wild die, several at once"
     },
     "how": {
       "whole": "whole roll",
@@ -204,10 +204,12 @@
       "plain": "Without the edit",
       "with": "With “{{name}}”",
       "total": "→ total {{n}}",
-      "notHere": "the edit does not fit this roll",
+      "notHere": "in 24 rolls the edit never changed anything — it does not fit this roll (see «Where it acts») or makes no sense for this die",
       "knows": "The roll knows about the edit",
       "which": "which edits",
-      "noRoll": "No sheet rolls — nothing to try on."
+      "noRoll": "No sheet rolls — nothing to try on.",
+      "tries_one": "The edit worked on roll {{count}}: on other rolls it changes nothing.",
+      "tries_other": "The edit worked on roll {{count}}: on other rolls it changes nothing."
     }
   },
   "dialog": {
@@ -441,7 +443,8 @@
     "yes": "yes",
     "no": "no",
     "byEffect": "the effect decides",
-    "hint": "Read as “roll.…”. Grey — what the effect decides, not the roll."
+    "hint": "Read as “roll.…”. Grey — what the effect decides, not the roll.",
+    "value": "the field's number in the trial; empty — as on a blank sheet"
   },
   "grades": {
     "row": "How well",
@@ -467,12 +470,13 @@
     "insert": "Insert: rolled, threshold, field number, roll parts — click the formula field.",
     "trial": {
       "title": "Let's try",
-      "lead": "«{{field}}», threshold {{threshold}}. What different rolls give:",
-      "leadBare": "«{{field}}». What different rolls give:",
       "rolled": "rolled",
       "margin": "margin",
       "degree": "degree",
-      "note": "On the right of each degree — how many of these rolls it caught. A degree that catches nothing sits below one that covers it."
+      "note": "On the right of each degree — how many of these rolls it caught. A degree that catches nothing sits below one that covers it.",
+      "field": "«{{field}}» =",
+      "bar": "threshold {{threshold}}",
+      "ask": "Enter the field's number to see what different rolls give:"
     }
   }
 }

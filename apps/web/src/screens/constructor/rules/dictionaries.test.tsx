@@ -269,7 +269,7 @@ describe('Словари: кости, правки броска, таблицы'
     открыть('Броски');
     fireEvent.click(screen.getByText('+ Правка'));
     fireEvent.click(screen.getByText('Своё слово'));
-    fireEvent.click(screen.getByText(/^Своё:/));
+    fireEvent.click(screen.getByText(/^Другие правки:/));
     const [add] = screen.getAllByPlaceholderText('+ добавить…');
     const options = comboOptions(add!).map(o => o.label);
     expect(options).toContain('взрывать на максимуме');

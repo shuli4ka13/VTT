@@ -921,7 +921,8 @@
 .chip__formula { min-width: 120px; }
 .roll-pairs { border-top: 1px solid var(--border); padding-top: var(--s-3); }
 .chip__count { flex: 0 0 auto; }
-.chip__count > .input { width: 6ch; min-width: 0; }
+.chip__count > .input { width: 6ch; min-width: 0; height: auto; padding: 0 2px; background: transparent; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; box-shadow: none; font: inherit; text-align: center; }
+.chip__count > .input:focus { border-bottom-color: var(--accent); box-shadow: none; }
 .roll-pairs .dict-row__label { flex: 0 0 auto; white-space: nowrap; }
 .chip--bad { border-color: var(--danger); color: var(--danger); }
 .chip__bad { color: var(--danger); font-size: var(--fs-1); }
@@ -1223,3 +1224,6 @@
 .grades-levels > .degrees-mode { position: absolute; top: var(--s-4); right: var(--s-4); }
 .roll-degree--caught { padding: 2px 0; border-bottom: 1px solid var(--hairline); }
 .roll-degree--caught > .input:not(:hover):not(:focus) { background: transparent; border-color: transparent; box-shadow: none; }
+.roll-trial__value-input { width: 72px; flex: none; text-align: right; font-weight: 700; font-size: var(--fs-4); }
+.roll-grades__lead { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
+.edit-how__count .input { width: 100%; }

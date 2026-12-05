@@ -3,7 +3,8 @@ import { Button, Dialog, Segmented, Select } from '../../../ui/primitives.tsx';
 import { FormulaField } from '../../../ui/formula-field.tsx';
 import type { FormulaFieldProps } from '../../../ui/formula-field.tsx';
 import { DegreesEditor } from '../degrees-editor.tsx';
-import { mannequin, perform, NAMES, fieldsOf } from '@vtt/engine';
+import { mannequin, perform, NAMES, fieldsOf, calc } from '@vtt/engine';
+import { TrialNumber, withFieldValue } from './trial-value.tsx';
 import type { System, SystemRoll, Sheet } from '@vtt/schema';
 import { useWorld } from '../../../store/world.ts';
 import { useT } from '../../../i18n/author.ts';
@@ -82,7 +83,12 @@ export function GradesDialog({ roll, system, fields, edit, shared, marginShared,
   const [own, setOwn] = useState(false);
   const field = fields.find(one => one.tag === picked) ?? fields[0];
   const sheet = useMemo(() => mannequin(system as never, 'proba_a', t('trial.sheet')) as Sheet, [system, t]);
-  const tried = useMemo(() => (field ? tryAll(system, compendium, sheet, field.tag) : []), [system, compendium, sheet, field]);
+  const [forced, setForced] = useState<number | null>(null);
+  const sheetValue = useMemo(() => {
+    if (!field) return '';
+    try { return String(calc(system as never, sheet as never, field.tag) ?? ''); } catch { return ''; }
+  }, [system, sheet, field]);
+  const tried = useMemo(() => (field ? tryAll(withFieldValue(system, field, forced), compendium, sheet, field.tag) : []), [system, compendium, sheet, field, forced]);
   const name = roll.label || '';
   const preset = own ? 'own' : presetOf(roll);
   const setMargin = (expr: string) => edit(draft => {
@@ -136,8 +142,13 @@ export function GradesDialog({ roll, system, fields, edit, shared, marginShared,
           </div>
           {field ? (
             <>
-              {fields.length > 1 ? <Select label={t('trial.field')} value={field.tag} options={fields.map(one => [one.tag, one.label] as const) as never} onChange={(next: string) => setPicked(next)} /> : null}
-              <span className="faint">{threshold === undefined ? t('grades.trial.leadBare', { field: field.label }) : t('grades.trial.lead', { field: field.label, threshold })}</span>
+              {fields.length > 1 ? <Select label={t('trial.field')} value={field.tag} options={fields.map(one => [one.tag, one.label] as const) as never} onChange={(next: string) => { setPicked(next); setForced(null); }} /> : null}
+              <span className="roll-grades__lead">
+                <span>{t('grades.trial.field', { field: field.label })}</span>
+                <TrialNumber value={forced} shown={sheetValue} label={t('trial.value')} onChange={setForced} />
+                {threshold === undefined ? null : <span className="faint">{t('grades.trial.bar', { threshold })}</span>}
+              </span>
+              <span className="faint">{t('grades.trial.ask')}</span>
               <table className="roll-trial__out roll-grades">
                 <thead>
                   <tr><th>{t('grades.trial.rolled')}</th><th>{t('grades.trial.margin')}</th><th>{t('grades.trial.degree')}</th></tr>

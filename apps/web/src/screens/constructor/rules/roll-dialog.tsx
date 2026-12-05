@@ -8,6 +8,7 @@ import { FormulaField } from '../../../ui/formula-field.tsx';
 import { formulaAsLabels } from '../../../ui/formula-labels.ts';
 import { dieEntries } from './dice-section.tsx';
 import { GradesDialog, presetOf } from './grades-dialog.tsx';
+import { TrialNumber, withFieldValue } from './trial-value.tsx';
 import { blockOfColumn, byBlock } from '../field-groups.ts';
 import type { Grouped } from '../field-groups.ts';
 import type { System, SystemRoll, Sheet } from '@vtt/schema';
@@ -201,19 +202,23 @@ function RollTrial({ system, roll }: { system: System; roll: SystemRoll }) {
   const [picked, setPicked] = useState<string | null>(null);
   const [again, setAgain] = useState(0);
   const field = fields.find(f => f.tag === picked) ?? fields[0];
+  const [forced, setForced] = useState<number | null>(null);
   const sheet = useMemo(() => mannequin(system as never, 'proba_a', t('trial.sheet')) as Sheet, [system, t]);
+  const usual = useMemo(() => {
+    if (!field) return null;
+    try { return calc(system as never, sheet as never, field.tag); } catch { return null; }
+  }, [system, sheet, field]);
   const tried = useMemo(() => {
     if (!field) return null;
+    const used = withFieldValue(system, field, forced);
     try {
-      const out = perform({ system: system as never, compendium: compendium as never, clock: null, sheets: [sheet as never], die: roller }, { op: 'roll', sheetId: sheet.id, tag: field.tag });
+      const out = perform({ system: used as never, compendium: compendium as never, clock: null, sheets: [sheet as never], die: roller }, { op: 'roll', sheetId: sheet.id, tag: field.tag });
       const card = out.cards.flatMap(one => one?.rows ?? []).find(row => row.kind === 'roll');
-      let value: unknown = null;
-      try { value = calc(system as never, sheet as never, field.tag); } catch { value = null; }
-      return card && card.kind === 'roll' ? { card, value } : null;
+      return card && card.kind === 'roll' ? { card } : null;
     } catch {
       return null;
     }
-  }, [system, compendium, sheet, field, again]);
+  }, [system, compendium, sheet, field, forced, again]);
   const home = field ? system.tables?.[field.home] : undefined;
   const column = field && home ? tableColumnsOf(system, home).find(c => c.key === (field.cell ? field.cell.column : field.tag)) : undefined;
   const expr = typeof column?.expr === 'object' ? column.expr.expr : '';
@@ -241,8 +246,8 @@ function RollTrial({ system, roll }: { system: System; roll: SystemRoll }) {
       {field && tried ? (
         <div className="roll-trial__card">
           <div className="roll-trial__pick">
-            <Select label={t('trial.field')} value={field.tag} options={fields.map(f => [f.tag, f.label] as const) as never} onChange={(next: string) => setPicked(next)} />
-            <span className="roll-trial__value">{sign(tried.value)}</span>
+            <Select label={t('trial.field')} value={field.tag} options={fields.map(f => [f.tag, f.label] as const) as never} onChange={(next: string) => { setPicked(next); setForced(null); }} />
+            <TrialNumber value={forced} shown={sign(usual)} label={t('trial.value')} onChange={setForced} />
           </div>
           {expr ? <span className="roll-field__expr">{field.label} = {formulaAsLabels(system, expr)}</span> : null}
           <div className="roll-trial__dice">
