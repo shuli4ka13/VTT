@@ -54,7 +54,7 @@
   "bond": {
     "lead": "While the spell lasts, the “Upkeep” anchor hangs on the caster. You do not place it with a step: the tie to an anchor places it itself when “Cast” applies something. Remove the anchor and everything this casting applied ends; something applied without a tie would stay hanging.",
     "say": "Tie “Cast” to the “Upkeep” anchor.",
-    "open": "In the “Effect library”, open “Cast”.",
+    "open": "In the effect list open “Cast”.",
     "props": "If you cannot see the properties, press “properties” next to the effect name.",
     "add": "In the properties, press “tie to an anchor” (the button starts with a plus). “Upkeep” will appear in “Anchor”.",
     "result": "“Cast” is tied to the “Upkeep” anchor."

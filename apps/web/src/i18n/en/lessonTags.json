@@ -12,7 +12,7 @@
   "title": "Tags and reactions",
   "sub": "A tag on an effect, a trigger for an effect that appeared with a tag, and tags to except on a roll.",
   "start": "the effects “Wet”, “Burning”, “Luck”, “Cold”, “Frost” and “Warm up” are set up, still empty: no tags and no triggers.",
-  "open": "In the “Effect library” open “{{name}}”.",
+  "open": "In the effect list open “{{name}}”.",
   "chapter": {
     "link": {
       "title": "Tag and reaction",

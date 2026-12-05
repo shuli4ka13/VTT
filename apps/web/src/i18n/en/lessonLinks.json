@@ -33,9 +33,10 @@
   "called": {
     "lead": "Many things deal damage: a strike, a trap, poison. We describe it once as the “Damage” effect, and other effects will call it. What is passed to “Damage” — to whom and how much — is set in its “What comes in”.",
     "say": "Create the “Damage” effect.",
-    "add": "In the “Effect library” press the “+” button with “by button”.",
+    "add": "Above the effect list press “+ Effect”.",
     "type": "Type the name “Damage” and press Enter.",
-    "result": "“Damage” is created. For now it has one input — “Who acts”."
+    "result": "“Damage” is created. For now it has one input — “Who acts”.",
+    "kind": "Choose “+ by button”."
   },
   "amount": {
     "say": "In “What comes in” add a number “Quantity” and mark it “Amount”: this is what is passed to “Damage” as a number.",
@@ -109,7 +110,7 @@
   "heal": {
     "say": "Make a “Heal” effect that adds hit points, and call it from “Strike” on a failure.",
     "goal": "“Heal” adds hit points to the sheet passed to it, “Strike” calls it in the “failure” branch, and “Problems” shows no errors.",
-    "hint": "the “+” button with “by button”, in “What comes in” add a number “Quantity”, in the “Change” set “How” to “add”. In “Strike” under the fork press the button with “failure” and put a call of “Heal” there.",
+    "hint": "“+ Effect” (by button), in “What comes in” add a number “Quantity”, in the “Change” set “How” to “add”. In “Strike” under the fork press the button with “failure” and put a call of “Heal” there.",
     "result": "On a failure “Strike” calls “Heal”."
   }
 }

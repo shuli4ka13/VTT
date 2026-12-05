@@ -103,6 +103,9 @@
 | Окно правки броска | Восемь карточек действия, строка «Перебросить … и взять», «Как сочетается», «Где действует», «Проверим» без правки и с ней | `RollEditDialog`, `actionOf`, `opsFor`, `EditTrial`, `.edit-actions`, `.edit-how` | `apps/web/src/screens/constructor/rules/roll-edit-dialog.tsx` |
 | Строка над заголовком окна | Мелкая строка «Бросок · система» над названием | `Dialog.eyebrow`, `.dialog__eyebrow` | `apps/web/src/ui/primitives.tsx` |
 | Escape по слоям | Escape закрывает только верхнее: всплывашку в окне, а не окно | `escapes`, `useEscape` | `apps/web/src/ui/primitives.tsx` |
+| Обзор эффектов | Таблица «Эффект / Вид / Что делает / Связи» по группам или по виду, «+ Эффект» с выбором «кнопкой / висит» | `EffectsOverview`, `linksOf`, `.effects-page`, `.effects-table` | `apps/web/src/screens/constructor/effects/effects-overview.tsx` |
+| Плашка вида эффекта | Одно из четырёх: действие, висит, по моменту, вызывается — одна функция для обзора и шапки эффекта | `Plate`, `plateOf`, `plateWord`, `.kind-plate` | `apps/web/src/screens/constructor/effects/roles.ts` |
+| Строка «← Эффекты» | Возврат из эффекта в обзор и группа эффекта | `.effects-crumbs` | `apps/web/src/screens/constructor/effects/effects-tab.tsx` |
 | Лист автора | Лист без шапки и закладок внутри, выбранный блок с рамкой и плашкой | `SheetView` `author` | `apps/web/src/sheet/sheet-view.tsx` |
 | Ссылка в шапке всплывашки | Подпись `more` у `Popover`: ссылка справа от заголовка вместо «Все настройки» внизу | `Popover` `more` | `apps/web/src/ui/primitives.tsx` |
 | Строка проблемы | Пункт панели «Проблемы»: место жирным, вкладка рядом, текст, «перейти и поправить →» | `.problem-row` | `apps/web/src/ui/layout.css` |

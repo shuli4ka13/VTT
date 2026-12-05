@@ -137,7 +137,8 @@
     "addBlock": "+ block",
     "noneTitle": "No effects yet",
     "noneHint": "Create the first one or take a ready one from the sample on the right.",
-    "addButton": "+ button",
+    "addButton": "+ by button",
+    "addHanging": "+ lasting",
     "createFromScratch": "Create from scratch",
     "pickTitle": "Pick an effect on the left",
     "pickHint": "An effect is a unit of automation: everything the world does by itself. Checks, field changes, states — and what to call them is up to you.",
@@ -257,5 +258,35 @@
     },
     "manual": "Can be pressed",
     "manualHint": "The holder gets a button on the sheet: the event condition is not checked, the cost and steps run"
+  },
+  "plate": {
+    "act": "action",
+    "hang": "lasting",
+    "when": "on a moment",
+    "call": "called"
+  },
+  "overview": {
+    "title": "Effects",
+    "sub": "{{count}} · everything that happens by the rules",
+    "byGroup": "by group",
+    "byKind": "by kind",
+    "add": "+ Effect",
+    "col": {
+      "name": "Effect",
+      "kind": "Kind",
+      "does": "What it does",
+      "links": "Links"
+    },
+    "back": "← Effects",
+    "links": {
+      "button": "button on {{names}}",
+      "grantedBy": "granted by {{names}}",
+      "everyone": "on everyone",
+      "calls": "calls {{names}}",
+      "calledBy": "called by {{names}}",
+      "moment": "moment “{{name}}”",
+      "listens": "listens to {{names}}"
+    },
+    "idle": "does nothing yet"
   }
 }

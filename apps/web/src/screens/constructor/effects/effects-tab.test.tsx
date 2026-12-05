@@ -6,7 +6,7 @@ import { within as within2, stepCard, pickCombo, comboOptions } from '../../../t
 import { EffectsTab } from './effects-tab.tsx';
 import { useWorld, emptySystem } from '../../../store/world.ts';
 import { CREATE_KINDS } from './words.ts';
-import { unboundHint } from './roles.ts';
+import { unboundHint, rolesOf, plateOf } from './roles.ts';
 import { fieldsOf, hasField } from '@vtt/engine';
 import { SAMPLE_WORLDS } from '@vtt/engine/samples';
 import type { Effect } from '@vtt/schema';
@@ -280,7 +280,9 @@ describe('три вида создания, два вида запуска', () 
 
   it('палитра создания предлагает ровно два вида и не знает слов «реакция» и «триггерный»', () => {
     renderOpen(<EffectsTab />);
-    const made = screen.getAllByRole('button')
+    fireEvent.click(screen.getByText('← Эффекты'));
+    fireEvent.click(screen.getByText('+ Эффект'));
+    const made = screen.getAllByRole('menuitem')
       .map(b => b.textContent!.trim())
       .filter(t => CREATE_KINDS.some(kind => t === `+ ${kind.label.toLowerCase()}`));
     expect(made).toEqual(['+ кнопкой', '+ висит']);
@@ -293,6 +295,8 @@ describe('три вида создания, два вида запуска', () 
 
   it('«что случилось» — список видов с «Решением» отдельно: до/после — отдельное поле, вопрос — отдельный выбор', () => {
     renderOpen(<EffectsTab />);
+    fireEvent.click(screen.getByText('← Эффекты'));
+    fireEvent.click(screen.getByText('+ Эффект'));
     fireEvent.click(screen.getByText('+ висит'));
     fireEvent.click(screen.getByText('+ когда'));
     const kinds = comboWith('seen');
@@ -336,6 +340,7 @@ describe('вызываемый эффект — обычный эффект', ()
 
   it('«+ кнопкой» заводит обычный эффект с одним входом «Кто действует» и без шагов', () => {
     renderOpen(<EffectsTab />);
+    fireEvent.click(screen.getByText('+ Эффект'));
     fireEvent.click(screen.getAllByText('+ кнопкой')[0]!);
     const key = useWorld.getState().activeEffectId!;
     const made = useWorld.getState().system.effects[key]!;
@@ -346,6 +351,7 @@ describe('вызываемый эффект — обычный эффект', ()
 
   it('правится тем же редактором: те же шаги, а входы заводит автор', () => {
     renderOpen(<EffectsTab />);
+    fireEvent.click(screen.getByText('+ Эффект'));
     fireEvent.click(screen.getAllByText('+ кнопкой')[0]!);
     expect(screen.getByText('Шаги')).toBeTruthy();
     expect(screen.getByText('Что приходит')).toBeTruthy();
@@ -375,6 +381,7 @@ describe('эффект слушает время', () => {
 
   it('в «что случилось» есть «время», моменты хода в списке, и выбор сохраняется', () => {
     renderOpen(<EffectsTab />);
+    fireEvent.click(screen.getByText('+ Эффект'));
     fireEvent.click(screen.getByText('+ висит'));
     fireEvent.click(screen.getByText('+ когда'));
 
@@ -576,12 +583,12 @@ describe('подписка видит имена вызова', () => {
   }, 300000);
 });
 
-describe('список слева: «ничего не делает» знает про наложение и спадание', () => {
+describe('обзор: «ничего не делает» знает про наложение и спадание', () => {
   afterEach(cleanup);
 
   const metaOf = (name: string): string => {
-    const item = [...document.querySelectorAll('.list__item')].find(one => one.querySelector('.list__name')?.textContent === name);
-    return item!.querySelector('.list__meta')!.textContent!;
+    const item = [...document.querySelectorAll('.effects-table__row')].find(one => one.querySelector('.list__name')?.textContent === name);
+    return item!.querySelector('.effects-table__does')!.textContent!;
   };
 
   it('«Без сознания» при наложении кладёт «Лежит», у «Недееспособен» наложение снимает концентрацию — оба при деле; пустые наложение и спадание — нет', () => {
@@ -589,7 +596,8 @@ describe('список слева: «ничего не делает» знает
     const effects = world.system.effects as Record<string, Effect>;
     effects.leaving = { label: 'Только спадание', activation: 'passive', detach: effects.unconscious!.attach } as Effect;
     effects.hollow = { label: 'Пустое наложение', activation: 'passive', attach: [], detach: [] } as Effect;
-    useWorld.setState(state => ({ ...state, system: world.system, compendium: world.compendium, activeEffectId: 'charmed' }));
+    for (const effect of Object.values(effects)) delete effect.description;
+    useWorld.setState(state => ({ ...state, system: world.system, compendium: world.compendium, activeEffectId: null }));
     renderOpen(<EffectsTab />);
     expect(metaOf('Без сознания')).not.toContain('ничего не делает');
     expect(metaOf('Недееспособен')).not.toContain('ничего не делает');
@@ -608,9 +616,10 @@ describe('одно правило «вызывается»', () => {
     const strike = Object.entries(world.system.effects).find(([, effect]) => effect.label === 'Атака')![0];
     useWorld.setState(state => ({ ...state, system: world.system, compendium: world.compendium, activeEffectId: strike }));
     renderOpen(<EffectsTab />);
-    const listed = [...document.querySelectorAll('.list__item')]
-      .filter(item => item.textContent?.includes('вызывается'))
-      .map(item => item.querySelector('.list__name')?.textContent).sort();
+    const roles = rolesOf(world.system, world.compendium);
+    const listed = Object.entries(world.system.effects)
+      .filter(([id, effect]) => plateOf(effect, roles.get(id) ?? 'step') === 'call')
+      .map(([, effect]) => effect.label).sort();
     const pick = combos(document.querySelector('.bricks')!).find(el => (el as HTMLInputElement).placeholder === '+ эффект')!;
     const offered = comboOptions(pick).slice(1).map(option => option.label);
     expect(offered).toEqual(expect.arrayContaining(['Бросок атаки', 'Вернуть ресурсы класса', 'Вернуть ячейки', 'Костей с учётом ячейки', 'Лечение', 'Новый ход', 'Повторный спасбросок', 'Спасбросок', 'Урон']));

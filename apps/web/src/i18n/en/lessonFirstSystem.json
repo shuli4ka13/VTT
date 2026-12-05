@@ -75,9 +75,10 @@
   "strike": {
     "lead": "An effect is what a hero can do: a strike, healing, a spell. An effect with a button appears for the hero at the table as a button.",
     "say": "Create a “Strike” effect.",
-    "add": "In the “Effect library” press “+ button”.",
+    "add": "Above the effect list press “+ Effect”.",
     "name": "Type the name “Strike” and press Enter.",
-    "result": "The “Strike” effect is created. For now it has one input — “Who acts”."
+    "result": "The “Strike” effect is created. For now it has one input — “Who acts”.",
+    "kind": "Choose “+ by button”."
   },
   "everyone": {
     "say": "So that every hero has “Strike”, on the “Sheet” tab, in the “What it gives all sheets” section, add “Strike”.",
@@ -144,7 +145,7 @@
   "heal": {
     "lead": "Next the system gets published, the book author creates items, and at the table heroes press “Strike”. The last task comes without hints.",
     "say": "Make a “Healing” effect: it adds 3 hit points to whoever acts.",
-    "hint": "“+ button”, then “+ change”: “Whose” — “Who acts”, “Which field” — “Hit points”, “How” — “add”, “How much” — 3.",
+    "hint": "“+ Effect” (by button), then “+ change”: “Whose” — “Who acts”, “Which field” — “Hit points”, “How” — “add”, “How much” — 3.",
     "goal": "the “Healing” effect has a change: the “Hit points” of whoever acts go up by 3, and “Problems” shows no errors.",
     "result": "“Healing”: +3 hit points to its own sheet."
   }

@@ -6,7 +6,7 @@
   "title": "Is combat running",
   "sub": "The “whether combat is running” condition in “Strike”: spend actions only in combat, and refuse in combat with no actions left.",
   "start": "there is an empty “Strike” effect granted to every sheet and an “Actions left” field on the sheet.",
-  "open": "In the “Effect library” open “{{name}}”.",
+  "open": "In the effect list open “{{name}}”.",
   "chapter": {
     "inCombat": {
       "title": "Only in combat",

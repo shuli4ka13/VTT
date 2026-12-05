@@ -30,6 +30,9 @@ export const firstSystem: Lesson = lazyLesson('first-system', words => {
   const START = t('records:table.start');
   const NOT_BELOW = t('records:table.notBelow');
   const LIBRARY = t('effects:tab.library');
+  const BACK = t('effects:overview.back');
+  const ADD = t('effects:overview.add');
+  const BY_BUTTON = t('effects:tab.addButton');
   const NEAR = t('effects:tab.near');
   const RESULT = t('effects:preview.result');
   const AMOUNT = t('stepCards:change.amount.label');
@@ -179,7 +182,8 @@ export const firstSystem: Lesson = lazyLesson('first-system', words => {
         panel: LIBRARY,
         say: t('lessonFirstSystem:strike.say'),
         at: [
-          { at: { text: t('effects:tab.addButton'), in: LIBRARY }, say: t('lessonFirstSystem:strike.add'), done: view => Object.keys(view.system.effects ?? {}).length > 0 },
+          { at: [{ text: ADD, in: LIBRARY }, { text: BACK }], say: t('lessonFirstSystem:strike.add'), done: view => visible({ text: BY_BUTTON, in: LIBRARY }) || Object.keys(view.system.effects ?? {}).length > 0 },
+          { at: { text: BY_BUTTON, in: LIBRARY }, say: t('lessonFirstSystem:strike.kind'), done: view => Object.keys(view.system.effects ?? {}).length > 0 },
           { at: { input: t('common:name.effect') }, say: t('lessonFirstSystem:strike.name') },
         ],
         done: view => Boolean(strike(view)),

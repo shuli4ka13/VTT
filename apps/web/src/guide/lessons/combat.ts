@@ -12,6 +12,7 @@ export const combat: Lesson = lazyLesson('combat', words => {
   const STRIKE = t('lessonCombat:name.strike');
   const LEFT = t('lessonCombat:name.actionsLeft');
   const LIBRARY = t('effects:tab.library');
+  const BACK = t('effects:overview.back');
   const IN_COMBAT = t('lessonCombat:chapter.inCombat.title');
   const ALONE = t('lessonCombat:chapter.alone.title');
   const AMOUNT = t('stepCards:change.amount.label');
@@ -44,7 +45,7 @@ export const combat: Lesson = lazyLesson('combat', words => {
   };
 
   const opened = (label: string): Move => ({
-    at: { text: label, in: LIBRARY },
+    at: [{ text: label, in: LIBRARY }, { text: BACK }],
     say: t('lessonCombat:open', { name: label }),
     done: view => view.effect === effectBy(view.system, label)?.[0],
   });

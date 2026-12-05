@@ -1,7 +1,7 @@
 import type { System, Param, Effect } from '@vtt/schema';
 import type { Lesson, View } from '../types.ts';
 import { effectBy, aimKey, fieldBy, stepsOf, is, subtracts, adds, numberOf, armOf, errorsOf, same, isArm, FORMULA_DONE, barOpen, barText, problemsClean, trialShows } from '../find.ts';
-import { armsOf, stepSaid, LAUNCHES } from '@vtt/engine';
+import { armsOf, stepSaid } from '@vtt/engine';
 import { visible } from '../anchor.ts';
 import { lazyLesson, seedIn } from '../lazy.ts';
 import base from '../seeds/base.json' with { type: 'json' };
@@ -24,6 +24,9 @@ export const links: Lesson = lazyLesson('links', words => {
   const AMOUNT_NAME = t('lessonLinks:name.amount');
   const LEFT = t('lessonLinks:name.left');
   const LIBRARY = t('effects:tab.library');
+  const BACK = t('effects:overview.back');
+  const ADD = t('effects:overview.add');
+  const BY_BUTTON = t('effects:tab.addButton');
   const WHAT_IN = t('params:card.title');
   const WHAT_BACK = t('params:card.returnsTitle');
   const FIELD_NAME = t('params:field.name');
@@ -100,8 +103,13 @@ export const links: Lesson = lazyLesson('links', words => {
         say: t('lessonLinks:called.say'),
         at: [
           {
-            at: { text: `+ ${LAUNCHES.manual.label.toLowerCase()}`, in: LIBRARY },
+            at: [{ text: ADD, in: LIBRARY }, { text: BACK }],
             say: t('lessonLinks:called.add'),
+            done: view => visible({ text: BY_BUTTON, in: LIBRARY }) || Object.values(view.system.effects ?? {}).some(effect => !same(effect.label, STRIKE)),
+          },
+          {
+            at: { text: BY_BUTTON, in: LIBRARY },
+            say: t('lessonLinks:called.kind'),
             done: view => Object.values(view.system.effects ?? {}).some(effect => !same(effect.label, STRIKE)),
           },
           { at: { input: t('common:name.effect') }, say: t('lessonLinks:called.type') },
@@ -224,7 +232,7 @@ export const links: Lesson = lazyLesson('links', words => {
           },
           { at: [FORMULA_DONE, { text: WHICH_EFFECT }], say: t('lessonLinks:call.enter') },
         ],
-        via: { text: STRIKE, in: LIBRARY },
+        via: [{ text: STRIKE, in: LIBRARY }, { text: BACK }],
         done: view => {
           const amount = amountParam(view)?.key;
           const sheet = sheetParam(view)?.key;

@@ -19,6 +19,7 @@ export const items: Lesson = lazyLesson('items', words => {
   const ALONE = t('lessonItems:chapter.alone.title');
   const BOOKS = t('records:list.head');
   const LIBRARY = t('effects:tab.library');
+  const BACK = t('effects:overview.back');
   const SHEETS = t('rolls:character.title');
   const ALL_BLOCKS = t('rolls:character.allBlocks');
   const GRANTS = t('rolls:character.grantsTitle');
@@ -98,7 +99,7 @@ export const items: Lesson = lazyLesson('items', words => {
           },
           { at: [FORMULA_DONE, { text: AMOUNT }], say: t('lessonItems:param.enter') },
         ],
-        via: { text: STRIKE, in: LIBRARY },
+        via: [{ text: STRIKE, in: LIBRARY }, { text: BACK }],
         done: paramUsed,
         traps: [{
           when: view => !weaponParam(view)

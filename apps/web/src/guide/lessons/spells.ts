@@ -27,6 +27,7 @@ export const spells: Lesson = lazyLesson('spells', words => {
   const INSTANT = t('lessonSpells:name.instant');
   const BOOKS = t('records:list.head');
   const LIBRARY = t('effects:tab.library');
+  const BACK = t('effects:overview.back');
   const BUTTON = t('records:kind.buttons.add');
   const CALLS = t('records:button.effect');
   const WHERE = t('fields:cond.title');
@@ -156,7 +157,7 @@ export const spells: Lesson = lazyLesson('spells', words => {
         panel: LIBRARY,
         say: t('lessonSpells:bond.say'),
         at: [
-          { at: { text: CAST, in: LIBRARY }, say: t('lessonSpells:bond.open'), done: view => view.effect === effectBy(view.system, CAST)?.[0] },
+          { at: [{ text: CAST, in: LIBRARY }, { text: BACK }], say: t('lessonSpells:bond.open'), done: view => view.effect === effectBy(view.system, CAST)?.[0] },
           { at: { text: t('effects:editor.props') }, say: t('lessonSpells:bond.props'), done: () => visible({ text: PLUS_BOND }), maybe: true },
           { at: { text: PLUS_BOND }, say: t('lessonSpells:bond.add') },
         ],

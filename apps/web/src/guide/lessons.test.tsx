@@ -202,6 +202,7 @@ const SOLVE: Record<string, Record<string, (() => void) | (() => void)[]>> = {
       () => edit(d => { d.constants!.kost!.label = 'Кость проверки'; }),
     ],
     strike: [
+      () => press(findAnchor({ text: '+ Эффект', in: 'Библиотека эффектов' })!),
       () => {
         edit(d => { d.effects.udar = { ...structuredClone(seed.effects.udar!), label: 'Новый эффект', params: [{ key: 'deystvuyuschiy', label: 'Кто действует', kind: 'sheet' }] }; setSteps(d, 'udar', []); });
         pick({ activeEffectId: 'udar' });
@@ -328,6 +329,7 @@ const SOLVE: Record<string, Record<string, (() => void) | (() => void)[]>> = {
   },
   links: {
     called: [
+      () => press(findAnchor({ text: '+ Эффект', in: 'Библиотека эффектов' })!),
       () => {
         edit(d => {
           d.effects.uron = {
@@ -938,6 +940,7 @@ describe('уроки конструктора', () => {
     await pass('strike', () => {
       ui.click(TABS.effects);
       openAll();
+      clickAt({ text: '+ Эффект', in: 'Библиотека эффектов' });
       clickAt({ text: '+ кнопкой', in: 'Библиотека эффектов' });
       ui.type(screen.getByPlaceholderText('как зовётся эффект'), 'Удар');
     });

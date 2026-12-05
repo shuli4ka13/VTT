@@ -1,6 +1,10 @@
 import { fireEvent, act } from '@testing-library/react';
 import { openAll } from './render-open.tsx';
 
+const CREATE = ['+ кнопкой', '+ висит'];
+const BACK = '← Эффекты';
+const ADD = '+ Эффект';
+
 const textOf = (el: Element): string => (el.textContent ?? '').replace(/\s+/g, ' ').trim();
 
 export function within(root: ParentNode = document) {
@@ -18,6 +22,10 @@ export function within(root: ParentNode = document) {
     if (!has(text)) {
       const more = [...root.querySelectorAll<HTMLElement>('.effect-head__toggle button')].find(b => textOf(b) === 'ещё');
       if (more) { act(() => { fireEvent.click(more); }); openAll(); }
+    }
+    if (!has(text) && typeof text === 'string' && CREATE.includes(text)) {
+      if (has(BACK)) { act(() => { fireEvent.click(button(BACK)); }); openAll(); }
+      if (has(ADD)) { act(() => { fireEvent.click(button(ADD)); }); openAll(); }
     }
     act(() => { fireEvent.click(button(text)); });
     openAll();

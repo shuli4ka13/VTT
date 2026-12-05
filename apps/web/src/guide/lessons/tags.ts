@@ -33,6 +33,7 @@ export const tags: Lesson = lazyLesson('tags', words => {
   const TAG = t('lessonTags:name.tag');
   const TAGS = [TAG, slugOf(TAG)];
   const LIBRARY = t('effects:tab.library');
+  const BACK = t('effects:overview.back');
   const LINK = t('lessonTags:chapter.link.title');
   const DICE = t('lessonTags:chapter.dice.title');
   const ALONE = t('lessonTags:chapter.alone.title');
@@ -45,7 +46,7 @@ export const tags: Lesson = lazyLesson('tags', words => {
   const PLUS_STEP = `+ ${stepWord('roll-plus').toLowerCase()}`;
 
   const opened = (label: string): Move => ({
-    at: { text: label, in: LIBRARY },
+    at: [{ text: label, in: LIBRARY }, { text: BACK }],
     say: t('lessonTags:open', { name: label }),
     done: view => Boolean(keyOf(view, label)) && view.effect === keyOf(view, label),
   });
