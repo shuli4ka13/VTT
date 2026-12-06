@@ -1,4 +1,4 @@
-import { GrowEditor, growersOfTable } from './grow-editor.tsx';
+import { GrowEditor, growersOfTable, growLevelOf } from './grow-editor.tsx';
 import { ColumnSheetFields } from '../table-field.tsx';
 import { WidgetFields } from './widget-fields.tsx';
 import { IconPick } from '../../../ui/icon-pick.tsx';
@@ -543,12 +543,11 @@ export function TableCard({ id, table, system, editSystem, usage, opened, onReke
       ) : null}
 
       <Rows id={id} table={table} system={system} edit={edit} editSystem={editSystem} picked={picked} onPick={pick} />
-      {growersOfTable(system, id) ? rows.map((row, at) => (
-        <div key={at} className="stack stack--tight">
-          <span className="field__label">{row.label ?? String(row.value ?? '')}</span>
-          <GrowEditor row={row} at={at} system={system} edit={edit} />
+      {growersOfTable(system, id) ? (
+        <div className="grow-rows">
+          {rows.map((row, at) => <GrowEditor key={at} row={row} at={at} system={system} edit={edit} {...(growLevelOf(system, id) ? { by: growLevelOf(system, id)! } : {})} />)}
         </div>
-      )) : null}
+      ) : null}
     </Fold>
     </div>
   );

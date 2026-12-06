@@ -5,10 +5,10 @@
   "addStep": "+ step",
   "removeStep": "remove step",
   "level": "Level",
-  "gives": "Grants",
+  "gives": "gives",
   "giveAdd": "+ grant…",
   "givesNone": "nothing",
-  "picks": "Choices",
+  "picks": "choices",
   "addPick": "+ choice",
   "removePick": "remove choice",
   "pickName": "Name",
@@ -29,5 +29,12 @@
     "hint": "The number the class grows by: level",
     "grown": "class field",
     "grownHint": "Shown on a sheet only if the sheet's class grants it"
-  }
+  },
+  "titleOf": "Growth · {{name}}",
+  "by": "grows by the field «{{field}}»",
+  "levelWord": "level",
+  "picksNone": "none",
+  "pickOf": "{{n}} of: {{list}}",
+  "pickOfTable": "{{n}} from the table «{{table}}»",
+  "pickOfNone": "source not chosen"
 }

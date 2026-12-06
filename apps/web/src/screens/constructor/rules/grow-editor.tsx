@@ -31,9 +31,16 @@ const giveLabel = (system: System, book: Compendium, give: Give): string => {
 export const growersOfTable = (system: System, id: string): boolean =>
   fieldsOf(system).some(field => field.grows && field.value.kind === 'stored' && field.value.from === id);
 
-export function GrowEditor({ row, at, system, edit }: {
+export const growLevelOf = (system: System, id: string): string | undefined => {
+  const all = fieldsOf(system);
+  const level = all.find(field => field.grows && field.value.kind === 'stored' && field.value.from === id)?.grows?.level;
+  return level ? all.find(field => field.tag === level)?.label ?? level : undefined;
+};
+
+export function GrowEditor({ row, at, system, edit, by }: {
   row: TableRow;
   at: number;
+  by?: string;
   system: System;
   edit: (change: (draft: Table) => void) => void;
 }) {
@@ -63,43 +70,57 @@ export function GrowEditor({ row, at, system, edit }: {
   const records: ComboOption[] = (book.records ?? []).map(record => ({ value: `record:${record.id}`, label: record.label ?? record.id, group: t('records') }));
   const fields: ComboOption[] = fieldsOf(system).filter(field => field.grown).map(field => ({ value: `field:${field.tag}`, label: field.label, group: t('fields') }));
 
+  const name = row.label ?? String(row.value ?? '');
+  const pickWords = (pick: Pick): string => {
+    const n = pick.count ?? 1;
+    if (pick.only) return t('pickOf', { n, list: pick.only.map(id => book.records?.find(record => record.id === id)?.label ?? id).join(', ') });
+    if (pick.from) return t('pickOfTable', { n, table: system.tables?.[pick.from]?.label || pick.from });
+    return t('pickOfNone');
+  };
+
   return (
-    <Fold title={t('title')} count={steps.length}>
-      <div className="stack stack--tight">
-        <div className="inline inline--tight">
-          <Button size="sm" variant="ghost" onClick={addStep}>{t('addStep')}</Button>
-          {steps.length ? <Button size="sm" variant="ghost" title={t('sunTitle')} onClick={() => setSun(true)}>{t('sun')}</Button> : null}
-        </div>
-        {steps.length === 0 ? <span className="faint">{t('empty')}</span> : null}
+    <Fold title={t('titleOf', { name })} summary={t('count', { n: steps.length })}>
+      <div className="grow-head">
+        {by ? <span className="faint">{t('by', { field: by })}</span> : null}
+        <span className="spacer" />
+        {steps.length ? <Button size="sm" variant="ghost" title={t('sunTitle')} onClick={() => setSun(true)}>{t('sun')}</Button> : null}
+        <Button size="sm" variant="ghost" onClick={addStep}>{t('addStep')}</Button>
+      </div>
+      {steps.length === 0 ? <span className="faint">{t('empty')}</span> : null}
+      <div className="grow-ladder">
         {steps.map((step, index) => (
-          <div key={index} className="stack stack--tight grow-step">
-            <div className="inline inline--tight">
-              <Field label={t('level')}>
-                <NumInput int least={1} value={step.at} onCommit={next => { if (next !== step.at) change(target => { target.grow![index]!.at = next; target.grow!.sort((a, b) => a.at - b.at); }); }} />
-              </Field>
+          <div key={index} className="grow-step">
+            <div className="grow-step__at">
+              <NumInput int least={1} value={step.at} onCommit={next => { if (next !== step.at) change(target => { target.grow![index]!.at = next; target.grow!.sort((a, b) => a.at - b.at); }); }} />
+              <span className="faint">{t('levelWord')}</span>
               <Button size="sm" variant="ghost" title={t('removeStep')} onClick={() => change(target => { target.grow!.splice(index, 1); })}>×</Button>
             </div>
-            <Field label={t('gives')}>
-              <div className="inline inline--tight">
-                {(step.gives ?? []).map(give => (
-                  <Chip key={giveId(give)} onRemove={() => stepAt(index, one => { one.gives = (one.gives ?? []).filter(other => giveId(other) !== giveId(give)); })}>{giveLabel(system, book, give)}</Chip>
-                ))}
-                <AddCombo
-                  prompt={t('giveAdd')}
-                  options={[...effects, ...records, ...fields].filter(option => !(step.gives ?? []).some(give => giveId(give) === option.value))}
-                  onPick={id => stepAt(index, one => { (one.gives ??= []).push(giveOf(id)); })}
-                />
-              </div>
-            </Field>
-            <span className="field__label">{t('picks')}</span>
-            {(step.picks ?? []).map((pick, pickAt) => (
-              <PickEditor
-                key={pick.key} pick={pick} system={system} book={book}
-                edit={apply => stepAt(index, one => { const target = one.picks?.[pickAt]; if (target) apply(target); })}
-                remove={() => stepAt(index, one => { one.picks!.splice(pickAt, 1); })}
+            <div className="grow-step__part">
+              <span className="grow-step__label">{t('gives')}</span>
+              {(step.gives ?? []).map(give => (
+                <Chip key={giveId(give)} onRemove={() => stepAt(index, one => { one.gives = (one.gives ?? []).filter(other => giveId(other) !== giveId(give)); })}>{giveLabel(system, book, give)}</Chip>
+              ))}
+              {step.gives?.length ? null : <span className="faint">{t('givesNone')}</span>}
+              <AddCombo
+                prompt={t('giveAdd')}
+                options={[...effects, ...records, ...fields].filter(option => !(step.gives ?? []).some(give => giveId(give) === option.value))}
+                onPick={id => stepAt(index, one => { (one.gives ??= []).push(giveOf(id)); })}
               />
-            ))}
-            <div>
+            </div>
+            <div className="grow-step__part grow-step__part--picks">
+              <span className="grow-step__label">{t('picks')}</span>
+              {step.picks?.length ? null : <span className="faint">{t('picksNone')}</span>}
+              {(step.picks ?? []).map((pick, pickAt) => (
+                <div key={pick.key} className="grow-step__pick">
+                  <Fold title={pick.label} summary={pickWords(pick)}>
+                    <PickEditor
+                      pick={pick} system={system} book={book}
+                      edit={apply => stepAt(index, one => { const target = one.picks?.[pickAt]; if (target) apply(target); })}
+                      remove={() => stepAt(index, one => { one.picks!.splice(pickAt, 1); })}
+                    />
+                  </Fold>
+                </div>
+              ))}
               <Button size="sm" variant="ghost" onClick={() => change(target => {
                 const taken = (target.grow ?? []).flatMap(one => (one.picks ?? []).map(pick => pick.key));
                 const made = target.grow![index]!;

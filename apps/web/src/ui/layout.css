@@ -913,3 +913,20 @@ button.origin:hover { border-color: var(--accent); color: var(--text); }
 @media (max-width: 900px) { .field-props { grid-template-columns: minmax(0, 1fr); } }
 .field-props__col--one > .field > .field__label { display: none; }
 .field-props .card__sub { display: none; }
+
+.grow-rows { display: flex; flex-direction: column; gap: var(--s-1); }
+.grow-head { display: flex; align-items: center; gap: var(--s-2); margin-bottom: var(--s-2); }
+.grow-ladder { display: flex; flex-direction: column; border-top: 1px solid var(--border); }
+.grow-step {
+  display: grid;
+  grid-template-columns: 9rem 1fr 1fr;
+  gap: var(--s-3);
+  align-items: start;
+  padding: var(--s-2) 0;
+  border-bottom: 1px solid var(--border);
+}
+.grow-step__at { display: flex; align-items: center; gap: var(--s-1); }
+.grow-step__at .input { width: 4rem; }
+.grow-step__part { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1); }
+.grow-step__label { color: var(--text-muted); font-size: var(--fs-1); width: 100%; }
+.grow-step__pick { width: 100%; }
