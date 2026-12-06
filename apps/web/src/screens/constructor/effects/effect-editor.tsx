@@ -87,7 +87,8 @@ export function EffectHead({ id, effect, system, edit }: {
   id: string; effect: Effect; system: System; edit: (change: (draft: Effect) => void) => void;
 }) {
   const t = useT('effects');
-  const editSystem = useWorld(s => s.editSystem);
+  const rekeyEffect = useWorld(s => s.rekeyEffect);
+  const removeEffect = useWorld(s => s.removeEffect);
   const pick = useWorld(s => s.pick);
 
   const launch = launchOf(effect);
@@ -104,9 +105,7 @@ export function EffectHead({ id, effect, system, edit }: {
   const rekey = (next: string) => {
     if (next === id || system.effects[next]) return;
     if (more) useOpened.getState().setOpen([`effect-props|${next}`], true);
-    editSystem(draft => {
-      draft.effects = Object.fromEntries(Object.entries(draft.effects).map(([key, value]) => [key === id ? next : key, value]));
-    });
+    rekeyEffect(id, next);
     pick({ activeEffectId: next });
   };
   const relabel = (label: string) => {
@@ -127,10 +126,7 @@ export function EffectHead({ id, effect, system, edit }: {
           <span className="spacer" />
           <Button size="sm" variant="ghost" title={t('editor.propsTitle')} ariaLabel={more ? t('common:fold.collapse', { name: t('editor.props') }) : t('common:fold.expand', { name: t('editor.props') })} onClick={() => setMore(!more)}>{more ? t('editor.propsCollapse') : t('editor.props')}</Button>
           <DangerButton size="sm" onConfirm={() => {
-            editSystem(draft => {
-              delete draft.effects[id];
-              draft.grants = (draft.grants ?? []).filter(x => x !== id);
-            });
+            removeEffect(id);
             pick({ activeEffectId: null });
           }}>
             {t('common:delete')}

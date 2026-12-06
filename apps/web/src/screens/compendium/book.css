@@ -47,3 +47,10 @@
 .book-split { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--s-4); align-items: start; }
 .book-split__aside { display: flex; flex-direction: column; gap: var(--s-3); }
 @media (max-width: 1100px) { .book-split { grid-template-columns: minmax(0, 1fr); } }
+
+.book-effects { display: flex; flex-direction: column; }
+.book-effects__item { border-top: 1px solid var(--surface-sunken); }
+.book-effects__row { display: flex; align-items: center; gap: 10px; width: 100%; padding: var(--s-2) 0; border: 0; background: transparent; color: var(--text); text-align: left; cursor: pointer; }
+.book-effects__name { font-weight: 500; }
+.book-effects__body { padding: var(--s-2) 0 var(--s-3); }
+.book-effects__add { display: flex; gap: var(--s-4); }

@@ -323,3 +323,64 @@ describe('свойство основы — у записи-наследника
     expect(useWorld.getState().system.tables!.weapon!.columns!.map(c => c.key)).toEqual(['damage_dice']);
   });
 });
+
+describe('CompendiumScreen: свои эффекты записи', () => {
+  beforeEach(() => {
+    useWorld.setState(state => ({
+      ...state,
+      system: {
+        ...state.system,
+        effects: {},
+        tables: {
+          weapon: { shape: 'book', use: 'item', label: 'Оружие', block: 'Снаряжение', columns: [] },
+        },
+      },
+      compendium: {
+        records: [
+          { id: 'sword', table: 'weapon', label: 'Меч', cells: {} },
+          { id: 'axe', table: 'weapon', label: 'Топор', cells: {}, effects: { axe_fury: { label: 'Ярость топора', activation: 'passive', duration: { kind: 'permanent' } } } },
+        ],
+      },
+      activeRecordId: 'sword',
+    }));
+  });
+
+  it('«+ эффект висит» кладёт эффект в запись, а не в систему', () => {
+    renderOpen(<CompendiumScreen />);
+    expect(screen.getByText('своих эффектов нет')).toBeTruthy();
+    fireEvent.click(screen.getByText('+ эффект висит'));
+    const state = useWorld.getState();
+    const record = state.compendium.records!.find(r => r.id === 'sword')!;
+    expect(Object.keys(record.effects ?? {})).toHaveLength(1);
+    expect(Object.keys(state.system.effects)).toHaveLength(0);
+  });
+
+  it('свой эффект виден в выборе у своей кнопки, чужой записи — нет', () => {
+    useWorld.setState(state => ({
+      compendium: {
+        ...state.compendium,
+        records: state.compendium.records!.map(r => r.id === 'sword'
+          ? { ...r, effects: { sword_glow: { label: 'Свет меча', activation: 'manual', params: [], steps: [] } }, bindings: [{ label: 'Блеск', args: {} }] }
+          : r),
+      },
+    }));
+    renderOpen(<CompendiumScreen />);
+    const labels = [...document.querySelectorAll<HTMLElement>('.combo input')].flatMap(box => comboOptions(box).map(item => item.label));
+    expect(labels).toContain('Свет меча');
+    expect(labels).not.toContain('Ярость топора');
+  });
+
+  it('переименование эффекта внутри записи правит запись, а не систему', () => {
+    renderOpen(<CompendiumScreen />);
+    fireEvent.click(screen.getByText('+ эффект висит'));
+    const before = useWorld.getState().compendium.records!.find(r => r.id === 'sword')!;
+    expect(Object.keys(before.effects ?? {})).toHaveLength(1);
+    const input = screen.getAllByPlaceholderText('как зовётся эффект')[0]!;
+    fireEvent.change(input, { target: { value: 'Сияние' } });
+    fireEvent.blur(input);
+    const state = useWorld.getState();
+    const labels = Object.values(state.compendium.records!.find(r => r.id === 'sword')!.effects ?? {}).map(e => e.label);
+    expect(labels).toContain('Сияние');
+    expect(Object.keys(state.system.effects)).toHaveLength(0);
+  });
+});

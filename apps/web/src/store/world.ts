@@ -90,6 +90,8 @@ export interface WorldState {
 
   editSystem: (edit: (draft: System) => void) => void;
   editEffect: (id: string, edit: (draft: Effect) => void) => void;
+  rekeyEffect: (id: string, next: string) => void;
+  removeEffect: (id: string) => void;
   editColumn: (table: string, key: string, edit: (draft: Column) => void) => void;
   editRules: (edit: (draft: System) => void) => void;
   editCompendium: (edit: (draft: Compendium) => void) => void;
@@ -191,6 +193,13 @@ export const useWorld = create<WorldState>()(persist((set, get) => ({
   editEffect: (id, edit) => {
     if (get().viewing) return;
     useFormulaBar.getState().flush();
+    if (!get().system.effects[id] && bookHomeOf(get().compendium, id)) {
+      get().editCompendium(draft => {
+        const home = bookHomeOf(draft, id);
+        if (home) edit(home[id]!);
+      });
+      return;
+    }
     set(state => {
       if (state.viewing) return {};
       const current = state.system.effects[id];
@@ -200,6 +209,42 @@ export const useWorld = create<WorldState>()(persist((set, get) => ({
       const patch = { system: { ...state.system, effects: { ...state.system.effects, [id]: draft } } };
       noted(state, patch, JSON.stringify(draft) === JSON.stringify(current));
       return patch;
+    });
+  },
+
+  rekeyEffect: (id, next) => {
+    const { system, compendium } = get();
+    if (next === id || system.effects[next] || bookHomeOf(compendium, next)) return;
+    const rename = (all: Record<string, Effect>): Record<string, Effect> =>
+      Object.fromEntries(Object.entries(all).map(([key, value]) => [key === id ? next : key, value]));
+    if (system.effects[id]) {
+      get().editSystem(draft => { draft.effects = rename(draft.effects); });
+      return;
+    }
+    get().editCompendium(draft => {
+      if (draft.effects?.[id]) draft.effects = rename(draft.effects);
+      for (const record of draft.records ?? []) if (record.effects?.[id]) record.effects = rename(record.effects);
+    });
+  },
+
+  removeEffect: id => {
+    if (get().system.effects[id]) {
+      get().editSystem(draft => {
+        delete draft.effects[id];
+        draft.grants = (draft.grants ?? []).filter(x => x !== id);
+      });
+      return;
+    }
+    get().editCompendium(draft => {
+      if (draft.effects?.[id]) {
+        delete draft.effects[id];
+        if (!Object.keys(draft.effects).length) delete draft.effects;
+      }
+      for (const record of draft.records ?? []) {
+        if (!record.effects?.[id]) continue;
+        delete record.effects[id];
+        if (!Object.keys(record.effects).length) delete record.effects;
+      }
     });
   },
 
@@ -393,4 +438,10 @@ export function useBook(): Compendium {
   const system = useWorld(s => s.system);
   const compendium = useWorld(s => s.compendium);
   return useMemo(() => withLibrary(system, compendium), [system, compendium]);
+}
+
+export function bookHomeOf(compendium: Compendium | null | undefined, id: string): Record<string, Effect> | null {
+  if (compendium?.effects?.[id]) return compendium.effects;
+  for (const record of compendium?.records ?? []) if (record.effects?.[id]) return record.effects;
+  return null;
 }

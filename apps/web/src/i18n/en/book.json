@@ -91,6 +91,13 @@
       "none": "No buttons — neither on the type nor on this record.",
       "fromKind": "from the type"
     },
+    "effects": {
+      "title": "Own effects",
+      "sub": "only on this record; the rules do not know them",
+      "none": "no own effects",
+      "addButton": "+ button effect",
+      "addWorn": "+ hanging effect"
+    },
     "grants": {
       "title": "What it gives the holder",
       "sub": "while worn or learned"
