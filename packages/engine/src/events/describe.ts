@@ -218,7 +218,7 @@ export function describeParts(
     if (trace.type === 'check' && trace.blind) {
       const words = outcomeWords(system, (trace.tags as string[] | undefined) ?? []);
       const tags = (trace.tags as string[] | undefined) ?? [];
-      const title = tags.length ? rollTitle(system, tags, tr`Проверка`) : refLabel(step?.value) ?? tr`Проверка`;
+      const title = tags.length ? rollTitle(system, tags, tr`Проверка`) : refLabel(step?.value, trace.within) ?? tr`Проверка`;
       const told = trace.success === undefined ? tr`исход не выяснен`
         : `${trace.success ? words.success : words.fail} ${trace.forced != null ? `(${forcedWords(trace.forced, Boolean(trace.success))})` : tr`(по ответу)`}`;
       return `${title}: ${trace.total} — ${told}`;
@@ -230,7 +230,7 @@ export function describeParts(
       const forced = trace.forced != null ? ` (${forcedWords(trace.forced, Boolean(trace.success))})` : '';
       const verdict = (trace.success ? words.success : words.fail) + forced + degree;
       const tags = (trace.tags as string[] | undefined) ?? [];
-      const title = tags.length ? rollTitle(system, tags, tr`Проверка`) : refLabel(step?.value) ?? tr`Проверка`;
+      const title = tags.length ? rollTitle(system, tags, tr`Проверка`) : refLabel(step?.value, trace.within) ?? tr`Проверка`;
       const faced = Array.isArray(trace.faced) ? (trace.faced as FacedTrace[]).map(facedText) : [];
       const secret = typeof trace.versusTag === 'string' && isSecret(fieldOf(system, trace.versusTag));
       const closed = typeof trace.of === 'string' && isSecret(fieldOf(system, trace.of));
