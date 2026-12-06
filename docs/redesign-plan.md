@@ -63,13 +63,16 @@
 - Общий вид — один выровненный список, не сетка.
 - Настройки колонки — всплывающим окном у колонки; сложная колонка (формула, «много», по наборам) — диалогом.
 
-## 5. Эффекты (Effects, EffectEdit, EffectEditV2, EffectSun, StepForm, StepSun)
+## 5. Эффекты (Effects, EffectFinal, InputPop, InputDialog, EffectAddStep, SunSync, Do…)
 
-`screens/constructor/effects/` (`effects-tab.tsx`, `effect-editor.tsx`, `chain.tsx`, `params-editor.tsx`,
-`returns-editor.tsx`, `sun/`).
-- Классическая форма — как EffectEdit (первая версия). Свёрнутые шаги — со сводкой и плашками-именами.
-- Входы различаются видом по типу; что шаг отдаёт — видно у шага.
-- «Пузыри» — без наложения подписей (раскладка с проверкой пересечений, как в EffectSun).
+`screens/constructor/effects/` (`effects-tab.tsx`, `effect-editor.tsx`, `chain.tsx`, `cards/step-shell.tsx`,
+`trial-strip.tsx`, `params-editor.tsx`, `add-step-menu.tsx`, `sun/`); проба — `engine/trial.ts` и движок
+`events/trial-plan.ts` (`docs/trial-spread.md`).
+- Полоса «Проверим»: поля А и Б и входы чипами с замком, «Прогнать ещё», «Что выпало» для А и Б.
+- Входы — таблицей с голубым столбцом пробы; щелчок — окно «Убрать вход / Все настройки / Готово».
+- Шаги — строками с одной нумерацией (`effects/numbering.ts`), раскрытие на месте по одному, раскрытый шаг — по макету
+  своего вида (Do…); «+ шаг» между шагами и в конец, меню по группам.
+- «Пузыри» — те же номера, тот же открытый шаг справа, та же полоса пробы внизу.
 
 ## 6. Вещи и умения, компендиум (Items, ItemType, BookEdit)
 
