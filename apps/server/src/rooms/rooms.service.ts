@@ -14,7 +14,7 @@ import type {
   RoomState, RoomSummary, RoomDelta, JournalEntry, ActIntent, WorldSheets, TurnIntent, AnswerIntent, CancelIntent, ClockState, PendingState,
   Sheet, SheetLook, System, Compendium, StoredValue, LogEntry, LogCard, Place, Places, TableRules, UpgradePlan, SceneState, Lasts, Backdrop, BackdropSeen, RoomModule, ModuleManifest, ModuleSetting, ModuleReset,
 } from '@vtt/schema';
-import { flattenSystem, withBook, isNobody, perform, authorize, unseenSheet, healthTags, closedOf, sceneProblem, shows, archiveShown, parseItemTag, migrateSheets, diffSystems, lintSystem, errorsOf, describeWhere, calcAll, newPass, serializeSheet, emptyJournal, deskOf, hasDesk, blankDesk, freshSheet, isDesk, DESK_ID, idleClock, EngineError, askOneWords, askDeskTitle, knows, findField, NO_SHEET, mainLang, inSystemTongue, inTongue, QUIET, rulesOf, tidyRules, healthSteps, showsIn } from '@vtt/engine';
+import { flattenSystem, withBook, isNobody, perform, authorize, unseenSheet, healthTags, closedOf, sceneProblem, shows, archiveShown, parseItemTag, migrateSheets, diffSystems, lintSystem, errorsOf, describeWhere, calcAll, newPass, serializeSheet, emptyJournal, deskOf, hasDesk, blankDesk, freshSheet, isDesk, DESK_ID, idleClock, EngineError, askOneWords, askDeskTitle, knows, findField, NO_SHEET, mainLang, inSystemTongue, inTongue, rulesOf, tidyRules, healthSteps, showsIn } from '@vtt/engine';
 import type { Op, Performed, Want, Journal, Question, ActingRules } from '@vtt/engine';
 import { say, sayIn, langNow } from '../common/words.ts';
 
@@ -441,7 +441,7 @@ export class RoomsService {
       const record = this.store.pending<PendingRecord>(intent.roomId);
       if (!record || record.id !== intent.pendingId) throw new BadRequestException(say`стол никого не ждёт — этот вопрос уже закрыт`);
       this.allow(room, userId, { kind: 'answer', sheetId: record.question.sheetId });
-      const offered = new Set([...record.question.offers.map(o => o.id), ...(record.question.mute ? [QUIET] : [])]);
+      const offered = new Set(record.question.offers.map(o => o.id));
       const stray = intent.chosen.find(id => !offered.has(id));
       if (stray) throw new BadRequestException(say`реакция «${stray}» сейчас не предлагается; можно: ${[...offered].join(', ') || say`(ничего)`}`);
       if (record.question.one && intent.chosen.length !== 1) throw new BadRequestException(`${inTongue(langNow(), askOneWords)}: ${record.question.offers.map(o => o.label).join(' / ')}`);
@@ -843,7 +843,7 @@ export class RoomsService {
         : question.window === 'after'
           ? told`${name}: на вас подействовали${by} — ответить реакцией?`
           : told`${name}: на вас действуют${by} — ответить реакцией?`,
-      options: [...question.offers.map(o => ({ id: o.id, label: o.label })), ...(question.mute ? [{ id: QUIET, label: told`не спрашивать до конца хода` }] : [])],
+      options: question.offers.map(o => ({ id: o.id, label: o.label })),
       preview: question.preview,
       ...(question.one ? { one: true } : {}),
       ...(record.hidden ? { hidden: true } : {}),

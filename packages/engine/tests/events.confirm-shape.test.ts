@@ -1,9 +1,6 @@
 import { group, test, eq, ok, deepEq } from './harness.ts';
 import { act } from '../src/core/act.ts';
-import { emptyJournal, QUIET } from '../src/core/external.ts';
-import { perform } from '../src/core/perform.ts';
-import { fight } from './play.ts';
-import type { Clock } from '../src/engine/clock.ts';
+import { emptyJournal } from '../src/core/external.ts';
 import type { Journal, Question, TableRules } from '../src/core/external.ts';
 import type { System, Sheet, Compendium } from '../src/model/types.ts';
 
@@ -127,58 +124,6 @@ group('вопрос «после» тоже показывает бросок', 
   test('настройка стола «показывать бросок» доходит и до вопроса «после»', () => {
     const preview = play({ щит: answerBack({}) }, 14, yes, { reactionRolls: true }).questions[0]!.preview;
     ok(preview.some(line => line.includes('[14]')), preview.join(' | '));
-  });
-});
-
-group('ответ «не спрашивать до конца хода»', () => {
-  const battle = fight('а', 'б');
-  const once = (sheets: Sheet[], clock: Clock | null, answer: string[] | null) => {
-    let journal: Journal = emptyJournal();
-    const questions: Question[] = [];
-    for (let round = 0; round < 8; round++) {
-      const out = act({ system: system({ щит: shield({}) }), compendium: book, clock, sheets, die: () => 14, journal }, { actionId: 'приём:0', fromId: 'а', toIds: ['б'] });
-      if (out.kind === 'done') return { questions, sheets: out.sheets, log: out.log };
-      questions.push(out.question);
-      journal = { ...out.journal, answers: { ...out.journal.answers, [out.question.key]: answer ?? [] } };
-    }
-    throw new Error('вопросы без конца');
-  };
-  const start = () => [sheet('а'), sheet('б', ['щит'])];
-
-  test('вне боя ответ не предлагается, в бою — предлагается', () => {
-    ok(!once(start(), null, null).questions[0]!.mute);
-    eq(once(start(), battle, null).questions[0]!.mute, true);
-  });
-
-  test('ответ запоминается на листе: реакция не сработала, второй раз за ход не спрашивают, в журнале сказано почему', () => {
-    const first = once(start(), battle, [QUIET]);
-    eq(first.questions.length, 1);
-    deepEq(first.sheets.find(one => one.id === 'б')!.quiet, ['щит']);
-    eq(first.sheets.find(one => one.id === 'б')!.values.хп, 15);
-    ok(first.log.join(' · ').includes('до конца хода не спрашивать — Щит'), first.log.join(' · '));
-    eq(once(first.sheets, battle, null).questions.length, 0);
-  });
-
-  test('реакция вместе с «не спрашивать»: реакция срабатывает, дальше за ход не спрашивают', () => {
-    const first = once(start(), battle, ['щит', QUIET]);
-    eq(first.questions.length, 1);
-    eq(first.sheets.find(one => one.id === 'б')!.values.хп, 20);
-    deepEq(first.sheets.find(one => one.id === 'б')!.quiet, ['щит']);
-    eq(once(first.sheets, battle, null).questions.length, 0);
-  });
-
-  test('вне боя «не спрашивать» не принимается — посторонний ответ', () => {
-    let threw = '';
-    try { once(start(), null, ['щит', QUIET]); } catch (error) { threw = String(error); }
-    ok(threw.includes('не предлагается'), threw);
-  });
-
-  test('конец хода снимает запомненное — снова спрашивают', () => {
-    const first = once(start(), battle, [QUIET]);
-    const turned = perform({ system: system({ щит: shield({}) }), compendium: book, clock: battle, sheets: first.sheets, die: () => 1 }, { op: 'turn', turn: 'next' });
-    if (turned.kind !== 'done') throw new Error('ход не сменился');
-    eq(turned.sheets.find(one => one.id === 'б')!.quiet, undefined);
-    eq(once(turned.sheets, turned.clock, null).questions.length, 1);
   });
 });
 

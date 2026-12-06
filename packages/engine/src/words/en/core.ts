@@ -238,7 +238,6 @@ export const CORE: Record<string, string> = {
   "{0} · итог": "{0} · result",
   "{0} · степени": "{0} · margin",
   "{0}: ступень по степеням, а степеней правило не считает — задайте порог или «Степени числом»": "{0}: tier by degrees, but the rule does not count degrees — set a threshold or “Degrees by number”",
-  "{0}: до конца хода не спрашивать — {1}": "{0}: do not ask until the end of the turn — {1}",
   "реакция «{0}» сейчас не предлагается; можно: {1}": "reaction “{0}” is not offered now; available: {1}",
   "(ничего)": "(nothing)",
   "реакция «{0}»": "reaction “{0}”",

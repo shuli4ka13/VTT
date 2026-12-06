@@ -109,7 +109,6 @@ export const EN: Readonly<Record<string, string>> = {
   "{0}: кости выпали — воспользоваться?": "{0}: dice rolled — use it?",
   "{0}: на вас подействовали{1} — ответить реакцией?": "{0}: you have been acted upon{1} — respond with a reaction?",
   "{0}: на вас действуют{1} — ответить реакцией?": "{0}: you are being acted upon{1} — respond with a reaction?",
-  "не спрашивать до конца хода": "do not ask until the end of the turn",
   "комнаты «{0}» нет": "there is no room “{0}”",
   "Ведущий бросает втайне": "The game master rolls in secret",
   "Стол ждёт решения ведущего": "The table is waiting for the GM’s decision",

@@ -6,7 +6,7 @@ export { authorize, fieldByGm, fieldByRules, fieldUnseen, groupByGm, noSheetHere
 export type { Member, Room, Want } from '../core/authorize.ts';
 export { archiveShown, circleOf, handEdited, isSecret, isService, knows, sheetsFor, shows } from '../model/roles.ts';
 export type { Circle, Viewer } from '../model/roles.ts';
-export { emptyJournal, QUIET } from '../core/external.ts';
+export { emptyJournal } from '../core/external.ts';
 export { showsIn } from '../core/log.ts';
 export type { Card, CardAdd, CardDie, CardLanded, CardRoll, CardRow, Show } from '../core/log.ts';
 export { BUILT_FX } from '../engine/steps/show.ts';

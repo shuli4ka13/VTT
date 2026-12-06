@@ -45,7 +45,7 @@ import type { Clock } from '../engine/clock.ts';
 import type { Pass } from '../engine/calc.ts';
 import type { EmittedEvent, NestedRun } from '../engine/rule.ts';
 import type { System, Sheet, Compendium, Step, Param, StoredValue, WornEffect, Die, Effect } from '../model/types.ts';
-import { Pause, QUIET } from './external.ts';
+import { Pause } from './external.ts';
 import { askOneWords, askRolled, outcomeYes, outcomeNo, sayYes, sayNo, softWords, nobodyWords, ASK_YES, ASK_NO } from '../words/steps.ts';
 import type { External, Question, Offer, TableRules } from './external.ts';
 import type { Path, Window } from './path.ts';
@@ -1152,7 +1152,7 @@ export class Run {
             const who = [shows.has('actor') ? this.sheet(call.home)?.name ?? call.home : '', shows.has('action') ? call.label : ''].filter(Boolean).join(' — ');
             const lines = call.top ? previewLines(this.system, call.effectId, [...(call.lead ?? []), ...tried.report.trace], { roll: shows.has('roll'), versus: shows.has('versus') }) : [];
             const answered = this.ask({
-              key: qpath.key, sheetId: answerer, window: 'target', label: call.top ? '' : call.label, ...this.textOf(offers), ...this.muting,
+              key: qpath.key, sheetId: answerer, window: 'target', label: call.top ? '' : call.label, ...this.textOf(offers),
               offers: offers.map(one => one.offer), results: tried.results,
               preview: [...(who ? [who] : []), ...lines],
             }, offers, call.hop, qpath);
@@ -1201,7 +1201,7 @@ export class Run {
           ? done.filter(out => out.call.top).flatMap(out => previewLines(this.system, out.call.effectId, [...(out.call.lead ?? []), ...out.report.trace], parts))
           : [];
         entries.push(...this.ask({
-          key: apath.key, sheetId: answerer, window: 'after', label: only && !only.call.top ? only.call.label : '', ...this.textOf(mine), ...this.muting,
+          key: apath.key, sheetId: answerer, window: 'after', label: only && !only.call.top ? only.call.label : '', ...this.textOf(mine),
           offers: mine.map(found => found.offer), results: only?.results ?? {}, preview: [...(who ? [who] : []), ...new Set(lines)],
         }, mine, done[0]!.call.hop, apath).entries);
         flush(entries);
@@ -1515,13 +1515,6 @@ export class Run {
 
   moment(moment: MomentKey, subjects: readonly string[], path: Path): { sheetId: string; effectId: string }[] {
     const expired: { sheetId: string; effectId: string }[] = [];
-    if (moment === 'turn-end' || moment === 'combat-end') {
-      for (const sheet of [...this.state.sheets]) {
-        if (!sheet.quiet?.length) continue;
-        const { quiet: _quiet, ...rest } = sheet;
-        this.state.put(rest);
-      }
-    }
     for (const sheetId of subjects) {
       const lapsed = lapse({ moment, sheetId }, [...this.state.sheets], this.system, this.clock);
       this.state.replace(lapsed.sheets);
@@ -1780,35 +1773,19 @@ export class Run {
     }
   }
 
-  private get muting(): { mute?: true } {
-    return (this.clock?.round ?? 0) > 0 ? { mute: true } : {};
-  }
 
-  private hush(subs: readonly Sub[]): Entry[] {
-    const entries: Entry[] = [];
-    for (const sheetId of new Set(subs.map(sub => sub.sheetId))) {
-      const sheet = this.sheet(sheetId);
-      if (!sheet) continue;
-      const mine = subs.filter(sub => sub.sheetId === sheetId);
-      this.state.put({ ...sheet, quiet: [...new Set([...(sheet.quiet ?? []), ...mine.map(sub => sub.key)])] });
-      entries.push({ text: tr`${sheet.name}: до конца хода не спрашивать — ${[...new Set(mine.map(labelOf))].join(', ')}` });
-    }
-    return entries;
-  }
-
-  choose(question: Question): { chosen: string[]; skipped: boolean; quiet: boolean } {
+  choose(question: Question): { chosen: string[]; skipped: boolean } {
     const live = (question.window === 'seen' || question.window === 'step' || question.window === 'cost') && this.seenAsks > 0 && this.probing === 1;
     const known = this.isProbing && !live ? this.ext.peek(question.key) : null;
     if (this.gathering && this.isProbing && !live && known === null) this.unanswered = true;
     const answered = this.isProbing && !live
       ? { chosen: known ?? [], byPerson: false }
       : this.ext.ask(question);
-    const quiet = question.mute === true && answered.chosen.includes(QUIET);
     const { byPerson } = answered;
-    const unique = [...new Set(quiet ? answered.chosen.filter(id => id !== QUIET) : answered.chosen)];
+    const unique = [...new Set(answered.chosen)];
     const stray = unique.find(id => !question.offers.some(offer => offer.id === id));
     if (stray) throw new EngineError(tr`реакция «${stray}» сейчас не предлагается; можно: ${question.offers.map(o => o.label ?? o.id).join(', ') || tr`(ничего)`}`);
-    return { chosen: unique, skipped: byPerson && !unique.length && !quiet, quiet };
+    return { chosen: unique, skipped: byPerson && !unique.length };
   }
 
   private rollSaid(effectId: string, name: string): string {
@@ -1851,7 +1828,7 @@ export class Run {
     for (const one of nested) lastOf.set(one.event, one);
     const wanted = new Set(keys);
     for (const sub of this.subs(sheet)) {
-      if (!sub.handler.confirm || (sheet.quiet ?? []).includes(sub.key)) continue;
+      if (!sub.handler.confirm) continue;
       const on = sub.handler.on;
       const pay = qpath.pick(sub.key).pay();
       if (wanted.has(on)) {
@@ -1898,8 +1875,8 @@ export class Run {
   }
 
   private ask(question: Question, offers: OfferFound[], hop: number, path: Path): { entries: Entry[]; accepted: boolean } {
-    const { chosen, skipped, quiet } = this.choose(question);
-    const entries: Entry[] = quiet ? this.hush(offers.flatMap(found => found.picks.map(pick => pick.sub))) : [];
+    const { chosen, skipped } = this.choose(question);
+    const entries: Entry[] = [];
     let accepted = false;
     for (const id of chosen) {
       const found = offers.find(offer => offer.offer.id === id)!;
@@ -1931,7 +1908,7 @@ export class Run {
       for (const [answerer, mine] of this.byAnswerer(offers, holder.id, null, null)) {
         const apath = answerer === holder.id ? qpath : qpath.to(answerer);
         entries.push(...this.ask({
-          key: apath.key, sheetId: answerer, window, label, ...this.textOf(mine), ...this.muting, offers: mine.map(found => found.offer), results: seed, preview: [],
+          key: apath.key, sheetId: answerer, window, label, ...this.textOf(mine), offers: mine.map(found => found.offer), results: seed, preview: [],
         }, mine, 0, apath).entries);
       }
     }
@@ -1958,7 +1935,7 @@ export class Run {
         const listening = (confirm: boolean): Sub[] => {
           const sheet = this.sheet(sheetId);
           if (!sheet) return [];
-          return this.subs(sheet).filter(sub => sub.handler.on === 'seen' && Boolean(sub.handler.confirm) === confirm && tagsFit(sub.handler, tags) && !(confirm && (sheet.quiet ?? []).includes(sub.key)));
+          return this.subs(sheet).filter(sub => sub.handler.on === 'seen' && Boolean(sub.handler.confirm) === confirm && tagsFit(sub.handler, tags));
         };
         for (const sub of listening(false)) {
           const out = this.react(sub, {
@@ -1984,11 +1961,10 @@ export class Run {
         if (this.world.table?.reactionRolls) shows.add('roll');
         const only = byKey.size === 1 ? [...byKey.values()][0]!.offer.text : undefined;
         const question: Question = {
-          key: qpath.key, sheetId, window: 'seen', label: '', ...(only ? { text: only } : {}), ...this.muting, offers: [...byKey.values()].map(one => one.offer), results: seed(),
+          key: qpath.key, sheetId, window: 'seen', label: '', ...(only ? { text: only } : {}), offers: [...byKey.values()].map(one => one.offer), results: seed(),
           preview: !shows.has('roll') ? [] : [`${rollTitle(tr`Бросок`, [...tags], this.system)}: [${now.dice.rolls.join(', ')}]${addendsText(cell.value.addends)}${shown ? ` + ${shown.label ? `${shown.label}: ` : ''}${shown.value}` : ''} → ${now.total + cell.bonus}${CALL_WORDS.roll.canceled(cell.value.canceled ?? [])}`],
         };
-        const { chosen, skipped, quiet } = this.choose(question);
-        if (quiet) sink.after.push(...this.hush([...byKey.values()].flatMap(one => one.subs)));
+        const { chosen, skipped } = this.choose(question);
         for (const id of chosen) {
           const found = byKey.get(id)!;
           const pick = found.subs.find(sub => this.live(sub)) ?? found.subs[0]!;

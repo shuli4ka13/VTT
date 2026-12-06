@@ -9,9 +9,9 @@ export class SheetShapeError extends Error {
   }
 }
 
-const TOP_KEYS = ['id', 'systemId', 'of', 'group', 'name', 'values', 'has', 'effects', 'quiet', 'looks', 'look', 'archive'];
+const TOP_KEYS = ['id', 'systemId', 'of', 'group', 'name', 'values', 'has', 'effects', 'looks', 'look', 'archive'];
 
-const OPTIONAL_KEYS = ['of', 'group', 'quiet', 'looks', 'look', 'archive'];
+const OPTIONAL_KEYS = ['of', 'group', 'looks', 'look', 'archive'];
 
 const ARCHIVE_WHY = ['removed', 'retyped', 'computed', 'effect'];
 
@@ -132,7 +132,6 @@ export function deserializeSheet(json: string): Sheet {
     values: sortKeys(parsed.values) as Sheet['values'],
     has: parsed.has.map((e: { values?: object }) => ({ ...e, ...(e.values ? { values: { ...e.values } } : {}) })),
     effects: parsed.effects.map((e: { args?: object; bond?: object }) => ({ ...e, ...(e.args ? { args: { ...e.args } } : {}), ...(e.bond ? { bond: { ...e.bond } } : {}) })),
-    ...(Array.isArray(parsed.quiet) && parsed.quiet.length ? { quiet: [...parsed.quiet] } : {}),
     ...(parsed.looks ? { looks: parsed.looks.map((look: object) => ({ ...look })) } : {}),
     ...(parsed.look ? { look: parsed.look } : {}),
     ...(parsed.archive ? { archive: parsed.archive.map((entry: { value: unknown }) => ({ ...entry, ...(Array.isArray(entry.value) ? { value: [...entry.value] } : {}) })) } : {}),
