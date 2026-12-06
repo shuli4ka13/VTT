@@ -10,6 +10,7 @@ type Shared = {
   except?: string;
   hanging?: boolean;
   onCreate?: () => void;
+  createLabel?: string;
   kindId?: string;
 };
 
@@ -19,7 +20,7 @@ type Props = Shared & (
 );
 
 export function GrantsEditor(props: Props) {
-  const { system, except, hanging = false, onCreate, withArgs = false, kindId } = props;
+  const { system, except, hanging = false, onCreate, createLabel, withArgs = false, kindId } = props;
   const value = props.value as ItemGrant[] | undefined;
   const onChange = props.onChange as (next: ItemGrant[] | undefined) => void;
   const t = useT('records');
@@ -27,7 +28,7 @@ export function GrantsEditor(props: Props) {
   const options = Object.entries(system.effects)
     .filter(([key, effect]) => key !== except && !called.has(key) && !(hanging && isPipeline(effect)))
     .map(([key, effect]) => ({ value: key, label: effect.label || key, group: isPipeline(effect) ? t('grants.buttons') : t('grants.rules') }));
-  const create = onCreate ? <Button size="sm" variant="ghost" onClick={onCreate}>{t('grants.create')}</Button> : null;
+  const create = onCreate ? <Button size="sm" variant="ghost" onClick={onCreate}>{createLabel ?? t('grants.create')}</Button> : null;
   if (!options.length && !(value ?? []).length) {
     return (
       <div className="inline inline--tight">
