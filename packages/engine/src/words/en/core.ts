@@ -76,6 +76,8 @@ export const CORE: Record<string, string> = {
   "{0}: бросают {1} поля, а в кости «{2}» видов: {3} — их должно быть поровну": "{0}: the field rolls {1}, but die “{2}” has {3} kinds — there must be equally many",
   "{0}: грани задаёт проверка, а кость «{1}» составная — возьмите кость из одного вида": "{0}: the check sets the faces, but die “{1}” is compound — take a die of a single kind",
   "{0}: оставить можно целое число костей, а вышло {1}": "{0}: a whole number of dice can be kept, but came out {1}",
+  "оставить {0} лучших": "keep {0} highest",
+  "оставить {0} худших": "keep {0} lowest",
   "«{0}» — составная кость, числом её не записать": "“{0}” is a compound die, it cannot be written as a number",
   "{0}к{1}": "{0}d{1}",
   "«добавить кость» нечего добавлять: в броске нет костей": "“add a die”: nothing to add — there are no dice in the roll",

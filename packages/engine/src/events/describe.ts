@@ -99,7 +99,7 @@ export function rollLine(row: CardRoll): string {
 export function describeParts(
   entry: { fromId: string; toId: string; report: any },
   system: System, sheets: Sheet[], compendium?: Compendium | null,
-): { head: string; lines: string[]; card: Card | null } {
+): { head: string; lines: string[]; card: Card | null; ahead: Ahead | null } {
   const nameOf = (id: string) => sheets.find(s => s.id === id)?.name ?? id;
   const label = String(entry.report.label ?? '') || effectLabelOf(system, entry.report.effect);
   const head = isNobody(entry.toId)
@@ -344,5 +344,39 @@ export function describeParts(
     ...(told.length ? [{ kind: 'text' as const, text: told.join('; ') }] : []),
     ...(stop ? [{ kind: 'text' as const, text: stop, ...(changed ? {} : { outcome: true as const }) }] : []),
   ];
-  return { head, lines, card: rows.some(row => row.kind !== 'text') ? { rows } : null };
+  const traces = (entry.report.trace ?? []) as Record<string, any>[];
+  const ahead = ((): Ahead | null => {
+    const first = traces.findIndex(trace => thrown(trace) && trace.by === entry.fromId && !trace.skipped && !trace.unknown && !trace.landed);
+    const rolled = first < 0 ? null : traces[first]!;
+    const check = traces.slice(first + 1).find(trace => trace.type === 'check' && !trace.skipped && (!rolled || trace.within === rolled.within));
+    const tag = typeof check?.versusTag === 'string' ? check.versusTag : undefined;
+    const known = check && !check.blind && !check.unknown && typeof check.versus === 'number' && !(tag && isSecret(fieldOf(system, tag)));
+    const versusLabel = (): { label?: string } => {
+      const said = tag ? labelOf(tag) : refLabel(stepOf(check!)?.versus, check!.within);
+      return said && said !== String(check!.versus) ? { label: said } : known ? {} : { label: tr`порог` };
+    };
+    const rowOf = (one: Record<string, any>): Ahead['roll'] => {
+      const row = rollRow(one);
+      const shifted = typeof one.shifted === 'number' ? one.shifted : 0;
+      const added = typeof one.added === 'number' ? one.added : 0;
+      const field = typeof one.field === 'string' ? one.field : null;
+      const bonus = field && row.bonus ? { label: labelOf(field), value: row.bonus.value - shifted - added } : row.bonus;
+      const adds = [
+        ...(shifted ? [{ label: refLabel(stepOf(one)?.shift, one.within) ?? tr`поправка`, value: shifted }] : []),
+        ...(added ? [{ label: refLabel(stepOf(one)?.bonus, one.within) ?? tr`Бонус`, value: added }] : []),
+        ...row.adds,
+      ];
+      return { ...row, adds, ...(bonus ? { bonus } : {}), ...(typeof one.spec === 'string' && one.spec ? { spec: one.spec } : {}) };
+    };
+    return rolled || check ? {
+      ...(rolled ? { roll: rowOf(rolled) } : {}),
+      ...(check ? { versus: { ...versusLabel(), ...(known ? { value: check.versus as number } : {}), ...(tag ? { tag } : {}) } } : {}),
+    } : null;
+  })();
+  return { head, lines, card: rows.some(row => row.kind !== 'text') ? { rows } : null, ahead };
+}
+
+export interface Ahead {
+  roll?: CardRoll & { spec?: string };
+  versus?: { label?: string; value?: number; tag?: string };
 }

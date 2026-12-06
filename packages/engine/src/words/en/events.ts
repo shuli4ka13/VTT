@@ -21,6 +21,7 @@ export const EVENTS: Record<string, string> = {
   "снять «{0}»": "remove “{0}”",
   "бросает цель: {0}": "the target rolls: {0}",
   "на цель легло бы: {0}": "the target would take: {0}",
+  "поправка": "adjustment",
   "кости выпали": "dice rolled",
   "бросок окончен": "roll finished",
   "не хватает «{0}»": "not enough “{0}”",

@@ -2,7 +2,7 @@ import { NotKnown } from '../errors.ts';
 import { hasUnknown } from '../../formula/index.ts';
 import type { Would } from '../../core/log.ts';
 import { EngineError } from '../errors.ts';
-import { withKeep, times as timesOf, addendsText } from '../../core/dice.ts';
+import { withKeep, times as timesOf, addendsText, claimSaid } from '../../core/dice.ts';
 import { dieSpec } from '../../core/dice-addend.ts';
 import type { DieReader } from '../../core/dice-addend.ts';
 import type { RollResult, Spec } from '../../core/dice.ts';
@@ -99,6 +99,7 @@ function fieldFinish(step: StepData, ctx: StepContext) {
   if (extra && made.threshold !== null) throw new EngineError(tr`${who(ctx)}: «${check.label}» сравнивают с порогом — прибавку к итогу не прибавить, пишите поправку к числу поля`);
   const total = made.total + extra;
   const result = made.thrown.result;
+  const shifted = shift && !has(check.count) && !has(check.sides) && Boolean(check.bonus) ? shift : 0;
   const roll: Rolled & { success?: boolean; margin?: number; degree?: string } = {
     ...result, total,
     versusShift: made.threshold === null ? made.thrown.roll.claim.versusShift : 0,
@@ -113,7 +114,7 @@ function fieldFinish(step: StepData, ctx: StepContext) {
     value: total,
     roll,
     trace: {
-      rolls: roll.dice.rolls, kept: roll.dice.kept, bonus: made.bonus + extra, total, by: at.sheet,
+      rolls: roll.dice.rolls, kept: roll.dice.kept, bonus: made.bonus + extra, total, by: at.sheet, spec: claimSaid(made.thrown.roll.claim), field: at.tag, ...(shifted ? { shifted } : {}), ...(extra ? { added: extra } : {}),
       ...(tags.length ? { tags } : {}),
       ...(made.thrown.roll.claim.read.kind !== 'sum' ? { read: made.thrown.roll.claim.read.kind } : {}),
       ...(made.thrown.roll.edits.length ? { edits: made.thrown.roll.edits } : {}),
@@ -155,7 +156,7 @@ export function finish(step: StepData, ctx: StepContext) {
     value: total,
     roll,
     trace: {
-      rolls: roll.dice.rolls, kept: roll.dice.kept, ...(thrown ? {} : { fixed }), bonus, total,
+      rolls: roll.dice.rolls, kept: roll.dice.kept, ...(thrown ? { spec: claimSaid(thrown.roll.claim) } : { fixed }), bonus, total,
       ...(by ? { by } : {}),
       ...(tags.length ? { tags } : {}),
       ...(thrown && thrown.roll.claim.read.kind !== 'sum' ? { read: thrown.roll.claim.read.kind } : {}),

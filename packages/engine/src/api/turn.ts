@@ -1,4 +1,6 @@
 export { act, aimOf } from '../core/act.ts';
+export { forecastOf } from '../core/forecast.ts';
+export type { Forecast } from '../core/forecast.ts';
 export type { Aim } from '../core/act.ts';
 export { authorize, fieldByGm, fieldByRules, fieldUnseen, groupByGm, noSheetHere, unseenSheet } from '../core/authorize.ts';
 export type { Member, Room, Want } from '../core/authorize.ts';
