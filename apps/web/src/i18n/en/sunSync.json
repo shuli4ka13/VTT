@@ -23,6 +23,8 @@
     "expandTitle": "Show every input and field of the trial",
     "collapseTitle": "Keep only the first ones in the row",
     "side": "{{side}} · {{name}}",
-    "change": "{{side}} · {{name}} {{from}} → {{to}}"
+    "change": "{{side}} · {{name}} {{from}} → {{to}}",
+    "die": "Die",
+    "versus": "{{total}} vs {{versus}}"
   }
 }

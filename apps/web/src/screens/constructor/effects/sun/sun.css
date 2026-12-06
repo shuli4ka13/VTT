@@ -240,6 +240,7 @@
 .sun-bar__pair { padding: 1px var(--s-2); border-radius: var(--r-1); background: var(--surface); }
 .sun-bar__more { color: var(--text-muted); }
 .sun-bar__sep { width: 1px; height: 20px; background: var(--accent-line); }
+.sun-bar__die { display: inline-flex; align-items: center; gap: var(--s-2); }
 .sun-bar__result { min-width: 0; font-size: var(--fs-1); }
 .sun-bar__result--bad { color: var(--danger); }
 .sun-bar .spacer { flex: 1; }

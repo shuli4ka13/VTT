@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent, ReactElement } from 'react';
 import { launchOf, sunOf } from '@vtt/engine';
+import { litOf } from '@vtt/engine';
 import type { Lit } from '@vtt/engine';
 import { useBook, useWorld } from '../../../../store/world.ts';
 import { useOpened } from '../../../../store/opened.ts';
@@ -64,7 +65,8 @@ function SunInner({ id, view }: { id: string; view: TrialView | null }): ReactEl
   const [mode, setMode] = useState<Mode>('inside');
   const [shut, setShut] = useState(true);
   const [notice, setNotice] = useState<unknown>(null);
-  const [lit, setLit] = useState<Lit | null>(null);
+  const [dockLit, setLit] = useState<Lit | null>(null);
+  const [cleared, setCleared] = useState<unknown>(null);
   const e = useT('sunEdit');
   const t = useT('sun');
   const narrow = useNarrow();
@@ -74,6 +76,12 @@ function SunInner({ id, view }: { id: string; view: TrialView | null }): ReactEl
   const lang = useLocale(state => state.lang);
   const sun = useMemo(() => sunOf(system, id, compendium), [system, id, compendium, lang]);
   const layout = useMemo(() => (sun ? layoutOf(sun, group => groupText(group, t, false)) : null), [sun, t]);
+  const trialLit = useMemo<Lit | null>(() => {
+    const effect = system.effects[id];
+    if (!view || !sun || !effect || view.trouble || !view.reports.length) return null;
+    try { return litOf(sun, effect as never, view.reports.map(one => one.report) as never); } catch { return null; }
+  }, [view, sun, system, id]);
+  const lit = view ? (cleared === view.reports ? null : trialLit) : dockLit;
   const early = useMemo(() => (sun ? earlyReads(system, sun) : new Map()), [sun, system]);
   const sharedCount = useMemo(() => callMap(system, id).usedBy.length, [system, id]);
   const own = system.effects[id];
@@ -200,7 +208,7 @@ function SunInner({ id, view }: { id: string; view: TrialView | null }): ReactEl
             {...(narrow ? {} : { onGrab: lifted })}
             lit={lit}
             early={early}
-            onClearLit={() => setLit(null)}
+            onClearLit={() => { if (view) setCleared(view.reports); else setLit(null); }}
           />
           {opened && selected && selected.what !== 'center' ? (
             <BubbleWindow

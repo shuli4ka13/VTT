@@ -25,6 +25,8 @@
     "expandTitle": "Показать все входы и поля пробы",
     "collapseTitle": "Оставить в строке только первые",
     "side": "{{side}} · {{name}}",
-    "change": "{{side}} · {{name}} {{from}} → {{to}}"
+    "change": "{{side}} · {{name}} {{from}} → {{to}}",
+    "die": "Кость",
+    "versus": "{{total}} против {{versus}}"
   }
 }

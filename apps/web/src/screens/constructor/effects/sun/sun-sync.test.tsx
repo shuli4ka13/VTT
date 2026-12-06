@@ -98,4 +98,19 @@ describe('пузыри и список шагов «Выстрела» держ�
     const selected = document.querySelector<HTMLElement>('.sun-bubble--ray[aria-pressed="true"]')!;
     expect(text(selected.querySelector('.sun-bubble__num'))).toBe('5');
   });
+
+  it('после «Прогнать ещё» лучи подсвечены, а итог называет исход и перемену Б', () => {
+    show('sun');
+    let seen = '';
+    for (let n = 0; n < 12 && !/Б · /.test(seen); n += 1) {
+      again();
+      seen = text(document.querySelector('.sun-bar__result'));
+    }
+    expect(document.querySelector('.sun-lit-legend')).not.toBeNull();
+    expect(document.querySelectorAll('.sun-bubble--lit, .sun-bubble--skipped, .sun-bubble--on').length).toBeGreaterThan(0);
+    expect(seen).toMatch(/^итог: (попал|промах) — \d+ против \d+/);
+    expect(seen).toMatch(/Б · .+ \d+ → \d+/);
+    act(() => { fireEvent.click(screen.getByRole('button', { name: 'снять подсветку' })); });
+    expect(document.querySelector('.sun-lit-legend')).toBeNull();
+  });
 });

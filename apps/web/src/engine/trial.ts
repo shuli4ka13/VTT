@@ -49,6 +49,8 @@ export const seeded = (start: number): (() => number) => {
   };
 };
 
+export type TrialReport = ReturnType<typeof trial>['reports'][number];
+
 export interface TrialChange { tag: string; from: unknown; to: unknown }
 
 export interface TrialOutcome {
@@ -58,6 +60,7 @@ export interface TrialOutcome {
   steps: TrialStepSaid[];
   changes: { actor: TrialChange[]; target: TrialChange[] };
   lines: string[];
+  reports: TrialReport[];
   trouble: string | null;
 }
 
@@ -100,10 +103,10 @@ function trialOnce(
     }
     return {
       plan, values, sheets: { actor: put.from, target: put.to }, steps: trialSteps(system as never, compendium as never, effectId, out),
-      changes, lines: out.lines, trouble: null,
+      changes, lines: out.lines, reports: out.reports, trouble: null,
     };
   } catch (err) {
-    return { plan, values, sheets: { actor: put.from, target: put.to }, steps: [], changes: empty, lines: [], trouble: (err as Error).message };
+    return { plan, values, sheets: { actor: put.from, target: put.to }, steps: [], changes: empty, lines: [], reports: [], trouble: (err as Error).message };
   }
 }
 
