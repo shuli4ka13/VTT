@@ -42,6 +42,11 @@ function homes(name: string, root: ParentNode): Element[] {
   for (const fold of root.querySelectorAll('.step-fold')) {
     if (same(textOf(fold), name)) { const card = fold.closest('.step-card'); if (card) out.add(card); }
   }
+  for (const title of root.querySelectorAll('.step-row__title')) {
+    const called = title.getAttribute('data-called');
+    const full = called ? `${textOf(title).replace(/ ·.*$/, '')} · ${called}` : textOf(title);
+    if (same(full, name)) { const card = title.closest('.step-card, .step-row'); if (card) out.add(card); }
+  }
   return [...out].filter(shown);
 }
 
@@ -63,6 +68,10 @@ export function findAnchor(anchor: Anchor | undefined, root: ParentNode = docume
   for (const place of places) {
     const found = [...place.querySelectorAll<HTMLElement>(NAMED)].find(el => shown(el) && same(textOf(el), anchor.text));
     if (found) return (found.closest<HTMLElement>(CLICKABLE) ?? found);
+  }
+  if (!anchor.in) {
+    const row = homes(anchor.text, root).find(el => el.classList.contains('step-row'));
+    if (row) return row as HTMLElement;
   }
   return null;
 }

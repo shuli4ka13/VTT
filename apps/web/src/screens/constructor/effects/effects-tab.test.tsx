@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
 import { renderOpen } from '../../../testing/render-open.tsx';
-import { within as within2, stepCard, pickCombo, comboOptions } from '../../../testing/cards.ts';
+import { within as within2, stepCard, addStep, pickCombo, comboOptions } from '../../../testing/cards.ts';
 import { EffectsTab } from './effects-tab.tsx';
 import { useWorld, emptySystem } from '../../../store/world.ts';
 import { CREATE_KINDS } from './words.ts';
@@ -59,39 +59,35 @@ describe('EffectsTab: палитра трёх понятий', () => {
     expect(heads).not.toContain('Занимает');
   });
 
-  it('палитра шагов — только виды движка, клик кладёт шаг', () => {
+  it('меню «+ шаг» — только виды движка по группам, выбор кладёт шаг', () => {
     withActor();
     renderOpen(<EffectsTab />);
-    const palette = screen.getAllByRole('button')
-      .filter(b => !b.closest('details'))
-      .filter(b => (b.textContent ?? '').trimStart().startsWith('+ '))
-      .map(b => b.textContent!.trim())
-      .filter(t => !CREATE_KINDS.some(kind => t === `+ ${kind.label.toLowerCase()}`)
-        && t !== '+ новый' && t !== '+ блок'
-        && t !== '+ вход' && t !== '+ вход' && t !== '+ итог' && t !== '+ привязка к якорю' && !t.startsWith('+ в «')
-        && !['+ блок', '+ метки', '+ описание для игрока', '+ занимает', '+ какие метки бывают', '+ сколько висит', '+ на основе'].includes(t));
-    expect(palette).toEqual(['+ бросок', '+ проверка', '+ изменение', '+ таблица', '+ для каждого из списка', '+ если', '+ спросить', '+ показать', '+ стоп', '+ число']);
-    fireEvent.click(screen.getAllByText('+ проверка')[0]!);
-    const card = screen.getByText('1 · Проверка').closest('.step-fold, .card') as HTMLElement;
-    expect(card).toBeTruthy();
-    expect(within(card).queryByText(/порог/i)).toBeNull();
-    fireEvent.click(screen.getAllByText('+ для каждого из списка')[0]!);
+    fireEvent.click(document.querySelector<HTMLElement>('.step-add-end__button')!);
+    const pills = [...document.querySelectorAll('.step-menu__item .step-plate')].map(one => one.textContent);
+    expect(pills).toEqual(['Бросок', 'Проверка', 'Таблица', 'Число', 'Изменение', 'Состояние', 'Вызов', 'Спросить', 'Показать', 'Если', 'Для каждого', 'Стоп', 'Плата']);
+    fireEvent.click(document.querySelector<HTMLElement>('.step-menu__veil')!);
+    addStep('Проверка');
+    const card = document.querySelector('.step-frame') as HTMLElement;
+    expect(card.querySelector('.step-plate')!.textContent).toBe('Проверка');
+    addStep('Для каждого');
     expect(screen.getByText(/2 · Для каждого из/)).toBeTruthy();
   });
 
-  it('шаги сворачиваются: одной строкой с пересказом, по одному и все сразу', () => {
+  it('щелчок по строке раскрывает шаг на месте, открыт один; «Свернуть» закрывает', () => {
     try { localStorage.clear(); } catch { return; }
     withActor();
     renderOpen(<EffectsTab />);
-    fireEvent.click(screen.getAllByText('+ проверка')[0]!);
-    fireEvent.click(screen.getAllByText('+ проверка')[0]!);
-    fireEvent.click(screen.getByText('свернуть все'));
-    expect(document.querySelectorAll('.step-fold__summary')).toHaveLength(2);
-    expect(document.querySelectorAll('.step-fold[aria-expanded="false"]')).toHaveLength(2);
-    fireEvent.click(document.querySelector('.step-fold')!);
+    addStep('Проверка');
+    addStep('Проверка');
+    expect(document.querySelectorAll('.step-row')).toHaveLength(1);
+    expect(document.querySelectorAll('.step-frame')).toHaveLength(1);
     expect(document.querySelectorAll('.step-fold__summary')).toHaveLength(1);
-    fireEvent.click(screen.getByText('развернуть все'));
-    expect(document.querySelectorAll('.step-fold__summary')).toHaveLength(0);
+    fireEvent.click(document.querySelector('.step-row')!);
+    expect(document.querySelectorAll('.step-row')).toHaveLength(1);
+    expect(document.querySelectorAll('.step-frame')).toHaveLength(1);
+    fireEvent.click(screen.getByText('Свернуть'));
+    expect(document.querySelectorAll('.step-row')).toHaveLength(2);
+    expect(document.querySelectorAll('.step-frame')).toHaveLength(0);
   });
 
   it('изначально шаги свёрнуты, а только что добавленный — открыт', () => {
@@ -104,17 +100,17 @@ describe('EffectsTab: палитра трёх понятий', () => {
       activeEffectId: 'fresh',
     }));
     render(<EffectsTab />);
-    expect(document.querySelectorAll('.step-fold[aria-expanded="false"]')).toHaveLength(2);
-    fireEvent.click(screen.getAllByText('+ проверка').at(-1)!);
-    expect(document.querySelectorAll('.step-fold[aria-expanded="false"]')).toHaveLength(2);
-    expect(document.querySelectorAll('.step-fold[aria-expanded="true"]')).toHaveLength(1);
+    expect(document.querySelectorAll('.step-row')).toHaveLength(2);
+    addStep('Проверка');
+    expect(document.querySelectorAll('.step-row')).toHaveLength(2);
+    expect(document.querySelectorAll('.step-frame')).toHaveLength(1);
   });
 
   it('убранный шаг можно вернуть', () => {
     withActor();
     renderOpen(<EffectsTab />);
-    fireEvent.click(screen.getAllByText('+ проверка')[0]!);
-    fireEvent.click(screen.getAllByText('Удалить').at(-1)!);
+    addStep('Проверка');
+    fireEvent.click(screen.getAllByText('Удалить шаг').at(-1)!);
     fireEvent.click(screen.getByText('точно убрать'));
     expect(useWorld.getState().system.effects.strike!.steps).toHaveLength(0);
     fireEvent.click(screen.getByText('вернуть шаг'));
@@ -228,7 +224,7 @@ describe('ссылка на результат шага', () => {
   it('машинного имени проверки на экране нет (своё имя видно у «Броска» и «Числа»), а сослаться на шаг всё равно можно', () => {
     renderOpen(<EffectsTab />);
     expect(screen.queryAllByPlaceholderText('имя').map(input => (input as HTMLInputElement).value)).toEqual(['бросок бросок', 'сколько']);
-    fireEvent.click(screen.getAllByText('+ проверка')[0]!);
+    addStep('Проверка');
     const steps = useWorld.getState().system.effects.strike!.steps!;
     const id = String(steps.at(-1)!.id);
     expect(id).toBeTruthy();
@@ -238,7 +234,7 @@ describe('ссылка на результат шага', () => {
 
   it('имя проверки задаётся под «ещё» и не трогает имя броска', () => {
     renderOpen(<EffectsTab />);
-    fireEvent.click(screen.getAllByText('+ проверка')[0]!);
+    addStep('Проверка');
     const before = useWorld.getState().system.effects.strike!.steps!.map(step => step.id);
     const check = String(before.at(-1));
     fireEvent.click([...document.querySelectorAll('.step-name .result-row__name')].at(-1)!);
@@ -367,7 +363,7 @@ describe('вызываемый эффект — обычный эффект', ()
     expect(screen.getByText('Шаги')).toBeTruthy();
     expect(screen.getByText('Что приходит')).toBeTruthy();
 
-    fireEvent.click(screen.getAllByText('+ проверка')[0]!);
+    addStep('Проверка');
     const key = useWorld.getState().activeEffectId!;
     expect(useWorld.getState().system.effects[key]!.steps).toHaveLength(1);
 
@@ -488,16 +484,16 @@ describe('шаг цены — один раз, до остальных', () => {
 
   it('↑ у первого шага переносит его в плату, ↓ у последнего шага платы — обратно под черту', () => {
     renderOpen(<EffectsTab />);
-    fireEvent.click(screen.getAllByText('+ изменение')[0]!);
+    addStep('Изменение');
     expect(useWorld.getState().system.effects.снаряд!.steps).toHaveLength(1);
 
-    fireEvent.click(screen.getByText('↑'));
+    fireEvent.click(screen.getByText('↑ выше'));
     const moved = useWorld.getState().system.effects.снаряд!;
     expect(moved.cost).toHaveLength(1);
     expect(moved.steps ?? []).toHaveLength(0);
     expect(document.querySelector('.pay-divider')?.textContent).toContain('Плата');
 
-    fireEvent.click(screen.getByText('↓'));
+    fireEvent.click(screen.getByText('↓ ниже'));
     const back = useWorld.getState().system.effects.снаряд!;
     expect(back.cost).toBeUndefined();
     expect(back.steps).toHaveLength(1);
@@ -552,8 +548,8 @@ describe('«пока» и «когда» — одна таблица', () => {
     expect(screen.queryByText('→ делает')).toBeNull();
     for (const body of document.querySelectorAll('.when-body')) {
       expect(body.querySelector('.chain-run')).toBeTruthy();
-      expect(body.querySelector('.bricks')).toBeTruthy();
-      expect(body.querySelector('.chain-run .bricks'), 'палитра шагов — вне розовой черты').toBeNull();
+      expect(body.querySelector('.chain-run .steps > .step-add-end')).toBeTruthy();
+      expect(body.querySelector('.bricks')).toBeNull();
     }
     expect(adders()).toEqual(['+ правит поле', '+ правка вызова', '+ когда']);
   });
@@ -622,7 +618,7 @@ describe('обзор: «ничего не делает» знает про на�
 describe('одно правило «вызывается»', () => {
   afterEach(cleanup);
 
-  it('все «вызываемые» из библиотеки есть в выборе «+ эффект», висящих и самого эффекта там нет: D&D — «Урон», «Лечение», «Бросок атаки», «Спасбросок», «Повторный спасбросок», «Новый ход», «Костей с учётом ячейки», «Вернуть ресурсы класса»', () => {
+  it('все «вызываемые» из библиотеки есть в выборе «+ шаг» → «Вызов», висящих и самого эффекта там нет: D&D — «Урон», «Лечение», «Бросок атаки», «Спасбросок», «Повторный спасбросок», «Новый ход», «Костей с учётом ячейки», «Вернуть ресурсы класса»', () => {
     const world = SAMPLE_WORLDS.find(one => one.system.name === 'D&D 5e')!;
     const strike = Object.entries(world.system.effects).find(([, effect]) => effect.label === 'Атака')![0];
     useWorld.setState(state => ({ ...state, system: world.system, compendium: world.compendium, activeEffectId: strike }));
@@ -631,8 +627,9 @@ describe('одно правило «вызывается»', () => {
     const listed = Object.entries(world.system.effects)
       .filter(([id, effect]) => plateOf(effect, roles.get(id) ?? 'step') === 'call')
       .map(([, effect]) => effect.label).sort();
-    const pick = combos(document.querySelector('.bricks')!).find(el => (el as HTMLInputElement).placeholder === '+ эффект')!;
-    const offered = comboOptions(pick).slice(1).map(option => option.label);
+    fireEvent.click(document.querySelector<HTMLElement>('.step-add-end__button')!);
+    fireEvent.click([...document.querySelectorAll<HTMLElement>('.step-menu__item')].find(one => one.querySelector('.step-plate')!.textContent === 'Вызов')!);
+    const offered = [...document.querySelectorAll('.step-menu__item .step-plate')].map(option => option.textContent!);
     expect(offered).toEqual(expect.arrayContaining(['Бросок атаки', 'Вернуть ресурсы класса', 'Вернуть ячейки', 'Костей с учётом ячейки', 'Лечение', 'Новый ход', 'Повторный спасбросок', 'Спасбросок', 'Урон']));
     for (const name of listed) expect(offered).toContain(name);
     expect(offered).not.toContain('Атака');

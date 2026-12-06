@@ -57,7 +57,7 @@
   "apply": {
     "say": "Add a “Change”: subtract “Quantity” from “Who acts”. In “Which field” choose “Hit points”.",
     "hint": "“Whose” should say “Who acts” and “How” should say “subtract”: that is how they already are.",
-    "add": "Press “+ change”.",
+    "add": "Press “+ step at the end” and pick the step in the menu — change.",
     "field": "In “Which field” choose “Hit points”.",
     "amount": "Click “How much” and start typing “quantity”.",
     "group": "In the group “in this effect” choose “Quantity”.",
@@ -111,7 +111,7 @@
   "heal": {
     "say": "Make a “Heal” effect that adds hit points, and call it from “Strike” on a failure.",
     "goal": "“Heal” adds hit points to the sheet passed to it, “Strike” calls it in the “failure” branch, and “Problems” shows no errors.",
-    "hint": "“+ Effect” (by button), in “What comes in” add a number “Quantity”, in the “Change” set “How” to “add”. In “Strike” under the fork press the button with “failure” and put a call of “Heal” there.",
+    "hint": "A new effect by button, in “What comes in” add a number “Quantity”, in the “Change” set “How” to “add”. In “Strike” under the fork press the button with “failure” and put a call of “Heal” there.",
     "result": "On a failure “Strike” calls “Heal”."
   }
 }

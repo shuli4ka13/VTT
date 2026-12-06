@@ -44,7 +44,8 @@ export function NoteField({ value, onChange, placeholder }: {
   return <Input value={draft ?? shown} placeholder={placeholder ?? t('note.placeholder')} onChange={setDraft} onBlur={commit} />;
 }
 
-export function StopStrip({ step, position, problem, edit, actions }: {
+export function StopStrip({ step, position, problem, edit, actions, trial }: {
+  trial?: string | undefined;
   step: Step;
   position: number;
   problem: string | null;
@@ -77,12 +78,14 @@ export function StopStrip({ step, position, problem, edit, actions }: {
       />
       {problem ? <span className="field__error">{problem}</span> : null}
       <span className="spacer" />
+      {trial !== undefined ? <span className="step-row__trial">{trial}</span> : null}
       {actions}
     </div>
   );
 }
 
-export function HeadFrame({ word, bad = false, actions, children, guide }: {
+export function HeadFrame({ word, bad = false, actions, children, guide, trial }: {
+  trial?: string | undefined;
   word: string;
   bad?: boolean;
   guide?: string;
@@ -93,12 +96,14 @@ export function HeadFrame({ word, bad = false, actions, children, guide }: {
     <div className={`flow-head${bad ? ' flow-head--bad' : ''}`}>
       <span className="flow-head__word">{word}</span>
       <div className="flow-head__cond" {...(guide ? { 'data-guide': guide } : {})}>{children}</div>
+      {trial !== undefined ? <span className="step-row__trial">{trial}</span> : null}
       <div className="flow-head__actions">{actions}</div>
     </div>
   );
 }
 
-export function FlowHead({ word, step, context, earlier, required, edit, actions, problem, tail }: {
+export function FlowHead({ word, step, context, earlier, required, edit, actions, problem, tail, trial }: {
+  trial?: string | undefined;
   word: string;
   step: Step;
   context: SlotContext;
@@ -113,7 +118,7 @@ export function FlowHead({ word, step, context, earlier, required, edit, actions
   const written = (step as { if?: { expr?: string } }).if?.expr;
   const bare = !required && written === undefined;
   return (
-    <HeadFrame word={word} bad={Boolean(problem)} actions={actions} guide="if-condition">
+    <HeadFrame word={word} bad={Boolean(problem)} actions={actions} guide="if-condition" trial={trial}>
       {bare ? null : (
         <ConditionField
           bare required spoken={!problem}
@@ -160,7 +165,9 @@ export function OutcomePick({ quick, value, onPick, onFormula }: {
   );
 }
 
-export function StepHead({ position, words, word, open, onToggle, problem, actions, cond }: {
+export function StepHead({ position, words, word, open, onToggle, problem, actions, cond, foldKey, trial }: {
+  foldKey?: string;
+  trial?: string | undefined;
   position: number;
   words: string;
   word?: string;
@@ -172,15 +179,15 @@ export function StepHead({ position, words, word, open, onToggle, problem, actio
 }) {
   const t = useT('stepCards');
   return (
-    <HeadFrame word={`${position} · ${word ?? t('head.if')}`} bad={Boolean(problem)} actions={actions}>
+    <HeadFrame word={`${position} · ${word ?? t('head.if')}`} bad={Boolean(problem)} actions={actions} trial={trial}>
       {cond ? (
         <>
           {cond}
-          <button type="button" className="step-fold" aria-expanded={open} title={open ? t('head.hide') : t('head.show')} onClick={onToggle}>
+          <button type="button" className="step-fold" {...(foldKey ? { 'data-fold-key': foldKey, 'data-folded': String(!open) } : {})} aria-expanded={open} title={open ? t('head.hide') : t('head.show')} onClick={onToggle}>
             {open ? '▾' : '▸'} {t('head.step')}
           </button>
         </>
-      ) : <button type="button" className="step-fold flow-head__words" aria-expanded={open} title={open ? t('head.hide') : t('head.show')} onClick={onToggle}>
+      ) : <button type="button" className="step-fold flow-head__words" {...(foldKey ? { 'data-fold-key': foldKey, 'data-folded': String(!open) } : {})} aria-expanded={open} title={open ? t('head.hide') : t('head.show')} onClick={onToggle}>
         {words}
       </button>}
       {problem && !open ? <span className="field__error">{problem}</span> : null}

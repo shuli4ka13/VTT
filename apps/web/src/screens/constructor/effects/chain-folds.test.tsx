@@ -37,8 +37,8 @@ describe('раскрытость шагов цепочки', () => {
 
   it('удаление шага не сворачивает соседа: раскрытым остаётся тот же шаг, а не тот, что занял номер', () => {
     start();
-    act(() => { useOpened.getState().setOpen([KEY(1)], true); });
-    press('Удалить', 0);
+    act(() => { useOpened.getState().setOpen([KEY(0), KEY(1)], true); });
+    press('Удалить шаг', 0);
     press('точно убрать');
     const steps = useWorld.getState().system.effects.удар!.steps as unknown as { target: { expr: string } }[];
     expect(steps.map(step => step.target.expr)).toEqual(['@действующий.б', '@действующий.в']);
@@ -49,22 +49,23 @@ describe('раскрытость шагов цепочки', () => {
 
   it('удаление выше раскрытого, когда в нём правили поле, тоже переносит раскрытость', () => {
     start();
-    act(() => { useOpened.getState().setOpen([KEY(2)], true); });
+    act(() => { useOpened.getState().setOpen([KEY(0), KEY(2)], true); });
     act(() => { useWorld.getState().editSystem(draft => { (draft.effects.удар!.steps![2] as unknown as { value: { expr: string } }).value = { expr: '30' }; }); });
-    press('Удалить', 0);
+    press('Удалить шаг', 0);
     press('точно убрать');
     const opened = useOpened.getState().opened;
     expect(opened[KEY(1)]).toBe(true);
     expect(opened[KEY(2)]).toBeUndefined();
   });
 
-  it('свёрнутый шаг раскрывается щелчком по строке, а не только по стрелке; кнопки строки шаг не раскрывают', () => {
+  it('щелчок по свёрнутому шагу раскрывает его на месте, открытым остаётся один', () => {
     start();
-    const summary = () => document.querySelectorAll<HTMLElement>('.step-fold__summary')[1]!;
-    const row = summary().closest('.step-fold__row')!;
-    act(() => { fireEvent.click([...row.querySelectorAll<HTMLElement>('button')].find(b => b.textContent === 'Удалить')!); });
-    expect(useOpened.getState().opened[KEY(1)]).toBeFalsy();
-    act(() => { fireEvent.click(summary()); });
+    const summary = (at: number) => document.querySelectorAll<HTMLElement>('.step-fold__summary')[at]!;
+    act(() => { fireEvent.click(summary(1)); });
     expect(useOpened.getState().opened[KEY(1)]).toBe(true);
+    act(() => { fireEvent.click(summary(0)); });
+    const opened = useOpened.getState().opened;
+    expect(opened[KEY(0)]).toBe(true);
+    expect(opened[KEY(1)]).toBeUndefined();
   });
 });

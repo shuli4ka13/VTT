@@ -6,7 +6,7 @@ import { PLAYABLE_WORLDS, LITE_WORLDS } from '@vtt/engine/samples';
 import type { System, Effect } from '@vtt/schema';
 import { useWorld } from '../../../store/world.ts';
 import { openAll } from '../../../testing/render-open.tsx';
-import { within, askWith, stepCard, callIf, dragParamBefore, blocks, block, headOf, armLabel, addToArm, addArm, stopNote, stopStrip, lastNumber, outcomeIf, wrapIf, forkBy } from '../../../testing/cards.ts';
+import { within, addCost, askWith, stepCard, callIf, dragParamBefore, blocks, block, headOf, armLabel, addToArm, addArm, stopNote, stopStrip, lastNumber, outcomeIf, wrapIf, forkBy } from '../../../testing/cards.ts';
 import { EffectsTab } from './effects-tab.tsx';
 import { folded } from '../../../testing/folded.ts';
 
@@ -30,7 +30,7 @@ const start = (systemId: string, without: string[]): Effect[] => {
 };
 
 const nameStep = (card: HTMLElement, name: string): void => {
-  const title = (card.querySelector('.step-fold, .card__head')?.textContent ?? '').replace(/^[▾▸]\s*/, '').split('·')[0]!.trim();
+  const title = (card.querySelector('.step-fold, .card__head, .step-row__title')?.textContent ?? '').replace(/^[▾▸]\s*/, '').split('·')[0]!.trim();
   const own = card.querySelector<HTMLElement>('.number-line input.input');
   if (own) { within(card).type(own, name); return; }
   within(card).clickName();
@@ -132,7 +132,7 @@ describe('эффекты пресетов собираются в констру
     ui.select(ui.cell('Если не передали', 9), 'value');
     ui.type(ui.cell('Если не передали', 9), 'blizhniy');
     ui.select(ui.cell('Если не передали', 8), 'empty');
-    ui.select(document.querySelector<HTMLElement>('.add-cost [role="combobox"]')!, 'cost_attack');
+    addCost('cost_attack');
     let cost = stepCard(/^1 · /);
     within(cost).select('Какой эффект', ':input:cena');
     cost = stepCard(/^1 · /);
@@ -237,7 +237,7 @@ describe('эффекты пресетов собираются в констру
     askWith(ui, { question: goal!.on![0]!.confirm!.question! });
     within().check('Можно кнопкой');
 
-    ui.select(document.querySelector<HTMLElement>('.add-cost [role="combobox"]')!, 'cost_reaction');
+    addCost('cost_reaction');
     let card = stepCard(/^1 · /);
     within(card).formula(within(card).arg('Лист'), '@holder');
     within(card).formula(within(card).arg('Источник'), '@holder');
@@ -315,7 +315,7 @@ describe('эффекты пресетов собираются в констру
     param(6, 'Вид оружия', 'choice', 'vid_oruzhiya', { from: 'vid_oruzhiya' });
     param(7, 'Куда целишь', 'choice', 'aim', { from: 'aim_places', ask: 'actor', hint: asked('aim') });
 
-    ui.select(document.querySelector<HTMLElement>('.add-cost [role="combobox"]')!, 'cost_action');
+    addCost('cost_action');
     ui.click('+ изменение');
     let card = stepCard(/^3 · /);
     within(card).select('Какое поле', 'luck_left');
@@ -452,7 +452,7 @@ describe('эффекты пресетов собираются в констру
     param(5, 'Держится концентрацией', 'boolean', 'holds');
     ui.select(ui.cell('Если не передали', 5), 'value');
 
-    ui.select(document.querySelector<HTMLElement>('.add-cost [role="combobox"]')!, 'cost_spell');
+    addCost('cost_spell');
     let card = stepCard(/^1 · /);
 
     ui.click('+ изменение');

@@ -72,7 +72,7 @@ export const combat: Lesson = lazyLesson('combat', words => {
         hint: t('lessonCombat:if.hint'),
         at: [
           opened(STRIKE),
-          { at: { text: t('constructor:brick.branch.label') }, say: t('lessonCombat:if.brick'), done: view => steps(view).some(step => step.type === 'branch') },
+          { at: [{ guide: 'add-step-branch' }, { guide: 'add-step-end' }], say: t('lessonCombat:if.brick'), done: view => steps(view).some(step => step.type === 'branch') },
           { at: { guide: 'if-condition' }, say: t('lessonCombat:if.type'), done: view => barOpen(view) || inCombat(view) >= 0 },
           { at: { guide: 'if-condition' }, say: t('lessonCombat:if.pick'), done: view => is(barText(view), COMBAT) || inCombat(view) >= 0 },
           { at: [FORMULA_DONE, { guide: 'if-condition' }], say: t('lessonCombat:if.enter') },
@@ -87,7 +87,7 @@ export const combat: Lesson = lazyLesson('combat', words => {
         say: t('lessonCombat:spend.say'),
         hint: t('lessonCombat:spend.hint'),
         at: [
-          { at: { text: t('effects:chain.addStep') }, say: t('lessonCombat:spend.addStep'), done: view => inCombat(view) >= 0 && armOf(steps(view), inCombat(view)).some(step => step.type === 'apply') },
+          { at: { guide: 'arm-add' }, say: t('lessonCombat:spend.addStep'), done: view => inCombat(view) >= 0 && armOf(steps(view), inCombat(view)).some(step => step.type === 'apply') },
           {
             at: { text: t('fields:target.field') },
             say: t('lessonCombat:spend.field'),

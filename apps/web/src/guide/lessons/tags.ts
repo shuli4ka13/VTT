@@ -1,7 +1,7 @@
 import type { System, Effect, Handler } from '@vtt/schema';
 import { NAMES } from '@vtt/engine';
 import type { Lesson, View, Move } from '../types.ts';
-import { effectBy, stepsOf, errorsOf, is, numberOf, exprOf, stepWord, problemsClean } from '../find.ts';
+import { effectBy, stepsOf, errorsOf, is, numberOf, exprOf, problemsClean } from '../find.ts';
 import { slugOf } from '../../store/world.ts';
 import { visible } from '../anchor.ts';
 import { lazyLesson, seedIn } from '../lazy.ts';
@@ -39,11 +39,9 @@ export const tags: Lesson = lazyLesson('tags', words => {
   const ALONE = t('lessonTags:chapter.alone.title');
   const WHAT_HAPPENED = t('effects:handler.happened');
   const ADD_WHEN = t('effects:whileWhen.addWhen');
-  const ADD_CHANGE = t('constructor:brick.change.label');
   const WHICH_STEP = t('stepCards:change.which.label');
   const HOLDER_FIELD = t('fields:cond.holder');
   const TAGS_FIELD = t('effects:editor.tagsField');
-  const PLUS_STEP = `+ ${stepWord('roll-plus').toLowerCase()}`;
 
   const opened = (label: string): Move => ({
     at: [{ text: label, in: LIBRARY }, { text: BACK }],
@@ -152,7 +150,7 @@ export const tags: Lesson = lazyLesson('tags', words => {
         say: t('lessonTags:remove.say'),
         hint: t('lessonTags:remove.hint'),
         at: [
-          { at: { text: ADD_CHANGE }, say: t('lessonTags:remove.change'), done: view => (gainedTag(view)?.steps ?? []).length > 0 },
+          { at: [{ guide: 'add-step-change' }, { guide: 'add-step-end' }], say: t('lessonTags:remove.change'), done: view => (gainedTag(view)?.steps ?? []).length > 0 },
           { at: { text: t('stepCards:change.kind.status') }, say: t('lessonTags:remove.state'), done: view => (gainedTag(view)?.steps ?? []).some(step => step.type === 'status') },
           { at: { text: t('stepCards:change.do.label') }, say: t('lessonTags:remove.do'), done: view => (gainedTag(view)?.steps ?? []).some(step => (step as unknown as Record<string, unknown>).mode === 'remove') },
           {
@@ -188,7 +186,10 @@ export const tags: Lesson = lazyLesson('tags', words => {
         tab: 'effects',
         say: t('lessonTags:plus.say'),
         hint: t('lessonTags:plus.hint'),
-        at: { text: PLUS_STEP },
+        at: [{
+          at: [{ guide: 'add-step-roll-plus' }, { guide: 'add-step-end' }],
+          say: t('lessonTags:plus.say'),
+        }],
         done: view => (luck(view)?.steps ?? []).some(step => step.type === 'roll-plus' && numberOf((step as unknown as { value?: unknown }).value) === 1),
         result: () => t('lessonTags:plus.result'),
       },

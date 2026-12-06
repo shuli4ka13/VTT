@@ -409,9 +409,12 @@ describe('CompendiumScreen: свои эффекты записи', () => {
     const combo = [...document.querySelectorAll<HTMLElement>('.combo input')]
       .find(box => comboOptions(box).some(item => item.label === 'новый — только у этой записи'))!;
     pickCombo(combo, 'новый — только у этой записи');
-    const labels = [...document.querySelectorAll<HTMLElement>('.combo input')].flatMap(box => comboOptions(box).map(item => item.label));
-    expect(labels).toContain('+ плата');
-    expect(labels).not.toContain('+ новая плата…');
+    fireEvent.click(document.querySelector<HTMLElement>('.step-add-end__button')!);
+    const pay = [...document.querySelectorAll<HTMLElement>('.step-menu__item')].find(item => item.querySelector('.step-plate')!.textContent === 'Плата');
+    expect(pay).toBeTruthy();
+    fireEvent.click(pay!);
+    const keys = [...document.querySelectorAll<HTMLElement>('.step-menu__item')].map(item => item.dataset.key);
+    expect(keys).not.toContain(':new');
   });
   it('«Общие эффекты книги»: новый эффект ложится в книгу, а не в запись и не в правила', () => {
     renderOpen(<CompendiumScreen />);

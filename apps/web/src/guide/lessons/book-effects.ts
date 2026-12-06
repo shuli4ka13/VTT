@@ -27,7 +27,6 @@ export const bookEffects: Lesson = lazyLesson('book-effects', words => {
   const ADD_BUTTON = t('book:record.buttons.add');
   const CALLS = t('records:button.effect');
   const NAME = t('common:name.effect');
-  const ADD_STEP = t('constructor:brick.change.label');
   const FIELD = t('fields:target.field');
   const AMOUNT = t('stepCards:change.amount.label');
 
@@ -55,7 +54,7 @@ export const bookEffects: Lesson = lazyLesson('book-effects', words => {
     Boolean(found && (recordOf(view, record)?.bindings ?? []).some(binding => binding.effect === found[0]));
 
   const change = (area: string, found: (view: View) => [string, Effect] | undefined): Move[] => [
-    { at: { text: ADD_STEP }, say: t(`lessonBookEffects:${area}.addStep`), done: view => stepsOf(found(view)?.[1]).some(step => step.type === 'apply') },
+    { at: [{ guide: 'add-step-change' }, { guide: 'add-step-end' }], say: t(`lessonBookEffects:${area}.addStep`), done: view => stepsOf(found(view)?.[1]).some(step => step.type === 'apply') },
     { at: { text: FIELD }, say: t(`lessonBookEffects:${area}.field`), done: view => appliesHp(view, found(view)) },
     { at: { text: AMOUNT }, say: t(`lessonBookEffects:${area}.amount`) },
   ];

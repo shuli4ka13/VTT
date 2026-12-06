@@ -93,6 +93,17 @@
     "howMuchDice": "how much — dice",
     "which": "which"
   },
+  "shell": {
+    "open": "Open step: {{name}}",
+    "up": "↑ up",
+    "down": "↓ down",
+    "delete": "Delete step",
+    "close": "Collapse",
+    "inTrial": "In the trial",
+    "gives": "Passes on",
+    "readsOne": "read by step {{list}}",
+    "readsMany": "read by steps {{list}}"
+  },
   "group": {
     "byOutcome": {
       "hint": "Put a «By …» fork right after the step, by its result",
@@ -108,10 +119,6 @@
       "plain": "by result: {{outcome}}",
       "leadNamed": "by result of «{{name}}»:",
       "leadPlain": "by result:"
-    },
-    "fold": {
-      "expand": "expand the step",
-      "collapse": "collapse the step"
     },
     "card": {
       "label": "step «{{name}}»"

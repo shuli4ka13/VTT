@@ -223,7 +223,10 @@ export const firstSystem: Lesson = lazyLesson('first-system', words => {
         tab: 'effects',
         say: t('lessonFirstSystem:each.say'),
         hint: t('lessonFirstSystem:each.hint'),
-        at: { text: t('constructor:brick.each.label') },
+        at: [{
+          at: [{ guide: 'add-step-each' }, { guide: 'add-step-end' }],
+          say: t('lessonFirstSystem:each.say'),
+        }],
         done: view => {
           const list = targetsOf(view)?.key;
           return Boolean(list && stepsOf(strike(view)?.[1]).some(step => step.type === 'each' && (step as unknown as { of?: string }).of === list));
@@ -237,8 +240,8 @@ export const firstSystem: Lesson = lazyLesson('first-system', words => {
         tab: 'effects',
         say: t('lessonFirstSystem:check.say'),
         at: [
-          { at: { text: t('constructor:brick.roll.label') }, say: t('lessonFirstSystem:check.roll'), done: view => rollAt(view) >= 0 },
-          { at: { text: t('constructor:brick.check.label') }, say: t('lessonFirstSystem:check.check'), done: view => checkAt(view) >= 0 },
+          { at: [{ guide: 'add-step-roll' }, { guide: 'add-step-end' }], say: t('lessonFirstSystem:check.roll'), done: view => rollAt(view) >= 0 },
+          { at: [{ guide: 'add-step-check' }, { guide: 'add-step-end' }], say: t('lessonFirstSystem:check.check'), done: view => checkAt(view) >= 0 },
           {
             at: { guide: 'check-formula' },
             say: t('lessonFirstSystem:check.formula'),
@@ -272,7 +275,7 @@ export const firstSystem: Lesson = lazyLesson('first-system', words => {
         tab: 'effects',
         say: t('lessonFirstSystem:damage.say'),
         at: [
-          { at: { text: t('effects:chain.addStep') }, say: t('lessonFirstSystem:damage.step'), done: view => armApplies(view).length > 0 },
+          { at: { guide: 'arm-add' }, say: t('lessonFirstSystem:damage.step'), done: view => armApplies(view).length > 0 },
           {
             at: { text: t('fields:target.owner') },
             say: t('lessonFirstSystem:damage.target'),

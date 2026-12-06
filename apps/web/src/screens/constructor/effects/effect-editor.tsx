@@ -3,7 +3,7 @@ import { roleOf, roleWordsOf, unboundHint, plateOf, plateWord } from './roles.ts
 import { linksOf } from './effects-overview.tsx';
 import { useUsage } from '../usage.ts';
 import { IconPick } from '../../../ui/icon-pick.tsx';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { paramsOf, rolesOf, launchOf, activationFor, DURATIONS, REAPPLY } from '@vtt/engine';
 import type { NamePlace as Place } from '@vtt/engine';
@@ -31,6 +31,8 @@ import { ParamsEditor } from './params-editor.tsx';
 import { BoundFormula } from '../bound-field.tsx';
 import { ReturnsEditor } from './returns-editor.tsx';
 import { TrialStrip } from './trial-strip.tsx';
+import { TrialColumnContext } from './trial-column.tsx';
+import { openStep } from './open-step.ts';
 import { TrialFields, TrialOut } from './trial-fields.tsx';
 import { useTrial } from '../../../engine/trial.ts';
 import type { System, Effect, Step } from '@vtt/schema';
@@ -55,7 +57,7 @@ export function EffectEditor({ id, effect, system }: { id: string; effect: Effec
     const fromList = (to === 'cost' ? effect.steps : effect.cost) ?? [];
     const first = fromList[indices[0] ?? 0];
     const at = to === 'cost' ? (effect.cost?.length ?? 0) : 0;
-    useOpened.getState().setOpen([`step|${effect.label ?? ''}|${to}|${String(first?.id ?? at)}`], true);
+    openStep(effect.label ?? '', to, String(first?.id ?? at));
     shiftLane(indices, to);
   };
 
@@ -69,7 +71,7 @@ export function EffectEditor({ id, effect, system }: { id: string; effect: Effec
         empty={idleWords(effect)}
         onEdgeUp={indices => moveLane(indices, 'cost')}
         startAt={groupSteps(effect.cost ?? []).filter(card => card.kind !== 'flow').length}
-        lead={<SelfTrack id={id} at={placeOf({ part: 'cost' })} effect={effect} system={system} edit={edit} onMoveLane={moveLane} onAddCost={cost => edit(draft => { (draft.cost ??= []).push(payStep(system, draft, cost)); })} />}
+        lead={<SelfTrack id={id} at={placeOf({ part: 'cost' })} effect={effect} system={system} edit={edit} onMoveLane={moveLane} />}
         {...(effect.cost?.length ? {} : { onAddCost: (cost: string) => edit(draft => { (draft.cost ??= []).push(payStep(system, draft, cost)); }) })}
       />
     </div>
@@ -98,8 +100,13 @@ function PipelineLayout({ id, effect, system, edit, steps }: {
   const compendium = useBook();
   const samples = useWorld(s => s.sheets);
   const view = useTrial(system, compendium, samples, id);
+  const column = useMemo(() => ({
+    steps: view.steps,
+    hidden: view.state.hidden,
+    names: { [view.sheets.actor.id]: view.sheets.actor.name, [view.sheets.target.id]: view.sheets.target.name },
+  }), [view.steps, view.state.hidden, view.sheets.actor, view.sheets.target]);
   return (
-    <>
+    <TrialColumnContext.Provider value={column}>
       <TrialStrip effectId={id} view={view} />
       <div className="effect-grid">
         <div className="effect-grid__left">
@@ -110,7 +117,7 @@ function PipelineLayout({ id, effect, system, edit, steps }: {
         </div>
         <div className="effect-grid__right">{steps}</div>
       </div>
-    </>
+    </TrialColumnContext.Provider>
   );
 }
 
@@ -377,7 +384,7 @@ function Handlers({ id, effect, system, edit }: {
                 onEdgeUp={indices => moveLane(indices, 'cost')}
                 onRoll={handler.on === 'seen'}
                 startAt={groupSteps(carrier.cost ?? []).filter(card => card.kind !== 'flow').length}
-                lead={<SelfTrack id={id} at={placeOf({ part: 'handler-cost', handler: index })} effect={carrier} foldName={`${effect.label ?? ''} · on ${index + 1}`} system={system} edit={editHandler} onMoveLane={moveLane} {...(handler.confirm ? { onAddCost: (cost: string) => editHandler(draft => { (draft.cost ??= []).push(payStep(system, draft, cost)); }) } : {})} />}
+                lead={<SelfTrack id={id} at={placeOf({ part: 'handler-cost', handler: index })} effect={carrier} foldName={`${effect.label ?? ''} · on ${index + 1}`} system={system} edit={editHandler} onMoveLane={moveLane} />}
                 {...(handler.confirm && !handler.cost?.length ? { onAddCost: (cost: string) => editHandler(draft => { (draft.cost ??= []).push(payStep(system, draft, cost)); }) } : {})}
               />
             </div>
@@ -466,14 +473,13 @@ export function Lifetime({ effect, system, edit }: {
   );
 }
 
-function SelfTrack({ id, at, effect, system, edit, onMoveLane, onAddCost, foldName }: {
+function SelfTrack({ id, at, effect, system, edit, onMoveLane, foldName }: {
   id: string;
   at: (index: number) => Place;
   effect: Effect;
   system: System;
   edit: (change: (draft: Effect) => void) => void;
   onMoveLane: (indices: number[], to: Lane) => void;
-  onAddCost?: (id: string) => void;
   foldName?: string;
 }) {
   if (!(effect.cost ?? []).length) return null;
@@ -483,7 +489,7 @@ function SelfTrack({ id, at, effect, system, edit, onMoveLane, onAddCost, foldNa
   return (
     <>
       <Chain id={id} placeAt={at} effect={carrier} {...(foldName ? { foldName } : {})} system={system} edit={editTrack} lane="cost" onEdgeDown={indices => onMoveLane(indices, 'steps')} bare />
-      <PayDivider system={system} except={id} {...(onAddCost ? { onAdd: onAddCost } : {})} />
+      <PayDivider />
     </>
   );
 }

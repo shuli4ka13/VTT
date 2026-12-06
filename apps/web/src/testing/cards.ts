@@ -9,18 +9,71 @@ const MODE_WORDS: Record<string, string> = { must: 'обязательно', emp
 
 const textOf = (el: Element): string => (el.textContent ?? '').replace(/\s+/g, ' ').trim();
 
+const ADD_END = '+ шаг в конец';
+
+const MENU_PILLS: Record<string, string> = {
+  '+ бросок': 'Бросок', '+ проверка': 'Проверка', '+ таблица': 'Таблица', '+ число': 'Число', '+ изменение': 'Изменение',
+  '+ спросить': 'Спросить', '+ показать': 'Показать', '+ если': 'Если', '+ для каждого из списка': 'Для каждого', '+ стоп': 'Стоп',
+};
+
+const titleOfRow = (el: Element): string => {
+  const own = el.querySelector('.step-row__title');
+  if (!own) return textOf(el);
+  const called = own.getAttribute('data-called');
+  const text = textOf(own);
+  return called ? text.replace(/^(\d+)(?: ·.*)?$/, `$1 · ${called}`) : text;
+};
+
+const ARROWS: Record<string, string> = { '↑': '↑ выше', '↓': '↓ ниже', 'Удалить': 'Удалить шаг' };
+
+export function addStep(pill: string, root: ParentNode = document): void {
+  const end = root.querySelector<HTMLElement>('.step-add-end__button');
+  if (!end) throw new Error('нет «+ шаг в конец»');
+  act(() => { fireEvent.click(end); });
+  const item = [...document.querySelectorAll<HTMLElement>('.step-menu__item')].find(el => textOf(el.querySelector('.step-plate') ?? el).toLowerCase() === pill.toLowerCase());
+  if (!item) throw new Error(`в меню «+ шаг» нет «${pill}»; есть: ${[...document.querySelectorAll('.step-menu__item')].map(textOf).join(' | ')}`);
+  act(() => { fireEvent.click(item); });
+}
+
+export function addCost(key: string, root: ParentNode = document): void {
+  const divider = root.querySelector<HTMLElement>('.pay-divider');
+  const gap = divider?.previousElementSibling?.querySelector<HTMLElement>('.step-gap__add');
+  const opener = gap ?? root.querySelector<HTMLElement>('.step-add-end__button');
+  if (!opener) throw new Error('нет «+ шаг» для платы');
+  act(() => { fireEvent.click(opener); });
+  if (!gap) {
+    const pay = [...document.querySelectorAll<HTMLElement>('.step-menu__item')].find(el => textOf(el.querySelector('.step-plate') ?? el) === 'Плата');
+    if (!pay) throw new Error('в меню «+ шаг» нет «Плата»');
+    act(() => { fireEvent.click(pay); });
+  }
+  const item = document.querySelector<HTMLElement>(`.step-menu__item[data-key="${key}"]`);
+  if (!item) throw new Error(`в плате нет «${key}»; есть: ${[...document.querySelectorAll('.step-menu__item')].map(el => el.getAttribute('data-key')).join(' | ')}`);
+  act(() => { fireEvent.click(item); });
+  openAll();
+}
+
 export function within(root: ParentNode = document) {
   const buttons = () => [...root.querySelectorAll<HTMLElement>('button, [role="button"]')];
 
   const button = (text: string | RegExp): HTMLElement => {
-    const found = buttons().find(b => (typeof text === 'string' ? textOf(b) === text : text.test(textOf(b))));
+    const found = buttons().find(b => (typeof text === 'string' ? textOf(b) === text : text.test(textOf(b))))
+      ?? (typeof text === 'string' && ARROWS[text] ? buttons().find(b => textOf(b) === ARROWS[text]) : undefined);
     if (!found) throw new Error(`нет кнопки «${String(text)}»; есть: ${buttons().map(textOf).filter(Boolean).slice(-60).join(' | ')}`);
     return found;
   };
 
-  const has = (text: string | RegExp): boolean => buttons().some(b => (typeof text === 'string' ? textOf(b) === text : text.test(textOf(b))));
+  const has = (text: string | RegExp): boolean => buttons().some(b => (typeof text === 'string' ? textOf(b) === text || textOf(b) === ARROWS[text] : text.test(textOf(b))));
+
+  const addByMenu = (pill: string): void => {
+    act(() => { fireEvent.click(button(ADD_END)); });
+    const item = [...document.querySelectorAll<HTMLElement>('.step-menu__item')].find(el => textOf(el.querySelector('.step-plate') ?? el).toLowerCase() === pill.toLowerCase());
+    if (!item) throw new Error(`в меню «+ шаг» нет «${pill}»; есть: ${[...document.querySelectorAll('.step-menu__item')].map(textOf).join(' | ')}`);
+    act(() => { fireEvent.click(item); });
+    openAll();
+  };
 
   const click = (text: string | RegExp): void => {
+    if (typeof text === 'string' && has(ADD_END) && (MENU_PILLS[text] || (text.startsWith('+ ') && !has(text)))) { addByMenu(MENU_PILLS[text] ?? text.slice(2)); return; }
     if (!has(text)) {
       const more = [...root.querySelectorAll<HTMLElement>('.effect-head__toggle button')].find(b => textOf(b) === 'ещё');
       if (more) { act(() => { fireEvent.click(more); }); openAll(); }
@@ -379,23 +432,23 @@ export const stopNote = (n: number, text: string, root: ParentNode = document): 
 };
 
 export const lastNumber = (root: ParentNode = document): number => {
-  const heads = [...root.querySelectorAll<HTMLElement>('.card .step-fold, .card .card__head, .flow-stop__word, .steps__split-title, .flow-head__word')].map(textOf);
+  const heads = [...root.querySelectorAll<HTMLElement>('.card .step-fold, .card .card__head, .card .step-row__title, .flow-stop__word, .steps__split-title, .flow-head__word')].map(textOf);
   return Math.max(0, ...heads.map(t => Number(/^[▾▸]?\s*(\d+) · /.exec(t)?.[1] ?? 0)));
 };
 
 export const stepCard = (title: RegExp, root: ParentNode = document): HTMLElement => {
   const heads = [...root.querySelectorAll<HTMLElement>('.card')];
-  const head = (card: HTMLElement) => textOf(card.querySelector('.card__head, .step-fold, .step-fold__row') ?? card).replace(/^[▾▸]\s*/, '');
+  const head = (card: HTMLElement) => titleOfRow(card.querySelector('.card__head, .step-fold, .step-fold__row') ?? card).replace(/^[▾▸]\s*/, '');
   const found = heads.find(card => title.test(head(card)));
   if (!found) throw new Error(`нет шага ${String(title)}; есть: ${heads.map(c => textOf(c.querySelector('.card__head, .step-fold__row') ?? c).slice(0, 40)).join(' | ')}`);
   return found;
 };
 
 export const wrapIf = (card: () => HTMLElement, fact: string, root: ParentNode = document): void => {
-  const headText = (el: HTMLElement) => textOf(el.querySelector('.card__head, .step-fold, .step-fold__row') ?? el).replace(/^[▾▸]?\s*\d+ · /, '');
+  const headText = (el: HTMLElement) => titleOfRow(el.querySelector('.card__head, .step-fold, .step-fold__row') ?? el).replace(/^[▾▸]?\s*\d+ · /, '');
   const name = headText(card());
   let chain: HTMLElement | null = card().closest<HTMLElement>('.flow-block__arm') ?? card();
-  while (chain && ![...chain.querySelectorAll('button')].some(el => textOf(el) === '+ если' && !el.closest('.flow-block'))) chain = chain.parentElement;
+  while (chain && ![...chain.querySelectorAll('button')].some(el => textOf(el) === ADD_END && !el.closest('.flow-block'))) chain = chain.parentElement;
   const scope: ParentNode = chain ?? root;
   const same = () => [...scope.querySelectorAll<HTMLElement>('.card')].filter(el => headText(el) === name);
   const nth = same().indexOf(card());
@@ -405,7 +458,7 @@ export const wrapIf = (card: () => HTMLElement, fact: string, root: ParentNode =
   if (armAdd) within(armAdd.parentElement!).select(armAdd, 'branch');
   else within(scope).click('+ если');
   const empty = () => blocks(scope).filter(flow => !flow.querySelector('.card, .flow-stop')).length;
-  for (let k = 0; k < 40 && empty(); k++) within(mine()).click('↓');
+  for (let k = 0; k < 40 && empty(); k++) within(mine()).click('↓ ниже');
   const flow = mine().closest<HTMLElement>('.flow-block');
   if (!flow) throw new Error('шаг не попал в «Если»');
   within(headOf(flow)).when(fact);

@@ -89,6 +89,10 @@ const press = (el: HTMLElement) => {
   act(() => { fireEvent.click(target); });
   openPanels();
 };
+const addStepBy = (kind: string) => {
+  press(findAnchor({ guide: 'add-step-end' })!);
+  press(findAnchor({ guide: `add-step-${kind}` })!);
+};
 const anchorsOf = (at: Anchor | Anchor[] | undefined): Anchor[] => (at === undefined ? [] : Array.isArray(at) ? at : [at]);
 
 const withNames = (text: string, names: readonly (readonly [string, string])[]): string =>
@@ -369,7 +373,7 @@ const SOLVE: Record<string, Record<string, (() => void) | (() => void)[]>> = {
       () => edit(d => { d.effects.uron!.params![0]!.role = 'target'; }),
     ],
     apply: [
-      () => press(findAnchor({ text: '+ изменение' })!),
+      () => addStepBy('change'),
       () => edit(d => { d.effects.uron!.steps = [{ type: 'apply', target: { expr: '@deystvuyuschiy.hity' } } as never]; }),
       () => openBar(''),
       () => typeBar('@amount'),
@@ -384,12 +388,12 @@ const SOLVE: Record<string, Record<string, (() => void) | (() => void)[]>> = {
       () => edit(d => { d.effects.uron!.returns = [{ key: 'ostalos', label: 'Осталось', kind: 'number', expr: { expr: '@deystvuyuschiy.hity' } }] as never; }),
     ],
     call: [
-      () => { within(document).select(findAnchor({ text: '+ шаг' })!, 'call:uron'); },
+      () => { within(document).select(findAnchor({ guide: 'arm-add' })!, 'call:uron'); },
       () => { openBar(''); typeBar('5'); },
       () => edit(d => setSteps(d, 'udar', steps('udar').map(step => (step.type === 'emit' ? { ...step, effect: 'uron', args: { deystvuyuschiy: { expr: '@cel' }, amount: { expr: '5' } } } : step)))),
     ],
     drop: [
-      () => press(findAnchor({ text: 'Удалить', in: '4 · Изменить «Хиты»' })!),
+      () => press(findAnchor({ text: 'Удалить шаг', in: '4 · Изменить «Хиты»' })!),
       () => edit(d => setSteps(d, 'udar', steps('udar').filter(step => step.type !== 'apply'))),
     ],
     name: [
@@ -558,7 +562,7 @@ const SOLVE: Record<string, Record<string, (() => void) | (() => void)[]>> = {
       () => editBook(d => { ownIn(d, BOOK_RECORDS.oath)[1].label = 'Клятва'; }),
     ],
     step: [
-      () => press(findAnchor({ text: '+ изменение' })!),
+      () => addStepBy('change'),
       () => editBook(d => { aimHp(ownIn(d, BOOK_RECORDS.oath)[1]); }),
       () => editBook(d => { aimHp(ownIn(d, BOOK_RECORDS.oath)[1], '2'); }),
     ],
@@ -568,7 +572,7 @@ const SOLVE: Record<string, Record<string, (() => void) | (() => void)[]>> = {
       () => editBook(d => { shelfIn(d)[1].label = 'Усталость'; }),
     ],
     tire: [
-      () => press(findAnchor({ text: '+ изменение' })!),
+      () => addStepBy('change'),
       () => editBook(d => { aimHp(shelfIn(d)[1]); }),
       () => editBook(d => { aimHp(shelfIn(d)[1], '1'); }),
     ],

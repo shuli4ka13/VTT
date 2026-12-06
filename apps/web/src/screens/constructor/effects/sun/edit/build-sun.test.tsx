@@ -41,7 +41,7 @@ const dump = (what: unknown) => {
 };
 
 const nameStep = (card: HTMLElement, name: string): void => {
-  const title = (card.querySelector('.step-fold, .card__head')?.textContent ?? '').replace(/^[▾▸]\s*/, '').split('·')[0]!.trim();
+  const title = (card.querySelector('.step-fold, .card__head, .step-row__title')?.textContent ?? '').replace(/^[▾▸]\s*/, '').split('·')[0]!.trim();
   const own = card.querySelector<HTMLElement>('.number-line input.input');
   if (own) { within(card).type(own, name); return; }
   within(card).clickName();

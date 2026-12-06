@@ -23,6 +23,8 @@ import { AskBody } from './ask-body.tsx';
 import { ShowBody } from './show-body.tsx';
 import { StopStrip, StepHead, FlowActions } from './flow-parts.tsx';
 import { ResultChips } from './result-chips.tsx';
+import { StepRow, StepFrame } from './step-shell.tsx';
+import type { Plate } from './step-shell.tsx';
 import type { ResultOutput } from './result-chips.tsx';
 import { titleOf, STEP_TITLES, CARD_TITLES } from '../words.ts';
 import { useT, t as say } from '../../../../i18n/author.ts';
@@ -47,7 +49,7 @@ export function Readback({ segments }: { segments: Segment[] }) {
 
 export function GroupCard({
   group, position, system, effect, earlier, steps, problem, problemAction,
-  edit: editStep, withNumber, onDelete, onMoveUp, onMoveDown, onAddParam, onOpenEffect, lane, upTitle, downTitle, folded = false, onFold, sheets, names, tables, scope, takenNames, ifBy, byOutput, activeOutput, onUnwrap, asIf = false, outcome = '', headCond, headBy,
+  edit: editStep, withNumber, onDelete, onMoveUp, onMoveDown, onAddParam, onOpenEffect, lane, upTitle, downTitle, folded = false, onFold, sheets, names, tables, scope, takenNames, ifBy, byOutput, activeOutput, onUnwrap, asIf = false, outcome = '', headCond, headBy, foldKey = '', trial, readers = [],
 }: {
   group: CardGroup;
   position: number;
@@ -86,6 +88,9 @@ export function GroupCard({
   asIf?: boolean;
   outcome?: string;
   takenNames?: readonly string[];
+  foldKey?: string;
+  trial?: string | undefined;
+  readers?: number[];
 }) {
   const t = useT('stepCards');
   const context: SlotContext = { system, effect, earlier, ...(sheets ? { sheets } : {}), ...(names ? { names } : {}), ...(tables ? { tables } : {}), ...(scope ? { scope } : {}) };
@@ -111,11 +116,11 @@ export function GroupCard({
   );
 
   if (group.kind === 'split') {
-    return <SplitStrip step={step} position={position} system={system} effect={effect} earlier={earlier} edit={edit} actions={actions} />;
+    return <SplitStrip step={step} position={position} system={system} effect={effect} earlier={earlier} edit={edit} actions={actions} trial={trial} />;
   }
 
   if (group.kind === 'stop') {
-    return <StopStrip step={group.step} position={position} problem={problem?.text ?? null} edit={change => edit(0, change)} actions={actions} />;
+    return <StopStrip step={group.step} position={position} problem={problem?.text ?? null} edit={change => edit(0, change)} actions={actions} trial={trial} />;
   }
 
   if (group.kind === 'unknown' || group.kind === 'flow') {
@@ -144,61 +149,48 @@ export function GroupCard({
       {group.kind === 'table' ? <TableBody step={step} context={context} edit={edit} system={system} /> : null}
       {group.kind === 'ask' ? <AskBody step={step} context={context} edit={edit} system={system} /> : null}
       {group.kind === 'show' ? <ShowBody step={step} context={context} edit={edit} system={system} /> : null}
-      {group.kind === 'number' || group.kind === 'roll' ? null : <StepName group={group} effect={effect} system={system} steps={steps} edit={edit} branches={byOutput} active={activeOutput} />}
     </>
   );
+
+  const nameNode = group.kind === 'number' || group.kind === 'roll' ? null : <StepName group={group} effect={effect} system={system} steps={steps} edit={edit} branches={byOutput} active={activeOutput} readers={readers} />;
 
   if (asIf) {
     return (
       <>
         <StepHead
+          foldKey={foldKey}
+          trial={trial}
           position={position} word={called.replace(/^.*«(.+)».*$/, '$1')} words={headBy ? t('group.asIf.by', { by: headBy }) : step.id ? t('group.asIf.named', { name: stepSaid(step), outcome }) : t('group.asIf.plain', { outcome })} open={!folded} onToggle={onFold} problem={problem?.text ?? null}
           {...(headCond ? { cond: <><span className="flow-head__by">{step.id ? t('group.asIf.leadNamed', { name: stepSaid(step) }) : t('group.asIf.leadPlain')}</span>{headCond}</> } : {})}
           actions={<FlowActions onUp={onMoveUp} onDown={onMoveDown} upTitle={upTitle} downTitle={downTitle} onDelete={onDelete} onKeep={onUnwrap} />}
         />
-        {folded ? null : <div className={`step-card flow-block__source flow-block__source--${group.kind}`}>{body}</div>}
+        {folded ? null : <div className={`step-card flow-block__source flow-block__source--${group.kind}`} data-fold-key={foldKey}>{body}{nameNode}</div>}
       </>
     );
   }
 
   const plate = stepPlate(group.kind, step);
-  const shown = folded && plate && called.startsWith(plate.word)
-    ? <>{position} · <span className="step-fold__word">{plate.word}</span>{called.slice(plate.word.length)}</>
-    : title;
-  const fold = onFold ? (
-    <button type="button" className="step-fold" aria-expanded={!folded} onClick={onFold}
-      title={folded ? t('group.fold.expand') : t('group.fold.collapse')}>
-      <span className="step-fold__arrow" aria-hidden>{folded ? '▸' : '▾'}</span>{shown}
-    </button>
-  ) : shown;
-  const head = fold;
+  const pill: Plate = plate ?? { word: (STEP_WORDS as Record<string, { label: string }>)[String(step.type)]?.label ?? called, tone: 'plain' };
+  const rest = plate && called.startsWith(plate.word) ? called.slice(plate.word.length) : null;
+  const shown = rest !== null ? (rest.trim() ? `${position} ·${rest}` : String(position)) : title;
+  const said = summaryOf(group, system, effect, namesOf(context));
+  const tone = problem ? 'bad' : toneOf(group.kind);
 
   if (folded) {
     return (
-      <>
-        <Card tone={problem ? 'bad' : toneOf(group.kind)} className="step-card">
-          <div className="step-fold__row" onClick={onFold ? event => { if (!(event.target as HTMLElement).closest('button, input, select, textarea, a, [role="button"], [role="combobox"]')) onFold(); } : undefined}>
-            {plate ? <span className={`step-plate step-plate--${plate.tone}`} aria-hidden>{plate.word}</span> : null}
-            {head}
-            <span className="step-fold__summary">{summaryOf(group, system, effect, namesOf(context))}</span>
-            <span className="spacer" />
-            {actions}
-          </div>
-        </Card>
-      </>
+      <StepRow
+        foldKey={foldKey} plate={pill} title={shown} said={said} trial={trial} bad={Boolean(problem)} name={called}
+        onOpen={onFold}
+      />
     );
   }
 
   return (
-    <>
-      <Card tone={problem ? 'bad' : toneOf(group.kind)} className="step-card" label={t('group.card.label', { name: called })}>
-        <CardHead
-          title={head}
-          actions={actions}
-        />
-        {body}
-      </Card>
-    </>
+    <StepFrame
+      called={called} foldKey={foldKey} tone={tone} plate={pill} title={shown} said={said} trial={trial} label={t('group.card.label', { name: called })}
+      body={body} gives={nameNode} onUp={onMoveUp} onDown={onMoveDown} upTitle={upTitle} downTitle={downTitle}
+      onDelete={onDelete} onClose={onFold} extra={ifByControl}
+    />
   );
 }
 
@@ -235,7 +227,8 @@ function summaryOf(group: CardGroup, system: System, effect: Effect, names: Map<
 
 const TABLE_ROWS = 'rows:';
 
-function SplitStrip({ step, position, system, effect, earlier, edit, actions }: {
+function SplitStrip({ step, position, system, effect, earlier, edit, actions, trial }: {
+  trial?: string | undefined;
   step: { of?: unknown; rows?: unknown; as?: unknown; asLabel?: unknown };
   position: number;
   system: System;
@@ -288,12 +281,13 @@ function SplitStrip({ step, position, system, effect, earlier, edit, actions }: 
         </>
       )}
       <span className="spacer" />
+      {trial !== undefined ? <span className="step-row__trial">{trial}</span> : null}
       {actions}
     </div>
   );
 }
 
-function StepName({ group, effect, system, steps, edit, branches, active }: { group: CardGroup; effect: Effect; system: System; steps: readonly Step[]; edit: (k: number, change: (draft: Step) => void) => void; branches?: Record<string, () => void> | undefined; active?: string | undefined }) {
+function StepName({ group, effect, system, steps, edit, branches, active, readers }: { readers?: number[]; group: CardGroup; effect: Effect; system: System; steps: readonly Step[]; edit: (k: number, change: (draft: Step) => void) => void; branches?: Record<string, () => void> | undefined; active?: string | undefined }) {
   const t = useT('stepCards');
   const [open, setOpen] = useState(false);
   const id = group.step.id ? String(group.step.id) : '';
@@ -318,10 +312,15 @@ function StepName({ group, effect, system, steps, edit, branches, active }: { gr
     const field = open
       ? <span className="result-row__name-field" data-guide="step-name" ref={el => { if (el && !el.contains(document.activeElement)) el.querySelector('input')?.focus(); }} onBlur={() => setOpen(false)}>{nameField}</span>
       : undefined;
+    const list = (readers ?? []).join(', ');
+    const label = readers?.length ? `${t('shell.gives')} · ${t(readers.length > 1 ? 'shell.readsMany' : 'shell.readsOne', { list })}` : t('shell.gives');
     return (
-      <div className="inline inline--tight step-name">
-        <ResultChips name={said} stepId={id} outputs={outputs} system={system} {...(branches ? { branches } : {})} active={active}
-          onName={() => setOpen(true)} nameSlot={field} />
+      <div className="step-gives">
+        <span className="step-gives__label">{label}</span>
+        <div className="inline inline--tight step-name">
+          <ResultChips name={said} stepId={id} outputs={outputs} system={system} {...(branches ? { branches } : {})} active={active}
+            onName={() => setOpen(true)} nameSlot={field} />
+        </div>
       </div>
     );
   }

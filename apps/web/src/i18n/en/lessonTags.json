@@ -51,8 +51,8 @@
   },
   "remove": {
     "say": "Add a step to the trigger that removes “Burning”.",
-    "hint": "The trigger's steps are under it, in “does:”. “+ change” → “state” → in “What we do” choose “remove”.",
-    "change": "Under the trigger press “+ change”.",
+    "hint": "The trigger's steps are under it, in “does:”. “+ step at the end” → change → “state” → in “What we do” choose “remove”.",
+    "change": "Under the trigger press “+ step at the end” and pick the step in the menu — change.",
     "state": "Choose “state”.",
     "do": "In “What we do” choose “remove”.",
     "which": "In the step's “Which” choose “Burning”.",
@@ -68,8 +68,8 @@
     "result": "“Luck” hears all rolls except defense."
   },
   "plus": {
-    "say": "Under the trigger press “+ add”: one will be added to a fitting roll.",
-    "hint": "“+ add” appears only on a “dice rolled” trigger.",
+    "say": "Under the trigger press “+ step at the end” and pick the step in the menu — add: one will be added to a fitting roll.",
+    "hint": "The add step appears in the “+ step at the end” menu only on a “dice rolled” trigger.",
     "result": "“Luck” adds to the roll."
   },
   "problems": {
@@ -80,7 +80,7 @@
     "lead": "The last task comes without hints.",
     "goal": "“Cold” and “Frost” share one tag, “Warm up” removes everything with that tag, and “Problems” shows no errors.",
     "say": "Let the effect “Warm up” remove “Cold” and “Frost” from the holder at once: give them one tag and remove all effects with that tag.",
-    "hint": "The tag is in the properties of “Cold” and “Frost”. In “Warm up”: “+ change” → “state” → “remove” → “Remove” → “all effects with a tag”.",
+    "hint": "The tag is in the properties of “Cold” and “Frost”. In “Warm up”: “+ step at the end” → change → state → “remove” → “Remove” → “all effects with a tag”.",
     "result": "“Warm up” removes everything that carries the shared tag."
   }
 }

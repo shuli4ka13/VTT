@@ -35,7 +35,7 @@ describe('имена из справочной движка', () => {
   it('«Новый ход» читает колонки строки словами', () => {
     open('turn_reset');
     const typed = [...document.querySelectorAll('input')].map(one => one.value).join(' | ');
-    expect(text()).toContain('Изменить «счётчик → Осталось»');
+    expect(text()).toContain('«счётчик → Осталось»');
     expect(typed + text()).not.toMatch(/счётчик\.(start|left)/u);
   });
 

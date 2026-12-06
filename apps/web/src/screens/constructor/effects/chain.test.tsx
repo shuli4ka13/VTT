@@ -6,7 +6,7 @@ import { EffectEditor } from './effect-editor.tsx';
 import { useWorld, emptySystem } from '../../../store/world.ts';
 import type { Effect, System, Step } from '@vtt/schema';
 import { blockLabel } from '@vtt/engine';
-import { within, stepCard, block, headOf, armOf, armWord, armLabel, addToArm, addArm, stopNote, stopStrip, isFused, pickCombo, comboOptions } from '../../../testing/cards.ts';
+import { within, stepCard, block, headOf, armOf, armWord, armLabel, addToArm, addArm, stopNote, stopStrip, isFused, addStep } from '../../../testing/cards.ts';
 import { openAll } from '../../../testing/render-open.tsx';
 
 const withCost = (): System => ({
@@ -28,46 +28,53 @@ describe('стоимость эффекта — одним выбором', () =
     return effect;
   };
 
-  it('выбор «+ плата» предлагает эффекты блока «Стоимость», выбранная встаёт первым шагом', () => {
+  const payMenu = (): HTMLElement[] => {
+    fireEvent.click(document.querySelector<HTMLElement>('.step-add-end__button')!);
+    const pay = [...document.querySelectorAll<HTMLElement>('.step-menu__item')].find(el => el.querySelector('.step-plate')?.textContent === 'Плата')!;
+    fireEvent.click(pay);
+    return [...document.querySelectorAll<HTMLElement>('.step-menu__item')];
+  };
+
+  it('«+ шаг» → «Плата» предлагает эффекты блока «Стоимость», выбранная встаёт первым шагом', () => {
     const effect = lane([{ type: 'apply', target: { tag: 'x' } }]);
-    const pick = screen.getByPlaceholderText('+ плата');
-    expect(comboOptions(pick).map(o => o.label)).toEqual(['+ плата', 'Стоимость: действие', '+ новая плата…']);
-    pickCombo(pick, 'cost_action');
+    const items = payMenu();
+    expect(items.map(o => o.textContent)).toEqual(['Стоимость: действие', 'новая плата…']);
+    fireEvent.click(items[0]!);
     expect(effect.steps![0]).toEqual({ id: 'стоимость', type: 'emit', effect: 'cost_action' });
   });
 
   it('ценой может стать и другой вызываемый эффект — не только из блока «Стоимость», но не сам эффект', () => {
     useWorld.getState().editSystem(draft => { draft.effects.spend = { label: 'Потратить', activation: 'manual', params: [], steps: [] } as never; });
     lane();
-    const pick = screen.getByPlaceholderText('+ плата');
-    expect(comboOptions(pick).map(o => o.label)).toEqual(['+ плата', 'Стоимость: действие', 'Потратить', '+ новая плата…']);
+    expect(payMenu().map(o => o.textContent)).toEqual(['Стоимость: действие', 'Потратить', 'новая плата…']);
   });
 
-  it('«+ новая плата» заводит эффект в блоке «Плата» и сразу его зовёт', () => {
+  it('«новая плата» заводит эффект в блоке «Плата» и сразу его зовёт', () => {
     const effect = lane();
-    pickCombo(screen.getByPlaceholderText('+ плата'), ':new');
+    fireEvent.click(payMenu().find(o => o.dataset.key === ':new')!);
     const made = Object.entries(useWorld.getState().system.effects).find(([id]) => id.startsWith('stoimost'))!;
     expect(made[1]).toMatchObject({ group: 'plata' });
     expect(blockLabel(useWorld.getState().system, 'plata')).toBe('Плата');
     expect(effect.steps![0]).toMatchObject({ type: 'emit', effect: made[0] });
   });
 
-  it('без «onAddCost» (цепочка хука или подписки без решения) выбора стоимости нет', () => {
+  it('без «onAddCost» (цепочка хука или подписки без решения) в меню «+ шаг» платы нет', () => {
     const effect = { label: 'Удар', steps: [] } as unknown as Effect;
     render(<Chain id="удар" placeAt={index => ({ part: 'steps', index })} effect={effect} system={withCost()} edit={() => {}} />);
-    expect(screen.queryByPlaceholderText('+ плата')).toBeNull();
+    fireEvent.click(document.querySelector<HTMLElement>('.step-add-end__button')!);
+    expect([...document.querySelectorAll('.step-menu__item .step-plate')].map(o => o.textContent)).not.toContain('Плата');
   });
 
-  it('«+ плата» стоит рядом с остальными шагами и ставит плату первым шагом над чертой', () => {
+  it('«Плата» в меню «+ шаг» ставит плату первым шагом над чертой', () => {
     const view = () => {
       const system = useWorld.getState().system;
       return <EffectEditor id="удар" effect={system.effects.удар!} system={system} />;
     };
     const { rerender } = render(view());
-    pickCombo(screen.getByPlaceholderText('+ плата'), 'cost_action');
+    fireEvent.click(payMenu().find(o => o.dataset.key === 'cost_action')!);
     expect(useWorld.getState().system.effects.удар!.cost).toEqual([{ type: 'emit', effect: 'cost_action' }]);
     rerender(view());
-    expect(screen.getByText(/1 · Стоимость/)).toBeTruthy();
+    expect(screen.getAllByText(/1 · Стоимость/).length).toBeGreaterThan(0);
     expect(document.querySelector('.pay-divider')?.textContent).toContain('Плата');
   });
 
@@ -265,7 +272,7 @@ describe('блок «Если»: условие строкой, руки, «Ст
     addToArm(block(0), 1, 'number');
     expect(steps()[2]).toEqual({ type: 'orElse', if: { expr: '2 > 1' } });
     expect(steps().map(step => step.type)).toEqual(['branch', 'apply', 'orElse', 'roll', 'orElse', 'stop', 'end']);
-    expect(armOf(block(0), 1).textContent).toContain('2 · Число');
+    expect(armOf(block(0), 1).querySelector('.step-row__title')!.textContent).toBe('2');
 
     within(headOf(block(0), 2)).click('убрать ветку');
     within(headOf(block(0), 2)).click('точно убрать');
@@ -431,14 +438,14 @@ describe('цепочка: заголовок раздела и розовая ч
     expect(document.querySelector('.chain-run')).toBeNull();
   });
 
-  it('под «когда»: подпись «делает:», черта вокруг подписи и шагов, палитра шагов — вне черты', () => {
+  it('под «когда»: подпись «делает:», черта вокруг подписи и шагов, «+ шаг в конец» — в конце списка', () => {
     view({ title: 'делает:', lined: true });
     const run = document.querySelector('.chain-run')!;
     expect(run.querySelector('.chain-run__label')!.textContent).toBe('делает:');
     expect(run.querySelector('.verdict')).toBeTruthy();
     expect(run.querySelector('.steps')).toBeTruthy();
-    expect(run.querySelector('.bricks')).toBeNull();
-    expect(document.querySelector('.bricks')).toBeTruthy();
+    expect(run.querySelector('.steps > .step-add-end')).toBeTruthy();
+    expect(document.querySelector('.bricks')).toBeNull();
     expect(screen.queryByText('Шаги')).toBeNull();
   });
 });
@@ -455,7 +462,7 @@ describe('«+ бросок» и «+ проверка»: что кладётся 
   const added = (id: string, real: object, place: (index: number) => { part: string; handler?: number; index: number }, shown: Effect, button: string) => {
     cleanup();
     render(<Chain id={id} placeAt={place as never} effect={shown} system={system({ [id]: real })} edit={change => change(shown)} />);
-    fireEvent.click(screen.getAllByText(button)[0]!);
+    addStep(button.replace(/^\+ /, ''));
     return shown.steps![0] as unknown as Record<string, unknown>;
   };
 
@@ -483,7 +490,7 @@ describe('«+ бросок» и «+ проверка»: что кладётся 
     const effect = { label: 'Удар', activation: 'manual', params: [sheet('кто'), sheet('цели', true)], steps: [{ type: 'each', of: 'цели' }, { type: 'branch' }, { type: 'end' }] } as unknown as Effect;
     cleanup();
     render(<Chain id="удар" placeAt={index => ({ part: 'steps', index })} effect={effect} system={system({ удар: effect })} edit={change => change(effect)} />);
-    pickCombo(screen.getAllByPlaceholderText('+ шаг')[0]!, 'roll');
+    within(armOf(block(0))).select(armOf(block(0)).querySelector<HTMLElement>('.flow-block__add [role="combobox"], .flow-block__add select')!, 'roll');
     const roll = effect.steps!.find(step => step.type === 'roll') as unknown as Record<string, unknown>;
     expect(roll).toMatchObject({ by: { expr: '@кто' } });
   });
@@ -492,7 +499,7 @@ describe('«+ бросок» и «+ проверка»: что кладётся 
     const effect = { label: 'Удар', activation: 'manual', params: [sheet('атакующий')], steps: [{ id: 'бросок', type: 'roll', die: 'к20', by: { expr: '@атакующий' } }] } as unknown as Effect;
     cleanup();
     render(<Chain id="удар" placeAt={index => ({ part: 'steps', index })} effect={effect} system={system({ удар: effect })} edit={change => change(effect)} />);
-    fireEvent.click(screen.getAllByText('+ проверка')[0]!);
+    addStep('Проверка');
     expect(effect.steps).toHaveLength(2);
     expect(effect.steps![1]).toEqual({ id: 'proverka', label: 'проверка', type: 'check', value: { expr: '@бросок' }, versus: { expr: '10' } });
   });

@@ -14,8 +14,13 @@ import { outcomeRefs, factsOf } from '../slots.tsx';
 import { groupSteps, moveGroup, moveSpan, blockSpan, removeSteps, armEnd, addArm, unwrapBlock, BRICKS, SEEN_BRICKS } from '../cards.ts';
 import type { Removal } from '../cards.ts';
 import { FlowHead, FlowActions, ArmLabel, OutcomePick, HeadFrame } from './cards/flow-parts.tsx';
-import { newCost, saidId, namedStep } from '../factory.ts';
+import { newCost, saidId, namedStep, payStep } from '../factory.ts';
 import { GroupCard } from './cards/group-card.tsx';
+import { AddStepMenu } from './add-step-menu.tsx';
+import type { MenuGroup, MenuItem } from './add-step-menu.tsx';
+import { stepNumbers } from './numbering.ts';
+import { openOnly, closeKey, stepKey, stepPrefix } from './open-step.ts';
+import { useTrialColumn, trialText } from './trial-column.tsx';
 import { sheetsAt, placeNamesAt, placeTablesAt } from './names.ts';
 import { filledStep } from './call-args.ts';
 import { useOpened } from '../../../store/opened.ts';
@@ -75,6 +80,10 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
   const pick = useWorld(s => s.pick);
   const onOpenEffect = (id: string) => pick({ activeEffectId: id });
   const [removed, setRemoved] = useState<{ text: string; before: Step[]; after: string } | null>(null);
+  const [menu, setMenu] = useState<{ at: number; stage: 'root' | 'call' | 'pay' } | null>(null);
+  const column = useTrialColumn();
+  const editSystem = useWorld(s => s.editSystem);
+  const compendium = useWorld(s => s.compendium);
 
   const addParam = (label: string, kind: ValueKind, want?: string): string => {
     let key = '';
@@ -95,9 +104,8 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
 
   const cards = groupSteps(steps);
 
-  const numbers = new Map<number, number>();
-  cards.forEach((card, g) => { if (card.kind !== 'flow') numbers.set(g, numbers.size + 1); });
-  const numberOf = (g: number) => numbers.get(g) ?? 0;
+  const numbered = stepNumbers({ steps }).steps;
+  const numberOf = (g: number) => numbered[cards[g]!.indices[0]!] ?? 0;
   const arms = armsOf(steps);
 
   const earlierOf = (index: number) =>
@@ -122,16 +130,14 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
   const problems = steps.map((step, index) => problemOf(step, system, effect, earlierOf(index), visible));
 
   const broken = cards.filter(card => card.indices.some(i => problems[i])).length;
-  const real = numbers.size;
+  const real = cards.filter(card => card.kind !== 'flow').length;
 
   const opened = useOpened(st => st.opened);
-  const toggleFold = useOpened(st => st.toggle);
   const setOpen = useOpened(st => st.setOpen);
-  const foldKey = (group: (typeof cards)[number]) =>
-    `step|${foldName ?? effect.label ?? ''}|${lane}|${String(group.step.id ?? group.indices[0])}`;
+  const name = foldName ?? effect.label ?? '';
+  const foldKey = (group: (typeof cards)[number]) => stepKey(name, lane, String(group.step.id ?? group.indices[0]));
   const keys = cards.filter(card => card.kind !== 'flow').map(foldKey);
   const signature = keys.join('\n');
-  const name = foldName ?? effect.label ?? '';
   const seen = useRef<{ name: string; keys: string[]; shapes: { key: string; shape: string }[] } | null>(null);
   const shapes = cards.filter(card => card.kind !== 'flow').map(card => ({ key: foldKey(card), shape: JSON.stringify(card.step) }));
   useEffect(() => {
@@ -156,7 +162,7 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
     const fresh = added.filter(key => grew || !before.keys.includes(key));
     if (dim.length) setOpen(dim, false);
     if (lit.length) setOpen(lit, true);
-    if (fresh.length) setOpen(fresh, true);
+    if (fresh.length) openOnly(fresh[fresh.length - 1]!, stepPrefix(name));
   });
 
   type Option = { value: unknown; label: string };
@@ -231,6 +237,20 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
     return outcomeWords(system, tags);
   };
 
+  const flowTrial = column && !column.hidden ? '—' : undefined;
+
+  const readersOf = (group: (typeof cards)[number]): number[] => {
+    const key = group.step.id;
+    if (!key) return [];
+    const mention = new RegExp(`@${String(key).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}_])`, 'u');
+    const out = new Set<number>();
+    steps.forEach((step, index) => {
+      const n = numbered[index];
+      if (n && !group.indices.includes(index) && mention.test(JSON.stringify(step))) out.add(startAt + n);
+    });
+    return [...out];
+  };
+
   const cardOf = (group: (typeof cards)[number], g: number, whole?: [number, number], fused?: { outcome: string; unwrap?: () => void; cond?: ReactNode; by?: string }) => {
     const asIf = Boolean(fused);
     const at = numberOf(g) - 1;
@@ -301,7 +321,10 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
         scope={namesAt(system, id, placeAt(group.indices[0]!))}
         lane={lane}
         folded={only ? false : !opened[foldKey(group)]}
-        onFold={() => toggleFold(foldKey(group))}
+        {...(only ? {} : { onFold: () => (opened[foldKey(group)] ? closeKey(foldKey(group)) : openOnly(foldKey(group), stepPrefix(name))) })}
+        foldKey={foldKey(group)}
+        trial={trialText(column, lane, group.indices)}
+        readers={readersOf(group)}
         problemAction={donorFix ? (
           <Button size="sm" onClick={() => copyDonorBlock(donorFix.donor, donorFix.group)}>
             {t('chain.takeBlock', { block: blockLabel(donorFix.donor, donorFix.group), from: donorFix.donor.name })}
@@ -425,6 +448,124 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
 
   const dropArm = (head: number) => () => edit(draft => { const list = draft.steps ?? []; draft.steps = removeSteps(list, span(head, armEnd(list, head) - 1)).steps; });
 
+  const labelAt = (index: number): string => {
+    const g = cards.findIndex(card => card.indices.includes(index));
+    const card = cards[g];
+    if (!card) return '';
+    const base = card.kind === 'flow'
+      ? (card.step.type === 'branch' ? t('chain.if') : t('chain.else'))
+      : card.step.id ? stepSaid(card.step) : (cardTitle(cards, index, system, effect) ?? titleOf(card.kind, card.step, system, effect));
+    const n = numbered[index];
+    return n ? `${startAt + n} «${base}»` : `«${base}»`;
+  };
+
+  const subtitleAt = (at: number, stage: 'root' | 'call' | 'pay'): string => {
+    if (stage === 'pay' || (lane === 'cost' && !steps.length)) return t('addMenu.pay');
+    if (!steps.length) return t('addMenu.only');
+    if (at <= 0) return t('addMenu.first', { b: labelAt(0) });
+    if (at >= steps.length) return t('addMenu.last', { a: labelAt(steps.length - 1) });
+    return t('addMenu.between', { a: labelAt(at - 1), b: labelAt(at) });
+  };
+
+  const insertAt = (at: number, make: (draft: Effect, list: Step[]) => Step[]) => edit(draft => {
+    const list = draft.steps ?? (draft.steps = []);
+    list.splice(at, 0, ...make(draft, list));
+  });
+
+  const insertBrick = (at: number, key: string) => {
+    const brick = [...BRICKS, ...SEEN_BRICKS].find(b => b.key === key)!;
+    insertAt(at, (draft, list) => brick.make(system, list.map(s => s.id).filter(Boolean) as string[], key === 'check' ? { ...draft, steps: list.slice(0, at) } as Effect : draft, sheetsAt(system, id, placeAt(at))));
+  };
+
+  const makeNewCost = (): string => {
+    const made = newCost(system);
+    editSystem(draft => { draft.effects[made.key] = made.value; if (blockLabel(draft, COST_BLOCK) === COST_BLOCK) labelBlock(draft, COST_BLOCK, costBlockLabel()); });
+    return made.key;
+  };
+
+  const payGroups = (at: number): MenuGroup[] => {
+    const own = useWorld.getState().origin.mode !== 'compendium';
+    const run = (pick: string) => () => {
+      const key = pick === NEW_COST ? makeNewCost() : pick;
+      if (lane === 'cost') insertAt(at, draft => [payStep(system, draft, key)]);
+      else onAddCost?.(key);
+    };
+    const roles = (['pay', 'step', 'button'] as const).flatMap(role => withRole(system, compendium, role, id));
+    return [{
+      key: 'pay', title: t('addMenu.group.pay'),
+      items: [
+        ...roles.map(([key, one]): MenuItem => ({ key, pill: one.label || key, hint: '', tone: 'call', run: run(key) })),
+        ...(own ? [{ key: NEW_COST, pill: t('addMenu.payNew'), hint: '', tone: 'call', run: run(NEW_COST) }] : []),
+      ],
+    }];
+  };
+
+  const callGroups = (at: number): MenuGroup[] => {
+    const grouped = new Map<string, MenuItem[]>();
+    for (const [key, one, group] of callableOf(system, id)) {
+      const list = grouped.get(group ?? '') ?? [];
+      list.push({ key, pill: one.label || key, hint: '', tone: 'call', run: () => insertAt(at, (draft, list2) => [callStep(system, draft, key, list2.slice(0, at))]) });
+      grouped.set(group ?? '', list);
+    }
+    return [...grouped].map(([group, items]) => ({ key: group, title: group || t('addMenu.call.name'), items }));
+  };
+
+  const rootGroups = (at: number): MenuGroup[] => {
+    const item = (key: string, tone: string, run: () => void): MenuItem => ({ key, pill: t(`addMenu.${key}.name`), hint: t(`addMenu.${key}.hint`), tone, run });
+    const depth = steps.slice(0, at).filter(one => one.type === 'branch').length - steps.slice(0, at).filter(one => one.type === 'end').length;
+    const eachOk = depth <= 0 && !steps.some(one => loopsAt(one));
+    const payFirst = lane === 'steps' && onAddCost && !effect.cost?.length;
+    return [
+      { key: 'count', title: t('addMenu.group.count'), items: [
+        item('roll', 'roll', () => insertBrick(at, 'roll')),
+        item('check', 'check', () => insertBrick(at, 'check')),
+        item('table', 'table', () => insertBrick(at, 'table')),
+        item('number', 'roll', () => insertBrick(at, 'number')),
+      ] },
+      { key: 'change', title: t('addMenu.group.change'), items: [
+        item('change', 'change', () => insertBrick(at, 'change')),
+        item('status', 'call', () => insertAt(at, () => [{ type: 'status' } as unknown as Step])),
+      ] },
+      { key: 'link', title: t('addMenu.group.link'), items: [
+        item('call', 'call', () => setMenu({ at, stage: 'call' })),
+        item('ask', 'plain', () => insertBrick(at, 'ask')),
+        item('show', 'plain', () => insertBrick(at, 'show')),
+      ] },
+      { key: 'flow', title: t('addMenu.group.flow'), items: [
+        item('branch', 'plain', () => insertBrick(at, 'branch')),
+        ...(eachOk ? [item('each', 'plain', () => insertBrick(at, 'each'))] : []),
+        item('stop', 'plain', () => insertBrick(at, 'stop')),
+      ] },
+      ...(onRoll ? [{ key: 'seen', title: t('addMenu.group.seen'), items: SEEN_BRICKS.map((b): MenuItem => ({ key: b.key, pill: b.label.replace(/^\+ /, '').replace(/^./, c => c.toUpperCase()), hint: b.hint, tone: 'plain', run: () => insertBrick(at, b.key) })) }] : []),
+      ...(payFirst ? [{ key: 'pay', title: t('addMenu.group.pay'), items: [item('payName', 'call', () => setMenu({ at, stage: 'pay' }))] }] : []),
+    ];
+  };
+
+  const menuNode = (at: number) => {
+    if (menu?.at !== at) return null;
+    const stage = lane === 'cost' ? 'pay' : menu.stage;
+    return (
+      <AddStepMenu
+        label={t('addMenu.label')}
+        subtitle={subtitleAt(at, stage)}
+        groups={stage === 'pay' ? payGroups(at) : stage === 'call' ? callGroups(at) : rootGroups(at)}
+        onClose={() => setMenu(null)}
+        onBack={stage !== 'root' && lane !== 'cost' ? () => setMenu({ at, stage: 'root' }) : undefined}
+      />
+    );
+  };
+
+  const gapAt = (at: number) => (
+    <div className="step-gap" key={`gap:${at}`}>
+      <div className="step-gap__row">
+        <span className="step-gap__line" />
+        <button type="button" className="step-gap__add" onClick={() => setMenu({ at, stage: lane === 'cost' ? 'pay' : 'root' })}>{t('chain.addStep')}</button>
+        <span className="step-gap__line" />
+      </div>
+      {menuNode(at)}
+    </div>
+  );
+
   const controlsOf = (open: number) => {
     const end = endOf(steps, open);
     const heads = headsOf(open);
@@ -502,18 +643,19 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
                 : cases ? <ArmLabel word={label} actions={armActions} />
                 : conditioned ? <FlowHead
                   word={k === 0 ? t('chain.if') : t('chain.elseIf')} step={steps[head]!} context={contextAt(head)} earlier={earlierOf(head)}
-                  required problem={problem(head)} {...(guard && k === 0 ? { tail: t('chain.stop') } : {})}
+                  required problem={problem(head)} trial={flowTrial} {...(guard && k === 0 ? { tail: t('chain.stop') } : {})}
                   edit={change => edit(draft => { change(draft.steps![head]!); })}
                   actions={k === 0 ? headActions : armActions}
                 /> : <ArmLabel word={label} actions={armActions} />}
               <div className="flow-block__arm">
                 {conditioned && !(cases && k > 0) ? <span className="flow-block__then">{label}</span> : null}
                 {first >= 0 && last > first ? render(first, last) : <span className="faint">{t('chain.emptyArm')}</span>}
-                <div className="flow-block__add">{armAdd(head)}</div>
+                <div className="flow-block__add" data-guide="arm-add">{armAdd(head)}</div>
               </div>
             </div>
           );
         })}
+        <div className="flow-block__end">{t('chain.endIf')}</div>
         <div className="flow-block__foot">
           {cases ? cases.options.filter(option => !heads.some(head => same(caseAt(steps[head])?.value, option.value))).map(option => (
             <Button key={String(option.value)} size="sm" variant="ghost" onClick={() => edit(draft => { draft.steps = addArm(draft.steps ?? [], open, true, `@${cases.ref} == ${literalOf(option.value)}`); })}>+ {option.label}</Button>
@@ -525,14 +667,18 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
     return { node, next: groupAt(end) + 1 };
   };
 
-  function render(from: number, to: number): ReactNode[] {
+  function render(from: number, to: number, top = false, lead = false): ReactNode[] {
     const out: ReactNode[] = [];
+    const put = (node: ReactNode, at: number) => {
+      if (out.length || lead || (top && at === 0 && lane === 'steps')) out.push(gapAt(at));
+      out.push(node);
+    };
     for (let g = from; g < to;) {
       const group = cards[g]!;
       if (group.kind === 'flow' && group.step.type === 'branch') {
         const loose = casesAt(group.indices[0]!);
         const made = block(group.indices[0]!, undefined, loose ?? undefined);
-        out.push(made.node);
+        put(made.node, group.indices[0]!);
         g = made.next > g ? made.next : g + 1;
         continue;
       }
@@ -540,24 +686,24 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
       const cases = group.step.id && next?.kind === 'flow' && next.step.type === 'branch' ? casesOf(group, next.indices[0]!) : null;
       if (cases) {
         const made = block(next!.indices[0]!, undefined, { group, g, ...cases });
-        out.push(made.node);
+        put(made.node, group.indices[0]!);
         g = made.next > g ? made.next : g + 2;
         continue;
       }
       const verdict = group.step.id && next?.kind === 'flow' && next.step.type === 'branch' ? outcomeOf(group, next.step) : null;
       if (verdict) {
         const made = block(next!.indices[0]!, { group, g, ...verdict });
-        out.push(made.node);
+        put(made.node, group.indices[0]!);
         g = made.next > g ? made.next : g + 2;
         continue;
       }
       if (group.kind === 'flow') { g++; continue; }
       if (group.kind === 'split') {
-        out.push(cardOf(group, g));
-        out.push(<div className="steps__each" key={`each:${g}`}>{render(g + 1, to)}</div>);
+        put(cardOf(group, g), group.indices[0]!);
+        out.push(<div className="steps__each" key={`each:${g}`}>{render(g + 1, to, false, true)}</div>);
         break;
       }
-      out.push(cardOf(group, g));
+      put(cardOf(group, g), group.indices[0]!);
       g++;
     }
     return out;
@@ -578,7 +724,7 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
           {conditioned ? (
             <FlowHead
               word={first ? t('chain.if') : t('chain.elseIf')} step={arm} context={contextAt(head)} earlier={earlierOf(head)}
-              required problem={problems[head]?.text ?? null} {...(guard && first ? { tail: t('chain.stop') } : {})}
+              required problem={problems[head]?.text ?? null} trial={flowTrial} {...(guard && first ? { tail: t('chain.stop') } : {})}
               edit={change => edit(draft => { change(draft.steps![head]!); })}
               actions={first ? actions : armActions}
             />
@@ -629,18 +775,12 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
     return out;
   };
 
-  const list = <>{only ? renderOnly(only) : render(0, cards.length)}</>;
+  const list = <>{only ? renderOnly(only) : render(0, cards.length, true)}</>;
 
   if (only) return list;
 
   const summary = (
     <>
-      {real > 1 ? (
-        <>
-          <Button size="sm" variant="ghost" onClick={() => setOpen(keys, false)}>{t('chain.collapseAll')}</Button>
-          <Button size="sm" variant="ghost" onClick={() => setOpen(keys, true)}>{t('chain.expandAll')}</Button>
-        </>
-      ) : null}
       {broken
         ? <Verdict tone="bad">{t('chain.broken', { steps: STEP.manyGen, n: broken })}</Verdict>
         : steps.length || startAt
@@ -653,7 +793,7 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
     <>
       {bare ? null : lined
         ? <div className="inline"><span className="chain-run__label">{title}</span><span className="spacer" />{summary}</div>
-        : <CardHead title={title} actions={summary} />}
+        : <CardHead title={title} actions={summary} sub={<><span className="chain-hint chain-hint--open">{t('chain.hintOpen')}</span><span className="chain-hint chain-hint--gap">{t('chain.hintGap')}</span></>} />}
       {removed && removed.after === JSON.stringify(steps) ? (
         <Verdict
           tone="warn"
@@ -670,7 +810,16 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
         </Verdict>
       ) : null}
 
-      {bare ? list : <div className="steps">{lead}{list}</div>}
+      {bare ? <>{list}{lane === 'cost' ? gapAt(steps.length) : null}</> : (
+        <div className="steps">
+          {lead}
+          {list}
+          <div className="step-add-end">
+            <button type="button" className="step-add-end__button" data-guide="add-step-end" onClick={() => setMenu({ at: steps.length, stage: 'root' })}>{t('chain.addEnd')}</button>
+            {menuNode(steps.length)}
+          </div>
+        </div>
+      )}
     </>
   );
 
@@ -678,78 +827,21 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
     <>
       {lined && !bare ? <div className="chain-run">{run}</div> : run}
 
-      {bare ? null : <div className="bricks">
-        <div className="bricks__row bricks__row--plain">
-        <span className="bricks__title">{t('chain.brickTitle')}</span>
-        {[...BRICKS, ...(onRoll ? SEEN_BRICKS : [])].map(b => (
-          <Button key={b.key} size="sm" title={b.hint}
-            onClick={() => edit(draft => {
-              const taken = (draft.steps ?? []).map(s => s.id).filter(Boolean) as string[];
-              const at = (draft.steps ?? []).length;
-              (draft.steps ??= []).push(...b.make(system, taken, draft, sheetsAt(system, id, placeAt(at))));
-            })}>
-            {b.label}
-          </Button>
-        ))}
-        <Select<string>
-          value=""
-          title={t('chain.callTitle')}
-          options={[['', t('chain.addEffect')], ...callOptions(system, id)]}
-          onChange={key => {
-            if (!key.startsWith(CALL_PREFIX)) return;
-            const called = key.slice(CALL_PREFIX.length);
-            edit(draft => {
-              const made = callStep(system, draft, called, draft.steps ?? []);
-              (draft.steps ??= []).push(made);
-            });
-          }}
-        />
-        {onAddCost ? <CostPick system={system} except={id} onPick={onAddCost} /> : null}
-        </div>
-      </div>}
     </>
   );
 }
 
-export function PayDivider({ system, except, onAdd }: { system: System; except?: string; onAdd?: (id: string) => void }) {
+export function PayDivider() {
   const t = useT('effects');
   return (
     <div className="pay-divider" title={t('chain.payTitle')}>
       <span className="pay-divider__word">{t('chain.payWord')}</span>
       <span className="pay-divider__hint">{t('chain.payHint')}</span>
-      {onAdd ? <CostPick system={system} except={except} onPick={onAdd} /> : null}
     </div>
   );
 }
 
 const NEW_COST = ':new';
-
-export function CostPick({ system, except, onPick }: { system: System; except?: string; onPick: (id: string) => void }) {
-  const t = useT('effects');
-  const editSystem = useWorld(s => s.editSystem);
-  const compendium = useWorld(s => s.compendium);
-  const ownSystem = useWorld(s => s.origin.mode) !== 'compendium';
-  return (
-    <span className="add-cost">
-      <Select<string>
-        value=""
-        title={t('chain.costTitle')}
-        options={[['', t('chain.costAdd')],
-          ...withRole(system, compendium, 'pay', except).map(([id, cost]) => [id, cost.label || id] as const),
-          ...withRole(system, compendium, 'step', except).map(([id, other]) => [id, other.label || id] as const),
-          ...withRole(system, compendium, 'button', except).map(([id, other]) => [id, other.label || id] as const),
-          ...(ownSystem ? [[NEW_COST, t('chain.costNew')] as const] : [])]}
-        onChange={pick => {
-          if (!pick) return;
-          if (pick !== NEW_COST) { onPick(pick); return; }
-          const made = newCost(system);
-          editSystem(draft => { draft.effects[made.key] = made.value; if (blockLabel(draft, COST_BLOCK) === COST_BLOCK) labelBlock(draft, COST_BLOCK, costBlockLabel()); });
-          onPick(made.key);
-        }}
-      />
-    </span>
-  );
-}
 
 const span = (from: number, to: number): number[] => Array.from({ length: to - from + 1 }, (_, k) => from + k);
 

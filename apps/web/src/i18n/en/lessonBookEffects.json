@@ -41,7 +41,7 @@
   "step": {
     "say": "Build a step in “Oath”: “Hit points” minus 2.",
     "hint": "“How” must say “subtract”: it already does.",
-    "addStep": "In the “Step” palette press “+ change”.",
+    "addStep": "Press “+ step at the end” and pick the step in the menu — change.",
     "field": "In “Which field” choose “Hit points”.",
     "amount": "Click “How much” and type 2 — Enter keeps it.",
     "result": "“Oath” takes 2 “Hit points”; in “What the player sees” the record now has a button."
@@ -57,7 +57,7 @@
   },
   "tire": {
     "say": "Build a step in “Fatigue”: “Hit points” minus 1.",
-    "addStep": "In the “Step” palette press “+ change”.",
+    "addStep": "Press “+ step at the end” and pick the step in the menu — change.",
     "field": "In “Which field” choose “Hit points”.",
     "amount": "Click “How much” and type 1 — Enter keeps it.",
     "result": "“Fatigue” takes 1 “Hit points”."

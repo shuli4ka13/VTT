@@ -98,10 +98,10 @@ describe('Chain: режим only', () => {
 
   it('numberAs заменяет номер в шапке блока', () => {
     render(<Only id="strike" only={{ from: 10, to: 10 }} />);
-    const was = text(cards()[0]!.querySelector('.card__head, .step-fold__row, .step-fold'));
+    const was = text(cards()[0]!.querySelector('.step-row__title, .card__head, .step-fold'));
     cleanup();
     render(<Only id="strike" only={{ from: 10, to: 10 }} numberAs={42} />);
-    const now = text(cards()[0]!.querySelector('.card__head, .step-fold__row, .step-fold'));
+    const now = text(cards()[0]!.querySelector('.step-row__title, .card__head, .step-fold'));
     expect(now).toMatch(/^[▾▸]?\s*42 · /);
     expect(was).not.toMatch(/^[▾▸]?\s*42 · /);
   });
@@ -124,7 +124,7 @@ describe('Chain: режим only', () => {
     expect(cards()).toHaveLength(1);
     expect(text(cards()[0]!)).toMatch(/[Нн]аложить/);
     const before = structuredClone(useWorld.getState().system.effects.shield!);
-    const drop = (): HTMLElement => [...cards()[0]!.querySelectorAll<HTMLElement>('button')].find(b => text(b) === 'Удалить')!;
+    const drop = (): HTMLElement => [...cards()[0]!.querySelectorAll<HTMLElement>('button')].find(b => text(b) === 'Удалить шаг')!;
     act(() => { fireEvent.click(drop()); });
     const confirm = [...document.querySelectorAll<HTMLElement>('.danger-confirm button')].find(b => text(b) !== 'Отмена' && text(b) !== 'Нет');
     if (confirm) act(() => { fireEvent.click(confirm); });

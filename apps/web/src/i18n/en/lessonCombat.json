@@ -21,7 +21,7 @@
     "lead": "The desk knows whether combat is running: it starts when the game master starts the turns. You can ask about it in a condition. Let “Strike” spend “Actions left” only in combat, and cost nothing outside it.",
     "say": "In “Strike” add an “If” block with the condition “whether combat is running”.",
     "hint": "The condition reads in words: “whether combat is running” is a suggestion that appears once you start typing “whether”.",
-    "brick": "In the “Step” palette press “+ if”.",
+    "brick": "Press “+ step at the end” and pick the step in the menu — if.",
     "type": "Click the “If” condition and start typing “whether”.",
     "pick": "Choose “whether combat is running” in the list.",
     "enter": "Press Enter or “done”.",

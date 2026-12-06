@@ -98,15 +98,15 @@
   },
   "each": {
     "lead": "Now a divider: the steps above it run once, the steps below it run for each target in turn.",
-    "say": "In the “Step” palette press “+ for each in the list”.",
+    "say": "Press “+ step at the end” and pick the step in the menu — for each.",
     "hint": "The divider will take the “Targets” list by itself.",
     "result": "The “For each of” divider stands with the “Targets” list: everything below runs for each target."
   },
   "check": {
     "lead": "A roll and a check are two steps: first someone rolls the die, then the result is compared with a number. Here the number is the target's armor class: rolled at least that — a hit.",
     "say": "Make a roll and a check: “Check die” against the target's armor class.",
-    "roll": "In the “Step” palette press “+ roll”. A roll appears: “Who acts” rolls “Check die”.",
-    "check": "Now press “+ check”. It will compare this roll with 10.",
+    "roll": "Press “+ step at the end” and pick the step in the menu — roll. A roll appears: “Who acts” rolls “Check die”.",
+    "check": "Now “+ step at the end” again and pick the step in the menu — check. It will compare this roll with 10.",
     "formula": "In the “Check” line click the number to the right of the sign: the formula opens as a line at the top, and the number 10 is selected in it.",
     "formulaHint": "The threshold is what stands to the right of the sign. Don't type field names — choose them in the suggestions when you start typing.",
     "type": "Start typing “armor” — the number will be replaced — and in the group named after “Target” choose “Armor class”.",
@@ -115,7 +115,7 @@
   },
   "branch": {
     "say": "On the check step press “+ by result”. A “success” fork appears: its steps run only on a hit.",
-    "hint": "Don't take “+ change” from the palette: that step would run on any roll.",
+    "hint": "Don't take change from the “+ step at the end” menu: that step would run on any roll.",
     "trap": "“Change” stands without a fork — damage will happen on any roll. Delete it and press “+ by result” on the check.",
     "result": "The “success” fork is in place."
   },
@@ -145,7 +145,7 @@
   "heal": {
     "lead": "Next the system gets published, the book author creates items, and at the table heroes press “Strike”. The last task comes without hints.",
     "say": "Make a “Healing” effect: it adds 3 hit points to whoever acts.",
-    "hint": "“+ Effect” (by button), then “+ change”: “Whose” — “Who acts”, “Which field” — “Hit points”, “How” — “add”, “How much” — 3.",
+    "hint": "A new effect by button, then “+ step at the end” → change: “Whose” — “Who acts”, “Which field” — “Hit points”, “How” — “add”, “How much” — 3.",
     "goal": "the “Healing” effect has a change: the “Hit points” of whoever acts go up by 3, and “Problems” shows no errors.",
     "result": "“Healing”: +3 hit points to its own sheet."
   }

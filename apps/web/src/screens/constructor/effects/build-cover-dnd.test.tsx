@@ -6,7 +6,7 @@ import { PLAYABLE_WORLDS } from '@vtt/engine/samples';
 import type { System, Effect } from '@vtt/schema';
 import { useWorld } from '../../../store/world.ts';
 import { openAll } from '../../../testing/render-open.tsx';
-import { within, askWith, stepCard, block, blocks, headOf, addArm, addToArm, callIf, outcomeIf, armWord, dragParamBefore } from '../../../testing/cards.ts';
+import { within, addCost, askWith, stepCard, block, blocks, headOf, addArm, addToArm, callIf, outcomeIf, armWord, dragParamBefore } from '../../../testing/cards.ts';
 import { EffectsTab } from './effects-tab.tsx';
 import { compile, printFormula } from '@vtt/engine';
 import { folded } from '../../../testing/folded.ts';
@@ -33,7 +33,7 @@ const start = (systemId: string, without: string[]): Effect[] => {
 const textOf = (el: Element): string => (el.textContent ?? '').replace(/\s+/g, ' ').trim();
 
 const nameStep = (card: HTMLElement, name: string): void => {
-  const title = (card.querySelector('.step-fold, .card__head')?.textContent ?? '').replace(/^[▾▸]\s*/, '').split('·')[0]!.trim();
+  const title = (card.querySelector('.step-fold, .card__head, .step-row__title')?.textContent ?? '').replace(/^[▾▸]\s*/, '').split('·')[0]!.trim();
   const own = card.querySelector<HTMLElement>('.number-line input.input');
   if (own) { within(card).type(own, name); return; }
   within(card).clickName();
@@ -226,7 +226,7 @@ describe('эффекты D&D собираются в конструкторе р
       within(handlerHead(n)).when(`=${rule}`);
       askWith(within(handlerHead(n)), { question: goal!.on![index]!.confirm!.question! });
 
-      within().select(at().querySelector<HTMLElement>('.add-cost [role="combobox"]')!, 'cost_once');
+      addCost('cost_once', at());
       let card = stepCard(/^1 · /, at());
       within(card).formula(within(card).arg('Лист'), '@holder');
       within(card).formula(within(card).arg('Источник'), '@holder');
@@ -315,7 +315,7 @@ describe('эффекты D&D собираются в конструкторе р
     nameStep(stepCard(/^4 · /), 'стрела');
     addToArm(block(flow), 1, 'change');
     damage(() => stepCard(/^5 · /), '@стрела.total');
-    ui.select(document.querySelector<HTMLElement>('.add-cost [role="combobox"]')!, 'cost_spell');
+    addCost('cost_spell');
     card = stepCard(/^1 · /);
     for (const [name, text] of [['Лист', '@кто_действует'], ['Источник', '@кто_действует'], ['Круг заклинания', '@круг_заклинания'], ['Каким кругом', '@каким_кругом']] as const) {
       within(card).formula(within(card).arg(name), text);
@@ -467,7 +467,7 @@ describe('эффекты D&D собираются в конструкторе р
       askWith(within(handlerHead(n)), { question: goal!.on![index]!.confirm!.question! });
       if (goal!.on![index]!.manual) within(handlerHead(n)).check('Можно кнопкой');
 
-      ui.select(at().querySelector<HTMLElement>('.add-cost [role="combobox"]')!, 'cost_reaction');
+      addCost('cost_reaction', at());
       let card = stepCard(/^1 · /, at());
       within(card).formula(within(card).arg('Лист'), '@holder');
       within(card).formula(within(card).arg('Источник'), '@holder');
