@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
-import { SAMPLE_WORLDS } from '@vtt/engine/samples';
+import { PLAYABLE_WORLDS } from '@vtt/engine/samples';
 import { sunOf } from '@vtt/engine';
 import type { Effect, System } from '@vtt/schema';
 import { EffectsTab } from '../../effects-tab.tsx';
@@ -14,7 +14,7 @@ import { within as cards } from '../../../../../testing/cards.ts';
 import { SunPanel, prefixShape } from './panel.tsx';
 import { rangeOf } from './ops.ts';
 
-const dnd = SAMPLE_WORLDS.find(world => world.system.name === 'D&D 5e')!;
+const dnd = PLAYABLE_WORLDS.find(world => world.system.name === 'D&D 5e')!;
 
 const text = (el: Element | null): string => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
 
@@ -241,7 +241,7 @@ describe('правка в пузырях: обход образцов', () => {
   }, 120_000);
 
   it('у каждого луча каждого образца диапазон панели покрывает шаги луча', () => {
-    for (const world of SAMPLE_WORLDS) {
+    for (const world of PLAYABLE_WORLDS) {
       for (const [id, effect] of Object.entries(world.system.effects)) {
         const sun = sunOf(world.system as System, id);
         if (!sun) continue;

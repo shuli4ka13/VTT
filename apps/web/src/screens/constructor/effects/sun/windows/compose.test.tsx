@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, within, cleanup } from '@testing-library/react';
-import { SAMPLE_WORLDS } from '@vtt/engine/samples';
+import { PLAYABLE_WORLDS } from '@vtt/engine/samples';
 import { sunOf } from '@vtt/engine';
 import type { System } from '@vtt/schema';
 import { layoutOf } from '../layout.ts';
@@ -9,7 +9,7 @@ import type { Placed } from '../layout.ts';
 import { BubbleWindow } from './index.tsx';
 import { useLocale } from '../../../../../store/locale.ts';
 
-const dnd = SAMPLE_WORLDS[0]!.system as unknown as System;
+const dnd = PLAYABLE_WORLDS[0]!.system as unknown as System;
 
 const placedOf = (effect: string, pick: (one: Placed) => boolean): Placed => {
   const found = layoutOf(sunOf(dnd, effect)!).placed.find(pick);

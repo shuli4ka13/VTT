@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
-import { SAMPLE_WORLDS } from '@vtt/engine/samples';
+import { PLAYABLE_WORLDS } from '@vtt/engine/samples';
 import { sunOf } from '@vtt/engine';
 import type { System } from '@vtt/schema';
 import { SunDock, rayOfWhere } from './index.tsx';
@@ -10,7 +10,7 @@ import { RayBody } from '../windows/ray-body.tsx';
 import { load } from '../../../../../testing/round-trip.tsx';
 import { forbiddenKeys, leaks, shownText } from '../../../../../testing/no-keys.tsx';
 
-const world = SAMPLE_WORLDS[0]!;
+const world = PLAYABLE_WORLDS[0]!;
 const dnd = world.system as unknown as System;
 
 function says(effectId: string, system: System = dnd) {
@@ -103,7 +103,7 @@ describe('вкладка «Словами»', () => {
   });
 
   it('каждый эффект каждого образца читается словами: строка на каждый луч, без падения', () => {
-    for (const one of SAMPLE_WORLDS) {
+    for (const one of PLAYABLE_WORLDS) {
       const system = one.system as unknown as System;
       load(structuredClone(one), {});
       for (const id of Object.keys(system.effects ?? {})) {

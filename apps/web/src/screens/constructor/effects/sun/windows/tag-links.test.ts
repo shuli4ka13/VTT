@@ -1,9 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { SAMPLE_WORLDS } from '@vtt/engine/samples';
+import { PLAYABLE_WORLDS } from '@vtt/engine/samples';
 import type { System } from '@vtt/schema';
 import { tagLinks } from './tag-links.ts';
 
-const dnd = SAMPLE_WORLDS[0]!.system as unknown as System;
+const dnd = PLAYABLE_WORLDS[0]!.system as unknown as System;
 const labels = (ids: string[]): string[] => ids.map(id => dnd.effects[id]!.label ?? id);
 
 describe('связи метки', () => {

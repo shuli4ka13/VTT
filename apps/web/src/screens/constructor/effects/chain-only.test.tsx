@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from 'vitest';
 import { render, cleanup, fireEvent, act } from '@testing-library/react';
-import { SAMPLE_WORLDS } from '@vtt/engine/samples';
+import { PLAYABLE_WORLDS } from '@vtt/engine/samples';
 import type { System, Effect } from '@vtt/schema';
 import { Chain } from './chain.tsx';
 import { carrierOf, editCarrier, placeOf } from './carrier.ts';
@@ -9,7 +9,7 @@ import { useWorld } from '../../../store/world.ts';
 import { useOpened } from '../../../store/opened.ts';
 import { within } from '../../../testing/cards.ts';
 
-const dnd = SAMPLE_WORLDS.find(w => w.system.id === 'dnd5e')!;
+const dnd = PLAYABLE_WORLDS.find(w => w.system.id === 'dnd5e')!;
 
 const seed = () => {
   const world = structuredClone(dnd);

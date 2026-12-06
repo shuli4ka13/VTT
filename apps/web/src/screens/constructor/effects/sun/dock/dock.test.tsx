@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
-import { SAMPLE_WORLDS } from '@vtt/engine/samples';
+import { PLAYABLE_WORLDS } from '@vtt/engine/samples';
 import { sunOf } from '@vtt/engine';
 import type { System } from '@vtt/schema';
 import { SunDock } from './index.tsx';
 import { useWorld } from '../../../../../store/world.ts';
 import { load } from '../../../../../testing/round-trip.tsx';
 
-const world = SAMPLE_WORLDS[0]!;
+const world = PLAYABLE_WORLDS[0]!;
 const dnd = world.system as unknown as System;
 
 function dock(effectId: string) {

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { SAMPLE_WORLDS } from '@vtt/engine/samples';
+import { PLAYABLE_WORLDS } from '@vtt/engine/samples';
 import { sunOf } from '@vtt/engine';
 import type { Effect, Step, System } from '@vtt/schema';
 import { addArm, removeSteps, validFlow } from '../../../cards.ts';
@@ -8,7 +8,7 @@ import { newFieldModifier, newCallModifier } from '../../../factory.ts';
 import { addHandler, addHook, addLasts, addWhile, removeHook, canInsert, canMoveTo, insertStep, moveAtom, moveAtomTo, placeFor, removeAtom, removeHandler, templateKey } from './ops.ts';
 import type { Mode, Template } from './ops.ts';
 
-const dnd = SAMPLE_WORLDS.find(world => world.system.name === 'D&D 5e')!;
+const dnd = PLAYABLE_WORLDS.find(world => world.system.name === 'D&D 5e')!;
 
 let system: System;
 

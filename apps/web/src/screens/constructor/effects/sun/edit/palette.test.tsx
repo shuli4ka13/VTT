@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, cleanup, fireEvent } from '@testing-library/react';
-import { SAMPLE_WORLDS } from '@vtt/engine/samples';
+import { PLAYABLE_WORLDS } from '@vtt/engine/samples';
 import { sunOf } from '@vtt/engine';
 import type { Effect } from '@vtt/schema';
 import { useLocale } from '../../../../../store/locale.ts';
@@ -9,7 +9,7 @@ import { load } from '../../../../../testing/round-trip.tsx';
 import { Palette } from './palette.tsx';
 import type { SunEdit } from './use-sun-edit.ts';
 
-const dnd = SAMPLE_WORLDS.find(world => world.system.name === 'D&D 5e')!;
+const dnd = PLAYABLE_WORLDS.find(world => world.system.name === 'D&D 5e')!;
 
 const press = (id: string, effect: Effect): { onSelect: ReturnType<typeof vi.fn>; after: Effect } => {
   load(structuredClone(dnd), {});

@@ -1,12 +1,12 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { SAMPLE_SYSTEMS } from '@vtt/engine/samples';
+import { PLAYABLE_SYSTEMS } from '@vtt/engine/samples';
 import type { System } from '@vtt/schema';
 import { callMap, bookEntriesOf } from './call-map.ts';
 import { UsageRow } from './call-map.tsx';
 import { useWorld } from '../../../store/world.ts';
 
-const dnd = SAMPLE_SYSTEMS[0] as System;
+const dnd = PLAYABLE_SYSTEMS[0] as System;
 const idByLabel = (label: string): string => Object.entries(dnd.effects).find(([, e]) => e.label === label)![0];
 
 describe('видимая иерархия вызовов', () => {

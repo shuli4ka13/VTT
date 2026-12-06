@@ -2,7 +2,7 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { render, cleanup, fireEvent, act } from '@testing-library/react';
 import { writeFileSync } from 'node:fs';
-import { SAMPLE_WORLDS } from '@vtt/engine/samples';
+import { PLAYABLE_WORLDS } from '@vtt/engine/samples';
 import type { System, Effect } from '@vtt/schema';
 import { useWorld } from '../../../store/world.ts';
 import { openAll } from '../../../testing/render-open.tsx';
@@ -11,12 +11,16 @@ import { EffectsTab } from './effects-tab.tsx';
 import { compile, printFormula } from '@vtt/engine';
 import { folded } from '../../../testing/folded.ts';
 
-const worldOf = (id: string) => SAMPLE_WORLDS.find(w => w.system.id === id)!;
+const worldOf = (id: string) => PLAYABLE_WORLDS.find(w => w.system.id === id)!;
 
 const start = (systemId: string, without: string[]): Effect[] => {
   const world = structuredClone(worldOf(systemId));
   const goal = without.map(id => world.system.effects[id]!);
-  for (const id of without) delete world.system.effects[id];
+  for (const id of without) {
+    delete world.system.effects[id];
+    delete world.compendium.effects?.[id];
+    for (const record of world.compendium.records ?? []) delete record.effects?.[id];
+  }
   useWorld.setState(state => ({
     ...state, system: world.system as System, compendium: world.compendium,
     activeEffectId: null, activeFieldTag: null, activeRecordKind: null, activeSheetKind: null,

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
-import { SAMPLE_WORLDS } from '@vtt/engine/samples';
+import { PLAYABLE_WORLDS } from '@vtt/engine/samples';
 import { sunOf } from '@vtt/engine';
 import type { System } from '@vtt/schema';
 import { EffectsTab } from '../../effects-tab.tsx';
@@ -27,10 +27,10 @@ vi.mock('../../../../../engine/dry-run.ts', async importOriginal => {
   };
 });
 
-const dnd = SAMPLE_WORLDS.find(world => world.system.name === 'D&D 5e')!;
+const dnd = PLAYABLE_WORLDS.find(world => world.system.name === 'D&D 5e')!;
 const system = dnd.system as unknown as System;
 
-const shadowrun = SAMPLE_WORLDS.find(world => world.system.name.startsWith('Shadowrun'))!;
+const shadowrun = PLAYABLE_WORLDS.find(world => world.system.name.startsWith('Shadowrun'))!;
 const srSystem = shadowrun.system as unknown as System;
 
 const canvas = (): HTMLElement => document.querySelector<HTMLElement>('.sun-canvas')!;
