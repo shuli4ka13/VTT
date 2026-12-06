@@ -7,7 +7,7 @@ import { world as W } from '@vtt/schema';
 import type { Compendium, Sheet, World, WorldSummary } from '@vtt/schema';
 import { CatalogService, bookProblems } from '../catalog/catalog.service.ts';
 import { langNow } from '../common/words.ts';
-import { withLibrary, migrateSheets } from '@vtt/engine';
+import { withLibrary, migrateSheets, bookEffects } from '@vtt/engine';
 import { say } from '../common/words.ts';
 
 @Injectable()
@@ -187,6 +187,7 @@ export class WorldsService {
   private async mergeCompendiums(systemId: string, ids: string[]): Promise<Compendium> {
     const merged: Compendium = { records: [] };
     const seen = new Set<string>();
+    const effects = new Set<string>();
     for (const id of ids) {
       const published = await this.catalog.playableCompendium(id);
       if (published.systemId !== systemId) {
@@ -197,6 +198,17 @@ export class WorldsService {
           say`в выбранных компендиумах повторяется id записи «${record.id}»`);
         seen.add(record.id);
         merged.records!.push(record);
+      }
+      for (const [key, effect, origin] of bookEffects(published.compendium)) {
+        if (effects.has(key)) throw new BadRequestException(
+          say`в выбранных компендиумах повторяется ключ эффекта «${effect.label ?? key}»`);
+        effects.add(key);
+        if (!('record' in origin)) (merged.effects ??= {})[key] = effect;
+      }
+      for (const [key, tag] of Object.entries(published.compendium.tags ?? {})) {
+        if (merged.tags?.[key]) throw new BadRequestException(
+          say`в выбранных компендиумах повторяется ключ метки «${tag.label ?? key}»`);
+        (merged.tags ??= {})[key] = tag;
       }
     }
     return merged;

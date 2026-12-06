@@ -17,7 +17,8 @@ export function bookProblems(system: System, compendium: Compendium): { where: s
   const lang = langNow();
   const own = new Set((compendium.records ?? []).map(record => record.id));
   return errorsOf(lintCompendium(flattenSystem(system), compendium, lang))
-    .filter(problem => problem.where.tab === 'book' && typeof problem.where.record === 'string' && own.has(problem.where.record))
+    .filter(problem => problem.where.tab === 'book' && (typeof problem.where.record === 'string' ? own.has(problem.where.record)
+      : Boolean(problem.where.effect && compendium.effects?.[problem.where.effect]) || Boolean(problem.where.section === 'tags' && problem.where.key && compendium.tags?.[problem.where.key])))
     .map(problem => ({ where: describeWhere(problem.where, system, compendium, lang), text: problem.text }));
 }
 

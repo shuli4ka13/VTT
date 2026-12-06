@@ -14,7 +14,7 @@ import type {
   RoomState, RoomSummary, RoomDelta, JournalEntry, ActIntent, WorldSheets, TurnIntent, AnswerIntent, CancelIntent, ClockState, PendingState,
   Sheet, SheetLook, System, Compendium, StoredValue, LogEntry, LogCard, Place, Places, TableRules, UpgradePlan, SceneState, Lasts, Backdrop, BackdropSeen, RoomModule, ModuleManifest, ModuleSetting, ModuleReset,
 } from '@vtt/schema';
-import { flattenSystem, isNobody, perform, authorize, unseenSheet, healthTags, closedOf, sceneProblem, shows, archiveShown, parseItemTag, migrateSheets, diffSystems, lintSystem, errorsOf, describeWhere, calcAll, newPass, serializeSheet, emptyJournal, deskOf, hasDesk, blankDesk, freshSheet, isDesk, DESK_ID, idleClock, EngineError, askOneWords, askDeskTitle, knows, findField, NO_SHEET, mainLang, inSystemTongue, inTongue, QUIET, rulesOf, tidyRules, healthSteps, showsIn } from '@vtt/engine';
+import { flattenSystem, withBook, isNobody, perform, authorize, unseenSheet, healthTags, closedOf, sceneProblem, shows, archiveShown, parseItemTag, migrateSheets, diffSystems, lintSystem, errorsOf, describeWhere, calcAll, newPass, serializeSheet, emptyJournal, deskOf, hasDesk, blankDesk, freshSheet, isDesk, DESK_ID, idleClock, EngineError, askOneWords, askDeskTitle, knows, findField, NO_SHEET, mainLang, inSystemTongue, inTongue, QUIET, rulesOf, tidyRules, healthSteps, showsIn } from '@vtt/engine';
 import type { Op, Performed, Want, Journal, Question, ActingRules } from '@vtt/engine';
 import { say, sayIn, langNow } from '../common/words.ts';
 
@@ -102,7 +102,7 @@ export class RoomsService {
   private worldOf(room: RoomRow): { system: System; compendium: Compendium } {
     const known = this.worlds.get(room.id);
     if (known && known.system === room.system && known.compendium === room.compendium) return known.world;
-    const world = { system: flattenSystem(JSON.parse(room.system) as System), compendium: JSON.parse(room.compendium) as Compendium };
+    const world = withBook(JSON.parse(room.system) as System, JSON.parse(room.compendium) as Compendium);
     this.worlds.set(room.id, { system: room.system, compendium: room.compendium, world });
     return world;
   }
@@ -226,8 +226,8 @@ export class RoomsService {
     const lang = langNow();
     return inTongue(lang, () => {
       const moved = migrateSheets({ was, next, bookWas, bookNext, ...(room.systemN !== null ? { from: room.systemN } : {}) }, before);
-      const flat = flattenSystem(next);
-      const flatWas = flattenSystem(was);
+      const flat = withBook(next, bookNext).system;
+      const flatWas = withBook(was, bookWas).system;
       const sheets = moved.map(one => one.sheet);
       for (const sheet of sheets) {
         try {
