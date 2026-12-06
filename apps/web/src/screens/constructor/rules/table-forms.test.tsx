@@ -124,4 +124,22 @@ describe('набор таблиц на экране «Правила → Таб�
     expect(within(block).getByRole('tab', { name: 'Бета' }).getAttribute('aria-selected')).toBe('true');
     expect(useWorld.getState().activeTableId).toBeNull();
   });
+  it('общее у набора — строками: ключ строки по щелчку, колонка открывается и из правой панели, и шапкой над строками', () => {
+    Element.prototype.scrollIntoView = () => {};
+    act(() => { useWorld.getState().replaceWorld({ system: build(), compendium: { records: [] }, sheets: [] }); });
+    render(<RulesTab />);
+    fireEvent.click(screen.getAllByText('Сделать набор из этой таблицы')[0]!);
+    const formKey = Object.keys(now().tableForms ?? {})[0]!;
+    const block = document.getElementById(`form|${formKey}`)!;
+    const side = block.querySelector<HTMLElement>('.form-view__side')!;
+    expect(side.querySelector('input')).toBeNull();
+    expect(within(side).getByText('Ключ строки').closest('button')!.textContent).toContain('диапазон');
+    fireEvent.click(within(side).getByText('Ключ строки'));
+    expect(side.querySelector('select, [role="combobox"]')).not.toBeNull();
+    expect(within(block).queryByText('Вынуть все')).toBeTruthy();
+    const head = block.querySelector<HTMLElement>('.form-view__main .sheet-grid__title--button')!;
+    expect(head.textContent).toContain('Значение');
+    fireEvent.click(head);
+    expect(screen.getAllByText(/колонка таблицы/).length).toBeGreaterThan(0);
+  });
 });

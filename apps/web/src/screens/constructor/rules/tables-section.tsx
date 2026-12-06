@@ -293,6 +293,12 @@ function FormBlock({ id, form, system, editSystem, usage }: Props & { id: string
       <Fold
         title={form.label || id} open={open || undefined}
         summary={<span className="table-line__size">{t('form.count', { count: members.length })}</span>}
+        rename={{ value: form.label ?? '', placeholder: t('form.namePlaceholder'), onCommit: next => editSystem(draft => { const target = draft.tableForms?.[id]; if (!target) return; if (next.trim()) target.label = next; else delete target.label; }) }}
+        actions={members.length ? (
+          <DangerButton size="sm" title={t('form.takeAllTitle')} onConfirm={() => editSystem(draft => { for (const [one] of formTables(draft, id)) takeOutOfForm(draft, one); })}>{t('form.takeAll')}</DangerButton>
+        ) : (
+          <DangerButton size="sm" title={t('form.deleteTitle')} onConfirm={() => editSystem(draft => { dropForm(draft, id); })}>{t('common:delete')}</DangerButton>
+        )}
       >
         <FormView id={id} form={form} members={members} current={current} system={system} editSystem={editSystem} usage={usage} onChoose={setChosen} />
       </Fold>
@@ -305,9 +311,11 @@ function FormView({ id, form, members, current, system, editSystem, onChoose }: 
   const [renaming, setRenaming] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
   const [rekey, setRekey] = useState<TableKey | null>(null);
+  const [keying, setKeying] = useState(false);
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const shell = { label: form.label, ...(form.key ? { key: form.key } : {}), columns: form.columns } as Table;
   const was: TableKey = form.key ?? 'word';
+  const keyWord = rowKeyOptions().find(([one]) => one === was)?.[1] ?? was;
   const editForm = (change: (draft: Table) => void) => editSystem(draft => {
     const target = draft.tableForms?.[id];
     if (target) change(target as unknown as Table);
@@ -356,7 +364,7 @@ function FormView({ id, form, members, current, system, editSystem, onChoose }: 
 
   return (
     <div className="form-view">
-      <div className="form-view__main">
+      <div className="form-view__main" onClickCapture={e => { const head = (e.target as HTMLElement).closest<HTMLElement>('.sheet-grid__title--button'); if (head) setAnchor(head); }}>
         <div className="under-tabs form-view__tabs" role="tablist">
           {members.map(([one, item]) => (
             <button key={one} type="button" role="tab" aria-selected={one === key}
@@ -377,54 +385,49 @@ function FormView({ id, form, members, current, system, editSystem, onChoose }: 
                 <Button size="sm" variant="danger" onClick={() => editSystem(draft => takeOutOfForm(draft, key))}>{t('form.leave')}</Button>
               </span>
             </div>
-            <Rows id={key} table={table} system={system} edit={editTable} editSystem={editSystem} picked={null} onPick={() => {}} plain {...(reading?.at !== undefined ? { mark: reading.at } : {})} />
+            <Rows id={key} table={table} system={system} edit={editTable} editSystem={editSystem} picked={picked} onPick={next => setPicked(next)} plain {...(reading?.at !== undefined ? { mark: reading.at } : {})} />
           </div>
         ) : <span className="faint">{t('form.noTables')}</span>}
       </div>
       <div className="form-view__right">
       <aside className="form-view__side">
-        <span className="field__label">{t('form.common')}</span>
-        <div className="form-head__name">
-          <span className="field__label">{t('form.name')}</span>
-          <Input value={form.label ?? ''} placeholder={t('form.namePlaceholder')} onChange={next => editForm(draft => { if (next.trim()) draft.label = next; else delete draft.label; })} />
-        </div>
-        <div className="form-head__kind">
-          <span className="field__label">{t('form.rowKind')}</span>
-          <Select
-            value={was}
-            options={rowKeyOptions()}
-            onChange={next => { if ((was === 'range') !== (next === 'range') && filled) setRekey(next); else applyKey(next); }}
-          />
-        </div>
-        {rekey ? (
-          <Verdict tone="warn" action={(
-            <>
-              <Button size="sm" variant="danger" onClick={() => { applyKey(rekey); setRekey(null); }}>{t('card.rekeyApply')}</Button>
-              <Button size="sm" variant="ghost" onClick={() => setRekey(null)}>{t('common:cancel')}</Button>
-            </>
-          )}>
-            {rekey === 'range' ? t('card.rekeyRange') : t('card.rekeyWords')}
-          </Verdict>
-        ) : null}
-        <span className="field__label">{t('form.columns')}</span>
-        <div className="form-view__cols" onClickCapture={e => setAnchor((e.target as HTMLElement).closest('button'))}>
-          {form.columns.map(c => (
-            <button key={c.key} type="button" className={`form-view__col${picked === c.key ? ' form-view__col--on' : ''}`} onClick={() => setPicked(picked === c.key ? null : c.key)}>
-              <span>{c.label || c.key}</span><span className="faint">{kindLabel(c)}</span>
-            </button>
-          ))}
+        <span className="form-view__title">{t('form.common')}</span>
+        <div className="form-view__rows">
+          <button type="button" className={`form-view__row${keying ? ' form-view__row--on' : ''}`} onClick={() => setKeying(!keying)}>
+            <span>{t('form.rowKey')}</span><span className="form-view__value">{keyWord}</span>
+          </button>
+          {keying ? (
+            <Select
+              value={was}
+              options={rowKeyOptions()}
+              onChange={next => { setKeying(false); if ((was === 'range') !== (next === 'range') && filled) setRekey(next); else applyKey(next); }}
+            />
+          ) : null}
+          {rekey ? (
+            <Verdict tone="warn" action={(
+              <>
+                <Button size="sm" variant="danger" onClick={() => { applyKey(rekey); setRekey(null); }}>{t('card.rekeyApply')}</Button>
+                <Button size="sm" variant="ghost" onClick={() => setRekey(null)}>{t('common:cancel')}</Button>
+              </>
+            )}>
+              {rekey === 'range' ? t('card.rekeyRange') : t('card.rekeyWords')}
+            </Verdict>
+          ) : null}
+          <div className="form-view__row form-view__row--static">
+            <span>{t('form.columns')}</span>
+            <span className="form-view__value form-view__colnames" onClickCapture={e => setAnchor((e.target as HTMLElement).closest('button'))}>
+              {form.columns.map(c => (
+                <button key={c.key} type="button" className={`form-view__col${picked === c.key ? ' form-view__col--on' : ''}`} onClick={() => setPicked(picked === c.key ? null : c.key)}>
+                  {c.label || c.key} · {kindLabel(c)}
+                </button>
+              ))}
+            </span>
+          </div>
         </div>
         <button type="button" className="form-view__link" title={t('rows.addColumn')} onClick={addColumn}>{t('form.addColumn')}</button>
         {column ? (
           <TableColumnCard key={`${instanceOf('column', columnAddress(id, column.key, false))}`} id={id} form={id} table={shell} column={column} system={system} edit={editForm} {...(anchor ? { dock: anchor } : { dialog: true })} onClose={() => setPicked(null)} onRekey={next => setPicked(next)} />
         ) : null}
-        <div className="form-view__foot">
-          {members.length ? (
-            <DangerButton size="sm" title={t('form.takeAllTitle')} onConfirm={() => editSystem(draft => { for (const [one] of formTables(draft, id)) takeOutOfForm(draft, one); })}>{t('form.takeAll')}</DangerButton>
-          ) : (
-            <DangerButton size="sm" title={t('form.deleteTitle')} onConfirm={() => editSystem(draft => { dropForm(draft, id); })}>{t('common:delete')}</DangerButton>
-          )}
-        </div>
       </aside>
       {reading ? <FormReadingPanel reading={reading} /> : null}
       </div>
@@ -922,7 +925,7 @@ function Rows({ id, table, system, edit, editSystem, picked, onPick, mark, plain
     ...lead.map(([name, word]) => ({ key: `:${name}`, label: word, width: byRange ? 90 : defaultWidth() })),
     ...columns.map(c => ({
       key: c.key, label: c.label || c.key, sub: kindLabel(c), width: defaultWidth(c),
-      active: picked === c.key, ...(shared ? {} : { onClick: () => onPick(picked === c.key ? null : c.key) }),
+      active: picked === c.key, ...(shared && !plain ? {} : { onClick: () => onPick(picked === c.key ? null : c.key) }),
     })),
   ];
   const addRow = () => {
