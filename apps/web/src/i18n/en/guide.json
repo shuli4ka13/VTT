@@ -42,6 +42,7 @@
   "drawer": {
     "title": "Tutorial",
     "sub": "The lesson runs on a practice copy: your system does not change and comes back after the lesson.",
+    "subBook": "The lesson runs on a practice copy: your book does not change and comes back after the lesson.",
     "again": "Take again",
     "begin": "Start",
     "resume": "Continue",

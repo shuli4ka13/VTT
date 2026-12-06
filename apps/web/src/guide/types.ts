@@ -1,4 +1,4 @@
-import type { System } from '@vtt/schema';
+import type { System, Compendium } from '@vtt/schema';
 import type { ConstructorTab } from '../store/world.ts';
 
 export type Anchor =
@@ -9,9 +9,11 @@ export type Anchor =
 
 export interface View {
   system: System;
+  compendium: Compendium;
   tab: ConstructorTab;
   effect: string | null;
   record: string | null;
+  entry: string | null;
   sheetKind: string | null;
   block: string | null;
   field: string | null;
@@ -60,7 +62,9 @@ export interface Lesson {
   title: string;
   sub: string;
   start?: string;
+  mode?: 'compendium';
   seed: System;
+  book?: Compendium;
   tab: ConstructorTab;
   chapters: Chapter[];
   steps: Step[];

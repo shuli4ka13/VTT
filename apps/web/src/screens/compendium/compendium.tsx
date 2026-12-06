@@ -114,7 +114,7 @@ export function CompendiumScreen() {
                 aria-current={record.id === activeId ? 'true' : undefined}
                 onClick={() => { pick({ activeRecordId: record.id }); setShelfOpen(false); }}
               >
-                <b>{record.label ?? record.id}</b>
+                <b className="book-list__name">{record.label ?? record.id}</b>
                 <span className="book-list__meta">{briefOf(record, system, compendium, kindOf(record)?.label ?? t('list.unknownKind'))}</span>
               </button>
             ))}
@@ -128,7 +128,7 @@ export function CompendiumScreen() {
             aria-current={shelfOpen ? 'true' : undefined}
             onClick={() => { setShelfOpen(true); pick({ activeRecordId: null }); }}
           >
-            <b>{t('shelf.title')}</b>
+            <b className="book-list__name">{t('shelf.title')}</b>
             <span className="book-list__meta">{t('shelf.count', { count: Object.keys(compendium.effects ?? {}).length })}</span>
           </button>
         </div>
