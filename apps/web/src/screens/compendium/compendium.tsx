@@ -19,7 +19,7 @@ import { ModifiersEditor } from '../constructor/modifiers.tsx';
 import { RecordView, recordDetails } from '../../sheet/record-view.tsx';
 import { ValueEditor } from '../../ui/value-editor.tsx';
 import { useTableTools } from '../constructor/table-tools.ts';
-import type { CompendiumRecord, System, Compendium } from '@vtt/schema';
+import type { CompendiumRecord, System, Compendium, Effect } from '@vtt/schema';
 import { Trans, dataT, useT } from '../../i18n/author.ts';
 import { useEffectView } from '../../store/effect-view.ts';
 import '../constructor/effects/effects.css';
@@ -56,6 +56,7 @@ export function CompendiumScreen() {
   const pick = useWorld(s => s.pick);
   const editCompendium = useWorld(s => s.editCompendium);
   const [choosing, setChoosing] = useState(false);
+  const [shelfOpen, setShelfOpen] = useState(false);
 
   const kinds = recordKinds(system);
   const all: Entry[] = recordsOf(compendium).map(r => ({ record: r, basis: isItem(system, r) ? 'item' as const : 'action' as const }));
@@ -69,6 +70,7 @@ export function CompendiumScreen() {
       (draft.records ??= []).push({ id, table: rk, label: td('book:new.record', { name: kind.label ?? rk }), cells: {} });
     });
     pick({ activeRecordId: id });
+    setShelfOpen(false);
     setChoosing(false);
   };
 
@@ -110,7 +112,7 @@ export function CompendiumScreen() {
                 type="button"
                 className={`book-list__item${record.id === activeId ? ' book-list__item--on' : ''}`}
                 aria-current={record.id === activeId ? 'true' : undefined}
-                onClick={() => pick({ activeRecordId: record.id })}
+                onClick={() => { pick({ activeRecordId: record.id }); setShelfOpen(false); }}
               >
                 <b>{record.label ?? record.id}</b>
                 <span className="book-list__meta">{briefOf(record, system, compendium, kindOf(record)?.label ?? t('list.unknownKind'))}</span>
@@ -118,6 +120,18 @@ export function CompendiumScreen() {
             ))}
           </div>
         ))}
+        <div role="group" aria-label={t('shelf.title')}>
+          <div className="book-list__shelf">{t('shelf.head')}</div>
+          <button
+            type="button"
+            className={`book-list__item${shelfOpen ? ' book-list__item--on' : ''}`}
+            aria-current={shelfOpen ? 'true' : undefined}
+            onClick={() => { setShelfOpen(true); pick({ activeRecordId: null }); }}
+          >
+            <b>{t('shelf.title')}</b>
+            <span className="book-list__meta">{t('shelf.count', { count: Object.keys(compendium.effects ?? {}).length })}</span>
+          </button>
+        </div>
         {adder}
       </div>
     );
@@ -129,7 +143,9 @@ export function CompendiumScreen() {
     <Columns
       left={{ head: t('list.head'), pinned: true, body: list }}
       main={{
-        body: active
+        body: shelfOpen
+          ? <ShelfEditor system={system} compendium={compendium} />
+          : active
           ? (
             <div className="book-split">
               <RecordEditor record={active.record} system={system} compendium={compendium} />
@@ -153,11 +169,67 @@ export function CompendiumScreen() {
   );
 }
 
+function BookEffects({ effects, system, compendium, none, onAdd }: {
+  effects: [string, Effect][]; system: System; compendium: Compendium; none: string; onAdd: (launch: LaunchKind) => void;
+}) {
+  const t = useT('book');
+  const pick = useWorld(s => s.pick);
+  const openEffect = useWorld(s => s.activeEffectId);
+  return (
+    <>
+      {effects.length ? (
+        <div className="book-effects">
+          {effects.map(([id, effect]) => {
+            const plate = plateOf(effect, roleOf(system, compendium, id));
+            const opened = openEffect === id;
+            return (
+              <div key={id} className="book-effects__item">
+                <button type="button" className="book-effects__row" aria-expanded={opened} onClick={() => pick({ activeEffectId: opened ? null : id })}>
+                  <span className="book-effects__name">{effect.label || t('common:name.effect')}</span>
+                  <span className={`kind-plate kind-plate--${plate}`}>{plateWord(plate)}</span>
+                </button>
+                {opened ? <div className="book-effects__body"><EffectEditor id={id} effect={effect} system={system} /></div> : null}
+              </div>
+            );
+          })}
+        </div>
+      ) : <span className="faint">{none}</span>}
+      <div className="book-effects__add">
+        <button type="button" className="book-record__more" onClick={() => onAdd('manual')}>{t('record.effects.addButton')}</button>
+        <button type="button" className="book-record__more" onClick={() => onAdd('passive')}>{t('record.effects.addWorn')}</button>
+      </div>
+    </>
+  );
+}
+
+function ShelfEditor({ system: rules, compendium }: { system: System; compendium: Compendium }) {
+  const t = useT('book');
+  const editCompendium = useWorld(s => s.editCompendium);
+  const pick = useWorld(s => s.pick);
+  const system = useMemo(
+    () => bookView(rules, { ...(compendium.effects ? { effects: compendium.effects } : {}), ...(compendium.tags ? { tags: compendium.tags } : {}), records: [] }),
+    [rules, compendium.effects, compendium.tags],
+  );
+  const add = (launch: LaunchKind) => {
+    const made = newEffect(bookView(rules, compendium), launch);
+    editCompendium(draft => { (draft.effects ??= {})[made.key] = made.value; });
+    pick({ activeEffectId: made.key });
+  };
+  return (
+    <section className="book-record">
+      <div className="book-record__head">
+        <span className="book-record__name">{t('shelf.title')}</span>
+      </div>
+      <div className="book-record__part">{t('shelf.title')} <span className="book-record__lead">{t('shelf.sub')}</span></div>
+      <BookEffects effects={Object.entries(compendium.effects ?? {})} system={system} compendium={compendium} none={t('shelf.none')} onAdd={add} />
+    </section>
+  );
+}
+
 function RecordEditor({ record, system: rules, compendium }: { record: CompendiumRecord; system: System; compendium: Compendium }) {
   const t = useT('book');
   const editCompendium = useWorld(s => s.editCompendium);
   const pick = useWorld(s => s.pick);
-  const openEffect = useWorld(s => s.activeEffectId);
   const setOpenEffect = (id: string | null) => pick({ activeEffectId: id });
 
   const system = useMemo(
@@ -312,27 +384,7 @@ function RecordEditor({ record, system: rules, compendium }: { record: Compendiu
           </div>
 
           <div className="book-record__part">{t('record.effects.title')} <span className="book-record__lead">{t('record.effects.sub')}</span></div>
-          {ownEffects.length ? (
-            <div className="book-effects">
-              {ownEffects.map(([id, effect]) => {
-                const plate = plateOf(effect, roleOf(system, compendium, id));
-                const opened = openEffect === id;
-                return (
-                  <div key={id} className="book-effects__item">
-                    <button type="button" className="book-effects__row" aria-expanded={opened} onClick={() => setOpenEffect(opened ? null : id)}>
-                      <span className="book-effects__name">{effect.label || t('common:name.effect')}</span>
-                      <span className={`kind-plate kind-plate--${plate}`}>{plateWord(plate)}</span>
-                    </button>
-                    {opened ? <div className="book-effects__body"><EffectEditor id={id} effect={effect} system={system} /></div> : null}
-                  </div>
-                );
-              })}
-            </div>
-          ) : <span className="faint">{t('record.effects.none')}</span>}
-          <div className="book-effects__add">
-            <button type="button" className="book-record__more" onClick={() => addEffect('manual')}>{t('record.effects.addButton')}</button>
-            <button type="button" className="book-record__more" onClick={() => addEffect('passive')}>{t('record.effects.addWorn')}</button>
-          </div>
+          <BookEffects effects={ownEffects} system={system} compendium={compendium} none={t('record.effects.none')} onAdd={addEffect} />
         </>
       ) : null}
 

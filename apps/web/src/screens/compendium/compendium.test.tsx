@@ -391,4 +391,14 @@ describe('CompendiumScreen: свои эффекты записи', () => {
     expect(labels).toContain('+ плата');
     expect(labels).not.toContain('+ новая плата…');
   });
+  it('«Общие эффекты книги»: новый эффект ложится в книгу, а не в запись и не в правила', () => {
+    renderOpen(<CompendiumScreen />);
+    fireEvent.click(screen.getAllByText('Общие эффекты книги')[0]!);
+    expect(screen.getByText('общих эффектов нет')).toBeTruthy();
+    fireEvent.click(screen.getByText('+ эффект висит'));
+    const state = useWorld.getState();
+    expect(Object.keys(state.compendium.effects ?? {})).toHaveLength(1);
+    expect(state.compendium.records!.find(r => r.id === 'sword')!.effects).toBeUndefined();
+    expect(Object.keys(state.system.effects)).toHaveLength(0);
+  });
 });

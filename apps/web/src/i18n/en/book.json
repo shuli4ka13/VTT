@@ -117,5 +117,13 @@
     "propsLead": "— what the type «{{name}}» asks",
     "neededFor": "without «{{name}}» there is no «{{list}}» button",
     "kindNote": "<b>The type «{{name}}»</b> is set by the system author: which properties to ask and which button to give. Here you only fill it in."
+  },
+  "shelf": {
+    "head": "Book",
+    "title": "Book-wide effects",
+    "sub": "visible to every entry of this book; the rules do not know them",
+    "none": "no book-wide effects",
+    "count_one": "{{count}} effect",
+    "count_other": "{{count}} effects"
   }
 }
