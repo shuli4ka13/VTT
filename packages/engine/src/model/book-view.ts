@@ -42,14 +42,21 @@ export function bookView(system: System, compendium: Compendium | null | undefin
   const effects: Record<string, Effect> = { ...system.effects };
   const where = new Map<string, BookOrigin>();
   for (const [key, effect, origin] of bookEffects(compendium)) {
-    if (system.effects[key] || where.has(key)) continue;
+    if (where.has(key)) continue;
+    if (system.effects[key]) {
+      if (JSON.stringify(system.effects[key]) === JSON.stringify(effect)) where.set(key, origin);
+      continue;
+    }
     effects[key] = effect;
     where.set(key, origin);
   }
   const tags: Record<string, TagContract> = { ...system.tags };
   const bookTags = new Set<string>();
   for (const [key, tag] of Object.entries(compendium.tags ?? {})) {
-    if (system.tags?.[key]) continue;
+    if (system.tags?.[key]) {
+      if (JSON.stringify(system.tags[key]) === JSON.stringify(tag)) bookTags.add(key);
+      continue;
+    }
     tags[key] = tag;
     bookTags.add(key);
   }

@@ -1,15 +1,16 @@
 import { group, test, eq, ok, deepEq } from './harness.ts';
 import { critOf, setCrit, armorOf, setArmor, armorTail, CRIT_RULE, CRIT_EDIT, CRIT_DOUBLE } from '../src/model/toggles.ts';
 import { lintSystem, errorsOf } from '../src/model/lint.ts';
-import { PLAYABLE_WORLDS as SAMPLE_WORLDS } from '../src/model/systems.ts';
+import { PLAYABLE_WORLDS as SAMPLE_WORLDS, SAMPLE_WORLDS as RULES } from '../src/model/systems.ts';
+import { flattenSystem } from '../src/model/inherit.ts';
 import { exchange } from './play.ts';
 import { endOf } from '../src/model/flow.ts';
 import { compile } from '../src/formula/index.ts';
 import type { System, Compendium, Sheet } from '../src/model/types.ts';
 
 const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
-const dnd = () => clone(SAMPLE_WORLDS[0]!.system as System);
-const red = () => clone(SAMPLE_WORLDS[1]!.system as System);
+const dnd = () => clone(flattenSystem(RULES[0]!.system as System));
+const red = () => clone(flattenSystem(RULES[1]!.system as System));
 
 group('тогл крита пишет данные, а не код', () => {
   test('образец D&D читается как «кости урона вдвое», у RED крит правкой словаря без правила комнаты', () => {
