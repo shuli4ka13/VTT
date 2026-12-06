@@ -633,7 +633,6 @@ export const sheet = z.object({
 
   has: z.array(owned),
   effects: z.array(wornEffect),
-  quiet: z.array(z.string().min(1)).optional(),
   looks: z.array(sheetLook).max(24).optional(),
   look: z.string().min(1).optional(),
   archive: z.array(archived).optional(),

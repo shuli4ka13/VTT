@@ -15,8 +15,6 @@ export type Mode = 'real' | 'trial' | 'preview';
 
 export interface Offer { id: string; label: string; text?: string }
 
-export const QUIET = '~quiet';
-
 export type { TableRules } from '@vtt/schema';
 
 export interface Question {
@@ -29,7 +27,6 @@ export interface Question {
   results: Record<string, unknown>;
   preview: string[];
   one?: boolean;
-  mute?: boolean;
 }
 
 export class Pause {
