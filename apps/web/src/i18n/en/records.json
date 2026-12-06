@@ -129,7 +129,8 @@
     "row": "table row",
     "openTable": "open the table",
     "example": "in the book: {{shown}}",
-    "exampleMore": "in the book: {{shown}} · {{n}} more"
+    "exampleMore": "in the book: {{shown}} · {{n}} more",
+    "newOwn": "new — only on this record"
   },
   "call": {
     "fromProp": "taken from the property \"{{name}}\"",

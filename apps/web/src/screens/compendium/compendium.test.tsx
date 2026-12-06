@@ -42,7 +42,7 @@ describe('CompendiumScreen: запись говорит, что даст вла�
 
   it('свою кнопку записи можно завести и назвать тем же редактором, что у типа', () => {
     renderOpen(<CompendiumScreen />);
-    fireEvent.click(screen.getByText('+ своя кнопка у этой записи'));
+    fireEvent.click(screen.getByText('+ кнопка'));
     const record = useWorld.getState().compendium.records!.find(r => r.id === 'sword')!;
     expect(record.bindings).toHaveLength(1);
     expect(screen.getByText('Кнопки у владельца')).toBeTruthy();
@@ -346,13 +346,32 @@ describe('CompendiumScreen: свои эффекты записи', () => {
     }));
   });
 
-  it('«+ эффект висит» кладёт эффект в запись, а не в систему', () => {
+  it('«Что даёт владельцу» → «+ новый — только у этой записи» кладёт висящий эффект в запись и выдаёт его, а не в систему', () => {
     renderOpen(<CompendiumScreen />);
-    expect(screen.getByText('своих эффектов нет')).toBeTruthy();
-    fireEvent.click(screen.getByText('+ эффект висит'));
+    expect(screen.queryByText('Свои эффекты')).toBeNull();
+    fireEvent.click(screen.getByText('+ новый — только у этой записи'));
     const state = useWorld.getState();
     const record = state.compendium.records!.find(r => r.id === 'sword')!;
-    expect(Object.keys(record.effects ?? {})).toHaveLength(1);
+    const keys = Object.keys(record.effects ?? {});
+    expect(keys).toHaveLength(1);
+    expect(record.effects![keys[0]!]!.activation).toBe('passive');
+    expect(record.grants).toEqual(keys);
+    expect(Object.keys(state.system.effects)).toHaveLength(0);
+    expect(screen.getByText('Свои эффекты')).toBeTruthy();
+  });
+
+  it('«+ кнопка» → «новый — только у этой записи» заводит свой эффект кнопкой и привязывает к нему кнопку', () => {
+    renderOpen(<CompendiumScreen />);
+    fireEvent.click(screen.getByText('+ кнопка'));
+    const combo = [...document.querySelectorAll<HTMLElement>('.combo input')]
+      .find(box => comboOptions(box).some(item => item.label === 'новый — только у этой записи'))!;
+    pickCombo(combo, 'новый — только у этой записи');
+    const state = useWorld.getState();
+    const record = state.compendium.records!.find(r => r.id === 'sword')!;
+    const keys = Object.keys(record.effects ?? {});
+    expect(keys).toHaveLength(1);
+    expect(record.effects![keys[0]!]!.activation ?? 'manual').toBe('manual');
+    expect(record.bindings?.[0]?.effect).toBe(keys[0]);
     expect(Object.keys(state.system.effects)).toHaveLength(0);
   });
 
@@ -373,7 +392,7 @@ describe('CompendiumScreen: свои эффекты записи', () => {
 
   it('переименование эффекта внутри записи правит запись, а не систему', () => {
     renderOpen(<CompendiumScreen />);
-    fireEvent.click(screen.getByText('+ эффект висит'));
+    fireEvent.click(screen.getByText('+ новый — только у этой записи'));
     const before = useWorld.getState().compendium.records!.find(r => r.id === 'sword')!;
     expect(Object.keys(before.effects ?? {})).toHaveLength(1);
     const input = screen.getAllByPlaceholderText('как зовётся эффект')[0]!;
@@ -386,7 +405,10 @@ describe('CompendiumScreen: свои эффекты записи', () => {
   });
   it('редактор своего эффекта не заводит новую плату в правилах — автор книги систему не правит', () => {
     renderOpen(<CompendiumScreen />);
-    fireEvent.click(screen.getByText('+ эффект кнопкой'));
+    fireEvent.click(screen.getByText('+ кнопка'));
+    const combo = [...document.querySelectorAll<HTMLElement>('.combo input')]
+      .find(box => comboOptions(box).some(item => item.label === 'новый — только у этой записи'))!;
+    pickCombo(combo, 'новый — только у этой записи');
     const labels = [...document.querySelectorAll<HTMLElement>('.combo input')].flatMap(box => comboOptions(box).map(item => item.label));
     expect(labels).toContain('+ плата');
     expect(labels).not.toContain('+ новая плата…');
