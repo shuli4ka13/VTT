@@ -27,6 +27,8 @@ export { heardMoments, MOMENTS } from '../events/moments.ts';
 export type { MomentKey, TurnOp } from '../events/moments.ts';
 export { costRefusal, DICE_MODES, expectAction, mannequin, sampleHeard, trial } from '../events/trial.ts';
 export type { DiceMode } from '../events/trial.ts';
+export { drawTrial, effectReads, trialPlan, trialSheets, trialSteps } from '../events/trial-plan.ts';
+export type { TrialField, TrialInput, TrialPlan, TrialRole, TrialStepSaid, TrialValues } from '../events/trial-plan.ts';
 export { ASKABLE, askKindOf, asksOf, checkInputs, choicesOf, isPerTarget, normalizeInputs, YES_NO } from '../model/asks.ts';
 export type { AskedParam, Inputs } from '../model/asks.ts';
 export { freshSheet, freshValues } from '../model/fresh.ts';

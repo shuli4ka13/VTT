@@ -100,7 +100,7 @@ export function rollLine(row: CardRoll): string {
 export function describeParts(
   entry: { fromId: string; toId: string; report: any },
   raw: System, sheets: Sheet[], compendium?: Compendium | null,
-): { head: string; lines: string[]; card: Card | null; ahead: Ahead | null } {
+): { head: string; lines: string[]; card: Card | null; ahead: Ahead | null; steps: { trace: Record<string, unknown>; text: string }[] } {
   const system = bookView(raw, compendium);
   const nameOf = (id: string) => sheets.find(s => s.id === id)?.name ?? id;
   const label = String(entry.report.label ?? '') || effectLabelOf(system, entry.report.effect);
@@ -375,7 +375,11 @@ export function describeParts(
       ...(check ? { versus: { ...versusLabel(), ...(known ? { value: check.versus as number } : {}), ...(tag ? { tag } : {}) } } : {}),
     } : null;
   })();
-  return { head, lines, card: rows.some(row => row.kind !== 'text') ? { rows } : null, ahead };
+  const steps = traces.flatMap(trace => {
+    const text = linesOf([trace]).join(' · ');
+    return text ? [{ trace, text }] : [];
+  });
+  return { head, lines, card: rows.some(row => row.kind !== 'text') ? { rows } : null, ahead, steps };
 }
 
 export interface Ahead {

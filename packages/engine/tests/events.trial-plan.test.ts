@@ -1,0 +1,69 @@
+import { describe, it, expect } from 'vitest';
+import { SAMPLE_WORLDS } from '../src/samples.ts';
+import { act, availableActions, withBook, flattenSystem, emptyJournal, trial, mannequin, trialPlan, drawTrial, trialSheets, trialSteps } from '../src/index.ts';
+import type { Sheet, System } from '../src/model/types.ts';
+
+const worldOf = (name: string) => {
+  const found = SAMPLE_WORLDS.find(one => one.system.name === name)!;
+  return { ...found, ...withBook(flattenSystem(found.system), found.compendium), clock: null, sheets: found.sheets as unknown as Sheet[] };
+};
+
+const seeded = (start: number) => {
+  let seed = start;
+  return () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+};
+
+describe('проба эффекта: случайные поля и входы', () => {
+  const cp = worldOf('Киберпанк RED');
+
+  it('«Выстрел» читает поля действующего и цели, расчётное поле раскрыто до хранимых, вызов «Урона» — через вход', () => {
+    const plan = trialPlan(cp.system, cp.compendium, cp.sheets, 'shoot');
+    const keys = plan.fields.map(field => field.key);
+    expect(keys).toEqual(expect.arrayContaining(['actor:ref', 'actor:skills.pistolety.rank', 'actor:luck_left', 'target:sp_body', 'target:sp_head', 'target:hp']));
+    expect(keys).not.toContain('actor:skills.pistolety.total');
+    expect(plan.fields.find(field => field.key === 'target:hp')).toMatchObject({ label: 'Хиты', low: 40, high: 45 });
+  });
+
+  it('образцы одинаковые — разброс от 0 до двух значений; закреплённое не меняется', () => {
+    const plan = trialPlan(cp.system, cp.compendium, cp.sheets, 'shoot');
+    expect(plan.fields.find(field => field.key === 'target:sp_body')).toMatchObject({ low: 0, high: 22, value: 11 });
+    const random = seeded(7);
+    for (let at = 0; at < 20; at += 1) {
+      const drawn = drawTrial(plan, random, { 'target:hp': 30, aim: 'po_golove' });
+      expect(drawn['target:hp']).toBe(30);
+      expect(drawn.aim).toBe('po_golove');
+      expect(drawn['target:sp_body']).toBeGreaterThanOrEqual(0);
+      expect(drawn['target:sp_body']).toBeLessThanOrEqual(22);
+      expect(drawn.spend_luck).toBeLessThanOrEqual(drawn['actor:luck_left'] as number);
+      expect(drawn.distance).toBeLessThanOrEqual(800);
+    }
+  });
+
+  it('проба считает то же, что настоящий бросок', () => {
+    const [silver, raze] = cp.sheets as [Sheet, Sheet];
+    const action = availableActions(silver, cp).find(one => one.label === 'Тяжёлый пистолет · Выстрелить')!;
+    const inputs = { distance: 5, spend_luck: 2, aim: 'po_telu' };
+    const real = act({ ...cp, sheets: [silver, raze], die: sides => sides, journal: emptyJournal() }, { actionId: action.id, fromId: silver.id, toIds: [raze.id], inputs });
+    const tried = trial({
+      system: cp.system, compendium: cp.compendium, effectId: 'shoot', from: silver, to: raze, dice: 'max',
+      args: { ...inputs, damage_type: 'pulya', damage_dice: '3d6', vid_oruzhiya: 'pistolet' },
+    });
+    const valuesOf = (sheets: readonly Sheet[], id: string) => sheets.find(one => one.id === id)!.values;
+    expect(valuesOf(tried.sheets, raze.id)).toEqual(valuesOf(real.sheets, raze.id));
+    expect(valuesOf(tried.sheets, silver.id)).toEqual(valuesOf(real.sheets, silver.id));
+    expect(valuesOf(real.sheets, raze.id).hp).not.toBe(raze.values.hp);
+  });
+
+  it('пробу по шагам видно у своего шага: плата отдельно, урон из «Урона» — у шага-вызова', () => {
+    const system = cp.system as System;
+    const plan = trialPlan(system, cp.compendium, cp.sheets, 'shoot');
+    const values = drawTrial(plan, seeded(3), { 'target:sp_body': 0, 'target:sp_head': 0, distance: 1, spend_luck: 2, 'actor:luck_left': 5, aim: 'po_telu', vid_oruzhiya: 'pistolet', 'actor:skills.pistolety.rank': 6, 'actor:ref': 8 });
+    const put = trialSheets(plan, values, mannequin(system, 'a', 'А'), mannequin(system, 'b', 'Б'));
+    const out = trial({ system, compendium: cp.compendium, effectId: 'shoot', from: put.from, to: put.to, args: put.args, dice: 'max' });
+    const said = trialSteps(system, cp.compendium, 'shoot', out);
+    expect(said.some(one => one.part === 'cost' && one.index === 1 && /Удача в запасе/.test(one.text))).toBe(true);
+    const call = system.effects.shoot!.steps!.findIndex(step => step.type === 'emit');
+    expect(said.filter(one => one.part === 'steps' && one.index === call && one.sheetId === 'b').map(one => one.text).join(' ')).toMatch(/Броня тела/);
+    expect(out.sheets.find(one => one.id === 'b')!.values.hp).toBeLessThan(put.to.values.hp as number);
+  });
+});
