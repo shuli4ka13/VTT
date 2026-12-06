@@ -48,3 +48,22 @@
   .sunw__body { overflow-x: hidden; overflow-wrap: anywhere; }
   .sunw__foot { flex-wrap: wrap; }
 }
+
+.sunw--near { display: block; }
+.sunw--near .sunw__veil { background: transparent; }
+.sunw--near .sunw__box { position: fixed; width: 380px; max-height: min(70vh, 640px); border-color: var(--border); }
+.sunw--near .sunw__badge { display: none; }
+.sunw--near .sunw__head { padding: var(--s-4) var(--s-4) var(--s-3); border-bottom: 0; }
+.sunw--near .sunw__title { font-size: var(--fs-4); }
+.sunw--near .sunw__body { padding: 0 var(--s-4) var(--s-3); gap: var(--s-3); }
+.sunw--near .sunw__foot { padding: var(--s-3) var(--s-4); justify-content: space-between; align-items: center; }
+.sunw__lead { margin: 0; font-size: var(--fs-2); color: var(--text-2); }
+.sunw__meddle { display: grid; grid-template-columns: minmax(90px, 140px) minmax(0, 1fr); gap: var(--s-3); align-items: baseline; padding: var(--s-2) 0; border-top: 1px solid var(--hairline); font-size: var(--fs-2); }
+.sunw__meddle-by { display: flex; flex-direction: column; gap: var(--s-1); min-width: 0; }
+.sunw__word-pill { justify-self: start; padding: 1px var(--s-2); border-radius: var(--r-1); background: var(--accent-soft); color: var(--accent-strong); font-size: var(--fs-1); }
+.sunw__word-pill--ask { background: var(--ask-soft); color: var(--ask); }
+.sunw__tally { display: inline-flex; gap: var(--s-4); font-size: var(--fs-2); color: var(--text-2); }
+.sunw__stand { display: flex; flex-direction: column; gap: var(--s-2); font-size: var(--fs-2); }
+.sunw__tag { padding: 1px var(--s-2); border-radius: var(--r-1); background: var(--surface-sunken); font-size: var(--fs-1); color: var(--text-2); }
+.sunw--near .sunw__chips { gap: var(--s-2); }
+.sunw--near .sunw__titles .faint { display: none; }

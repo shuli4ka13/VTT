@@ -948,6 +948,7 @@
 .result-row__name:hover { border-color: var(--accent); }
 .result-row__name:focus-visible { outline: none; box-shadow: var(--focus); }
 .result-row__arrow { color: var(--text-muted); font-size: var(--fs-2); }
+.result-row__said { flex: 1 1 100%; font-size: var(--fs-1); color: var(--text-muted); }
 .result-row__chips { display: inline-flex; flex-wrap: wrap; gap: var(--s-2); }
 .result-chip { position: relative; display: inline-flex; align-items: stretch; border: 1px solid var(--accent); background: var(--accent-soft); border-radius: var(--r-1); transition: border-color .12s ease, background-color .12s ease; }
 .result-chip__face { display: inline-flex; align-items: center; gap: 6px; padding: 0 var(--s-2); font: inherit; font-size: var(--fs-2); line-height: 22px; color: var(--text); background: transparent; border: 0; border-radius: var(--r-1); cursor: default; white-space: nowrap; }

@@ -898,3 +898,8 @@ button.origin:hover { border-color: var(--accent); color: var(--text); }
 .health-example { margin: var(--s-3) 0 0; padding: var(--s-2) var(--s-3); border-radius: var(--r-2); background: var(--accent-faint); font-size: var(--fs-2); }
 .health-drop { margin-top: var(--s-3); align-self: flex-start; border: 0; background: none; padding: 0; color: var(--danger); font: inherit; font-size: var(--fs-2); cursor: pointer; }
 .health-drop:hover { text-decoration: underline; }
+
+.call-row__head { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; }
+.call-row__head > .field { flex: 1 1 auto; min-width: 0; }
+.call-row__links { display: inline-flex; gap: var(--s-1); margin-left: auto; }
+.call-row__links .btn { color: var(--accent-strong); }

@@ -29,7 +29,11 @@
     "any": "on anyone",
     "needs": "depends on \"{{tags}}\"",
     "none": "nobody steps in",
-    "other": "Other"
+    "other": "Other",
+    "leadStep": "Step {{n}} · {{label}}.",
+    "leadOwn": "The edits apply on their own; the player is not asked.",
+    "leadAsk": "Some edits ask the player.",
+    "askPill": "question"
   },
   "stage": {
     "cost": "Takes the price of the action.",
@@ -93,7 +97,9 @@
     "title": "Stands in",
     "ray": "{{effect}} › {{ray}}",
     "byTag": "by tag",
-    "byId": "by effect name"
+    "byId": "by effect name",
+    "lead": "Nobody calls a lasting effect: it steps into someone else's step on its own.",
+    "open": "Open “{{name}}” ›"
   },
   "reads": {
     "title": "What it is made of · {{names}}"

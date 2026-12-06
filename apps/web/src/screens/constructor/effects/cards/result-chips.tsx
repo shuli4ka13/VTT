@@ -163,6 +163,7 @@ export function ResultChips({ name, stepId = '', outputs, system, branches = {},
   };
   return (
     <div className="result-row">
+      <span className="result-row__said">{t('result.caption')}</span>
       {nameSlot ?? (onName
         ? <button type="button" className="result-row__name" title={t('result.renameTitle')} onClick={onName}>
             {name || t('result.name')}

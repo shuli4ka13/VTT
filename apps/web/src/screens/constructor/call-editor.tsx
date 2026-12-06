@@ -281,16 +281,21 @@ export function CallEditor({ system, effect: raw, effects, onEffect, args, onArg
   };
   return (
     <div className="call-row">
-      {pick ? <Field label={t('call.effect')} needed={!effect && !fromInput}>{pick}</Field> : null}
+      {pick ? (
+        <div className="call-row__head">
+          <Field label={t('call.effect')} needed={!effect && !fromInput}>{pick}</Field>
+          {effect && headAction ? <span className="call-row__links">{headAction}</span> : null}
+        </div>
+      ) : null}
       {pick && fromInput ? <span className="faint">{via ? t('call.viaInput', { name: via.label ?? via.key }) : t('call.noInput', { name: fromInput })}</span> : null}
       {children}
       {main.map(arg)}
-      {effect && (rest.length || headAction) ? (
+      {effect && (rest.length || (headAction && !pick)) ? (
         <div className={`call-row__more${more ? ' is-open' : ''}`}>
           <button type="button" className="call-row__toggle" onClick={() => setMore(!more)}>{more ? t('call.less') : rest.length ? t('call.moreCount', { n: rest.length }) : t('call.more')}</button>
           <div className="call-row__more-body">
             {rest.map(arg)}
-            {headAction}
+            {pick ? null : headAction}
           </div>
         </div>
       ) : null}

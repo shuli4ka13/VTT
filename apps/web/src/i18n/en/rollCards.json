@@ -157,7 +157,8 @@
     "tipUnnamed": "name the step first",
     "tipUnseen": "the open field cannot see this step: it stands below or in another branch",
     "lockedTitle": "this is what the step result is called in formulas; steps below already refer to this name, so it cannot be renamed",
-    "nameTitle": "this is what the roll result is called in formulas, and its parts after a dot"
+    "nameTitle": "this is what the roll result is called in formulas, and its parts after a dot",
+    "caption": "what it passes on — click to insert into a formula"
   },
   "success": {
     "atLeast": "at least the threshold",

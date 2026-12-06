@@ -137,10 +137,10 @@ function StandItem({ system, stand, onOpenEffect }: { system: System; stand: Sta
   const t = useT('sunWindow');
   const via = stand.via === 'tag' ? t('stand.byTag') : t('stand.byId');
   return (
-    <Row name={t('stand.title')}>
+    <div className="sunw__stand">
       <Link onClick={() => onOpenEffect(stand.effect)}>{t('stand.ray', { effect: nameOf(system, stand.effect), ray: stand.rayLabel })}</Link>
-      <span className="faint"> · {PHASES[stand.phase].label} · {via}</span>
-    </Row>
+      <span className="sunw__chips"><span className="sunw__tag">{PHASES[stand.phase].label}</span><span className="sunw__tag">{via}</span></span>
+    </div>
   );
 }
 
@@ -159,8 +159,8 @@ export function GroupBody(props: Common) {
       {calls.map((item, index) => <CallItem key={index} {...props} item={item} />)}
       {tags.map((item, index) => <TagItem key={index} system={system} item={item} onOpenEffect={onOpenEffect} />)}
       {seams.map((item, index) => <SeamItem key={index} system={system} seam={item.seam!} onOpenEffect={onOpenEffect} />)}
-      {stands.length ? <div className="sunw__block">{stands.map((item, index) => <StandItem key={index} system={system} stand={item.stand!} onOpenEffect={onOpenEffect} />)}</div> : null}
-      {meddles.map((item, index) => <MeddleFull key={index} system={system} meddle={item.meddle as Meddle} onOpenEffect={onOpenEffect} />)}
+      {stands.length ? <div className="sunw__block"><p className="sunw__lead">{t('stand.lead')}</p>{stands.map((item, index) => <StandItem key={index} system={system} stand={item.stand!} onOpenEffect={onOpenEffect} />)}</div> : null}
+      {meddles.map((item, index) => <MeddleFull key={index} system={system} meddle={item.meddle as Meddle} ray={props.ray} onOpenEffect={onOpenEffect} />)}
       {rows.length ? (
         <div className="sunw__block">
           {rows.map((item, index) => {
