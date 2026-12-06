@@ -234,18 +234,23 @@ function LessonCard() {
           <Card className="guide__card">
             <CardHead title={lesson.title} sub={`${where} · ${place.title}`}
               actions={<Button size="sm" variant="ghost" title={t('card.foldTitle')} onClick={() => fold(true)}>{t('common:collapse')}</Button>} />
+            <div className="guide__progress" aria-hidden><span className="guide__progress-bar" style={{ width: `${Math.round(((index + 1) / lesson.steps.length) * 100)}%` }} /></div>
             {step.lead ? <p className="guide__lead">{step.lead}</p> : null}
             {index === 0 && lesson.start ? <p className="guide__lead">{t('card.start', { text: lesson.start })}</p> : null}
-            {point.prompt ? <p className="guide__prompt">{point.prompt}</p> : null}
-            <p className="guide__say">{step.alone ? <b>{t('card.alone')}</b> : null}{step.say}</p>
-            {step.alone && step.goal ? <p className="guide__goal"><b>{t('card.goal')}</b>{step.goal}</p> : null}
-            {said.length > 1 ? (
-              <ol className="guide__moves">
-                {said.map((text, at) => (
-                  <li key={at} className={at < move || done || success ? 'guide__move guide__move--done' : at === move ? 'guide__move guide__move--now' : 'guide__move'}>{text}</li>
-                ))}
-              </ol>
-            ) : null}
+            {point.prompt || said.length > 1 ? (
+              <div className="guide__task">
+                {point.prompt ? <p className="guide__prompt">{point.prompt}</p> : null}
+                <p className="guide__say">{step.alone ? <b>{t('card.alone')}</b> : null}{step.say}</p>
+                {said.length > 1 ? (
+                  <ol className="guide__moves">
+                    {said.map((text, at) => (
+                      <li key={at} className={at < move || done || success ? 'guide__move guide__move--done' : at === move ? 'guide__move guide__move--now' : 'guide__move'}>{text}</li>
+                    ))}
+                  </ol>
+                ) : null}
+              </div>
+            ) : <p className="guide__say">{step.alone ? <b>{t('card.alone')}</b> : null}{step.say}</p>}
+            {step.goal ? <p className="guide__goal"><b>{t('card.goal')}</b>{step.goal}</p> : null}
             {success || already ? <Verdict tone="ok">{already ? t('result.already', { result: resultOf(step, view) }) : resultOf(step, view)}</Verdict> : null}
             {trap ? <Verdict tone="warn">{trap}</Verdict> : null}
             {sum ? <p className="guide__sum">{t('card.sum', { title: place.title, sum })}</p> : null}
@@ -253,11 +258,11 @@ function LessonCard() {
             {note ? <Verdict tone="bad">{note}</Verdict> : null}
             <div className="guide__actions">
               <Button size="sm" variant="ghost" disabled={index === 0} onClick={() => go(index - 1)}>{t('card.back')}</Button>
-              {free ? <Button size="sm" variant="primary" onClick={next}>{last ? t('card.end') : t('card.next')}</Button> : null}
-              <span className="spacer" />
-              <Button size="sm" variant="ghost" title={t('card.keepTitle')} onClick={() => void keep()}>{t('card.keep')}</Button>
               <Button size="sm" variant="ghost" title={t('card.exitTitle')} onClick={() => void exit()}>{t('card.exit')}</Button>
+              <span className="spacer" />
+              {free ? <Button size="sm" variant="primary" onClick={next}>{last ? t('card.end') : t('card.next')}</Button> : null}
             </div>
+            <button type="button" className="guide__keep linkish" title={t('card.keepTitle')} onClick={() => void keep()}>{t('card.keep')}</button>
           </Card>
         )}
       </div>

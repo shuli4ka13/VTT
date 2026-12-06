@@ -43,3 +43,8 @@
   body:has(.guide__card) .columns { padding-bottom: 60vh; }
   body:has(.guide__strip) .columns { padding-bottom: 48px; }
 }
+.guide__progress { height: 3px; border-radius: 2px; background: var(--surface-sunken); overflow: hidden; }
+.guide__progress-bar { display: block; height: 100%; background: var(--accent); }
+.guide__task { display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-3); border-radius: var(--r-2); background: var(--accent-faint); }
+.guide__task .guide__say { font-weight: 600; }
+.guide__keep { align-self: flex-start; font-size: var(--fs-1); color: var(--text-muted); }
