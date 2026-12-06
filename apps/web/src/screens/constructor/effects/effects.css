@@ -137,3 +137,12 @@ button.effects-table__row:hover { background: var(--accent-faint); }
 .effect-steps .flow-block:not(:hover):not(:focus-within) :is(.flow-block__add, .flow-block__foot) { display: none; }
 .effect-steps .flow-block__add { padding: 2px 8px 2px 116px; }
 .effect-steps .flow-block > .flow-block__foot { padding: 2px 8px 6px 98px; }
+.effects-add { width: 420px; max-height: 70vh; overflow-y: auto; padding: var(--s-4); gap: var(--s-2); }
+.effects-add__title { font-family: var(--font-head); font-size: var(--fs-5); font-weight: 700; }
+.effects-add__sub { font-size: var(--fs-2); color: var(--text-muted); margin-bottom: var(--s-1); }
+.effects-add__kind { display: flex; align-items: baseline; gap: var(--s-3); padding: var(--s-2) var(--s-3); border: 1px solid var(--border); border-radius: var(--r-2); }
+.effects-add__kind > button { padding: 0; border: 0; background: transparent; font: inherit; font-weight: 600; color: var(--accent); cursor: pointer; }
+.effects-add__kind:hover { border-color: var(--accent); }
+.effects-add__name { font-weight: 600; }
+.effects-add__hint { font-size: var(--fs-1); color: var(--text-muted); }
+.effects-add__ready { display: flex; flex-direction: column; gap: 2px; padding: var(--s-2) var(--s-1) 0; border-top: 1px solid var(--border); margin-top: var(--s-1); }

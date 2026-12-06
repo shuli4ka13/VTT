@@ -289,7 +289,12 @@
       "tags_one": "tag: {{names}}",
       "tags_other": "tags: {{names}}"
     },
-    "idle": "does nothing yet"
+    "idle": "does nothing yet",
+    "addSub": "A new effect from scratch or a ready one from a sample — with everything it calls.",
+    "addManualHint": "an action on the sheet or on an item",
+    "addHangingHint": "fires by itself, changes or listens",
+    "addReady": "From samples",
+    "addReadyHint": "a ready effect of another system"
   },
   "trial": {
     "title": "Let’s check",

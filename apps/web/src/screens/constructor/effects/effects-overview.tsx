@@ -9,6 +9,7 @@ import { useUsage, usageKey, type UsageIndex } from '../usage.ts';
 import { rolesOf, plateOf, plateWord, PLATES, type Plate } from './roles.ts';
 import { createEffect } from './factory.ts';
 import { CREATE_KINDS } from './words.ts';
+import { DonorPalette } from '../donors.tsx';
 import { useT, t as tt } from '../../../i18n/author.ts';
 import './effects.css';
 
@@ -94,12 +95,22 @@ export function EffectsOverview() {
         <span className="effects-page__add">
           <Button variant="primary" onClick={() => setAdding(!adding)}>{t('overview.add')}</Button>
           {adding ? (
-            <span className="effects-page__menu" role="menu">
+            <span className="effects-page__menu effects-add" role="menu">
+              <span className="effects-add__title">{t('overview.add')}</span>
+              <span className="effects-add__sub">{t('overview.addSub')}</span>
               {CREATE_KINDS.map(kind => (
-                <button key={kind.key} type="button" role="menuitem" title={kind.title} onClick={() => { setAdding(false); createEffect(kind.key); }}>
-                  {kind.key === 'manual' ? t('tab.addButton') : t('tab.addHanging')}
-                </button>
+                <span key={kind.key} className="effects-add__kind">
+                  <button type="button" role="menuitem" title={kind.title} onClick={() => { setAdding(false); createEffect(kind.key); }}>
+                    {kind.key === 'manual' ? t('tab.addButton') : t('tab.addHanging')}
+                  </button>
+                  <span className="effects-add__hint">{kind.key === 'manual' ? t('overview.addManualHint') : t('overview.addHangingHint')}</span>
+                </span>
               ))}
+              <span className="effects-add__ready">
+                <span className="effects-add__name">{t('overview.addReady')}</span>
+                <span className="effects-add__hint">{t('overview.addReadyHint')}</span>
+              </span>
+              <DonorPalette kind="effects" />
             </span>
           ) : null}
         </span>
