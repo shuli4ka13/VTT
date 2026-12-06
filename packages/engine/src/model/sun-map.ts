@@ -1,13 +1,13 @@
 import type { Compendium, Effect, Step, System, TagContract } from './types.ts';
 import { grantOf, mergeGrants } from './grants.ts';
 import type { StepData } from '../engine/steps/index.ts';
-import { flattenSystem } from './inherit.ts';
 import { listenerOf } from './references.ts';
 import { emittedChoices } from './payments.ts';
 import { stepTagReach } from './roll-reach.ts';
 import { keysOf } from '../core/subs.ts';
 import { tagSaid } from '../engine/roll-tags.ts';
-import { kindOfRecord, findRecord, withLibrary } from './owned.ts';
+import { kindOfRecord, findRecord } from './owned.ts';
+import { withBook } from './book-view.ts';
 import { bindingsOf } from '../events/actions.ts';
 import { launchOf, type LaunchKind } from './effect-kinds.ts';
 import { blockLabel } from './blocks.ts';
@@ -94,8 +94,7 @@ function nodeOf(system: System, compendium: Compendium | undefined, id: string, 
 }
 
 export function chainOf(raw: System, book: Compendium | null | undefined, recordId: string): RecordChain | null {
-  const system = flattenSystem(raw, true);
-  const compendium = withLibrary(system, book);
+  const { system, compendium } = withBook(raw, book, true);
   const record = findRecord(compendium, recordId);
   if (!record) return null;
   const nodes: ChainNode[] = [];
@@ -162,7 +161,7 @@ function marksOf(system: System, effect: Effect, compendium?: Compendium): Set<s
 }
 
 export function tagLinks(raw: System, tag: string, compendium?: Compendium): TagLinks {
-  const system = flattenSystem(raw, true);
+  const system = withBook(raw, compendium, true).system;
   const effects = Object.entries(system.effects ?? {});
   return {
     tag,
@@ -203,7 +202,7 @@ export interface SunMap {
 }
 
 export function mapOf(raw: System, compendium?: Compendium): SunMap {
-  const system = flattenSystem(raw, true);
+  const system = withBook(raw, compendium, true).system;
   const effects = Object.entries(system.effects ?? {});
   const links: MapLink[] = [];
   const leaks: MapLeak[] = [];

@@ -1,4 +1,5 @@
 import type { System, Sheet, Compendium, Field, FieldValue, Archived, Owned, WornEffect } from './types.ts';
+import { withBook } from './book-view.ts';
 import { flattenSystem } from './inherit.ts';
 import { fieldsOf, fieldOf, misfit, storedWord, valueWord } from './sheet-columns.ts';
 import { itemCells, itemTag } from './item-ref.ts';
@@ -75,9 +76,13 @@ function mergeArchive(sheet: Sheet, fresh: Archived[]): Sheet {
   return { ...sheet, archive: [...(sheet.archive ?? []).filter(entry => !last.has(entry.tag)), ...last.values()] };
 }
 
+const sides = (pass: Passage): { a: System; b: System } => ({
+  a: withBook(pass.was, pass.bookWas).system,
+  b: withBook(pass.next, pass.bookNext).system,
+});
+
 export function migrateSheet(pass: Passage, sheet: Sheet): Migrated {
-  const a = flattenSystem(pass.was);
-  const b = flattenSystem(pass.next);
+  const { a, b } = sides(pass);
   const archived: Archived[] = [];
   const warnings: Warning[] = [];
   const put = (tag: string, label: string, value: unknown, why: Archived['why'], sees?: Field['sees']): void => {
@@ -150,7 +155,7 @@ const holds = (bond: NonNullable<WornEffect['bond']>, sheetId: string, entry: Wo
   bond.sheet === sheetId && bond.effect === entry.effectId && (bond.inst === undefined || entry.inst === undefined || bond.inst === entry.inst);
 
 export function migrateSheets(pass: Passage, sheets: readonly Sheet[]): Migrated[] {
-  const a = flattenSystem(pass.was);
+  const { a } = sides(pass);
   const out = sheets.map(sheet => migrateSheet(pass, sheet));
   for (let round = 0; round < sheets.length + 1; round += 1) {
     let changed = false;

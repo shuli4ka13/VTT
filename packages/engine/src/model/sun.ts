@@ -14,7 +14,7 @@ import { keysOf } from '../core/subs.ts';
 import { tagSaid } from '../engine/roll-tags.ts';
 import { anyRowSays } from '../engine/tables.ts';
 import { walkSheet } from './paths.ts';
-import { flattenSystem } from './inherit.ts';
+import { withBook } from './book-view.ts';
 import { launchOf, DURATIONS, type LaunchKind } from './effect-kinds.ts';
 import { ROLL_CALL } from '../words/calls.ts';
 import { NAMES, nameLabel } from '../words/names.ts';
@@ -395,7 +395,7 @@ function meddleAt(ctx: Ctx, step: Step): Meddle | null {
 }
 
 export function rollMeddle(raw: System, effectId: string, place: Place, compendium?: Compendium): Meddle | null {
-  const system = flattenSystem(raw, true);
+  const system = withBook(raw, compendium, true).system;
   const effect = system.effects?.[effectId];
   if (!effect) return null;
   const steps = place.part === 'steps' || place.part === 'cost' || place.part === 'attach' || place.part === 'detach' ? effect[place.part]
@@ -732,7 +732,7 @@ function seamsIn(ctx: Ctx, frame: Frame): Seam[] {
 }
 
 const ctxOf = (raw: System, effectId: string, compendium?: Compendium): Ctx | null => {
-  const system = flattenSystem(raw, true);
+  const system = withBook(raw, compendium, true).system;
   const effect = system.effects?.[effectId];
   return effect ? { system, id: effectId, effect, ...(compendium ? { compendium } : {}) } : null;
 };

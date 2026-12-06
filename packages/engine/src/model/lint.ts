@@ -32,6 +32,7 @@ import { blockLabel, sheetBlockNames } from './blocks.ts';
 import { pageLabel, pageOfBlock, pinnedTags, PIN_MAX, topPage } from './pages.ts';
 import { bindingsOf, bindingsShown } from '../events/actions.ts';
 import { kindOfRecord, withLibrary } from './owned.ts';
+import { bookView, bookOrigin, bookEffects, isBookTag, type BookOrigin } from './book-view.ts';
 import { tableOf } from './buttons.ts';
 import { MOMENTS } from '../events/moments.ts';
 import { TABS, STEP, SHEET, SHEET_LISTS, diceByStep } from '../words/glossary.ts';
@@ -1270,7 +1271,63 @@ export function lintSystem(system: System, compendium?: Compendium, lang?: strin
   return inAskedTongue(lang, () => lintSystemIn(system, compendium));
 }
 
-function lintSystemIn(system: System, compendium?: Compendium): Problem[] {
+function lintSystemIn(raw: System, compendium?: Compendium): Problem[] {
+  const system = compendium ? bookView(raw, withLibrary(raw, compendium)) : raw;
+  const found = [...lintWorldIn(system, compendium), ...(compendium ? bookKeyProblems(system, compendium) : [])];
+  return compendium ? found.map(problem => inBook(system, problem)) : found;
+}
+
+function inBook(system: System, problem: Problem): Problem {
+  const where = problem.where;
+  const origin = where.effect ? bookOrigin(system, where.effect) : undefined;
+  if (origin) return { ...problem, where: { ...where, tab: 'book', ...('record' in origin ? { record: origin.record } : {}) } };
+  if (where.tab === 'rules' && where.section === 'tags' && where.key && isBookTag(system, where.key)) return { ...problem, where: { tab: 'book', key: where.key, section: 'tags' } };
+  return problem;
+}
+
+function bookKeyProblems(system: System, compendium: Compendium): Problem[] {
+  const out: Problem[] = [];
+  const book = withLibrary(system, compendium);
+  const seen = new Map<string, BookOrigin>();
+  const whereOf = (key: string, origin: BookOrigin): Where => ({ tab: 'book', effect: key, ...('record' in origin ? { record: origin.record } : {}) });
+  for (const [key, effect, origin] of bookEffects(book)) {
+    const label = effect.label ?? key;
+    if (seen.has(key)) out.push({ where: whereOf(key, origin), level: 'error', text: tr`ключ эффекта «${label}» в книге встречается дважды — переименуйте один` });
+    else if (!bookOrigin(system, key) && system.effects[key]) out.push({ where: whereOf(key, origin), level: 'error', text: tr`ключ эффекта «${label}» занят эффектом правил — переименуйте` });
+    seen.set(key, origin);
+  }
+  for (const key of Object.keys(compendium.tags ?? {})) {
+    if (!isBookTag(system, key)) out.push({ where: { tab: 'book', section: 'tags', key }, level: 'error', text: tr`ключ метки «${compendium.tags![key]!.label ?? key}» занят меткой правил — переименуйте` });
+  }
+  const ownerOf = (from: Where): string | null => {
+    if (from.effect) {
+      const origin = bookOrigin(system, from.effect);
+      return origin && 'record' in origin ? origin.record : null;
+    }
+    return from.tab === 'book' && from.record ? from.record : null;
+  };
+  const cellRefs: Reference[] = recordsOf(book).flatMap(record => {
+    const columns = typeColumns(system, record.table);
+    return columns.filter(column => column.kind === 'effect').flatMap(column => {
+      const cell = record.cells?.[column.key];
+      return typeof cell === 'string' && cell ? [{ kind: 'effect' as const, key: cell, from: { tab: 'book' as const, record: record.id, key: column.key } }] : [];
+    });
+  });
+  const told = new Set<string>();
+  for (const ref of [...referencesOf(system, book), ...cellRefs]) {
+    if (ref.kind !== 'effect') continue;
+    const origin = bookOrigin(system, ref.key);
+    if (!origin || !('record' in origin) || ownerOf(ref.from) === origin.record) continue;
+    const mark = `${JSON.stringify(ref.from)}|${ref.key}`;
+    if (told.has(mark)) continue;
+    told.add(mark);
+    const home = recordsOf(book).find(record => record.id === origin.record);
+    out.push({ where: ref.from, level: 'error', text: tr`эффект «${system.effects[ref.key]?.label ?? ref.key}» — свой у записи «${home?.label ?? origin.record}»; общий для нескольких записей перенесите в общие эффекты книги` });
+  }
+  return out;
+}
+
+function lintWorldIn(system: System, compendium?: Compendium): Problem[] {
   const declared = declaredOf(system);
   const out: Problem[] = [...perTargetProblems(system), ...aimProblems(system), ...measureProblems(system), ...langProblems(system), ...grantArgProblems(system, compendium), ...moduleUseProblems(system), ...widgetProblems(system), ...growProblems(system), ...(compendium ? growRecordProblems(system, withLibrary(system, compendium)) : [])];
 
@@ -1528,6 +1585,13 @@ function describeWhereIn(where: Where, system: System, compendium?: Compendium):
     if (where.record) {
       const found = [...recordsOf(compendium), ...system.library ?? []].find(r => r.id === where.record);
       parts.push(tr`запись ${quoted(found?.label, where.record)}`);
+    }
+    if (where.effect) {
+      const own = bookEffects(withLibrary(system, compendium)).find(([key]) => key === where.effect)?.[1];
+      parts.push(tr`эффект ${quoted(own?.label, where.effect)}`);
+      if (where.step !== undefined) parts.push(`${STEP.one} ${where.step + 1}`);
+    } else if (where.section === 'tags' && where.key) {
+      parts.push(tr`метка ${quoted(compendium?.tags?.[where.key]?.label, where.key)}`);
     }
   }
   return parts.join(' · ');

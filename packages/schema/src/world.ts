@@ -652,10 +652,14 @@ export const compendiumRecord = z.object({
   bindings: z.array(binding).optional(),
 
   grants: z.array(itemGrant).optional(),
+
+  effects: z.record(z.string(), effect).optional(),
 }).strict();
 
 export const compendium = z.object({
   records: z.array(compendiumRecord).optional(),
+  effects: z.record(z.string(), effect).optional(),
+  tags: z.record(z.string(), tagContract).optional(),
 }).strict();
 
 export const world = z.object({

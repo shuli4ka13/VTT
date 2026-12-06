@@ -13,6 +13,8 @@ import daggerheartLite from '../../../../samples/daggerheart.lite.world.json' wi
 import warhammerLite from '../../../../samples/warhammer.lite.world.json' with { type: 'json' };
 import fabulaLite from '../../../../samples/fabula.lite.world.json' with { type: 'json' };
 import { flattenSystem } from './inherit.ts';
+import { bookView } from './book-view.ts';
+import { withLibrary } from './owned.ts';
 import type { System, Compendium, Sheet } from './types.ts';
 
 export interface SampleWorld {
@@ -29,7 +31,10 @@ export const LITE_WORLDS: SampleWorld[] = [dnd5eLite, cyberpunkLite, age13Lite, 
 export const SAMPLE_SYSTEMS: System[] = SAMPLE_WORLDS.map(w => w.system);
 
 export const PLAYABLE_WORLDS: SampleWorld[] = SAMPLE_WORLDS.map(
-  world => ({ ...world, system: flattenSystem(world.system) }),
+  world => {
+    const flat = flattenSystem(world.system);
+    return { ...world, system: bookView(flat, withLibrary(flat, world.compendium)) };
+  },
 );
 
 export const PLAYABLE_SYSTEMS: System[] = PLAYABLE_WORLDS.map(world => world.system);

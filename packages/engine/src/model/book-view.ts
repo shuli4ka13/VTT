@@ -1,0 +1,61 @@
+import { flattenSystem } from './inherit.ts';
+import { withLibrary, recordsOf } from './owned.ts';
+import type { Compendium, Effect, System, TagContract } from './types.ts';
+
+export type BookOrigin = { shelf: true } | { record: string };
+
+const views = new WeakSet<System>();
+const origins = new WeakMap<System, Map<string, BookOrigin>>();
+const tagOrigins = new WeakMap<System, Set<string>>();
+const made = new WeakMap<System, WeakMap<Compendium, System>>();
+
+export function bookEffects(compendium: Compendium | null | undefined): [string, Effect, BookOrigin][] {
+  const out: [string, Effect, BookOrigin][] = [];
+  for (const [key, effect] of Object.entries(compendium?.effects ?? {})) out.push([key, effect, { shelf: true }]);
+  for (const record of recordsOf(compendium)) {
+    for (const [key, effect] of Object.entries(record.effects ?? {})) out.push([key, effect, { record: record.id }]);
+  }
+  return out;
+}
+
+export const hasBookEffects = (compendium: Compendium | null | undefined): boolean =>
+  Object.keys(compendium?.effects ?? {}).length > 0 || Object.keys(compendium?.tags ?? {}).length > 0
+  || recordsOf(compendium).some(record => Object.keys(record.effects ?? {}).length > 0);
+
+export function bookView(system: System, compendium: Compendium | null | undefined): System {
+  if (views.has(system) || !compendium || !hasBookEffects(compendium)) return system;
+  let byBook = made.get(system);
+  const known = byBook?.get(compendium);
+  if (known) return known;
+  const effects: Record<string, Effect> = { ...system.effects };
+  const where = new Map<string, BookOrigin>();
+  for (const [key, effect, origin] of bookEffects(compendium)) {
+    if (system.effects[key] || where.has(key)) continue;
+    effects[key] = effect;
+    where.set(key, origin);
+  }
+  const tags: Record<string, TagContract> = { ...system.tags };
+  const bookTags = new Set<string>();
+  for (const [key, tag] of Object.entries(compendium.tags ?? {})) {
+    if (system.tags?.[key]) continue;
+    tags[key] = tag;
+    bookTags.add(key);
+  }
+  const view: System = { ...system, effects, ...(bookTags.size || system.tags ? { tags } : {}) };
+  views.add(view);
+  origins.set(view, where);
+  tagOrigins.set(view, bookTags);
+  if (!byBook) made.set(system, byBook = new WeakMap());
+  byBook.set(compendium, view);
+  return view;
+}
+
+export function withBook(system: System, compendium: Compendium | null | undefined, lenient = false): { system: System; compendium: Compendium } {
+  const flat = flattenSystem(system, lenient);
+  const book = withLibrary(flat, compendium);
+  return { system: bookView(flat, book), compendium: book };
+}
+
+export const bookOrigin = (system: System, key: string): BookOrigin | undefined => origins.get(system)?.get(key);
+
+export const isBookTag = (system: System, key: string): boolean => Boolean(tagOrigins.get(system)?.has(key));

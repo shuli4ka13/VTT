@@ -8624,49 +8624,6 @@
         ],
         "reapply": "refresh"
       },
-      "blessed": {
-        "label": "Благословлён",
-        "icon": "✨",
-        "group": "sostoyaniya",
-        "description": "+к4 к броскам атаки и спасброскам: кость прибавляется к итогу, преимущество её не отбрасывает.",
-        "activation": "passive",
-        "duration": {
-          "kind": "permanent"
-        },
-        "modifiers": [
-          {
-            "tags": [
-              "ataka"
-            ],
-            "kind": "edit",
-            "call": "roll",
-            "param": "bonus",
-            "op": "add",
-            "die": {
-              "expr": "1d4"
-            },
-            "if": {
-              "expr": "@roller == @holder"
-            }
-          },
-          {
-            "tags": [
-              "spasbrosok"
-            ],
-            "kind": "edit",
-            "call": "roll",
-            "param": "bonus",
-            "op": "add",
-            "die": {
-              "expr": "1d4"
-            },
-            "if": {
-              "expr": "@roller == @holder"
-            }
-          }
-        ],
-        "reapply": "refresh"
-      },
       "baned": {
         "label": "Под порчей",
         "icon": "🌑",
@@ -11896,6 +11853,50 @@
           "spell_level": 1,
           "status": "blessed",
           "holds": true
+        },
+        "effects": {
+          "blessed": {
+            "label": "Благословлён",
+            "icon": "✨",
+            "description": "+к4 к броскам атаки и спасброскам: кость прибавляется к итогу, преимущество её не отбрасывает.",
+            "activation": "passive",
+            "duration": {
+              "kind": "permanent"
+            },
+            "modifiers": [
+              {
+                "tags": [
+                  "ataka"
+                ],
+                "kind": "edit",
+                "call": "roll",
+                "param": "bonus",
+                "op": "add",
+                "die": {
+                  "expr": "1d4"
+                },
+                "if": {
+                  "expr": "@roller == @holder"
+                }
+              },
+              {
+                "tags": [
+                  "spasbrosok"
+                ],
+                "kind": "edit",
+                "call": "roll",
+                "param": "bonus",
+                "op": "add",
+                "die": {
+                  "expr": "1d4"
+                },
+                "if": {
+                  "expr": "@roller == @holder"
+                }
+              }
+            ],
+            "reapply": "refresh"
+          }
         }
       },
       {
