@@ -67,6 +67,19 @@ describe('свои эффекты книги за столом', () => {
     await s.close();
   });
 
+  it('книгу сняли с мира — её эффект снят с листа мира, стол заводится и считается', async () => {
+    const s = await stand();
+    const spells = await s.book('Заклинания', { records: [glow()] });
+    await spells.publish();
+    const shining = { ...hero, has: [], effects: [{ effectId: 'glowing' }] };
+    const worldId = (await s.ok(s.http().post('/worlds').send({ title: 'Мир', systemId: s.systemId, compendiumIds: [spells.id], sheets: [shining] }))).id as string;
+    await s.ok(s.http().patch(`/worlds/${worldId}`).send({ title: 'Мир', compendiumIds: [] }));
+    const roomId = (await s.ok(s.http().post('/rooms').send({ worldId, title: 'Стол' }))).id as string;
+    const state = await s.ok(s.http().get(`/rooms/${roomId}`));
+    expect(state.sheets.find((sheet: { id: string }) => sheet.id === 'arven').effects).toEqual([]);
+    await s.close();
+  });
+
   it('свой эффект с ключом правил книга не публикует', async () => {
     const s = await stand();
     const broken = await s.book('Сломанная', { records: [glow('hit')] });

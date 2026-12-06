@@ -121,4 +121,6 @@ export const EN: Readonly<Record<string, string>> = {
   "без имени": "untitled",
   "компендиум «{0}» относится к другой системе": "the book “{0}” belongs to another system",
   "в выбранных компендиумах повторяется id записи «{0}»": "the record id “{0}” repeats in the chosen books",
+  "в выбранных компендиумах повторяется ключ эффекта «{0}»": "the effect key “{0}” repeats in the chosen books",
+  "в выбранных компендиумах повторяется ключ метки «{0}»": "the tag key “{0}” repeats in the chosen books",
 };

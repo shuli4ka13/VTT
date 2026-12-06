@@ -8,6 +8,18 @@ const views = new WeakSet<System>();
 const origins = new WeakMap<System, Map<string, BookOrigin>>();
 const tagOrigins = new WeakMap<System, Set<string>>();
 const made = new WeakMap<System, WeakMap<Compendium, System>>();
+const libraries = new WeakMap<System, WeakMap<Compendium, Compendium>>();
+
+export function libraryOf(system: System, compendium: Compendium | null | undefined): Compendium {
+  if (!compendium) return withLibrary(system, compendium);
+  let byBook = libraries.get(system);
+  const known = byBook?.get(compendium);
+  if (known) return known;
+  const made = withLibrary(system, compendium);
+  if (!byBook) libraries.set(system, byBook = new WeakMap());
+  byBook.set(compendium, made);
+  return made;
+}
 
 export function bookEffects(compendium: Compendium | null | undefined): [string, Effect, BookOrigin][] {
   const out: [string, Effect, BookOrigin][] = [];
@@ -52,7 +64,7 @@ export function bookView(system: System, compendium: Compendium | null | undefin
 
 export function withBook(system: System, compendium: Compendium | null | undefined, lenient = false): { system: System; compendium: Compendium } {
   const flat = flattenSystem(system, lenient);
-  const book = withLibrary(flat, compendium);
+  const book = libraryOf(flat, compendium);
   return { system: bookView(flat, book), compendium: book };
 }
 

@@ -60,7 +60,10 @@ export class WorldsService {
     await this.assertFit(systemId, compendiumIds);
     const parsedSheets = W.sheet.array().safeParse(sheets);
     if (!parsedSheets.success) throw new BadRequestException(say`листы мира не проходят схему`);
-    const ready = await this.under(systemId, compendiumIds, parsedSheets.data, built);
+    const kept = row.systemId === systemId
+      ? await this.leftBooks(systemId, row.systemN, JSON.parse(row.compendiumIds) as string[], compendiumIds, parsedSheets.data)
+      : parsedSheets.data;
+    const ready = await this.under(systemId, compendiumIds, kept, built);
     await this.db.update(worlds).set({
       title, systemId,
       compendiumIds: JSON.stringify(compendiumIds),
@@ -78,12 +81,24 @@ export class WorldsService {
     await this.mergeCompendiums(row.systemId, compendiumIds);
     const had = JSON.parse(row.compendiumIds) as string[];
     await this.assertFit(row.systemId, compendiumIds.filter(one => !had.includes(one)));
+    const sheets = await this.leftBooks(row.systemId, row.systemN, had, compendiumIds, JSON.parse(row.sheets) as Sheet[]);
     await this.db.update(worlds).set({
       title,
       compendiumIds: JSON.stringify(compendiumIds),
+      sheets: JSON.stringify(sheets),
       updatedAt: this.now(),
     }).where(eq(worlds.id, id));
     return { id };
+  }
+
+  private async leftBooks(systemId: string, n: number | null, had: readonly string[], ids: readonly string[], sheets: Sheet[]): Promise<Sheet[]> {
+    if (had.every(one => ids.includes(one))) return sheets;
+    const system = n !== null ? await this.catalog.systemVersion(systemId, n) : (await this.catalog.playableSystem(systemId)).system;
+    if (!system) return sheets;
+    const bookWas = await this.mergeCompendiums(systemId, [...had]).catch(() => null);
+    if (!bookWas) return sheets;
+    const bookNext = await this.mergeCompendiums(systemId, [...ids]);
+    return migrateSheets({ was: system, next: system, bookWas: withLibrary(system, bookWas), bookNext: withLibrary(system, bookNext) }, sheets).map(one => one.sheet);
   }
 
   async copy(userId: string, id: string, title: string, systemId: string, compendiumIds: string[]): Promise<{ id: string }> {

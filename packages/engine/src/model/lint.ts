@@ -32,7 +32,7 @@ import { blockLabel, sheetBlockNames } from './blocks.ts';
 import { pageLabel, pageOfBlock, pinnedTags, PIN_MAX, topPage } from './pages.ts';
 import { bindingsOf, bindingsShown } from '../events/actions.ts';
 import { kindOfRecord, withLibrary } from './owned.ts';
-import { bookView, bookOrigin, bookEffects, isBookTag, type BookOrigin } from './book-view.ts';
+import { bookView, bookOrigin, bookEffects, isBookTag, libraryOf, type BookOrigin } from './book-view.ts';
 import { tableOf } from './buttons.ts';
 import { MOMENTS } from '../events/moments.ts';
 import { TABS, STEP, SHEET, SHEET_LISTS, diceByStep } from '../words/glossary.ts';
@@ -1272,7 +1272,7 @@ export function lintSystem(system: System, compendium?: Compendium, lang?: strin
 }
 
 function lintSystemIn(raw: System, compendium?: Compendium): Problem[] {
-  const system = compendium ? bookView(raw, withLibrary(raw, compendium)) : raw;
+  const system = compendium ? bookView(raw, libraryOf(raw, compendium)) : raw;
   const found = [...lintWorldIn(system, compendium), ...(compendium ? bookKeyProblems(system, compendium) : [])];
   return compendium ? found.map(problem => inBook(system, problem)) : found;
 }
@@ -1281,13 +1281,12 @@ function inBook(system: System, problem: Problem): Problem {
   const where = problem.where;
   const origin = where.effect ? bookOrigin(system, where.effect) : undefined;
   if (origin) return { ...problem, where: { ...where, tab: 'book', ...('record' in origin ? { record: origin.record } : {}) } };
-  if (where.tab === 'rules' && where.section === 'tags' && where.key && isBookTag(system, where.key)) return { ...problem, where: { tab: 'book', key: where.key, section: 'tags' } };
   return problem;
 }
 
 function bookKeyProblems(system: System, compendium: Compendium): Problem[] {
   const out: Problem[] = [];
-  const book = withLibrary(system, compendium);
+  const book = libraryOf(system, compendium);
   const seen = new Map<string, BookOrigin>();
   const whereOf = (key: string, origin: BookOrigin): Where => ({ tab: 'book', effect: key, ...('record' in origin ? { record: origin.record } : {}) });
   for (const [key, effect, origin] of bookEffects(book)) {
