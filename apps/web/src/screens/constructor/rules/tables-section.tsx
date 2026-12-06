@@ -377,10 +377,11 @@ function FormView({ id, form, members, current, system, editSystem, onChoose }: 
                 <Button size="sm" variant="danger" onClick={() => editSystem(draft => takeOutOfForm(draft, key))}>{t('form.leave')}</Button>
               </span>
             </div>
-            <Rows id={key} table={table} system={system} edit={editTable} editSystem={editSystem} picked={null} onPick={() => {}} {...(reading?.at !== undefined ? { mark: reading.at } : {})} />
+            <Rows id={key} table={table} system={system} edit={editTable} editSystem={editSystem} picked={null} onPick={() => {}} plain {...(reading?.at !== undefined ? { mark: reading.at } : {})} />
           </div>
         ) : <span className="faint">{t('form.noTables')}</span>}
       </div>
+      <div className="form-view__right">
       <aside className="form-view__side">
         <span className="field__label">{t('form.common')}</span>
         <div className="form-head__name">
@@ -426,6 +427,7 @@ function FormView({ id, form, members, current, system, editSystem, onChoose }: 
         </div>
       </aside>
       {reading ? <FormReadingPanel reading={reading} /> : null}
+      </div>
     </div>
   );
 }
@@ -881,8 +883,9 @@ function applyPatch(c: TableColumn, patch: ColumnPatch): void {
 const defaultWidth = (column?: TableColumn): number =>
   (!column ? 200 : column.expr !== undefined ? 360 : column.kind === 'choice' && column.many ? 220 : 150);
 
-function Rows({ id, table, system, edit, editSystem, picked, onPick, mark }: {
+function Rows({ id, table, system, edit, editSystem, picked, onPick, mark, plain }: {
   mark?: number;
+  plain?: boolean;
   picked: string | null;
   onPick: (key: string | null, toGeneral?: boolean) => void;
   id: string;
@@ -995,7 +998,7 @@ function Rows({ id, table, system, edit, editSystem, picked, onPick, mark }: {
           ))}
       </SheetGrid>
 
-      <Button size="sm" onClick={addRow}>{byRange ? t('rows.addRange') : t('rows.add')}</Button>
+      {plain ? <button type="button" className="form-view__link" onClick={addRow}>{t('rows.add')}</button> : <Button size="sm" onClick={addRow}>{byRange ? t('rows.addRange') : t('rows.add')}</Button>}
 
     </div>
   );

@@ -65,9 +65,8 @@ export function formReading(system: System, compendium: Compendium | undefined, 
             if (!binding) continue;
             const prop = loneName(binding.args![head!])!;
             const record = (compendium?.records ?? []).find(one => isUnder(system, one.table, typeKey) && (one.cells ?? {})[prop] === refRow.value);
-            if (!record) continue;
             const column = columnsOf(system, type).find(one => one.key === prop);
-            out.record = { label: record.label ?? record.id, prop: column?.label ?? prop, row: out.via.row };
+            out.record = { label: record ? record.label ?? record.id : type.label ?? typeKey, prop: column?.label ?? prop, row: out.via.row };
             break;
           }
         }

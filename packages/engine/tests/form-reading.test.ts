@@ -20,6 +20,11 @@ describe('«Как набор читают»: пример цепочки до �
     expect(seen.result).toEqual({ label: 'Сложность', value: row.cells.slozhnost });
   });
 
+  it('книги под рукой нет — вещь названа типом', () => {
+    const seen = formReading(system, { records: [] } as unknown as Compendium, 'slozhnost_po_distancii', 'pistolet')!;
+    expect(seen.record).toEqual({ label: 'Оружие', prop: expect.any(String), row: 'Пистолет' });
+  });
+
   it('таблица не из набора и чужой набор — примера нет', () => {
     expect(formReading(system, compendium, 'slozhnost_po_distancii', 'vid_oruzhiya')).toBeNull();
     expect(formReading(system, compendium, 'нет_такого', 'pistolet')).toBeNull();

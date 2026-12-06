@@ -17,6 +17,7 @@
 .form-view { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: var(--s-4); align-items: start; }
 .form-view__main, .form-view__side { background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--r-3); padding: var(--s-4); display: flex; flex-direction: column; gap: var(--s-3); min-width: 0; }
 .form-view__tabs { flex-wrap: wrap; align-items: center; }
+.form-view__tabs > * { flex: none; white-space: nowrap; }
 .form-view__link { border: 0; background: transparent; color: var(--accent); font: inherit; cursor: pointer; padding: 0 var(--s-3); text-align: left; }
 .form-view__link:hover { color: var(--accent-strong); text-decoration: underline; }
 .form-view__tabs .form-view__link { height: 36px; }
@@ -30,8 +31,8 @@
 .form-view__foot { border-top: 1px solid var(--hairline); padding-top: var(--s-3); }
 @media (max-width: 900px) { .form-view { grid-template-columns: minmax(0, 1fr); } }
 
-.form-view .form-reading { grid-column: 2; background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--r-3); padding: var(--s-4); display: flex; flex-direction: column; gap: var(--s-3); min-width: 0; }
-.form-view__main { grid-column: 1; grid-row: 1 / span 2; }
+.form-view__right { display: flex; flex-direction: column; gap: var(--s-4); min-width: 0; }
+.form-view .form-reading { background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--r-3); padding: var(--s-4); display: flex; flex-direction: column; gap: var(--s-3); min-width: 0; }
 .form-reading__chain { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .form-reading__point { position: relative; display: flex; flex-direction: column; padding: 0 0 var(--s-3) var(--s-5); }
 .form-reading__point::before { content: ''; position: absolute; left: 3px; top: 6px; width: 9px; height: 9px; border-radius: 50%; background: var(--dot, var(--text-faint)); }
@@ -44,4 +45,4 @@
 .form-reading__note { font-size: var(--fs-1); }
 .row-line { display: contents; }
 .row-line--marked :is(.input, input, .select) { background: var(--accent-soft); border-color: var(--accent-line); }
-@media (max-width: 900px) { .form-view .form-reading, .form-view__main { grid-column: 1; grid-row: auto; } }
+.form-view__side > .form-head__name, .form-view__side > .form-head__kind { flex: none; }
