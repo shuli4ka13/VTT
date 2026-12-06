@@ -7,7 +7,7 @@ import { rowNames } from '../row-names.ts';
 import { blockLabel, familyColumnKeys, renameLayoutColumn, renameLayoutTable, retagFields, kindsFor, kindWord, isFormulaCell, onSheet, isSingle, holderOf, fieldsOf, withColumn, forgetFields, rowPieces, listUsers, isRange, tableKeyOf as keyOf, choiceTables, rowTables, numberTables, rowUsers, renameRow, renameRowInBook, asDice, toDice, tableColumnsOf, formTables, makeForm, formFit, moveIntoForm, takeOutOfForm, addFormTable, dropForm, renameFormColumn, renameColumnReadsInBook, takenKeys, isPlainRows } from '@vtt/engine';
 import type { RowPiece, TableColumn, Holder } from '@vtt/engine';
 export { rowNames } from '../row-names.ts';
-import { Card, CardHead, Input, NumInput, Button, DangerButton, Fold, Select, Verdict, Empty, Field, Chip, TextArea } from '../../../ui/primitives.tsx';
+import { Card, CardHead, Input, LabelInput, NumInput, Button, DangerButton, Fold, Select, Verdict, Empty, Field, Chip, TextArea } from '../../../ui/primitives.tsx';
 import { formulaAsLabels } from '../../../ui/formula-labels.ts';
 import { LiveValue } from '../live-value.tsx';
 import { FormulaField } from '../../../ui/formula-field.tsx';
@@ -74,16 +74,6 @@ const addForm = (editSystem: EditSystem) => {
     key = freeId(takenKeys(draft), base);
     const column = tg('tables:form.valueColumn');
     (draft.tableForms ??= {})[key] = { label: base, columns: [{ key: slugOf(column) || KEYS.column, label: column, kind: 'number' }] };
-  });
-  if (key) useWorld.getState().pick({ activeTableId: key });
-};
-
-const addFormMember = (editSystem: EditSystem, form: string) => {
-  focusNew(tg('common:name.table'));
-  let key = '';
-  editSystem(draft => {
-    key = freeId(takenKeys(draft), KEYS.table);
-    addFormTable(draft, form, key, '');
   });
   if (key) useWorld.getState().pick({ activeTableId: key });
 };
@@ -223,10 +213,22 @@ export function TablesSection({ system, editSystem, usage }: Props) {
   );
 }
 
-const showForm = (form: string) => {
-  const el = document.getElementById(`form|${form}`);
-  el?.querySelector('details')?.setAttribute('open', '');
-  el?.scrollIntoView?.({ block: 'start' });
+const relabelTable = (editSystem: EditSystem, id: string, columns: TableColumn[], next: string): string => {
+  const state = useWorld.getState();
+  const fresh = renameTable(state.system, id, next, { compendium: state.compendium, sheets: state.sheets });
+  editSystem(draft => {
+    const target = draft.tables?.[id];
+    if (target) target.label = next;
+    moveTable(draft, id, fresh);
+  });
+  if (fresh === id) return id;
+  followInstance('table', id, fresh);
+  for (const column of columns) followInstance('column', columnAddress(id, column.key, false), columnAddress(fresh, column.key, false));
+  return fresh;
+};
+
+const showForm = (table: string) => {
+  useWorld.getState().pick({ activeTab: 'dictionaries', activeTableId: table });
 };
 
 function FormMoves({ id, table, system, editSystem }: Omit<Props, 'usage'> & { id: string; table: Table }) {
@@ -273,28 +275,40 @@ function FormMoves({ id, table, system, editSystem }: Omit<Props, 'usage'> & { i
 function FormBlock({ id, form, system, editSystem, usage }: Props & { id: string; form: Form }) {
   const t = useT('tables');
   const members = formTables(system, id).sort((a, b) => (a[1].label || a[0]).localeCompare(b[1].label || b[0], 'ru'));
+  const wanted = useWorld(s => s.activeTableId);
+  const aimed = wanted !== null && (wanted === id || members.some(([key]) => key === wanted));
+  const [open, setOpen] = useState(aimed);
+  const [chosen, setChosen] = useState<string | null>(null);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!aimed) return;
+    if (wanted !== id) setChosen(wanted);
+    setOpen(true);
+    ref.current?.scrollIntoView?.({ block: 'start' });
+    useWorld.getState().pick({ activeTableId: null });
+  }, [aimed, wanted, id]);
+  const current = members.find(([key]) => key === chosen) ?? members[0];
   return (
-    <div id={`form|${id}`} className="stack stack--tight">
-      <span className="table-folder__title">{form.label || id}</span>
-      <FormCard id={id} form={form} system={system} editSystem={editSystem} members={members.length} />
-      {members.map(([key, table]) => (
-        <TableCard key={instanceOf('table', key)} id={key} table={table} system={system} editSystem={editSystem} usage={usage} />
-      ))}
-      <div><Button size="sm" onClick={() => addFormMember(editSystem, id)}>{t('form.addTable')}</Button></div>
+    <div id={`form|${id}`} ref={ref} className="table-line">
+      <Fold
+        title={form.label || id} open={open || undefined}
+        summary={<span className="table-line__size">{t('form.count', { count: members.length })}</span>}
+      >
+        <FormView id={id} form={form} members={members} current={current} system={system} editSystem={editSystem} usage={usage} onChoose={setChosen} />
+      </Fold>
     </div>
   );
 }
 
-function FormCard({ id, form, system, editSystem, members }: { id: string; form: Form; system: System; editSystem: EditSystem; members: number }) {
+function FormView({ id, form, members, current, system, editSystem, onChoose }: Props & { id: string; form: Form; members: [string, Table][]; current: [string, Table] | undefined; onChoose: (key: string) => void }) {
   const t = useT('tables');
+  const [renaming, setRenaming] = useState(false);
   const [picked, setPicked] = useState<string | null>(null);
   const [rekey, setRekey] = useState<TableKey | null>(null);
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
-  const [openAtStart] = useState(useWorld(s => s.activeTableId) === id);
   const shell = { label: form.label, ...(form.key ? { key: form.key } : {}), columns: form.columns } as Table;
   const was: TableKey = form.key ?? 'word';
-  const tables = formTables(system, id);
-  const edit = (change: (draft: Table) => void) => editSystem(draft => {
+  const editForm = (change: (draft: Table) => void) => editSystem(draft => {
     const target = draft.tableForms?.[id];
     if (target) change(target as unknown as Table);
   });
@@ -308,7 +322,7 @@ function FormCard({ id, form, system, editSystem, members }: { id: string; form:
       if (next === 'number') for (const row of one.rows ?? []) row.value = Number(row.value) || 0;
     }
   });
-  const filled = tables.some(([, one]) => (one.rows ?? []).some(row => row.value !== undefined && row.value !== '' || Object.keys(row.cells ?? {}).length));
+  const filled = members.some(([, one]) => (one.rows ?? []).some(row => row.value !== undefined && row.value !== '' || Object.keys(row.cells ?? {}).length));
   const addColumn = () => {
     focusNew(t('common:name.column'));
     const key = freeId(form.columns.map(c => c.key), KEYS.column);
@@ -317,20 +331,59 @@ function FormCard({ id, form, system, editSystem, members }: { id: string; form:
     setPicked(key);
   };
   const column = form.columns.find(c => c.key === picked);
+  const [key, table] = current ?? [];
+  const editTable = (change: (draft: Table) => void) => editSystem(draft => {
+    const target = key ? draft.tables?.[key] : undefined;
+    if (target) change(target);
+  });
+  const relabel = (next: string) => {
+    if (!key || !table) return;
+    const fresh = relabelTable(editSystem, key, tableColumnsOf(system, table), next);
+    if (fresh !== key) onChoose(fresh);
+    setRenaming(false);
+  };
+  const add = () => {
+    focusNew(tg('common:name.table'));
+    let fresh = '';
+    editSystem(draft => {
+      fresh = freeId(takenKeys(draft), KEYS.table);
+      addFormTable(draft, id, fresh, '');
+    });
+    if (fresh) { onChoose(fresh); setRenaming(true); }
+  };
 
   return (
-    <Fold
-      title={t('form.columns')} count={form.columns.length} open={openAtStart || undefined}
-      actions={members ? (
-        <DangerButton size="sm" title={t('form.takeAllTitle')} onConfirm={() => editSystem(draft => { for (const [key] of formTables(draft, id)) takeOutOfForm(draft, key); })}>{t('form.takeAll')}</DangerButton>
-      ) : (
-        <DangerButton size="sm" title={t('form.deleteTitle')} onConfirm={() => editSystem(draft => { dropForm(draft, id); })}>{t('common:delete')}</DangerButton>
-      )}
-    >
-      <div className="form-head">
+    <div className="form-view">
+      <div className="form-view__main">
+        <div className="under-tabs form-view__tabs" role="tablist">
+          {members.map(([one, item]) => (
+            <button key={one} type="button" role="tab" aria-selected={one === key}
+              className={`under-tabs__tab${one === key ? ' under-tabs__tab--on' : ''}`}
+              onClick={() => { onChoose(one); setRenaming(false); }}>{item.label || one}</button>
+          ))}
+          <button type="button" className="form-view__link" onClick={add}>{t('form.addTable')}</button>
+        </div>
+        {key && table ? (
+          <div className="form-view__table" key={instanceOf('table', key)}>
+            <div className="form-view__head">
+              {renaming ? (
+                <LabelInput value={table.label ?? ''} placeholder={t('common:name.table')} onCommit={relabel} />
+              ) : <strong className="form-view__name">{table.label || key}</strong>}
+              <span className="faint">{t('size.rows', { count: (table.rows ?? []).length })}</span>
+              <span className="form-view__acts">
+                <Button size="sm" variant="ghost" onClick={() => setRenaming(!renaming)}>{t('form.rename')}</Button>
+                <Button size="sm" variant="danger" onClick={() => editSystem(draft => takeOutOfForm(draft, key))}>{t('form.leave')}</Button>
+              </span>
+            </div>
+            <Rows id={key} table={table} system={system} edit={editTable} editSystem={editSystem} picked={null} onPick={() => {}} />
+          </div>
+        ) : <span className="faint">{t('form.noTables')}</span>}
+      </div>
+      <aside className="form-view__side">
+        <span className="field__label">{t('form.common')}</span>
         <div className="form-head__name">
           <span className="field__label">{t('form.name')}</span>
-          <Input value={form.label ?? ''} placeholder={t('form.namePlaceholder')} onChange={next => edit(draft => { if (next.trim()) draft.label = next; else delete draft.label; })} />
+          <Input value={form.label ?? ''} placeholder={t('form.namePlaceholder')} onChange={next => editForm(draft => { if (next.trim()) draft.label = next; else delete draft.label; })} />
         </div>
         <div className="form-head__kind">
           <span className="field__label">{t('form.rowKind')}</span>
@@ -340,27 +393,37 @@ function FormCard({ id, form, system, editSystem, members }: { id: string; form:
             onChange={next => { if ((was === 'range') !== (next === 'range') && filled) setRekey(next); else applyKey(next); }}
           />
         </div>
-      </div>
-      {rekey ? (
-        <Verdict tone="warn" action={(
-          <>
-            <Button size="sm" variant="danger" onClick={() => { applyKey(rekey); setRekey(null); }}>{t('card.rekeyApply')}</Button>
-            <Button size="sm" variant="ghost" onClick={() => setRekey(null)}>{t('common:cancel')}</Button>
-          </>
-        )}>
-          {rekey === 'range' ? t('card.rekeyRange') : t('card.rekeyWords')}
-        </Verdict>
-      ) : null}
-      <div className="inline inline--tight" onClickCapture={e => setAnchor((e.target as HTMLElement).closest('button'))}>
-        {form.columns.map(c => (
-          <Button key={c.key} size="sm" variant={picked === c.key ? undefined : 'ghost'} onClick={() => setPicked(picked === c.key ? null : c.key)}>{c.label || c.key}</Button>
-        ))}
-        <Button size="sm" variant="ghost" title={t('rows.addColumn')} onClick={addColumn}>+</Button>
-      </div>
-      {column ? (
-        <TableColumnCard key={`${instanceOf('column', columnAddress(id, column.key, false))}`} id={id} form={id} table={shell} column={column} system={system} edit={edit} {...(anchor ? { dock: anchor } : { dialog: true })} onClose={() => setPicked(null)} onRekey={key => setPicked(key)} />
-      ) : null}
-    </Fold>
+        {rekey ? (
+          <Verdict tone="warn" action={(
+            <>
+              <Button size="sm" variant="danger" onClick={() => { applyKey(rekey); setRekey(null); }}>{t('card.rekeyApply')}</Button>
+              <Button size="sm" variant="ghost" onClick={() => setRekey(null)}>{t('common:cancel')}</Button>
+            </>
+          )}>
+            {rekey === 'range' ? t('card.rekeyRange') : t('card.rekeyWords')}
+          </Verdict>
+        ) : null}
+        <span className="field__label">{t('form.columns')}</span>
+        <div className="form-view__cols" onClickCapture={e => setAnchor((e.target as HTMLElement).closest('button'))}>
+          {form.columns.map(c => (
+            <button key={c.key} type="button" className={`form-view__col${picked === c.key ? ' form-view__col--on' : ''}`} onClick={() => setPicked(picked === c.key ? null : c.key)}>
+              <span>{c.label || c.key}</span><span className="faint">{kindLabel(c)}</span>
+            </button>
+          ))}
+        </div>
+        <button type="button" className="form-view__link" title={t('rows.addColumn')} onClick={addColumn}>{t('form.addColumn')}</button>
+        {column ? (
+          <TableColumnCard key={`${instanceOf('column', columnAddress(id, column.key, false))}`} id={id} form={id} table={shell} column={column} system={system} edit={editForm} {...(anchor ? { dock: anchor } : { dialog: true })} onClose={() => setPicked(null)} onRekey={next => setPicked(next)} />
+        ) : null}
+        <div className="form-view__foot">
+          {members.length ? (
+            <DangerButton size="sm" title={t('form.takeAllTitle')} onConfirm={() => editSystem(draft => { for (const [one] of formTables(draft, id)) takeOutOfForm(draft, one); })}>{t('form.takeAll')}</DangerButton>
+          ) : (
+            <DangerButton size="sm" title={t('form.deleteTitle')} onConfirm={() => editSystem(draft => { dropForm(draft, id); })}>{t('common:delete')}</DangerButton>
+          )}
+        </div>
+      </aside>
+    </div>
   );
 }
 
@@ -404,17 +467,9 @@ export function TableCard({ id, table, system, editSystem, usage, opened, onReke
     if (target) change(target);
   });
   const relabel = (next: string) => {
-    const state = useWorld.getState();
-    const fresh = renameTable(state.system, id, next, { compendium: state.compendium, sheets: state.sheets });
-    editSystem(draft => {
-      const target = draft.tables?.[id];
-      if (target) target.label = next;
-      moveTable(draft, id, fresh);
-    });
+    const fresh = relabelTable(editSystem, id, columns, next);
     if (fresh === id) return;
-    followInstance('table', id, fresh);
-    for (const column of columns) followInstance('column', columnAddress(id, column.key, false), columnAddress(fresh, column.key, false));
-    if (onRekey) onRekey(fresh); else state.pick({ activeTableId: fresh });
+    if (onRekey) onRekey(fresh); else useWorld.getState().pick({ activeTableId: fresh });
   };
 
   const summary = users.length
@@ -522,7 +577,7 @@ export function TableCard({ id, table, system, editSystem, usage, opened, onReke
       {table.form ? (
         <div className="inline inline--tight">
           <span className="faint">{t('form.shared', { name: shared?.label || table.form })}</span>
-          <Button size="sm" variant="ghost" onClick={() => showForm(table.form!)}>{t('form.open')}</Button>
+          <Button size="sm" variant="ghost" onClick={() => showForm(id)}>{t('form.open')}</Button>
         </div>
       ) : null}
 
