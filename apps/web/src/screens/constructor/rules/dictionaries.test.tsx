@@ -471,9 +471,8 @@ describe('Словари: кости, правки броска, таблицы'
     }));
     renderOpen(<RulesTab />);
     открыть('Броски');
-    const tip = screen.getByRole('tooltip');
-    expect(tip.textContent).toContain('Убрать нельзя — кость используется');
-    expect(tip.textContent).toContain('«Удар»');
+    const where = within(screen.getByRole('dialog')).getByText('Где бросают:').parentElement!;
+    expect(where.textContent).toContain('«Удар»');
     const guarded = within(screen.getByRole('dialog')).getByText('Удалить') as HTMLButtonElement;
     expect(guarded.disabled).toBe(true);
     expect(guarded.title).toContain('Кость используется');

@@ -148,7 +148,7 @@ function DieDialog({ dieKey: key, constant, system, editSystem, usage, onClose }
 
   const users = inUse ? usersOf(usage, 'constant', key, system) : [];
   return (
-    <Dialog open title={constant.label || t('dice.namePlaceholder')} label={t('dice.dialog')} wide live onClose={onClose}
+    <Dialog open title={constant.label || t('dice.namePlaceholder')} label={t('dice.dialog')} sub={<Readback segments={dieReadback(constant, system, driven)} />} wide live onClose={onClose}
       onDelete={() => { onClose(); editSystem(draft => { delete draft.constants?.[key]; }); }}
       {...(inUse ? { deleteLocked: t('dice.usedBy', { list: users.join(', ') }) } : {})}>
       <SettingRow label={t('dice.name')}>
@@ -161,12 +161,16 @@ function DieDialog({ dieKey: key, constant, system, editSystem, usage, onClose }
           })}
         />
       </SettingRow>
-      <Readback segments={dieReadback(constant, system, driven)} />
-      <span className="faint">{kindWords(system, key)}</span>
-      <DiceComposer dice={dice} onEdit={editDice} driven={driven} system={system} />
+      <SettingRow label={t('dice.howMany')} hint={kindWords(system, key)}>
+        <DiceComposer dice={dice} onEdit={editDice} driven={driven} system={system} />
+      </SettingRow>
       {counting.length ? <span className="faint">{COUNT_BY_ROLL(counting)}</span> : null}
       {asksReading ? reading : null}
-      {inUse ? <LockedTip users={users} /> : null}
+      {users.length ? (
+        <p className="die-where">
+          <span className="die-where__head">{t('dice.where')}</span> {users.slice(0, 4).join(', ')}{users.length > 4 ? ` ${t('dice.whereMore', { n: users.length - 4 })}` : ''}.
+        </p>
+      ) : null}
     </Dialog>
   );
 }
@@ -241,6 +245,7 @@ function DiceComposer({ dice, onEdit, driven = false, system }: {
       >
         {t('dice.addPart')}
       </Button>
+      <span className="dice-composer__hint">{t('dice.addPartHint')}</span>
     </div>
   );
 }
@@ -264,18 +269,5 @@ function CountField({ value, placeholder, onCommit }: {
     <Input mono value={draft ?? boundText(value)} placeholder={placeholder}
       onChange={setDraft} onBlur={commit}
       onKeyDown={event => { if (event.key === 'Enter') commit(); if (event.key === 'Escape') setDraft(null); }} />
-  );
-}
-
-const SHOWN = 6;
-
-function LockedTip({ users }: { users: string[] }) {
-  const t = useT('rolls');
-  return (
-    <span className="locked__tip" role="tooltip">
-      <span className="locked__head">{t('dice.lockedHead')}</span>
-      {users.slice(0, SHOWN).map(user => <span key={user} className="locked__item">{user}</span>)}
-      {users.length > SHOWN ? <span className="locked__item faint">{t('dice.lockedMore', { n: users.length - SHOWN })}</span> : null}
-    </span>
   );
 }

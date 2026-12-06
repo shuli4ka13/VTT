@@ -285,15 +285,17 @@
     "usedBy": "The die is in use: {{list}}",
     "reads": "From what came up we take",
     "atLeast": "at least",
-    "lockedHead": "Cannot remove — the die is in use. First change it here:",
-    "lockedMore": "and {{n}} more",
     "drivenCount": "set by the roll",
     "count": "how many",
     "letter": "d",
     "dropPart": "remove the part",
     "addPartTitle": "A roll of named halves: Hope and Fear in Daggerheart",
     "addPart": "+ another part",
-    "newTitle": "New die"
+    "newTitle": "New die",
+    "howMany": "How many and which",
+    "where": "Rolled in:",
+    "addPartHint": "e.g. a d6 of damage next to a d20 — named parts",
+    "whereMore": "and {{n}} more"
   },
   "character": {
     "title": "Sheets",
