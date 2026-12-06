@@ -90,7 +90,7 @@
   "targets": {
     "lead": "An effect is like a function: everything it needs arrives through inputs, and every input has a kind. A number is damage or a bonus, yes / no is a flag, a “table row” is a row of a reference table, a “sheet” is one hero, a “list of sheets” is any number of heroes. Who to hit is decided at the table, so “Strike” needs a list input.",
     "say": "Add a “Targets” input of the “list of sheets” kind to “Strike”.",
-    "more": "In “What comes in” press “+ another”.",
+    "more": "In “What comes in” press “+ input”.",
     "kind": "In “Name” type “Targets”, in “Kind” choose “list of sheets”.",
     "each": "In “Each” type “Target”.",
     "eachHint": "One sheet from the list is called by the “Each” field in the steps — name it “Target”.",
@@ -137,9 +137,10 @@
     "result": "No problems. To close the list, press the same button again."
   },
   "trial": {
-    "say": "Check “Strike” with a trial: with the die on “maximum”, the line B · Hit points: 10 → 5 will appear in “What came out”. The trial does not change the system.",
-    "die": "On the right, in “Let’s check”, set “Die” to “maximum”.",
-    "result": "The trial showed: B loses 5 hit points."
+    "say": "Check “Strike” with a trial: in the “Let’s check” strip keep pressing “Run again” until “Hit points” appear for “B” in “What came out”. The trial does not change the system.",
+    "again": "In the “Let’s check” strip press “Run again”.",
+    "hint": "B’s “Hit points” change only when the strike hits. If they do not appear, press “Run again” once more.",
+    "result": "The trial showed: B loses hit points."
   },
   "heal": {
     "lead": "Next the system gets published, the book author creates items, and at the table heroes press “Strike”. The last task comes without hints.",

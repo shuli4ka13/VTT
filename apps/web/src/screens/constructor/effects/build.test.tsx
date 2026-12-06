@@ -102,7 +102,7 @@ describe('эффекты пресетов собираются в констру
     ui.type('Описание', goal!.description!);
     if (ui.has('ещё')) ui.click('ещё');
     const param = (row: number, label: string, kind: string, key: string, from?: string) => {
-      if (row >= (built('strike')!.params ?? []).length) ui.click('+ ещё одно');
+      if (row >= (built('strike')!.params ?? []).length) ui.click('+ вход');
       ui.type(ui.cell('Название', row), label);
       ui.select(ui.cell('Вид', row), kind);
       if (from) ui.select(ui.cell('Таблица', row), from);
@@ -123,7 +123,7 @@ describe('эффекты пресетов собираются в констру
     ui.select(ui.cell('Если не передали', 5), 'value');
     ui.type(ui.cell('Если не передали', 5), '1');
     ui.select(ui.cell('Если не передали', 12), 'value');
-    ui.select(ui.cell('Если не передали', 12).querySelectorAll('[role="combobox"]')[1]!, 'cost_attack');
+    ui.select(ui.cell('Если не передали', 12).querySelectorAll('[role="combobox"]')[0]!, 'cost_attack');
     ui.select(ui.cell('Если не передали', 11), 'empty');
     ui.select(ui.cell('Если не передали', 10), 'actor');
     ui.type(ui.cell('Подсказка за столом', 10), goal!.params!.find(one => one.key === 'vplotnuyu')!.ask!.hint!);
@@ -297,7 +297,7 @@ describe('эффекты пресетов собираются в констру
 
     if (ui.has('ещё')) ui.click('ещё');
     const param = (row: number, label: string, kind: string, key: string, more: { from?: string; ask?: string; hint?: string; min?: string; max?: string } = {}) => {
-      if (row >= (built('shoot')!.params ?? []).length) ui.click((built('shoot')!.params ?? []).length ? '+ ещё одно' : '+ вход');
+      if (row >= (built('shoot')!.params ?? []).length) ui.click('+ вход');
       ui.type(ui.cell('Название', row), label);
       ui.select(ui.cell('Вид', row), kind);
       if (more.from) ui.select(ui.cell('Таблица', row), more.from);
@@ -433,7 +433,7 @@ describe('эффекты пресетов собираются в констру
     ui.type('Описание', goal!.description!);
 
     const param = (row: number, label: string, kind: string, key: string, more: { ask?: string; hint?: string; min?: string; max?: string } = {}) => {
-      if (row >= (built('spell_buff')!.params ?? []).length) ui.click((built('spell_buff')!.params ?? []).length ? '+ ещё одно' : '+ вход');
+      if (row >= (built('spell_buff')!.params ?? []).length) ui.click('+ вход');
       ui.type(ui.cell('Название', row), label);
       ui.select(ui.cell('Вид', row), kind);
       if (more.ask) ui.select(ui.cell('Если не передали', row), more.ask);
@@ -533,7 +533,7 @@ describe('эффекты пресетов собираются в констру
     ui.type('Описание', goal!.description!);
     if (ui.has('ещё')) ui.click('ещё');
     const param = (row: number, label: string, kind: string, key: string, from?: string) => {
-      if (row >= (built('hero_attack')!.params ?? []).length) ui.click((built('hero_attack')!.params ?? []).length ? '+ ещё одно' : '+ вход');
+      if (row >= (built('hero_attack')!.params ?? []).length) ui.click('+ вход');
       ui.type(ui.cell('Название', row), label);
       ui.select(ui.cell('Вид', row), kind);
       if (from) ui.select(ui.cell('Таблица', row), from);
@@ -648,7 +648,7 @@ describe('эффекты пресетов собираются в констру
     within(ui.cell('Блок')).click('завести');
     ui.type('Описание', goal!.description!);
     if (ui.has('ещё')) ui.click('ещё');
-    ui.click('+ ещё одно');
+    ui.click('+ вход');
     ui.type(ui.cell('Название', 2), 'Рейтинг действия');
     ui.select(ui.cell('Если не передали', 2), 'actor');
     ui.type(ui.cell('Подсказка за столом', 2), (goal!.params ?? [])[2]!.ask!.hint!);
@@ -689,7 +689,7 @@ describe('эффекты пресетов собираются в констру
     ui.type('Описание', goal!.description!);
     if (ui.has('ещё')) ui.click('ещё');
     const param = (row: number, label: string, kind: string, key: string, more: { from?: string; ask?: string; hint?: string } = {}) => {
-      if (row >= (built('proverka')!.params ?? []).length) ui.click('+ ещё одно');
+      if (row >= (built('proverka')!.params ?? []).length) ui.click('+ вход');
       ui.type(ui.cell('Название', row), label);
       ui.select(ui.cell('Вид', row), kind);
       if (more.from) ui.select(ui.cell('Таблица', row), more.from);
@@ -740,7 +740,7 @@ describe('эффекты пресетов собираются в констру
     ui.type('Описание', goal!.description!);
     if (ui.has('ещё')) ui.click('ещё');
     const param = (row: number, label: string, kind: string, key: string, from?: string) => {
-      if (row >= (built('ataka')!.params ?? []).length) ui.click('+ ещё одно');
+      if (row >= (built('ataka')!.params ?? []).length) ui.click('+ вход');
       ui.type(ui.cell('Название', row), label);
       ui.select(ui.cell('Вид', row), kind);
       if (from) ui.select(ui.cell('Таблица', row), from);

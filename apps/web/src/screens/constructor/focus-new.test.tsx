@@ -77,7 +77,7 @@ describe('новая сущность — фокус в поле её назва
     press('+ Эффект', 'Библиотека эффектов');
     press('+ кнопкой', 'Библиотека эффектов');
     expectNameFocused('как зовётся эффект');
-    press('+ ещё одно', 'Что приходит');
+    press('+ вход', 'Что приходит');
     const form = focused().closest('.param-form');
     expect(form, 'фокус в форме нового входа').not.toBeNull();
     expect(focused().value).toBe('Новый вход');

@@ -7,7 +7,10 @@ import { lazyLesson, seedIn } from '../lazy.ts';
 import base from '../seeds/base.json' with { type: 'json' };
 
 const rowOpen = (name: string): boolean =>
-  [...document.querySelectorAll('.param-item')].some(item => same(item.querySelector('.param-line__name')?.textContent, name) && item.querySelector('.param-form') !== null);
+  [...document.querySelectorAll('.popover__title, .dialog__title')].some(title => (title.textContent ?? '').includes(name));
+
+const dialogOpen = (name: string): boolean =>
+  [...document.querySelectorAll('.dialog__title')].some(title => (title.textContent ?? '').includes(name));
 
 const sheetOf = (effect: Effect | undefined) => (effect?.params ?? []).find(param => param.kind === 'sheet' && !param.many);
 
@@ -37,9 +40,7 @@ export const links: Lesson = lazyLesson('links', words => {
   const ALONE = t('lessonLinks:chapter.alone.title');
   const CHANGE_HEAD = t('lessonLinks:head.change', { field: HP });
   const CALL_HEAD = t('lessonLinks:head.call', { name: DAMAGE });
-  const TRIAL_LINE = `${t('app:mannequin.b')} · ${HP}: 10 → 5`;
-
-  const trialShown = (view: View): boolean => trialShows(view, TRIAL_LINE);
+  const trialShown = (view: View): boolean => trialShows(view, effectBy(view.system, STRIKE)?.[0], HP);
 
   const damage = (view: View) => effectBy(view.system, DAMAGE);
   const strike = (view: View) => effectBy(view.system, STRIKE);
@@ -123,22 +124,22 @@ export const links: Lesson = lazyLesson('links', words => {
         say: t('lessonLinks:amount.say'),
         at: [
           {
-            at: { text: t('params:add.more'), in: WHAT_IN },
+            at: { text: t('params:add.first'), in: WHAT_IN },
             say: t('lessonLinks:amount.more'),
             done: view => paramsOf(view).length > 1,
           },
           {
-            at: { text: FIELD_NAME, in: WHAT_IN },
+            at: { text: FIELD_NAME },
             say: t('lessonLinks:amount.name'),
             done: view => paramsOf(view).some(param => param.kind === 'number' && same(param.label, AMOUNT_NAME)),
           },
           {
-            at: { text: t('params:amount.label'), in: WHAT_IN },
+            at: { text: t('params:amount.label') },
             say: t('lessonLinks:amount.mark'),
             hint: t('lessonLinks:amount.hint'),
           },
         ],
-        via: [{ text: t('common:more'), in: WHAT_IN }, { text: AMOUNT_NAME, in: WHAT_IN }],
+        via: [{ text: t('ui:dialog.allSettings') }, { text: AMOUNT_NAME, in: WHAT_IN }],
         done: view => paramsOf(view).some(param => param.role === 'amount' && param.kind === 'number' && same(param.label, AMOUNT_NAME)),
         result: () => t('lessonLinks:amount.result'),
       },
@@ -150,6 +151,7 @@ export const links: Lesson = lazyLesson('links', words => {
         hint: t('lessonLinks:target.hint'),
         at: [
           { at: { text: ACTOR, in: WHAT_IN }, say: t('lessonLinks:target.open'), done: () => rowOpen(ACTOR) },
+          { at: { text: t('ui:dialog.allSettings') }, say: t('lessonLinks:target.full'), done: () => dialogOpen(ACTOR) },
           { at: { text: t('params:who.label') }, say: t('lessonLinks:target.pick') },
         ],
         done: view => sheetParam(view)?.role === 'target',
@@ -272,10 +274,11 @@ export const links: Lesson = lazyLesson('links', words => {
         id: 'trial',
         chapter: CALL,
         tab: 'effects',
-        say: t('lessonLinks:trial.say', { line: TRIAL_LINE }),
+        say: t('lessonLinks:trial.say'),
         at: [
-          { at: { text: t('effects:preview.die') }, say: t('lessonLinks:trial.die'), done: view => trialShown(view) },
+          { at: { text: t('effects:trial.again') }, say: t('lessonLinks:trial.again'), hint: t('lessonLinks:trial.hint'), done: view => trialShown(view) },
         ],
+        via: { text: t('effects:trial.show') },
         done: view => trialShown(view),
         result: () => t('lessonLinks:trial.result'),
       },

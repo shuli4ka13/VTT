@@ -1,5 +1,5 @@
 import { useWorld } from '../../../store/world.ts';
-import { blockOf, blockLabel, NO_BLOCK } from '@vtt/engine';
+import { blockOf, blockLabel, NO_BLOCK, launchOf } from '@vtt/engine';
 import { Columns } from '../../../ui/layout.tsx';
 import { useLookupPane } from '../lookup-panel.tsx';
 import { PreviewPanel } from './preview-panel.tsx';
@@ -50,7 +50,7 @@ export function EffectsTab() {
                 <div className="effect-split__main">
                   <EffectEditor key={activeId} id={activeId} effect={active} system={system} />
                 </div>
-                <TrialAside effectId={activeId} />
+                {launchOf(active).kind === 'manual' ? null : <TrialAside effectId={activeId} />}
               </div>
             </>
           ),

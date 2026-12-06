@@ -53,7 +53,7 @@ describe('поле боя и дистанция', () => {
     const view = () => <ParamsEditor id="shot" effect={effect} system={system} onEdit={change => change(effect)} />;
     const mounted = render(view());
     fireEvent.click(document.querySelector('.param-line__name')!);
-    fireEvent.click(screen.getByText('ещё'));
+    fireEvent.click(screen.getByText('Все настройки'));
     const check = screen.getByLabelText('«Метры» — заполнять дистанцией до цели');
     fireEvent.click(check);
     expect((effect.params![0] as { measure?: boolean }).measure).toBe(true);
@@ -67,7 +67,7 @@ describe('поле боя и дистанция', () => {
     const system = { tables: {}, effects: { hit: effect }, constants: {} } as unknown as System;
     render(<ParamsEditor id="hit" effect={effect} system={system} onEdit={change => change(effect)} />);
     fireEvent.click(document.querySelector('.param-line__name')!);
-    fireEvent.click(screen.getByText('ещё'));
+    fireEvent.click(screen.getByText('Все настройки'));
     expect(screen.getByText('Заполнять по полю — вплотную к цели')).toBeTruthy();
     fireEvent.click(screen.getByLabelText('«Вплотную» — заполнять по полю'));
     expect((effect.params![0] as { measure?: boolean }).measure).toBe(true);

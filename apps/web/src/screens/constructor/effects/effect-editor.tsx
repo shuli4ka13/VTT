@@ -4,13 +4,14 @@ import { linksOf } from './effects-overview.tsx';
 import { useUsage } from '../usage.ts';
 import { IconPick } from '../../../ui/icon-pick.tsx';
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { paramsOf, rolesOf, launchOf, activationFor, DURATIONS, REAPPLY } from '@vtt/engine';
 import type { NamePlace as Place } from '@vtt/engine';
 import { EffectPick } from '../effect-pick.tsx';
 import { ConditionField } from '../condition-field.tsx';
 import { CallEditor } from '../call-editor.tsx';
 import { TagsField } from '../tags-field.tsx';
-import { useWorld } from '../../../store/world.ts';
+import { useWorld, useBook } from '../../../store/world.ts';
 import { newHandler, payStep, giveContractReturns } from '../factory.ts';
 import { Card, CardHead, Field, Select, DangerButton, LabelInput, Button, TextArea } from '../../../ui/primitives.tsx';
 import { useOpened } from '../../../store/opened.ts';
@@ -29,6 +30,9 @@ import { Extras } from './cards/extras.tsx';
 import { ParamsEditor } from './params-editor.tsx';
 import { BoundFormula } from '../bound-field.tsx';
 import { ReturnsEditor } from './returns-editor.tsx';
+import { TrialStrip } from './trial-strip.tsx';
+import { TrialFields, TrialOut } from './trial-fields.tsx';
+import { useTrial } from '../../../engine/trial.ts';
 import type { System, Effect, Step } from '@vtt/schema';
 import { placeNamesAt } from './names.ts';
 import { useT, t as tt } from '../../../i18n/author.ts';
@@ -57,28 +61,55 @@ export function EffectEditor({ id, effect, system }: { id: string; effect: Effec
 
   const shiftLane = (indices: number[], to: Lane) => edit(draft => { shiftBetween(draft, indices, to); });
 
+  const steps = (
+    <div className="effect-steps">
+      <Chain
+        id={id} placeAt={placeOf({ part: 'steps' })}
+        effect={effect} system={system} edit={edit}
+        empty={idleWords(effect)}
+        onEdgeUp={indices => moveLane(indices, 'cost')}
+        startAt={groupSteps(effect.cost ?? []).filter(card => card.kind !== 'flow').length}
+        lead={<SelfTrack id={id} at={placeOf({ part: 'cost' })} effect={effect} system={system} edit={edit} onMoveLane={moveLane} onAddCost={cost => edit(draft => { (draft.cost ??= []).push(payStep(system, draft, cost)); })} />}
+        {...(effect.cost?.length ? {} : { onAddCost: (cost: string) => edit(draft => { (draft.cost ??= []).push(payStep(system, draft, cost)); }) })}
+      />
+    </div>
+  );
+
   return (
     <>
       <EffectHead id={id} effect={effect} system={system} edit={edit} />
 
-      <ParamsEditor id={id} effect={effect} system={system} onEdit={edit} />
-      {effect.returns?.length || launch.kind === 'manual' ? <ReturnsEditor id={id} effect={effect} system={system} onEdit={edit} /> : null}
-
       {pipeline ? (
-        <div className="effect-steps">
-          <Chain
-            id={id} placeAt={placeOf({ part: 'steps' })}
-            effect={effect} system={system} edit={edit}
-            empty={idleWords(effect)}
-            onEdgeUp={indices => moveLane(indices, 'cost')}
-            startAt={groupSteps(effect.cost ?? []).filter(card => card.kind !== 'flow').length}
-            lead={<SelfTrack id={id} at={placeOf({ part: 'cost' })} effect={effect} system={system} edit={edit} onMoveLane={moveLane} onAddCost={cost => edit(draft => { (draft.cost ??= []).push(payStep(system, draft, cost)); })} />}
-            {...(effect.cost?.length ? {} : { onAddCost: (cost: string) => edit(draft => { (draft.cost ??= []).push(payStep(system, draft, cost)); }) })}
-          />
-        </div>
+        <PipelineLayout id={id} effect={effect} system={system} edit={edit} steps={steps} />
       ) : (
-        <WhileWhen id={id} effect={effect} system={system} edit={edit} />
+        <>
+          <ParamsEditor id={id} effect={effect} system={system} onEdit={edit} />
+          {effect.returns?.length ? <ReturnsEditor id={id} effect={effect} system={system} onEdit={edit} /> : null}
+          <WhileWhen id={id} effect={effect} system={system} edit={edit} />
+        </>
       )}
+    </>
+  );
+}
+
+function PipelineLayout({ id, effect, system, edit, steps }: {
+  id: string; effect: Effect; system: System; edit: (change: (draft: Effect) => void) => void; steps: ReactNode;
+}) {
+  const compendium = useBook();
+  const samples = useWorld(s => s.sheets);
+  const view = useTrial(system, compendium, samples, id);
+  return (
+    <>
+      <TrialStrip effectId={id} view={view} />
+      <div className="effect-grid">
+        <div className="effect-grid__left">
+          <ParamsEditor id={id} effect={effect} system={system} onEdit={edit} trial={{ effectId: id, view }} />
+          <ReturnsEditor id={id} effect={effect} system={system} onEdit={edit} />
+          <TrialFields effectId={id} view={view} />
+          <TrialOut view={view} system={system} />
+        </div>
+        <div className="effect-grid__right">{steps}</div>
+      </div>
     </>
   );
 }

@@ -17,6 +17,7 @@ import { CompendiumScreen } from '../screens/compendium/compendium.tsx';
 import { BookBar } from '../screens/compendium/book-bar.tsx';
 import { addColumn } from '../screens/constructor/rules/character-section.tsx';
 import { openAll } from '../testing/render-open.tsx';
+import { useTrialStore } from '../engine/trial.ts';
 import { within, stepCard, block, addToArm, pickCombo, comboOptions } from '../testing/cards.ts';
 import { TABS } from '../words.ts';
 import { GuideLayer, PAUSE_MS, useView, movesOf, moveAt, pointOf } from './guide-card.tsx';
@@ -171,9 +172,11 @@ let bars = 0;
 const openBar = (value: string) => act(() => { useFormulaBar.getState().open({ id: `урок-${++bars}`, where: 'урок', value, system: useWorld.getState().system }); });
 const typeBar = (text: string) => act(() => { useFormulaBar.getState().write(text); });
 
-const chooseDice = (mode: string) => {
-  const box = [...document.querySelectorAll<HTMLElement>('[role="combobox"]')].find(el => comboOptions(el).some(option => option.value === mode));
-  pickCombo(box!, mode);
+const hitsShown = (): boolean => [...document.querySelectorAll('.trial-out__card')].some(card => card.querySelector('.trial-side__mark--target') !== null && [...card.querySelectorAll('.trial-out__change b')].some(one => one.textContent === 'Хиты'));
+
+const runTrial = () => {
+  for (let pass = 0; pass < 12 && (pass === 0 || !hitsShown()); pass++) press(findAnchor({ text: 'Прогнать ещё' })!);
+  expect(hitsShown(), 'в «Что выпало» у «Б» нет «Хиты»').toBe(true);
 };
 
 const SOLVE_READY: Record<string, (() => void) | (() => void)[]> = {
@@ -225,7 +228,7 @@ const SOLVE: Record<string, Record<string, (() => void) | (() => void)[]>> = {
       () => edit(d => { d.grants = ['udar']; }),
     ],
     targets: [
-      () => press(findAnchor({ text: '+ ещё одно' })!),
+      () => press(findAnchor({ text: '+ вход' })!),
       () => edit(d => { Object.assign(d.effects.udar!.params![1]!, { label: 'Цели', kind: 'sheet', many: true, item: { key: 'kazhdyy', label: 'Каждый' } }); }),
       () => edit(d => { d.effects.udar!.params![1] = { key: 'celi', label: 'Цели', kind: 'sheet', many: true, item: { key: 'cel', label: 'Цель' } } as never; }),
     ],
@@ -248,7 +251,7 @@ const SOLVE: Record<string, Record<string, (() => void) | (() => void)[]>> = {
     ],
     problems: openProblems,
     trial: [
-      () => chooseDice('max'),
+      () => runTrial(),
     ],
     heal: () => edit(d => {
       d.effects.lechenie = { label: 'Лечение', params: structuredClone(seed.effects.udar!.params), steps: [
@@ -352,7 +355,7 @@ const SOLVE: Record<string, Record<string, (() => void) | (() => void)[]>> = {
       () => edit(d => { d.effects.uron!.label = 'Урон'; }),
     ],
     amount: [
-      () => press(findAnchor({ text: '+ ещё одно' })!),
+      () => press(findAnchor({ text: '+ вход' })!),
       () => edit(d => { d.effects.uron!.params!.splice(1, 1, { key: 'amount', label: 'Сколько', kind: 'number' }); }),
       () => edit(d => { d.effects.uron!.params![1]!.role = 'amount'; }),
     ],
@@ -362,6 +365,7 @@ const SOLVE: Record<string, Record<string, (() => void) | (() => void)[]>> = {
         act(() => { fireEvent.click(item.querySelector('.param-line__sum')!); });
         openAll();
       },
+      () => press(findAnchor({ text: 'Все настройки' })!),
       () => edit(d => { d.effects.uron!.params![0]!.role = 'target'; }),
     ],
     apply: [
@@ -396,7 +400,7 @@ const SOLVE: Record<string, Record<string, (() => void) | (() => void)[]>> = {
       () => edit(d => setSteps(d, 'udar', steps('udar').map(step => (step.type === 'emit' ? { ...step, id: 'uron' } : step)))),
     ],
     trial: [
-      () => chooseDice('max'),
+      () => runTrial(),
     ],
     problems: openProblems,
     heal: () => edit(d => {
@@ -414,7 +418,7 @@ const SOLVE: Record<string, Record<string, (() => void) | (() => void)[]>> = {
       () => edit(d => { d.tables!.kind!.label = 'Оружие'; }),
     ],
     param: [
-      () => press(findAnchor({ text: '+ ещё одно' })!),
+      () => press(findAnchor({ text: '+ вход' })!),
       () => edit(d => { d.effects.udar!.params!.splice(2, 1, { key: 'uron_oruzhiya', label: 'Урон оружия', kind: 'number' }); }),
       () => press(findAnchor({ text: '4 · Изменить «Хиты»' })!),
       () => openBar('5'),
@@ -826,6 +830,7 @@ const reset = () => {
   try { localStorage.clear(); } catch { return; }
   useFormulaBar.getState().dismiss();
   useOpened.setState({ opened: {} });
+  useTrialStore.setState({ of: {} });
   useGuide.setState({ lesson: null, step: 0, folded: false, note: null, finished: null, started: {} });
   useWorld.getState().replaceWorld({ system: realWorld(), compendium: { records: [] }, sheets: [] });
   useWorld.setState({ origin: { mode: 'system' }, activeTab: 'sheet' });
@@ -1023,7 +1028,7 @@ describe('уроки конструктора', () => {
     await pass('targets', () => {
       ui.click(TABS.effects);
       openAll();
-      ui.click('+ ещё одно');
+      ui.click('+ вход');
       ui.type(ui.cell('Название', 1), 'Цели');
       ui.select(ui.cell('Вид', 1), 'sheet+many');
       ui.type(ui.cell('Каждый', 1), 'Цель');
@@ -1059,11 +1064,11 @@ describe('уроки конструктора', () => {
     next('problems');
     await act(async () => { await Promise.resolve(); });
     await act(async () => { vi.advanceTimersByTime(300); });
-    expect(cardText(), 'без кости «максимум» шаг не засчитан').not.toContain('Проба показала');
-    chooseDice('max');
+    expect(cardText(), 'без «Прогнать ещё» шаг не засчитан').not.toContain('Проба показала');
+    runTrial();
     await act(async () => { await Promise.resolve(); });
     await act(async () => { vi.advanceTimersByTime(300); });
-    expect(cardText()).toContain('Проба показала: Б теряет 5 хитов');
+    expect(cardText()).toContain('Проба показала: Б теряет хиты');
     expect(cardText()).toContain('Глава «Проверка и урон»');
     next('trial');
     expect(at()).toBe('heal');

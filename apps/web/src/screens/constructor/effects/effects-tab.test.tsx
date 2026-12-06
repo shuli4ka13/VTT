@@ -68,7 +68,7 @@ describe('EffectsTab: палитра трёх понятий', () => {
       .map(b => b.textContent!.trim())
       .filter(t => !CREATE_KINDS.some(kind => t === `+ ${kind.label.toLowerCase()}`)
         && t !== '+ новый' && t !== '+ блок'
-        && t !== '+ ещё одно' && t !== '+ вход' && t !== '+ итог' && t !== '+ привязка к якорю' && !t.startsWith('+ в «')
+        && t !== '+ вход' && t !== '+ вход' && t !== '+ итог' && t !== '+ привязка к якорю' && !t.startsWith('+ в «')
         && !['+ блок', '+ метки', '+ описание для игрока', '+ занимает', '+ какие метки бывают', '+ сколько висит', '+ на основе'].includes(t));
     expect(palette).toEqual(['+ бросок', '+ проверка', '+ изменение', '+ таблица', '+ для каждого из списка', '+ если', '+ спросить', '+ показать', '+ стоп', '+ число']);
     fireEvent.click(screen.getAllByText('+ проверка')[0]!);
@@ -137,37 +137,48 @@ describe('EffectsTab: палитра трёх понятий', () => {
     expect(screen.getByText('Что приходит')).toBeTruthy();
   });
 
-  it('«Что приходит» — видимая секция с кнопкой: без входов «+ вход», с входами «+ ещё одно»', () => {
+  it('«Что приходит» — видимая секция, «+ вход» всегда в шапке секции', () => {
     renderOpen(<EffectsTab />);
     expect(screen.getByText('Что приходит')).toBeTruthy();
     expect(screen.getByText('Входов нет — эффект берёт всё с листов.')).toBeTruthy();
-    expect(screen.queryByText('+ ещё одно')).toBeNull();
     fireEvent.click(screen.getByText('+ вход'));
     const effect = useWorld.getState().system.effects.strike!;
     expect(effect.params!.length).toBe(1);
-    expect(screen.getByText('+ ещё одно')).toBeTruthy();
-    expect(screen.queryByText('+ вход')).toBeNull();
+    expect(screen.getByText('+ вход')).toBeTruthy();
     expect(screen.queryByText('Входов нет — эффект берёт всё с листов.')).toBeNull();
   });
 
-  it('входы — списком словами: форма по клику, редкое под «ещё», «правят сопротивления» только у числа', () => {
+  it('входы — таблицей словами: щелчок открывает короткое окно, «Все настройки» — полное, «правят сопротивления» только у числа', () => {
     renderOpen(<EffectsTab />);
     fireEvent.click(screen.getByText('+ вход'));
-    expect(screen.getByText('Новый вход')).toBeTruthy();
     const form = () => document.querySelector('.param-form') as HTMLElement;
-    expect(screen.queryByLabelText('«Новый вход» — величина'), 'редкое спрятано').toBeNull();
-    fireEvent.click(within(form()).getByText('ещё'));
-    const heads = [...form().querySelectorAll('.field__label')].map(h => h.textContent);
-    expect(heads.slice(-3)).toEqual(['Величина', 'Границы', 'Имя в формулах']);
+    expect(form()).toBeTruthy();
     expect(screen.getByLabelText('«Новый вход» — величина')).toBeTruthy();
+    const heads = [...form().querySelectorAll('.field__label')].map(h => h.textContent);
+    expect(heads.slice(-1)).toEqual(['Имя в формулах']);
 
-    pickCombo(comboWith('gm', form()), 'gm');
+    fireEvent.click(within(form()).getByText('спросить ведущего'));
     const effect = Object.values(useWorld.getState().system.effects).find(e => e.params?.length)!;
     expect(effect.params![0]!.ask).toEqual({ by: 'gm' });
-    expect(document.querySelector('.param-line__sum')!.textContent).toContain('число, если не сказано — спросить ведущего');
+    const row = document.querySelector('.param-row')!.textContent;
+    expect(row).toContain('число');
+    expect(row).toContain('спросить ведущего');
 
     pickCombo(combos(form())[0]!, 'dice');
     expect(screen.queryByLabelText('«Новый вход» — величина')).toBeNull();
+  });
+
+  it('щелчок по строке входа открывает короткое окно: вид, границы, «Если не передали», «Убрать вход»', () => {
+    renderOpen(<EffectsTab />);
+    fireEvent.click(screen.getByText('+ вход'));
+    fireEvent.click(screen.getByText('Готово'));
+    fireEvent.click(document.querySelector('.param-row')!);
+    const pop = document.querySelector('.popover') as HTMLElement;
+    expect(pop.textContent).toContain('Новый вход · вход 1 из 1');
+    expect(within(pop).getByText('Границы')).toBeTruthy();
+    fireEvent.click(within(pop).getByText('Все настройки'));
+    expect(document.querySelector('.popover')).toBeNull();
+    expect(document.querySelector('.param-form')).toBeTruthy();
   });
 
   it('ошибка про недостающее поле предлагает взять блок донора', () => {
@@ -360,7 +371,7 @@ describe('вызываемый эффект — обычный эффект', ()
     const key = useWorld.getState().activeEffectId!;
     expect(useWorld.getState().system.effects[key]!.steps).toHaveLength(1);
 
-    fireEvent.click(screen.getByText('+ ещё одно'));
+    fireEvent.click(screen.getByText('+ вход'));
     const params = useWorld.getState().system.effects[key]!.params ?? [];
     expect(params.map(p => [p.kind, (p as { role?: string }).role ?? null])).toEqual([['sheet', null], ['number', null]]);
   });

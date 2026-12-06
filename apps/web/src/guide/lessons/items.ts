@@ -80,7 +80,7 @@ export const items: Lesson = lazyLesson('items', words => {
         say: t('lessonItems:param.say'),
         hint: t('lessonItems:param.hint'),
         at: [
-          { at: { text: t('params:add.more') }, say: t('lessonItems:param.more'), hint: t('lessonItems:param.moreHint'), done: view => (strike(view)?.[1].params ?? []).length > 2 },
+          { at: { text: t('params:add.first') }, say: t('lessonItems:param.more'), hint: t('lessonItems:param.moreHint'), done: view => (strike(view)?.[1].params ?? []).length > 2 },
           { at: { text: t('params:field.name') }, say: t('lessonItems:param.name'), done: view => Boolean(weaponParam(view)) },
           {
             at: { text: `4 · ${t('readback:step.set')} «${HP}»` },

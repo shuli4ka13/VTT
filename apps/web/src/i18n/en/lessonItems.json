@@ -35,7 +35,7 @@
   "param": {
     "say": "Make “Strike” take off as many hit points as “Weapon damage”.",
     "hint": "Until the button step, “Problems” will say that nobody passes “Weapon damage” — that is as it should be.",
-    "more": "Open “Strike” and in “What comes in” press “+ another”.",
+    "more": "Open “Strike” and in “What comes in” press “+ input”.",
     "moreHint": "Can’t see “Strike”? It is in the “No block” group — expand it.",
     "name": "In “Name” type “Weapon damage” and press Enter.",
     "expand": "In the “success” branch click the collapsed fourth step, “Change”: it expands.",

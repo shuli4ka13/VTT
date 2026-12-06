@@ -5,6 +5,8 @@ const CREATE = ['+ кнопкой', '+ висит'];
 const BACK = '← Эффекты';
 const ADD = '+ Эффект';
 
+const MODE_WORDS: Record<string, string> = { must: 'обязательно', empty: 'можно пусто', value: 'по умолчанию', actor: 'спросить игрока', gm: 'спросить ведущего' };
+
 const textOf = (el: Element): string => (el.textContent ?? '').replace(/\s+/g, ' ').trim();
 
 export function within(root: ParentNode = document) {
@@ -31,6 +33,17 @@ export function within(root: ParentNode = document) {
     openAll();
   };
 
+  const openParam = (item: HTMLElement): HTMLElement | null => {
+    const find = () => document.querySelector<HTMLElement>(`.param-form[data-param="${item.dataset.param}"]`);
+    if (!find()) {
+      act(() => { fireEvent.click(item.querySelector('.param-line')!); });
+      openAll();
+      const more = [...document.querySelectorAll<HTMLElement>('.popover button')].find(b => textOf(b) === 'Все настройки');
+      if (more) { act(() => { fireEvent.click(more); }); openAll(); }
+    }
+    return find();
+  };
+
   const lookup = (label: string, row: number): HTMLElement | null => {
     const named = root.querySelector<HTMLElement>(`[data-field="${label}"]`);
     if (named) return named;
@@ -43,7 +56,7 @@ export function within(root: ParentNode = document) {
       if (found) return found;
     }
     const item = root.querySelectorAll<HTMLElement>('.param-item')[row];
-    if (item) {
+    if (item && item.dataset.param === undefined) {
       if (!item.querySelector('.param-form')) {
         act(() => { fireEvent.click(item.querySelector('.param-line__sum')!); });
         openAll();
@@ -53,6 +66,11 @@ export function within(root: ParentNode = document) {
       let found = find();
       const more = [...item.querySelectorAll<HTMLElement>('.param-form button')].find(b => textOf(b) === 'ещё');
       if (!found && more) { act(() => { fireEvent.click(more); }); openAll(); found = find(); }
+      if (found) return found;
+    } else if (item) {
+      const form = openParam(item);
+      const found = form ? [...form.querySelectorAll<HTMLElement>('.field')]
+        .find(f => textOf(f.querySelector('.field__label') ?? f) === label) ?? null : null;
       if (found) return found;
     }
     return null;
@@ -80,6 +98,15 @@ export function within(root: ParentNode = document) {
 
   const select = (label: string | HTMLElement, option: string): void => {
     const box = typeof label === 'string' ? field(label) : label;
+    const cards = box.querySelector<HTMLElement>('.choice-cards');
+    if (cards) {
+      const word = MODE_WORDS[option] ?? option;
+      const card = [...cards.querySelectorAll<HTMLElement>('.choice-card')].find(c => textOf(c.querySelector('.choice-card__title') ?? c) === word);
+      if (!card) throw new Error(`в «${String(label)}» нет «${option}»`);
+      act(() => { fireEvent.click(card); });
+      openAll();
+      return;
+    }
     const el = box instanceof HTMLSelectElement ? box : box.querySelector('select');
     const combo = el ? null : box.matches('[role="combobox"]') ? box : box.querySelector<HTMLElement>('[role="combobox"]');
     if (combo) { pickCombo(combo, option, String(label)); openAll(); return; }
@@ -153,10 +180,13 @@ export function within(root: ParentNode = document) {
   };
 
   const check = (label: string, on = true): void => {
-    const find = () => root.querySelector<HTMLInputElement>(`input[type="checkbox"][aria-label="${label}"]`);
+    const find = () => document.querySelector<HTMLInputElement>(`input[type="checkbox"][aria-label="${label}"]`) ?? root.querySelector<HTMLInputElement>(`input[type="checkbox"][aria-label="${label}"]`);
     if (!find()) {
       for (const item of root.querySelectorAll<HTMLElement>('.param-item')) {
-        if (!item.querySelector('.param-form')) { act(() => { fireEvent.click(item.querySelector('.param-line__sum')!); }); openAll(); }
+        if (item.dataset.param === undefined) {
+          if (!item.querySelector('.param-form')) { act(() => { fireEvent.click(item.querySelector('.param-line__sum')!); }); openAll(); }
+        } else openParam(item);
+        if (find()) break;
       }
       for (const form of root.querySelectorAll<HTMLElement>('.param-form')) {
         const more = [...form.querySelectorAll<HTMLElement>('button')].find(b => textOf(b) === 'ещё');

@@ -1,77 +1,53 @@
 import { useState } from 'react';
-import { recordKinds, kindsFor, kindWord, choiceTables, ASKABLE, asDice, toDice } from '@vtt/engine';
-import { literalSaid, defaultSaid } from '../../../ui/formula-labels.ts';
 import { freeId, useWorld } from '../../../store/world.ts';
-import { followKey, paramUsed, keyOf, referenced } from '../keys.ts';
-import { KeyField } from '../../../ui/key-field.tsx';
-import { BoundField } from '../bound-field.tsx';
-import { FormulaInput } from '../../../ui/formula.tsx';
-import { Card, CardHead, Field, Input, Select, Button, LabelInput } from '../../../ui/primitives.tsx';
-import { ColumnList } from './column-list.tsx';
-import type { Effect, Param, System, ValueKind, Stage } from '@vtt/schema';
-import { StagesEditor } from '../stages-editor.tsx';
-import { ConditionField } from '../condition-field.tsx';
+import { followKey, paramUsed } from '../keys.ts';
+import { Card, CardHead, Button, DangerButton, Popover, SettingRow } from '../../../ui/primitives.tsx';
+import { useDragList } from '../../../ui/drag-list.ts';
+import type { Effect, System } from '@vtt/schema';
 import { focusNew } from '../../../ui/focus-new.ts';
-import { shownDice } from '../../../ui/formula-lang.ts';
-import { dataT, t, useT } from '../../../i18n/author.ts';
-import { KEYS } from '../factory.ts';
+import { dataT, useT } from '../../../i18n/author.ts';
+import { useTrialStore } from '../../../engine/trial.ts';
+import {
+  BoundsPair, KindSelect, MissingSelect, kindShort, missingTone, missingWord, summaryOf,
+} from './param-parts.tsx';
+import type { Loose } from './param-parts.tsx';
+import { ParamDialog } from './param-form.tsx';
+import { readersOf } from './readers.ts';
+import { TrialChip, valueText } from './trial-parts.tsx';
+import type { TrialView } from './trial-strip.tsx';
+import { MANNEQUINS } from '../../../engine/dry-run.ts';
 import './params-editor.css';
 
-const SHEETS = 'sheet+many';
-const paramKinds = () => [...kindsFor('param'), [SHEETS, t('params:kind.sheets')] as const];
+export { kindWords } from './param-parts.tsx';
 
-type Mode = 'must' | 'empty' | 'value' | 'actor' | 'gm';
+type Trial = { effectId: string; view: TrialView };
 
-const modeOf = (param: { ask?: { by?: string }; default?: unknown; optional?: boolean }): Mode =>
-  param.ask ? (param.ask.by === 'gm' ? 'gm' : 'actor') : param.default !== undefined ? 'value' : param.optional ? 'empty' : 'must';
-
-const modesFor = (kind: string, askable: boolean): (readonly [Mode, string])[] => [
-  ['must', t('params:mode.must')],
-  ['empty', t('params:mode.empty')],
-  ...(kind === 'sheet' || kind === 'field' ? [] : [['value', t('params:mode.value')] as const]),
-  ...(askable ? [['actor', t('params:mode.actor')] as const, ['gm', t('params:mode.gm')] as const] : []),
-];
-
-type Loose = Param & { role?: string; optional?: boolean };
-
-export const kindWords = (param: Loose, system: System): string => {
-  const kind = String(param.kind ?? 'number');
-  if (kind === 'sheet') return param.many ? t('params:kind.eachNamed', { name: param.item?.label ?? param.item?.key ?? t('params:each.name') }) : t('params:kind.sheet');
-  if (kind === 'choice') {
-    const table = param.from ? system.tables?.[param.from] : undefined;
-    if (table || param.from) return t(param.many ? 'params:kind.rowsNamed' : 'params:kind.rowNamed', { name: table?.label || param.from });
-    return t(param.many ? 'params:kind.rows' : 'params:kind.row');
-  }
-  return kindWord(kind);
+const sheetSide = (params: Loose[], param: Loose): 0 | 1 => {
+  if (param.role === 'actor') return 0;
+  if (param.role === 'target' || param.many) return 1;
+  const loose = params.filter(one => String(one.kind) === 'sheet' && !one.many && one.role !== 'actor' && one.role !== 'target');
+  return loose.indexOf(param) === 0 ? 0 : 1;
 };
 
-const defaultWords = (param: Loose, system: System): string => {
-  const value = param.default;
-  if (value === undefined || value === '') return '—';
-  if (typeof value === 'string' && String(param.kind) === 'effect') return system.effects?.[value]?.label || value || t('params:nothing');
-  if (typeof value === 'string' && typeof param.from !== 'string' && system.effects?.[value] === undefined && !literalSaid(system, value)) return shownDice(value);
-  return defaultSaid(system, param, value);
-};
-
-const askWords = (param: Loose, system: System): string => {
-  const mode = modeOf(param);
-  if (mode === 'empty') return t('params:ask.empty');
-  if (mode === 'value') return t('params:ask.value', { value: defaultWords(param, system) });
-  if (mode === 'actor') return t('params:ask.actor');
-  if (mode === 'gm') return t('params:ask.gm');
-  return '';
-};
-
-export function ParamsEditor({ id, effect, system, onEdit }: {
+export function ParamsEditor({ id, effect, system, onEdit, trial }: {
   id: string;
   effect: Effect;
   system: System;
   onEdit: (change: (draft: Effect) => void) => void;
+  trial?: Trial;
 }) {
   const t = useT('params');
+  const te = useT('effects');
+  const ui = useT('ui');
   const td = dataT(system);
   const params = (effect.params ?? []) as Loose[];
-  const [opened, setOpened] = useState<string[]>([]);
+  const [pop, setPop] = useState<{ key: string } | null>(null);
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
+  const [dialog, setDialog] = useState<string | null>(null);
+  const showTrial = Boolean(trial && !trial.view.state.hidden);
+  const keep = useTrialStore(store => store.keep);
+  const free = useTrialStore(store => store.free);
+
   const change = (key: string, fn: (target: Loose) => void) => onEdit(draft => {
     const target = draft.params?.find(p => p.key === key) as Loose | undefined;
     if (target) fn(target);
@@ -79,7 +55,8 @@ export function ParamsEditor({ id, effect, system, onEdit }: {
   const addParam = () => {
     focusNew();
     const key = freeId(params.map(p => p.key), 'vhod');
-    setOpened(now => [...now, key]);
+    setPop(null);
+    setDialog(key);
     onEdit(draft => {
       draft.params ??= [];
       draft.params.push({ key, label: td('params:new.param'), kind: 'number' });
@@ -103,10 +80,19 @@ export function ParamsEditor({ id, effect, system, onEdit }: {
     rest.splice(at + (after ? 1 : 0), 0, moving);
     draft.params = rest;
   });
-  const moveOpen = (from: string, to: string) => setOpened(now => now.map(k => (k === from ? to : k)));
+  const drag = useDragList(move);
+  const moved = (from: string, to: string) => {
+    setPop(now => (now && now.key === from ? { ...now, key: to } : now));
+    setDialog(now => (now === from ? to : now));
+    if (trial && from in trial.view.state.kept) {
+      const value = trial.view.state.kept[from];
+      free(trial.effectId, from);
+      keep(trial.effectId, to, value);
+    }
+  };
   const relabel = (param: Loose, next: string) => {
     const key = followKey({ used: used(param.key), key: param.key, base: 'vhod', before: param.label ?? '', after: next, taken: keys });
-    if (key !== param.key) moveOpen(param.key, key);
+    if (key !== param.key) moved(param.key, key);
     onEdit(draft => {
       const target = draft.params?.find(p => p.key === param.key) as Loose | undefined;
       if (!target) return;
@@ -115,280 +101,122 @@ export function ParamsEditor({ id, effect, system, onEdit }: {
     });
   };
   const rekey = (param: Loose, next: string) => {
-    moveOpen(param.key, next);
-    change(param.key, t => { t.key = next; });
+    moved(param.key, next);
+    change(param.key, target => { target.key = next; });
   };
-  const toggle = (key: string) => setOpened(now => (now.includes(key) ? now.filter(k => k !== key) : [...now, key]));
-  const drop = (key: string) => onEdit(draft => {
-    draft.params = (draft.params ?? []).filter(p => p.key !== key);
-    if (!draft.params.length) delete draft.params;
-  });
+  const dropKept = (key: string) => { if (trial) free(trial.effectId, key); };
+  const drop = (key: string) => {
+    dropKept(key);
+    setPop(null);
+    setDialog(null);
+    onEdit(draft => {
+      draft.params = (draft.params ?? []).filter(p => p.key !== key);
+      if (!draft.params.length) delete draft.params;
+    });
+  };
+
+  const popped = pop ? params.find(p => p.key === pop.key) : undefined;
+  const dialogged = dialog ? params.find(p => p.key === dialog) : undefined;
+
+  const trialCell = (param: Loose) => {
+    if (!trial) return null;
+    const { view, effectId } = trial;
+    const input = view.plan.inputs.find(one => one.key === param.key);
+    if (!input) {
+      if (String(param.kind) !== 'sheet') return <span className="faint">—</span>;
+      const side = sheetSide(params, param);
+      return <span className="param-row__sheet">{te('trial.sheet', { name: MANNEQUINS[side]!.name })}</span>;
+    }
+    const value = view.values[param.key];
+    return (
+      <TrialChip
+        effectId={effectId} k={param.key} name={param.label ?? param.key} kind={input.kind}
+        {...(input.options ? { options: input.options } : {})}
+        value={value} text={valueText(input, value)} kept={param.key in view.state.kept}
+      />
+    );
+  };
 
   return (
-    <Card className="params-card">
-      <CardHead title={t('card.title')} sub={t('card.sub')} {...(params.length ? { actions: <Button size="sm" variant="ghost" onClick={addParam}>{t('add.more')}</Button> } : {})} />
+    <Card className={`params-card${showTrial ? ' params-card--trial' : ''}`}>
+      <CardHead title={t('card.title')} sub={t('card.sub')} actions={<Button size="sm" variant="ghost" onClick={addParam}>{t('add.first')}</Button>} />
       {params.length === 0 ? (
         <div className="inline inline--tight">
           <span className="faint">{t('empty')}</span>
-          <Button size="sm" onClick={addParam}>{t('add.first')}</Button>
         </div>
       ) : (
-        <ColumnList
-          items={params}
-          isOpen={key => opened.includes(key)}
-          onToggle={toggle}
-          onDrop={drop}
-          onMove={move}
-          dropTitle={t('drop')}
-          summary={param => <>{kindWords(param, system)}{askWords(param, system)}</>}
-          head={[t('head.input'), t('head.what')]}
-          tiles
-          form={param => (
-            <ParamForm param={param} keys={keys} system={system} effect={effect}
-              locked={used(param.key)} change={fn => change(param.key, fn)}
-              onLabel={next => relabel(param, next)} onKey={next => rekey(param, next)} onMain={on => setMain(param.key, on)} />
-          )}
+        <div className="param-table" role="table" aria-label={t('card.title')}>
+          <div className="param-head" role="row" aria-hidden>
+            <span>{t('table.head.input')}</span>
+            <span>{t('table.head.kind')}</span>
+            <span>{t('table.head.missing')}</span>
+            <span>{t('table.head.readers')}</span>
+            {showTrial ? <span className="param-head__trial">{te('trial.column')}</span> : null}
+          </div>
+          {params.map((param, at) => {
+            const readers = readersOf(effect, param.key, system);
+            const open = pop?.key === param.key || dialog === param.key;
+            return (
+              <div key={at} className={`param-item${open ? ' param-item--open' : ''}`} role="row" data-param={param.key}>
+                <div
+                  className={`param-line param-row${drag.mark(param.key)}`}
+                  onClick={event => { setAnchor(event.currentTarget); setPop({ key: param.key }); }}
+                  {...(params.length > 1 ? drag.props(param.key) : {})}
+                >
+                  <button type="button" className="param-line__sum" aria-expanded={open}>
+                    <span className="param-line__name">{param.label || param.key}</span>
+                  </button>
+                  <span className="param-row__kind">{kindShort(param, system, effect)}</span>
+                  <span><span className={`param-pill param-pill--${missingTone(param)}`}>{missingWord(param, system)}</span></span>
+                  <span className="param-row__readers">
+                    {readers.length ? readers.join(", ") : <span className="faint">—</span>}
+                  </span>
+                  {showTrial ? <span className="param-row__trial">{trialCell(param)}</span> : null}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {popped ? (
+        <Popover
+          anchor={anchor}
+          open
+          onClose={() => setPop(null)}
+          title={t('pop.title', { name: popped.label || popped.key, n: params.indexOf(popped) + 1, total: params.length })}
+          sub={summaryOf(popped, system, effect)}
+        >
+          <SettingRow label={t('field.kind')}>
+            <KindSelect param={popped} keys={keys} system={system} change={fn => change(popped.key, fn)} onKind={() => dropKept(popped.key)} />
+          </SettingRow>
+          {String(popped.kind ?? 'number') === 'number' ? (
+            <SettingRow label={t('bounds.label')}>
+              <BoundsPair param={popped} change={fn => change(popped.key, fn)} />
+            </SettingRow>
+          ) : null}
+          <SettingRow label={t('missing.label')}>
+            <MissingSelect param={popped} system={system} change={fn => change(popped.key, fn)} />
+          </SettingRow>
+          <div className="param-pop__foot">
+            <DangerButton onConfirm={() => drop(popped.key)}>{t('pop.drop')}</DangerButton>
+            <span className="spacer" />
+            <Button variant="quiet" onClick={() => { setDialog(popped.key); setPop(null); }}>{ui('dialog.allSettings')}</Button>
+            <Button variant="primary" onClick={() => setPop(null)}>{ui('dialog.done')}</Button>
+          </div>
+        </Popover>
+      ) : null}
+
+      {dialogged ? (
+        <ParamDialog
+          open
+          param={dialogged} index={params.indexOf(dialogged)} total={params.length} keys={keys} system={system} effect={effect}
+          locked={used(dialogged.key)} trial={trial} readers={readersOf(effect, dialogged.key, system)}
+          change={fn => change(dialogged.key, fn)}
+          onLabel={next => relabel(dialogged, next)} onKey={next => rekey(dialogged, next)} onMain={on => setMain(dialogged.key, on)} onKind={() => dropKept(dialogged.key)}
+          onDrop={() => drop(dialogged.key)} onClose={() => setDialog(null)}
         />
-      )}
+      ) : null}
     </Card>
-  );
-}
-
-function Tick({ label, tip, aria, checked, onChange }: { label: string; tip: string; aria: string; checked: boolean; onChange: (on: boolean) => void }) {
-  return (
-    <label className="field param-tick" title={tip}>
-      <input type="checkbox" aria-label={aria} checked={checked} onChange={e => onChange(e.target.checked)} />
-      <span className="field__label">{label}</span>
-    </label>
-  );
-}
-
-function ParamForm({ param, keys, system, effect, locked, change, onLabel, onKey, onMain }: {
-  param: Loose; keys: string[]; system: System; effect: Effect; locked: boolean;
-  change: (fn: (target: Loose) => void) => void;
-  onLabel: (next: string) => void; onKey: (next: string) => void; onMain: (on: boolean) => void;
-}) {
-  const t = useT('params');
-  const td = dataT(system);
-  const kind = String(param.kind ?? 'number');
-  const askable = (ASKABLE as readonly string[]).includes(kind);
-  const tables = choiceTables(system).map(([key, list]) => [key, list.label || key] as const);
-  const name = param.label ?? param.key;
-  const rare = (kind === 'sheet' && Boolean(param.from)) || param.role === 'amount' || param.min !== undefined || param.max !== undefined || Boolean(param.measure) || Boolean(param.count) || Boolean(param.repeat);
-  const [more, setMore] = useState(rare);
-  const full = more || rare;
-  const measurable = Boolean(param.ask) && (kind === 'number' || kind === 'choice' || kind === 'boolean');
-  return (
-    <div className="param-form">
-      <div className="param-grid">
-        <Field label={t('field.name')}><LabelInput value={param.label ?? ''} onCommit={onLabel} /></Field>
-        <Field label={t('field.kind')}>
-          <Select
-            value={kind === 'sheet' && param.many ? SHEETS : kind}
-            options={paramKinds()}
-            onChange={next => change(t => {
-              t.kind = (next === SHEETS ? 'sheet' : next) as ValueKind;
-              if (next === SHEETS) { t.many = true; t.item ??= { key: freeId(keys, KEYS.each), label: td('params:each.name') }; } else { delete t.many; delete t.item; }
-              if (next !== 'number') { if (t.role === 'amount') delete t.role; delete (t as { stages?: unknown }).stages; }
-              if (next !== 'sheet' && (t.role === 'target' || t.role === 'actor')) delete t.role;
-              if (next !== 'choice' && next !== 'record' && next !== 'sheet' && next !== SHEETS) delete t.from;
-              if (!(ASKABLE as readonly string[]).includes(next)) delete t.ask;
-              if (next !== 'number' && next !== 'choice' && next !== 'boolean') delete t.measure;
-              if (next !== SHEETS) { delete t.count; delete t.repeat; }
-            })}
-          />
-        </Field>
-        {kind === 'record' ? (
-          <Field label={t('field.record.label')} tip={t('field.record.hint')}>
-            <Select
-              value={String(param.from ?? '')}
-              options={[['', t('field.record.pick')], ...recordKinds(system).map(([key, table]) => [key, table.label || key] as const)] as never}
-              onChange={next => change(t => { if (next) t.from = next; else delete t.from; })}
-            />
-          </Field>
-        ) : null}
-        {kind === 'choice' ? (
-          <Field label={t('field.table')}>
-            <Select
-              value={String(param.from ?? '')}
-              options={[['', t('pick.which')], ...tables] as never}
-              onChange={next => change(t => { if (next) t.from = next; else delete t.from; })}
-            />
-          </Field>
-        ) : null}
-        {kind === 'sheet' && param.many ? (
-          <Field label={t('each.label')} tip={t('each.hint')}>
-            <Input value={param.item?.label ?? param.item?.key ?? ''} placeholder={t('each.placeholder')}
-              onChange={next => change(t => {
-                const label = next.trim();
-                if (!label) { delete t.item; return; }
-                const st = useWorld.getState();
-                const before = t.item?.key ?? '';
-                const inUse = Boolean(before) && referenced({ s: st.system, c: st.compendium }, before, { steps: effect.steps ?? [], cost: effect.cost ?? [] });
-                const key = followKey({ used: inUse, key: before || keyOf(label), base: KEYS.each, before: t.item?.label ?? '', after: label, taken: keys.filter(k => k !== before) });
-                t.item = { key, label };
-              })} />
-          </Field>
-        ) : null}
-        {kind === 'sheet' && !param.many ? (
-          <Field label={t('who.label')} tip={t('who.hint')}>
-            <Select
-              value={param.role === 'target' || param.role === 'actor' ? param.role : ''}
-              options={[['', t('who.given')], ['target', t('who.target')], ['actor', t('who.actor')]] as const}
-              onChange={next => change(t => { if (next) t.role = next as 'target' | 'actor'; else delete t.role; })}
-            />
-          </Field>
-        ) : null}
-        <Field label={t('missing.label')} tip={t('missing.title')}>
-          <span className="param-form__pair">
-            <Select<string>
-              label={t('missing.aria', { name })}
-              value={modeOf(param)}
-              options={modesFor(kind, askable)}
-              onChange={next => change(t => {
-                delete t.ask; delete t.default; delete t.optional; delete t.measure;
-                if (next === 'empty') t.optional = true;
-                if (next === 'value') t.default = (kind === 'number' ? 0 : kind === 'boolean' ? false : '') as never;
-                if (next === 'actor' || next === 'gm') t.ask = { by: next };
-              })}
-            />
-            {modeOf(param) === 'value' ? (
-              <DefaultCell param={param} system={system}
-                onChange={next => change(t => { t.default = (next ?? '') as never; })} />
-            ) : null}
-          </span>
-        </Field>
-      </div>
-      {param.ask ? (
-        <div className="param-grid param-grid--wide">
-          <Field label={t('hint.label')} tip={t('hint.hint')}>
-            <Input
-              value={param.ask.hint ?? ''}
-              placeholder={t('hint.placeholder')}
-              onChange={next => change(t => {
-                if (!t.ask) return;
-                if (next) t.ask.hint = next; else delete t.ask.hint;
-              })}
-            />
-          </Field>
-          <div className="field">
-            <span className="field__label">{t('askIf.title')}</span>
-            <ConditionField
-              bare
-              value={param.ask.if?.expr}
-              onChange={expr => change(t => {
-                if (!t.ask) return;
-                if (expr) t.ask.if = { expr }; else delete t.ask.if;
-              })}
-              system={system}
-              where={t('askIf.where', { name })}
-              quick={(effect.params ?? []).filter(one => one.key !== param.key && one.kind === 'boolean').map(one => ({ ref: one.key, label: one.label ?? one.key, kind: 'boolean' as const }))}
-              placeholder={t('askIf.placeholder')}
-            />
-          </div>
-          <Tick label={t('skip.label')} tip={t('skip.hint')} aria={t('skip.aria', { name })}
-            checked={Boolean(param.optional)}
-            onChange={on => change(t => { if (on) t.optional = true; else delete t.optional; })} />
-        </div>
-      ) : null}
-      {full ? (
-        <>
-          {measurable || kind === 'number' || (kind === 'sheet' && param.many) ? (
-            <div className="param-ticks">
-              {measurable ? (
-                <Tick label={t(kind === 'boolean' ? 'measure.nearLabel' : 'measure.label')} tip={t(kind === 'boolean' ? 'measure.nearHint' : 'measure.hint')}
-                  aria={t(kind === 'boolean' ? 'measure.nearAria' : 'measure.aria', { name })}
-                  checked={Boolean(param.measure)}
-                  onChange={on => change(t => { if (on) t.measure = true; else delete t.measure; })} />
-              ) : null}
-              {kind === 'sheet' && param.many ? (
-                <Tick label={t('repeat.label')} tip={t('repeat.hint')} aria={t('repeat.aria', { name })}
-                  checked={Boolean(param.repeat)}
-                  onChange={on => change(t => { if (on) t.repeat = true; else delete t.repeat; })} />
-              ) : null}
-              {kind === 'number' ? (
-                <Tick label={t('amount.label')} tip={t('amount.hint')} aria={t('amount.aria', { name })}
-                  checked={param.role === 'amount'} onChange={onMain} />
-              ) : null}
-            </div>
-          ) : null}
-          {kind === 'number' && param.role === 'amount' ? (
-            <StagesEditor
-              stages={(param as { stages?: Stage[] }).stages}
-              onChange={next => change(t => { const x = t as { stages?: Stage[] }; if (next) x.stages = next; else delete x.stages; })}
-            />
-          ) : null}
-          <div className="param-grid">
-            {kind === 'sheet' && param.many ? (
-              <Field label={t('count.label')} tip={t('count.hint')}>
-                <FormulaInput
-                  system={system}
-                  where={t('count.where', { name })}
-                  extraNames={new Map((effect.params ?? []).filter(one => one.key !== param.key && one.kind === 'number').map(one => [one.key, one.label ?? one.key] as const))}
-                  placeholder={t('count.placeholder')}
-                  value={param.count?.expr ?? ''}
-                  onChange={expr => change(t => { if (expr.trim()) t.count = { expr }; else delete t.count; })}
-                />
-              </Field>
-            ) : null}
-            {kind === 'sheet' && Object.keys(system.sheets ?? {}).length ? (
-              <Field label={t('sheetType.label')} tip={t('sheetType.hint')}>
-                <Select
-                  value={String(param.from ?? '')}
-                  options={[['', t('pick.any')], ...Object.entries(system.sheets ?? {}).map(([key, one]) => [key, (one as { label?: string }).label || key] as const)] as never}
-                  onChange={next => change(t => { if (next) t.from = next; else delete t.from; })}
-                />
-              </Field>
-            ) : null}
-            {kind === 'number' ? (
-              <Field label={t('bounds.label')} tip={t('bounds.hint')}>
-                <span className="param-form__pair">
-                  <BoundField value={param.min} placeholder={t('bounds.min')} onChange={next => change(t => { if (next === null) delete t.min; else t.min = next; })} />
-                  <BoundField value={param.max} placeholder={t('bounds.max')} onChange={next => change(t => { if (next === null) delete t.max; else t.max = next; })} />
-                </span>
-              </Field>
-            ) : null}
-            <Field label={t('field.key')} tip={t('keyHint.param')}>
-              <KeyField value={param.key} locked={locked} taken={keys} onChange={onKey} />
-            </Field>
-          </div>
-        </>
-      ) : null}
-      {full && !more ? null : (
-        <div className="inline inline--tight">
-          <Button size="sm" variant="ghost" onClick={() => setMore(!more)}>{more ? t('less') : t('common:more')}</Button>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function DefaultCell({ param, system, onChange }: { param: Loose; system: System; onChange: (next: string | number | boolean | undefined) => void }) {
-  const t = useT('params');
-  const kind = String(param.kind ?? 'number');
-  const value = param.default;
-  if (kind === 'sheet' || kind === 'field') return <span className="faint">—</span>;
-  if (kind === 'effect') {
-    return (
-      <Select<string> label={t('missing.aria', { name: param.label ?? param.key })} value={typeof value === 'string' ? value : ''}
-        options={[['', t('nothing')], ...Object.entries(system.effects).map(([id, effect]) => [id, effect.label || id] as const)]}
-        onChange={next => onChange(next || undefined)} />
-    );
-  }
-  if (kind === 'boolean') {
-    return (
-      <Select<string> label={t('missing.aria', { name: param.label ?? param.key })} value={value === true ? 'yes' : value === false ? 'no' : ''}
-        options={[['', '—'], ['yes', t('common:yes')], ['no', t('common:no')]]}
-        onChange={next => onChange(next === 'yes' ? true : next === 'no' ? false : undefined)} />
-    );
-  }
-  return (
-    <Input value={value === undefined ? '' : kind === 'dice' ? asDice(String(value)) : String(value)} placeholder="—"
-      onChange={text => {
-        const trimmed = text.trim();
-        if (!trimmed) { onChange(undefined); return; }
-        const number = Number(trimmed.replace(',', '.'));
-        onChange(kind === 'number' && Number.isFinite(number) ? number : kind === 'dice' ? toDice(trimmed) : trimmed);
-      }} />
   );
 }

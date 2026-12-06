@@ -61,18 +61,34 @@ export interface TrialOutcome {
   trouble: string | null;
 }
 
+const TRIES = 8;
+
 export function trialOutcome(
   system: System, compendium: Compendium | undefined, samples: readonly Sheet[], effectId: string, state: TrialState,
 ): TrialOutcome {
-  const plan = trialPlan(system as never, compendium as never, samples as never, effectId);
-  const values = drawTrial(plan, seeded(state.seed), state.kept);
+  const out = trialOnce(system, compendium, samples, effectId, state, state.seed);
+  for (let at = 1; out.trouble && at < TRIES && Object.keys(out.values).some(key => !(key in state.kept)); at += 1) {
+    const next = trialOnce(system, compendium, samples, effectId, state, state.seed + at * 104729);
+    if (!next.trouble) return next;
+  }
+  return out;
+}
+
+function trialOnce(
+  system: System, compendium: Compendium | undefined, samples: readonly Sheet[], effectId: string, state: TrialState, seed: number,
+): TrialOutcome {
   const [a, b] = mannequinsOf(system) as [Sheet, Sheet];
-  const put = trialSheets(plan, values, a as never, b as never) as unknown as { from: Sheet; to: Sheet; args: Record<string, unknown> };
+  let plan: TrialPlan = { fields: [], inputs: [] };
+  let values: TrialValues = {};
+  let put = { from: a, to: b, args: {} as Record<string, unknown> };
   const empty = { actor: [] as TrialChange[], target: [] as TrialChange[] };
   try {
+    plan = trialPlan(system as never, compendium as never, samples as never, effectId);
+    values = drawTrial(plan, seeded(seed), state.kept);
+    put = trialSheets(plan, values, a as never, b as never) as unknown as typeof put;
     const out = trial({
       system: system as never, compendium: compendium as never, effectId, from: put.from as never, to: put.to as never,
-      args: put.args, dice: state.dice, random: seeded(state.seed * 7919 + 1),
+      args: put.args, dice: state.dice, random: seeded(seed * 7919 + 1),
     });
     const changes = { actor: [] as TrialChange[], target: [] as TrialChange[] };
     for (const entry of out.reports) {

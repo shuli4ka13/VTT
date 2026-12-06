@@ -75,8 +75,7 @@ export const firstSystem: Lesson = lazyLesson('first-system', words => {
     return Boolean(key && is(checkOf(view)?.versus, `@${aim(view)}.${key}`));
   };
 
-  const trialLine = `${t('app:mannequin.b')} · ${HP}: 10 → 5`;
-  const trialShown = (view: View): boolean => trialShows(view, trialLine);
+  const trialShown = (view: View): boolean => trialShows(view, strike(view)?.[0], HP);
 
   return {
     id: 'first-system',
@@ -210,7 +209,7 @@ export const firstSystem: Lesson = lazyLesson('first-system', words => {
         tab: 'effects',
         say: t('lessonFirstSystem:targets.say'),
         at: [
-          { at: { text: t('params:add.more') }, say: t('lessonFirstSystem:targets.more'), done: view => (strike(view)?.[1].params ?? []).length > 1 },
+          { at: { text: t('params:add.first') }, say: t('lessonFirstSystem:targets.more'), done: view => (strike(view)?.[1].params ?? []).length > 1 },
           { at: { text: t('params:field.name') }, say: t('lessonFirstSystem:targets.kind'), done: view => Boolean((strike(view)?.[1].params ?? []).find(param => param.kind === 'sheet' && param.many && same(param.label, TARGETS))) },
           { at: { text: t('params:each.label') }, say: t('lessonFirstSystem:targets.each'), hint: t('lessonFirstSystem:targets.eachHint') },
         ],
@@ -317,8 +316,9 @@ export const firstSystem: Lesson = lazyLesson('first-system', words => {
         tab: 'effects',
         say: t('lessonFirstSystem:trial.say'),
         at: [
-          { at: { text: t('effects:preview.die') }, say: t('lessonFirstSystem:trial.die'), done: view => trialShown(view) },
+          { at: { text: t('effects:trial.again') }, say: t('lessonFirstSystem:trial.again'), hint: t('lessonFirstSystem:trial.hint'), done: view => trialShown(view) },
         ],
+        via: { text: t('effects:trial.show') },
         done: view => trialShown(view),
         result: () => t('lessonFirstSystem:trial.result'),
       },

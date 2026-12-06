@@ -67,3 +67,14 @@ describe('проба эффекта: случайные поля и входы',
     expect(out.sheets.find(one => one.id === 'b')!.values.hp).toBeLessThan(put.to.values.hp as number);
   });
 });
+
+describe('граница поля формулой', () => {
+  it('Хиты не выше «Хиты, максимум» образцов, даже когда разброс от 0 до двух значений', () => {
+    const cp = worldOf('Киберпанк RED');
+    const same = (cp.sheets as Sheet[]).map(sheet => ({ ...sheet, values: { ...sheet.values, hp: 30 } }));
+    const hp = trialPlan(cp.system, cp.compendium, same, 'shoot').fields.find(field => field.key === 'target:hp')!;
+    expect(hp.low).toBe(0);
+    expect(hp.high).toBeLessThanOrEqual(60);
+    expect(hp.high).toBeLessThan(60);
+  });
+});

@@ -1,4 +1,5 @@
 import { compile } from '../formula/index.ts';
+import { calc } from '../engine/calc.ts';
 import { fieldsOf } from '../model/sheet-columns.ts';
 import { rolesOf } from '../model/buttons.ts';
 import { exprsOf } from '../model/variants.ts';
@@ -7,7 +8,7 @@ import { bookView } from '../model/book-view.ts';
 import { inSystemTongue } from '../model/localize.ts';
 import { describeParts } from './describe.ts';
 import { tr } from '../words/tongue.ts';
-import { sampleArg } from './trial.ts';
+import { mannequin, sampleArg } from './trial.ts';
 import type { TrialResult } from './trial.ts';
 import type { System, Compendium, Sheet, Effect, Field, Param, Step } from '../model/types.ts';
 
@@ -115,7 +116,21 @@ const literal = (value: unknown): number | undefined => {
   return undefined;
 };
 
-function spreadOf(field: Field, samples: readonly Sheet[]): { low: number; high: number; value: number } {
+const sheetBound = (system: System, samples: readonly Sheet[], value: unknown, pick: (values: number[]) => number): number | undefined => {
+  const plain = literal(value);
+  if (plain !== undefined) return plain;
+  const tag = bareOf(value);
+  if (!tag) return undefined;
+  const found = samples.flatMap(sheet => {
+    try {
+      const got = calc(system, sheet, tag);
+      return typeof got === 'number' ? [got] : [];
+    } catch { return []; }
+  });
+  return found.length ? pick(found) : undefined;
+};
+
+function spreadOf(system: System, field: Field, samples: readonly Sheet[], bounds: readonly Sheet[]): { low: number; high: number; value: number } {
   const stored = field.value.kind === 'stored' ? field.value : null;
   const fallback = typeof stored?.default === 'number' ? stored.default : 0;
   const seen = samples.map(sheet => (sheet.values ?? {})[field.tag]).filter((value): value is number => typeof value === 'number');
@@ -126,8 +141,8 @@ function spreadOf(field: Field, samples: readonly Sheet[]): { low: number; high:
     low = Math.min(...seen);
     high = Math.max(...seen);
   }
-  const floor = literal(stored?.min);
-  const ceil = literal(stored?.max);
+  const floor = sheetBound(system, bounds, stored?.min, found => Math.min(...found));
+  const ceil = sheetBound(system, bounds, stored?.max, found => Math.max(...found));
   if (floor !== undefined) low = Math.max(low, floor);
   if (ceil !== undefined) high = Math.min(high, ceil);
   return { low, high: Math.max(low, high), value };
@@ -161,9 +176,10 @@ export function trialPlan(raw: System, compendium: Compendium | undefined, sampl
     const effect = system.effects?.[effectId];
     if (!effect) return { fields: [], inputs: [] };
     const all = new Map(fieldsOf(system).map(field => [field.tag, field] as const));
+    const bounds = samples.length ? samples : [mannequin(system, 'proba', '')];
     const fields = effectReads(system, effectId).flatMap(({ role, tag }) => {
       const field = all.get(tag);
-      return field ? [{ key: `${role}:${tag}`, role, tag, label: field.label, ...spreadOf(field, samples) }] : [];
+      return field ? [{ key: `${role}:${tag}`, role, tag, label: field.label, ...spreadOf(system, field, samples, bounds) }] : [];
     });
     const inputs = (effect.params ?? []).flatMap(param => {
       const input = inputOf(system, effect, param);

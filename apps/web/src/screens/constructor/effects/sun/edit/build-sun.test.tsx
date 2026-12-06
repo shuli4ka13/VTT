@@ -82,7 +82,7 @@ const here = (): HTMLElement => stepCard(/^\d+ · /, stepRoot());
 const built0 = (id: string): Effect => useWorld.getState().system.effects[id]!;
 
 const param = (id: string, row: number, label: string, kind: string, key: string, more: { from?: string; optional?: boolean; value?: string; role?: string; main?: boolean } = {}) => {
-  if (row >= (built0(id).params ?? []).length) ui().click((built0(id).params ?? []).length ? '+ ещё одно' : '+ вход');
+  if (row >= (built0(id).params ?? []).length) ui().click('+ вход');
   if (ui().has('ещё')) ui().click('ещё');
   ui().type(ui().cell('Название', row), label);
   ui().select(ui().cell('Вид', row), kind);
@@ -113,8 +113,8 @@ const returns = (effectId: string, rows: readonly (readonly [string, string, str
 };
 
 const stage = (at: number, one: { label: string; atLeast?: number; round?: string; mul?: string }) => {
-  if (!panel().querySelectorAll('[data-stage]')[at]) ui().click('+ этап');
-  const row = () => panel().querySelectorAll<HTMLElement>('[data-stage]')[at]!;
+  if (!document.querySelectorAll('[data-stage]')[at]) within(document).click('+ этап');
+  const row = () => document.querySelectorAll<HTMLElement>('[data-stage]')[at]!;
   within(row()).type(row().querySelector<HTMLElement>('input.input')!, one.label);
   const combos = () => [...row().querySelectorAll<HTMLElement>('[role="combobox"]')];
   if (one.mul) within(row()).select(combos()[2]!, one.mul);
@@ -184,7 +184,7 @@ describe('эффекты пресетов собираются в пузырях
     ui().select(ui().cell('Если не передали', 5), 'value');
     ui().type(ui().cell('Если не передали', 5), '1');
     ui().select(ui().cell('Если не передали', 12), 'value');
-    ui().select(ui().cell('Если не передали', 12).querySelectorAll('[role="combobox"]')[1]!, 'cost_attack');
+    ui().select(ui().cell('Если не передали', 12).querySelectorAll('[role="combobox"]')[0]!, 'cost_attack');
     ui().select(ui().cell('Если не передали', 11), 'empty');
     ui().select(ui().cell('Если не передали', 10), 'actor');
     ui().type(ui().cell('Подсказка за столом', 10), goal!.params!.find(one => one.key === 'vplotnuyu')!.ask!.hint!);

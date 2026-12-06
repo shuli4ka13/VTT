@@ -260,7 +260,7 @@ describe('эффекты D&D собираются в конструкторе р
     const ui = fresh(['+ кнопкой', '+ для каждого из списка'], goal!.label!, 'spell_auto', 'zaklinaniya', goal!.description!);
     ui.select('Метки', 'volshebnaya_strela');
     const param = (row: number, label: string, kind: string, from?: string) => {
-      if (row >= (built('spell_auto')!.params ?? []).length) ui.click('+ ещё одно');
+      if (row >= (built('spell_auto')!.params ?? []).length) ui.click('+ вход');
       ui.type(ui.cell('Название', row), label);
       ui.select(ui.cell('Вид', row), kind);
       if (from) ui.select(ui.cell('Таблица', row), from);
@@ -546,7 +546,7 @@ describe('общие эффекты D&D собираются руками: ци�
   };
 
   const param = (ui: ReturnType<typeof within>, id: string, row: number, label: string, kind: string, key: string, more: { ask?: string; main?: boolean; role?: string } = {}) => {
-    if (row >= (built(id)!.params ?? []).length) ui.click((built(id)!.params ?? []).length ? '+ ещё одно' : '+ вход');
+    if (row >= (built(id)!.params ?? []).length) ui.click('+ вход');
     if (ui.has('ещё')) ui.click('ещё');
     ui.type(ui.cell('Название', row), label);
     ui.select(ui.cell('Вид', row), kind);
@@ -594,7 +594,9 @@ describe('общие эффекты D&D собираются руками: ци�
     ui.click('+ для каждого из списка');
     rows(document, 'resources', 'ресурс');
     const auto = [...document.querySelectorAll<HTMLElement>('.param-line')].find(line => (line.querySelector('.param-line__name')?.textContent ?? '') === 'Цели')!;
-    act(() => { fireEvent.click([...auto.querySelectorAll<HTMLElement>('button')].find(b => (b.textContent ?? '').trim() === '×')!); });
+    act(() => { fireEvent.click(auto); });
+    act(() => { fireEvent.click([...document.querySelectorAll<HTMLElement>('.popover button')].find(b => (b.textContent ?? '').trim() === 'Убрать вход')!); });
+    act(() => { fireEvent.click([...document.querySelectorAll<HTMLElement>('.popover button')].find(b => (b.textContent ?? '').trim() === 'точно убрать')!); });
     ui.click('+ если');
     within(headOf(block(0))).when('=не @short_only или @list.resurs.short');
     addToArm(block(0), 0, 'change');

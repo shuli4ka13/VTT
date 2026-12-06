@@ -40,16 +40,17 @@
   },
   "amount": {
     "say": "In “What comes in” add a number “Quantity” and mark it “Amount”: this is what is passed to “Damage” as a number.",
-    "more": "In “What comes in” press “+ another”.",
+    "more": "In “What comes in” press “+ input”.",
     "name": "In “Name” type “Quantity” and press Enter.",
-    "mark": "On “Quantity” press “more” and mark “Amount”.",
-    "hint": "Without “Amount” “Damage” will not get a number that can be modified. “Amount” is hidden under “more” on the “Quantity” row.",
+    "mark": "On “Quantity” press “All settings” and mark “Amount”.",
+    "hint": "Without “Amount” “Damage” will not get a number that can be modified. “Amount” is in “All settings” on the “Quantity” row.",
     "result": "“Quantity” is the amount of “Damage”."
   },
   "target": {
     "say": "Make “Strike” pass its own target to “Damage”: for the input “Who acts” in “Damage”, in “Who is it” choose “target — the one chosen at the table or the current one”.",
     "hint": "Without this, in the “Damage” call “Who acts” will show a red “not passed”.",
-    "open": "In “What comes in” click “Who acts”: the row expands.",
+    "open": "In “What comes in” click “Who acts”: a short window opens.",
+    "full": "In the short window press “All settings”.",
     "pick": "In “Who is it” choose “target — the one chosen at the table or the current one”.",
     "result": "“Who acts” arrives by itself: it is the target that “Strike” is currently hitting."
   },
@@ -98,8 +99,9 @@
     "result": "The call is named “{{name}}”: the steps below see its “Remaining”."
   },
   "trial": {
-    "say": "Check “Strike” with a trial: with the die “maximum”, “What came out” will show the line {{line}} — the damage went through “Damage”.",
-    "die": "On the right, in “Let’s check”, set “Die” to “maximum”.",
+    "say": "Check “Strike” with a trial: in the “Let’s check” strip keep pressing “Run again” until “Hit points” appear for “B” in “What came out” — the damage went through “Damage”.",
+    "again": "In the “Let’s check” strip press “Run again”.",
+    "hint": "B’s “Hit points” change only when the strike hits. If they do not appear, press “Run again” once more.",
     "result": "The trial showed: the damage went through “Damage”."
   },
   "problems": {
