@@ -728,6 +728,7 @@ export function CostPick({ system, except, onPick }: { system: System; except?: 
   const t = useT('effects');
   const editSystem = useWorld(s => s.editSystem);
   const compendium = useWorld(s => s.compendium);
+  const ownSystem = useWorld(s => s.origin.mode) !== 'compendium';
   return (
     <span className="add-cost">
       <Select<string>
@@ -737,7 +738,7 @@ export function CostPick({ system, except, onPick }: { system: System; except?: 
           ...withRole(system, compendium, 'pay', except).map(([id, cost]) => [id, cost.label || id] as const),
           ...withRole(system, compendium, 'step', except).map(([id, other]) => [id, other.label || id] as const),
           ...withRole(system, compendium, 'button', except).map(([id, other]) => [id, other.label || id] as const),
-          [NEW_COST, t('chain.costNew')]]}
+          ...(ownSystem ? [[NEW_COST, t('chain.costNew')] as const] : [])]}
         onChange={pick => {
           if (!pick) return;
           if (pick !== NEW_COST) { onPick(pick); return; }
