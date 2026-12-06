@@ -5,6 +5,7 @@ import { useT } from '../../../../i18n/author.ts';
 import { lookOf } from './kinds.ts';
 import type { Placed, SunGroup } from './layout.ts';
 import type { Early } from './early.ts';
+import { useMark } from './numbers.ts';
 
 export interface BubbleProps {
   placed: Placed;
@@ -18,6 +19,8 @@ export interface BubbleProps {
 }
 
 export type Said = TFunction;
+
+const NO_RAY = { key: '', number: 0 };
 
 export function groupNames(group: SunGroup): string[] {
   return [...new Set(group.items.map(item => item.label))];
@@ -39,6 +42,8 @@ export function Bubble({ placed, sun, selected, onPick, drop, onGrab, lit, early
   const t = useT('sun');
   const e = useT('sunEdit');
   const l = useT('sunTrial');
+  const y = useT('sunSync');
+  const mark = useMark(placed.ray ?? NO_RAY);
   let broke = false;
   const style: CSSProperties = { left: placed.x - placed.r, top: placed.y - placed.r, width: placed.r * 2, height: placed.r * 2 };
   const classes = ['sun-bubble'];
@@ -67,11 +72,13 @@ export function Bubble({ placed, sun, selected, onPick, drop, onGrab, lit, early
     if (ray.repeat) notes.push(t('bubble.repeat'));
     if (ray.under) notes.push(t('bubble.under'));
     if (early) { classes.push('sun-bubble--late'); notes.push(t('late.mark')); }
-    full = `${t('bubble.ray', { number: ray.number, label: ray.label })} (${notes.join(', ')})`;
+    const word = mark.text ?? (mark.flow === 'else' ? y('mark.else') : mark.flow === 'if' ? y('mark.if') : '');
+    const said = mark.text ? t('bubble.ray', { number: mark.text, label: ray.label }) : [...new Set([word, ray.label])].filter(Boolean).join(': ');
+    full = `${said} (${notes.join(', ')})`;
     body = (
       <>
-        <span className="sun-bubble__num">{ray.kind === 'step' ? null : <span aria-hidden>{look.icon} </span>}{ray.number}</span>
-        <span className="sun-bubble__text">{ray.label}</span>
+        <span className="sun-bubble__num">{ray.kind === 'step' ? null : <span aria-hidden>{look.icon} </span>}{word}</span>
+        <span className="sun-bubble__text">{ray.label === word ? null : ray.label}</span>
         {ray.under ? <span className="sun-bubble__under" aria-hidden>↳</span> : null}
       </>
     );

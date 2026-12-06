@@ -81,7 +81,7 @@ describe('EffectsTab: палитра трёх понятий', () => {
     addStep('Проверка');
     expect(document.querySelectorAll('.step-row')).toHaveLength(1);
     expect(document.querySelectorAll('.step-frame')).toHaveLength(1);
-    expect(document.querySelectorAll('.step-fold__summary')).toHaveLength(1);
+    expect(document.querySelectorAll('.step-frame__said')).toHaveLength(1);
     fireEvent.click(document.querySelector('.step-row')!);
     expect(document.querySelectorAll('.step-row')).toHaveLength(1);
     expect(document.querySelectorAll('.step-frame')).toHaveLength(1);
@@ -221,9 +221,9 @@ describe('ссылка на результат шага', () => {
     }));
   });
 
-  it('машинного имени проверки на экране нет (своё имя видно у «Броска» и «Числа»), а сослаться на шаг всё равно можно', () => {
+  it('машинного имени проверки на экране нет (имя шага видно в строке «имя в формулах»), а сослаться на шаг всё равно можно', () => {
     renderOpen(<EffectsTab />);
-    expect(screen.queryAllByPlaceholderText('имя').map(input => (input as HTMLInputElement).value)).toEqual(['бросок бросок', 'сколько']);
+    expect(screen.queryAllByPlaceholderText('имя').map(input => (input as HTMLInputElement).value)).toEqual(['бросок бросок', 'бросок', 'сколько']);
     addStep('Проверка');
     const steps = useWorld.getState().system.effects.strike!.steps!;
     const id = String(steps.at(-1)!.id);
@@ -232,13 +232,12 @@ describe('ссылка на результат шага', () => {
     expect(shown).not.toContain(id);
   });
 
-  it('имя проверки задаётся под «ещё» и не трогает имя броска', () => {
+  it('имя проверки задаётся в строке «имя в формулах» и не трогает имя броска', () => {
     renderOpen(<EffectsTab />);
     addStep('Проверка');
     const before = useWorld.getState().system.effects.strike!.steps!.map(step => step.id);
     const check = String(before.at(-1));
-    fireEvent.click([...document.querySelectorAll('.step-name .result-row__name')].at(-1)!);
-    const input = [...document.querySelectorAll('input')].find(i => i.value === 'проверка')!;
+    const input = [...document.querySelectorAll<HTMLInputElement>('.body-name input')].at(-1)!;
     fireEvent.change(input, { target: { value: 'hit' } });
     fireEvent.blur(input);
     const steps = useWorld.getState().system.effects.strike!.steps!;

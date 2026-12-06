@@ -5,6 +5,7 @@ import { SUN_KINDS, SUN_STAGES } from '@vtt/engine';
 import type { Sun, SunKind, System } from '@vtt/engine';
 import { useT } from '../../../../../i18n/author.ts';
 import type { Placed } from '../layout.ts';
+import { useMark } from '../numbers.ts';
 import { KIND_MARK, kindStyle, nameOf } from './parts.tsx';
 import { mergeMeddle } from './meddle.tsx';
 import { RayBody } from './ray-body.tsx';
@@ -107,11 +108,12 @@ export function BubbleWindow(props: BubbleWindowProps): ReactElement | null {
 function RayWindow({ system, effectId, sun, placed, onClose, onOpenEffect, onOpenForm }: BubbleWindowProps) {
   const t = useT('sunWindow');
   const ray = placed.ray!;
+  const mark = useMark(ray);
   return (
     <Frame
       kind={ray.kind}
-      mark={String(ray.number)}
-      title={t('step.title', { n: ray.number, label: ray.label })}
+      mark={mark.text ?? ''}
+      title={mark.text ? t('step.title', { n: mark.text, label: ray.label }) : ray.label}
       sub={`${SUN_STAGES[ray.stage]} · ${SUN_KINDS[ray.kind]}`}
       onClose={onClose}
       footer={<button type="button" className="btn btn--primary" onClick={() => onOpenForm(ray.span?.part === 'steps' ? ray.span.from : null)}>{t('openForm')}</button>}

@@ -162,7 +162,27 @@ export function within(root: ParentNode = document) {
     }
     const el = box instanceof HTMLSelectElement ? box : box.querySelector('select');
     const combo = el ? null : box.matches('[role="combobox"]') ? box : box.querySelector<HTMLElement>('[role="combobox"]');
-    if (combo) { pickCombo(combo, option, String(label)); openAll(); return; }
+    const segments = [...box.querySelectorAll<HTMLElement>('.segmented__item')];
+    if (combo) {
+      const listed = () => comboOptions(combo).some(one => one.value === option || one.label === option);
+      for (const item of segments) {
+        if (listed()) break;
+        act(() => { fireEvent.click(item); });
+        openAll();
+      }
+      pickCombo(combo, option, String(label));
+      openAll();
+      return;
+    }
+    if (!el && segments.length) {
+      const values = (box.querySelector<HTMLElement>('.seg-pick')?.dataset.values ?? '').split('|');
+      const at = values.indexOf(option);
+      const item = at >= 0 ? segments[at] : segments.find(one => textOf(one) === option);
+      if (!item) throw new Error(`в «${String(label)}» нет «${option}»; есть: ${segments.map(textOf).join(' | ')}`);
+      act(() => { fireEvent.click(item); });
+      openAll();
+      return;
+    }
     if (!el) throw new Error(`в «${String(label)}» нет списка`);
     const found = [...el.options].find(o => o.value === option || textOf(o) === option);
     if (!found) throw new Error(`в списке «${String(label)}» нет «${option}»; есть: ${[...el.options].map(o => `${o.value}=${textOf(o)}`).join(' | ')}`);

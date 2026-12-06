@@ -16,7 +16,7 @@ export function openAll(): void {
   openRows();
   for (let pass = 0; pass < 4; pass++) {
     const keys = [...document.querySelectorAll<HTMLElement>('[data-fold-key][data-folded="true"]')].map(el => el.dataset.foldKey!);
-    const closed = [...document.querySelectorAll<HTMLElement>(closedFolds())];
+    const closed = [...document.querySelectorAll<HTMLElement>(`${closedFolds()}, .body-more button`)];
     if (!keys.length && !closed.length) return;
     if (keys.length) act(() => { useOpened.getState().setOpen(keys, true); });
     closed.forEach(button => fireEvent.click(button));

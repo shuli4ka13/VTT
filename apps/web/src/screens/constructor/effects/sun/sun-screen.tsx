@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent, ReactElement } from 'react';
-import { sunOf } from '@vtt/engine';
+import { launchOf, sunOf } from '@vtt/engine';
 import type { Lit } from '@vtt/engine';
-import { useWorld } from '../../../../store/world.ts';
+import { useBook, useWorld } from '../../../../store/world.ts';
+import { useOpened } from '../../../../store/opened.ts';
+import { useTrial } from '../../../../engine/trial.ts';
 import { useEffectView } from '../../../../store/effect-view.ts';
 import { useLocale } from '../../../../store/locale.ts';
 import { Canvas } from './canvas.tsx';
@@ -21,19 +23,43 @@ import { useSunEdit } from './edit/use-sun-edit.ts';
 import { canMove } from './edit/ops.ts';
 import { earlyReads } from './early.ts';
 import { callMap } from '../call-map.ts';
+import { TrialColumnContext, useColumnOf } from '../trial-column.tsx';
+import { openOnly, stepPrefix } from '../open-step.ts';
+import { MarksContext, isListed, marksOf, openKeysOf } from './numbers.ts';
+import { SunTrialBar } from './trial-bar.tsx';
+import type { TrialView } from '../trial-strip.tsx';
 import type { Mode, Template } from './edit/ops.ts';
 import { useSunDrag } from './edit/drag.ts';
 import type { Geometry } from './edit/drag.ts';
 import './sun.css';
 
 export function SunScreen({ id }: { id: string }): ReactElement | null {
+  const manual = useWorld(s => { const one = s.system.effects?.[id]; return one ? launchOf(one).kind === 'manual' : false; });
+  return manual ? <TrialedSun id={id} /> : <SunInner id={id} view={null} />;
+}
+
+function TrialedSun({ id }: { id: string }): ReactElement | null {
+  const system = useWorld(s => s.system);
+  const samples = useWorld(s => s.sheets);
+  const compendium = useBook();
+  const view = useTrial(system, compendium, samples, id);
+  const column = useColumnOf(view);
+  return (
+    <TrialColumnContext.Provider value={column}>
+      <SunInner id={id} view={view} />
+    </TrialColumnContext.Provider>
+  );
+}
+
+function SunInner({ id, view }: { id: string; view: TrialView | null }): ReactElement | null {
   const system = useWorld(s => s.system);
   const compendium = useWorld(s => s.compendium);
   const pick = useWorld(s => s.pick);
   const push = useEffectView(s => s.push);
   const trail = useEffectView(s => s.trail);
   const back = useEffectView(s => s.back);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [pickedId, setPicked] = useState<string | null>(null);
+  const openedSteps = useOpened(s => s.opened);
   const [opened, setOpened] = useState(false);
   const [mode, setMode] = useState<Mode>('inside');
   const [shut, setShut] = useState(true);
@@ -50,13 +76,37 @@ export function SunScreen({ id }: { id: string }): ReactElement | null {
   const layout = useMemo(() => (sun ? layoutOf(sun, group => groupText(group, t, false)) : null), [sun, t]);
   const early = useMemo(() => (sun ? earlyReads(system, sun) : new Map()), [sun, system]);
   const sharedCount = useMemo(() => callMap(system, id).usedBy.length, [system, id]);
+  const own = system.effects[id];
+  const marks = useMemo(() => marksOf(own, sun ?? { effect: id, label: '', launch: 'manual', inputs: 0, rays: [], seams: [], stands: [] }), [own, sun, id]);
+  const keysOf = (rayKey: string): string[] => {
+    const ray = sun?.rays.find(one => one.key === rayKey);
+    return own && ray && isListed(ray) ? openKeysOf(own, ray) : [];
+  };
+  const openRay = sun?.rays.find(ray => keysOf(ray.key).some(key => openedSteps[key]))?.key ?? null;
+  const selectedId = pickedId === null ? openRay : keysOf(pickedId).length ? openRay : pickedId;
   const found = layout ? layout.placed.some(one => one.id === selectedId) : false;
   useEffect(() => {
-    if (selectedId && !found) setSelectedId(null);
+    if (selectedId && !found) setPicked(null);
   }, [selectedId, found]);
+  const select = (key: string | null): void => {
+    const prefix = stepPrefix(own?.label ?? '');
+    if (key === null) {
+      const open = Object.keys(useOpened.getState().opened).filter(one => one.startsWith(prefix));
+      if (open.length) useOpened.getState().setOpen(open, false);
+      setPicked(null);
+      return;
+    }
+    const live = useWorld.getState();
+    const liveEffect = live.system.effects[id];
+    const liveSun = liveEffect ? sunOf(live.system, id, live.compendium) : null;
+    const ray = liveSun?.rays.find(one => one.key === key);
+    const keys = liveEffect && ray ? openKeysOf(liveEffect, ray) : [];
+    if (keys.length) openOnly(keys[0]!, stepPrefix(liveEffect!.label ?? ''));
+    setPicked(key);
+  };
   const dragging = useSunDrag({
     geometry, placed: layout?.placed ?? [], sun, effect: system.effects[id], system, effectId: id, mode,
-    edit: editing.edit, onSelect: setSelectedId,
+    edit: editing.edit, onSelect: select,
   });
   if (!sun || !layout) return null;
 
@@ -65,7 +115,7 @@ export function SunScreen({ id }: { id: string }): ReactElement | null {
   const ray = selected && selected.what !== 'center' ? selected.ray ?? null : null;
 
   const onPick = (placed: Placed) => {
-    setSelectedId(placed.id);
+    select(placed.id);
     setOpened(narrow || placed.what === 'group');
   };
   const onOpenEffect = (next: string) => {
@@ -92,7 +142,7 @@ export function SunScreen({ id }: { id: string }): ReactElement | null {
     : null;
 
   const after = (move: () => boolean) => () => {
-    if (move()) { setSelectedId(null); setOpened(false); setNotice(null); }
+    if (move()) { select(null); setOpened(false); setNotice(null); }
   };
 
   const around = (
@@ -103,7 +153,7 @@ export function SunScreen({ id }: { id: string }): ReactElement | null {
     <SunPanel
       system={system} sun={sun} effectId={id} effect={effect} ray={ray}
       around={around} aroundOpen={!ray || selected?.what === 'group'}
-      edit={editing.edit} mode={mode} onMode={setMode} onSelect={setSelectedId}
+      edit={editing.edit} mode={mode} onMode={setMode} onSelect={select}
       onRemoved={() => setNotice(useWorld.getState().system.effects[id] ?? null)}
       onAbout={() => setOpened(true)}
     />
@@ -113,6 +163,7 @@ export function SunScreen({ id }: { id: string }): ReactElement | null {
     dragging.begin({ kind: 'chip', template: chip.template, label: chip.label }, event);
 
   return (
+    <MarksContext.Provider value={marks}>
     <div className="sun">
       <SunHead
         system={system} sun={sun} effectId={id} onBack={onBack}
@@ -125,7 +176,7 @@ export function SunScreen({ id }: { id: string }): ReactElement | null {
         {effect ? (
           <Palette
             system={system} sun={sun} effectId={id} effect={effect} ray={ray} mode={mode}
-            edit={editing.edit} onSelect={setSelectedId} collapsed={shut} onToggle={() => setShut(!shut)}
+            edit={editing.edit} onSelect={select} collapsed={shut} onToggle={() => setShut(!shut)}
             {...(narrow ? {} : { onGrab: grabChip })}
           />
         ) : null}
@@ -142,7 +193,7 @@ export function SunScreen({ id }: { id: string }): ReactElement | null {
             selectedId={selectedId}
             description={system.effects[id]?.description}
             onPick={onPick}
-            onEscape={() => { if (opened) setOpened(false); else setSelectedId(null); }}
+            onEscape={() => { if (opened) setOpened(false); else select(null); }}
             geometry={geometry}
             drop={dropping}
             narrow={narrow}
@@ -171,7 +222,9 @@ export function SunScreen({ id }: { id: string }): ReactElement | null {
           {dropping && !dropping.ok ? <span className="sun-ghost__note">{dropping.note}</span> : null}
         </div>
       ) : null}
-      <SunDock system={system} effectId={id} sun={sun} onOpenEffect={onOpenEffect} onOpenForm={onOpenForm} onLit={setLit} onSelect={setSelectedId} />
+      <SunDock system={system} effectId={id} sun={sun} onOpenEffect={onOpenEffect} onOpenForm={onOpenForm} onLit={setLit} onSelect={select} noTrial={view !== null} />
+      {view ? <SunTrialBar effectId={id} system={system} view={view} /> : null}
     </div>
+    </MarksContext.Provider>
   );
 }

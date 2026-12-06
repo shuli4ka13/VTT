@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Button } from '../../../../ui/primitives.tsx';
 import { useT } from '../../../../i18n/author.ts';
+import { MoreBox } from './body-parts.tsx';
 
 export interface Extra {
   key: string;
@@ -12,7 +13,7 @@ export interface Extra {
   drop?: () => void;
 }
 
-export function Extras({ items }: { items: Extra[] }) {
+export function Extras({ items, fold = false }: { items: Extra[]; fold?: boolean }) {
   const t = useT('stepCards');
   const [opened, setOpened] = useState<string[]>([]);
   const shown = items.filter(item => item.on || opened.includes(item.key));
@@ -39,17 +40,23 @@ export function Extras({ items }: { items: Extra[] }) {
       ))}
 
       {rest.length ? (
-        <div className="inline inline--tight">
-          {rest.map(item => (
-            <Button
-              key={item.key} size="sm" variant="ghost"
-              onClick={() => { setOpened([...opened, item.key]); item.add(); }}
-            >
-              + {item.label}
-            </Button>
-          ))}
-        </div>
+        <FoldIf fold={fold} names={rest.map(item => item.label)}>
+          <div className="inline inline--tight">
+            {rest.map(item => (
+              <Button
+                key={item.key} size="sm" variant="ghost"
+                onClick={() => { setOpened([...opened, item.key]); item.add(); }}
+              >
+                + {item.label}
+              </Button>
+            ))}
+          </div>
+        </FoldIf>
       ) : null}
     </div>
   );
+}
+
+function FoldIf({ fold, names, children }: { fold: boolean; names: string[]; children: ReactNode }) {
+  return fold ? <MoreBox names={names}>{children}</MoreBox> : <>{children}</>;
 }

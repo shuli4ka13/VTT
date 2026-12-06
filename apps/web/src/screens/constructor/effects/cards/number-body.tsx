@@ -8,6 +8,7 @@ import { inputBadges } from '../../slots.tsx';
 import type { SlotContext } from '../../slots.tsx';
 import type { EditFn } from '../words.ts';
 import { useStepName } from './step-name.tsx';
+import { BodyRow, NameRow } from './body-parts.tsx';
 import { useT } from '../../../../i18n/author.ts';
 
 type Loose = Record<string, unknown>;
@@ -54,9 +55,7 @@ export function NumberBody({ step, context, edit, onAddParam, takenNames }: {
 
   return (
     <>
-      <div className="inline inline--tight number-line">
-        {name.input}
-        <span className="number-line__eq">=</span>
+      <BodyRow label={t('formula.label')} hint={t('formula.hint')}>
         <div data-field={t('formula.label')} className="number-line__formula">
           <FormulaField
             value={shown}
@@ -71,15 +70,14 @@ export function NumberBody({ step, context, edit, onAddParam, takenNames }: {
             onCancel={() => setDraft(null)}
           />
         </div>
-      </div>
-      {name.trouble}
-
+      </BodyRow>
       {onAddParam ? unknown.map(found => (
         <Button
           key={found} size="sm" variant="ghost"
           onClick={() => { onAddParam(found, 'number', found); }}
         >{t('takeParam', { name: found })}</Button>
       )) : null}
+      <NameRow input={name.input} trouble={name.trouble} />
     </>
   );
 }

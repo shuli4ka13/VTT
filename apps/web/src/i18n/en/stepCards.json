@@ -178,6 +178,11 @@
     "keep": "only the fork — the steps stay"
   },
   "table": {
+    "row": {
+      "which": "Table",
+      "by": "Look the row up",
+      "column": "Column"
+    },
     "which": {
       "label": "Which table",
       "blank": "— which —"
@@ -234,6 +239,11 @@
     "tags": "Call tags",
     "tagsHint": "the receiver and subscriptions see these tags like roll tags",
     "tagsEmpty": "no tags"
+  },
+  "body": {
+    "more": "more: {{names}}",
+    "tableDie": "roll a die",
+    "tableNumber": "by number"
   },
   "extras": {
     "remove": "remove «{{name}}»"

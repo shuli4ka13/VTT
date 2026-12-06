@@ -168,7 +168,7 @@ describe('эффекты пресетов собираются руками: Sha
   };
 
   const nameStep = (card: () => HTMLElement, name: string): void => {
-    const own = card().querySelector<HTMLElement>('.number-line input.input');
+    const own = card().querySelector<HTMLElement>('.body-name input.input');
     if (own) { within(card()).type(own, name); return; }
     within(card()).clickName();
     within(card()).type(card().querySelector<HTMLElement>('.step-name input')!, name);
@@ -190,7 +190,6 @@ describe('эффекты пресетов собираются руками: Sha
     within(handlerAt(1)).click('+ бросок');
     within(at(1, 1)()).select('Кто бросает', '@holder');
     within(at(1, 1)()).select('Что бросает', 'die:lead_die');
-    within(at(1, 1)()).click('+ прибавка');
     within(at(1, 1)()).formula('Прибавка', '@holder.death_penalty');
     within(at(1, 1)()).select('Метки', 'spasbrosok');
     nameStep(at(1, 1), 'спас_бросок');

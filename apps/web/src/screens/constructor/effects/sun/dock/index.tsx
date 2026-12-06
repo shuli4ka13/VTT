@@ -20,6 +20,7 @@ export interface SunDockProps {
   onOpenForm: (step: number | null) => void;
   onLit?: (lit: Lit | null) => void;
   onSelect?: (key: string | null) => void;
+  noTrial?: boolean;
 }
 
 type Tab = 'trial' | 'says' | 'problems' | 'used';
@@ -41,15 +42,15 @@ export function rayOfWhere(system: System, effectId: string, sun: Sun, where: Wh
   return rayKey(system, effectId, effect, handler === undefined ? { part: 'steps' } : { part: 'handler', handler }, index);
 }
 
-export function SunDock({ system, effectId, sun, onOpenEffect, onOpenForm, onLit, onSelect }: SunDockProps): ReactElement {
+export function SunDock({ system, effectId, sun, onOpenEffect, onOpenForm, onLit, onSelect, noTrial = false }: SunDockProps): ReactElement {
   const t = useT('sunWindow');
   const found = useProblems().filter(problem => problem.where.effect === effectId);
   const [chosen, setChosen] = useState<Tab | null>(null);
   const [fold, setFolded] = useState<boolean | null>(null);
-  const tab: Tab = chosen ?? (found.length ? 'problems' : 'trial');
+  const tab: Tab = chosen ?? (found.length ? 'problems' : noTrial ? 'says' : 'trial');
   const folded = fold ?? found.length === 0;
   const tabs: { key: Tab; label: string }[] = [
-    { key: 'trial', label: t('dock.trial') },
+    ...(noTrial ? [] : [{ key: 'trial' as const, label: t('dock.trial') }]),
     { key: 'says', label: t('dock.says') },
     { key: 'problems', label: t('dock.problems', { n: found.length }) },
     { key: 'used', label: t('dock.used') },

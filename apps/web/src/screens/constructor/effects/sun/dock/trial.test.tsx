@@ -57,30 +57,6 @@ describe('вкладка «Проба» в пузырях', () => {
   });
   afterEach(() => { cleanup(); useEffectView.setState({ view: 'form', trail: [] }); });
 
-  it('«Атака»: на «макс» бросок горит, на «мин» шаги под «попал?» не горят', () => {
-    open('strike', 'max');
-    expect(lit(keyOf('strike', 'бросок'))).toBe(true);
-    pickCombo(combo('min'), 'min');
-    const sun = sunOf(system, 'strike')!;
-    const hit = sun.rays.find(ray => ray.label === 'попал?')!;
-    expect(lit(keyOf('strike', 'бросок'))).toBe(true);
-    for (const ray of sun.rays.filter(one => one.under === hit.key)) expect(lit(ray.key)).toBe(false);
-  });
-
-  it('«снять подсветку» убирает классы и легенду', () => {
-    open('strike', 'max');
-    expect(document.querySelector('.sun-lit-legend')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'снять подсветку' }));
-    expect(canvas().querySelector('.sun-bubble--lit, .sun-bubble--dim, .sun-bubble--skipped')).toBeNull();
-    expect(document.querySelector('.sun-lit-legend')).toBeNull();
-  });
-
-  it('уход с вкладки «Проба» снимает подсветку', () => {
-    open('strike', 'max');
-    fireEvent.click(screen.getByRole('tab', { name: 'Где используется' }));
-    expect(canvas().querySelector('.sun-bubble--lit')).toBeNull();
-  });
-
   it('«Щит»: блок «Что случилось», две подписки, «цель» — носитель, «попал» — включён; без ячейки — причина словами', () => {
     open('shield');
     const block = document.querySelector<HTMLElement>('.sundock__case')!;

@@ -107,8 +107,8 @@
     "say": "Make a roll and a check: “Check die” against the target's armor class.",
     "roll": "Press “+ step at the end” and pick the step in the menu — roll. A roll appears: “Who acts” rolls “Check die”.",
     "check": "Now “+ step at the end” again and pick the step in the menu — check. It will compare this roll with 10.",
-    "formula": "In the “Check” line click the number to the right of the sign: the formula opens as a line at the top, and the number 10 is selected in it.",
-    "formulaHint": "The threshold is what stands to the right of the sign. Don't type field names — choose them in the suggestions when you start typing.",
+    "formula": "In the “Threshold” row click the number: the formula opens as a line at the top, and the number 10 is selected in it.",
+    "formulaHint": "The threshold is what the roll is compared with. Don't type field names — choose them in the suggestions when you start typing.",
     "type": "Start typing “armor” — the number will be replaced — and in the group named after “Target” choose “Armor class”.",
     "enter": "Press Enter or “done”.",
     "result": "A die roll and a check: the result against the target's armor class."

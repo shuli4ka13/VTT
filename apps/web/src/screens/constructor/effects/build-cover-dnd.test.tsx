@@ -34,7 +34,7 @@ const textOf = (el: Element): string => (el.textContent ?? '').replace(/\s+/g, '
 
 const nameStep = (card: HTMLElement, name: string): void => {
   const title = (card.querySelector('.step-fold, .card__head, .step-row__title')?.textContent ?? '').replace(/^[▾▸]\s*/, '').split('·')[0]!.trim();
-  const own = card.querySelector<HTMLElement>('.number-line input.input');
+  const own = card.querySelector<HTMLElement>('.body-name input.input');
   if (own) { within(card).type(own, name); return; }
   within(card).clickName();
   const fresh = stepCard(new RegExp(`^${title} · `), card.parentElement ?? document);
@@ -293,7 +293,6 @@ describe('эффекты D&D собираются в конструкторе р
     within(card).select('Кто бросает', '');
     within(card).select('Что бросает', 'own-die');
     within(card).formula('Своя кость', '@кость_урона');
-    within(card).click('+ прибавка');
     within(card).formula('Прибавка', '@прибавка_к_кости_стрелы');
     nameStep(stepCard(/^2 · /), 'общий бросок');
     within(stepCard(/^2 · /)).click('↑');
@@ -309,7 +308,6 @@ describe('эффекты D&D собираются в конструкторе р
     within(card).select('Кто бросает', '@deystvuyuschiy');
     within(card).select('Что бросает', 'own-die');
     within(card).formula('Своя кость', '@кость_урона');
-    within(card).click('+ прибавка');
     within(card).formula('Прибавка', '@прибавка_к_кости_стрелы');
     marks(stepCard(/^4 · /), 'uron', 'zaklinanie');
     nameStep(stepCard(/^4 · /), 'стрела');
@@ -529,7 +527,7 @@ describe('эффекты D&D собираются в конструкторе р
     const roll = stepCard(/^2 · Бросок/);
     const chip = within(roll).field('Кто бросает');
     expect(chip.querySelector<HTMLInputElement>('[role="combobox"]')!.value).toBe('Кто действует');
-    expect(roll.querySelector('.number-line__formula')!.firstElementChild).toBe(chip);
+    expect(roll.querySelector('.body-row')).toBe(chip);
     expect(roll.textContent).not.toContain('Против кого');
     expect(within(roll).field('Ещё метки')).toBeTruthy();
     expect(useWorld.getState().system.effects.hide!.steps![0]).not.toHaveProperty('against');

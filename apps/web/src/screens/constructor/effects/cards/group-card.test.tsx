@@ -3,6 +3,7 @@ import { within as cards, comboOptions, pickCombo } from '../../../../testing/ca
 import { describe, it, expect } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { GroupCard } from './group-card.tsx';
+import { openAll } from '../../../../testing/render-open.tsx';
 import { groupSteps } from '../../cards.ts';
 import { factsOf } from '../../slots.tsx';
 import type { System, Effect, Step } from '@vtt/schema';
@@ -44,9 +45,9 @@ describe('GroupCard', () => {
     expect(groups.map(g => g.kind)).toEqual(['roll', 'check', 'change']);
     render(<GroupCard group={groups[1]!} position={2} system={system} effect={effect} steps={effect.steps ?? []} sheets={sheets}
       earlier={[]} problem={null} edit={() => {}} onDelete={() => {}} />);
-    const line = document.querySelector('.check-line')!;
+    const line = document.body;
     for (const label of ['Что проверяем', 'Знак', 'С чем']) expect(line.querySelector(`[data-field="${label}"]`), label).toBeTruthy();
-    expect(cards().field('Знак').querySelector<HTMLElement>('[role="combobox"]')!.dataset.value).toBe('atLeast');
+    expect(cards().field('Знак').querySelector('[aria-pressed="true"]')!.textContent).toContain('не меньше');
     expect(document.body.textContent).not.toContain('Кто бросает');
     expect(document.body.textContent).not.toContain('Против кого');
   });
@@ -173,10 +174,11 @@ describe('GroupCard: условие и ход — не у шага', () => {
     const group = groupSteps(steps)[1]!;
     render(<GroupCard group={group} position={2} system={system} effect={effect} steps={effect.steps ?? []} sheets={sheets}
       earlier={[{ id: 'hit_бросок', type: 'roll', title: 'Бросок' }]} problem={null} edit={() => {}} onDelete={() => {}} />);
+    openAll();
     const text = document.body.textContent ?? '';
     for (const gone of ['Шаги ниже идут при', 'Что сказать при остановке', 'Только если', 'Всегда успех, если', 'Всегда провал, если на кости', 'Степени успеха']) expect(text).not.toContain(gone);
     expect(screen.queryByPlaceholderText('например: не хватает ячейки')).toBeNull();
-    for (const label of ['Проверка', 'Успех, если на кости не меньше', 'Провал, если на кости не больше']) expect(cards().field(label)).toBeTruthy();
+    for (const label of ['Что', 'Успех, если на кости не меньше', 'Провал, если на кости не больше']) expect(cards().field(label)).toBeTruthy();
   });
 });
 
@@ -534,7 +536,7 @@ describe('GroupCard: взять из таблицы', () => {
     render(<GroupCard group={group} position={1} system={withTable} effect={effect} steps={effect.steps ?? []} sheets={sheets}
       earlier={[]} problem={null} edit={(_, change) => change(step as never)} onDelete={() => {}} />);
     expect(screen.getByDisplayValue('Броски')).toBeTruthy();
-    pickCombo(screen.getByDisplayValue('по числу или формуле'), 'dice');
+    fireEvent.click(screen.getByText('бросить кость'));
     expect(step.table).toBe('броски');
     expect(step.value).toBeUndefined();
     expect(step.dice).toBeDefined();

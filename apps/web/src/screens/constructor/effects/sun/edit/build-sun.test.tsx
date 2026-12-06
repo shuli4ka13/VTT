@@ -7,6 +7,7 @@ import type { System, Effect } from '@vtt/schema';
 import { useWorld } from '../../../../../store/world.ts';
 import { useEffectView } from '../../../../../store/effect-view.ts';
 import { useEffectUndo } from '../../../../../store/effect-undo.ts';
+import { useOpened } from '../../../../../store/opened.ts';
 import { openAll } from '../../../../../testing/render-open.tsx';
 import { within, stepCard, askWith } from '../../../../../testing/cards.ts';
 import { folded } from '../../../../../testing/folded.ts';
@@ -29,6 +30,7 @@ const start = (systemId: string, without: string[]): Effect[] => {
   }));
   useEffectView.setState({ view: 'form', trail: [] });
   useEffectUndo.setState({ stacks: {} });
+  useOpened.setState({ opened: {} });
   render(<EffectsTab />);
   openAll();
   return goal;
@@ -42,7 +44,7 @@ const dump = (what: unknown) => {
 
 const nameStep = (card: HTMLElement, name: string): void => {
   const title = (card.querySelector('.step-fold, .card__head, .step-row__title')?.textContent ?? '').replace(/^[▾▸]\s*/, '').split('·')[0]!.trim();
-  const own = card.querySelector<HTMLElement>('.number-line input.input');
+  const own = card.querySelector<HTMLElement>('.body-name input.input');
   if (own) { within(card).type(own, name); return; }
   within(card).clickName();
   const fresh = stepCard(new RegExp(`^${title} · `), stepRoot());
@@ -52,6 +54,7 @@ const nameStep = (card: HTMLElement, name: string): void => {
 const head = (ui: ReturnType<typeof within>, id: string, goal: Effect, buttons: string[] = ['+ кнопкой']) => {
   for (const one of buttons) ui.click(one);
   showBubbles();
+  pickCenter();
   inPanel().type(document.querySelector<HTMLInputElement>('input[placeholder="как зовётся эффект"]')!, goal.label!);
   if (!inPanel().has('имя в формулах…') && inPanel().has('свойства')) inPanel().click('свойства');
   inPanel().click('имя в формулах…');
@@ -223,7 +226,7 @@ describe('эффекты пресетов собираются в пузырях
     guard('=не @в_дальности');
     add('стоп');
     softStop('цель вне дальности');
-    outside(4);
+    outside(/^если /);
     add('Бросок атаки', 'call');
     within(here()).formula(within(here()).arg('Бонус атаки'), '@attack_with');
     within(here()).formula(within(here()).arg('Способ атаки'), '@дальность');
@@ -241,7 +244,7 @@ describe('эффекты пресетов собираются в пузырях
       within(outcome()).select(within(outcome()).cell('Откуда', at), `Бросок атаки — ${said}`);
       within(outcome()).type(within(outcome()).cell('Как назвать «нет»', at), no);
     });
-    pickRay(7);
+    pickRay(6);
     guard('Бросок атаки — попал');
     add('бросок');
     within(here()).select('Кто бросает', '@deystvuyuschiy');
@@ -249,7 +252,6 @@ describe('эффекты пресетов собираются в пузырях
     within(here()).formula('Своя кость', '@damage_dice');
     within(here()).click('+ сколько раз');
     within(here()).formula('Сколько раз', '@dice');
-    within(here()).click('+ прибавка');
     within(here()).formula('Прибавка', '@damage_with');
     marks(here(), 'uron', 'oruzhie', '=@dalnost', '=@svoystva', '=if(@бросок.krit, "krit", "")');
     nameStep(here(), 'урон');

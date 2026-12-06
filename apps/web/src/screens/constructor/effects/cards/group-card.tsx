@@ -24,6 +24,7 @@ import { ShowBody } from './show-body.tsx';
 import { StopStrip, StepHead, FlowActions } from './flow-parts.tsx';
 import { ResultChips } from './result-chips.tsx';
 import { StepRow, StepFrame } from './step-shell.tsx';
+import { TrialText } from './trial-text.tsx';
 import type { Plate } from './step-shell.tsx';
 import type { ResultOutput } from './result-chips.tsx';
 import { titleOf, STEP_TITLES, CARD_TITLES } from '../words.ts';
@@ -138,7 +139,7 @@ export function GroupCard({
   const body = (
     <>
       {problem ? <Verdict tone="bad" action={problemAction}>{problem.text}</Verdict> : null}
-      {group.kind === 'check' ? <CheckBody step={step} context={context} edit={edit} system={system} asIf={asIf} /> : null}
+      {group.kind === 'check' ? <CheckBody step={step} context={context} edit={edit} system={system} asIf={asIf} takenNames={takenNames} /> : null}
       {group.kind === 'roll' ? <RollBody step={step} context={context} edit={edit} {...(takenNames ? { takenNames } : {})} /> : null}
       {group.kind === 'seen' ? <SeenBody step={step} context={context} edit={edit} /> : null}
       {group.kind === 'change' ? <ChangeBody group={group} context={context} edit={edit} withNumber={withNumber} system={system} onAddParam={onAddParam} onOpenEffect={onOpenEffect} lane={lane} /> : null}
@@ -146,13 +147,13 @@ export function GroupCard({
         ? <NumberBody step={step} context={context} edit={edit} onAddParam={onAddParam}
           {...(takenNames ? { takenNames } : {})} />
         : null}
-      {group.kind === 'table' ? <TableBody step={step} context={context} edit={edit} system={system} /> : null}
+      {group.kind === 'table' ? <TableBody step={step} context={context} edit={edit} system={system} takenNames={takenNames} /> : null}
       {group.kind === 'ask' ? <AskBody step={step} context={context} edit={edit} system={system} /> : null}
       {group.kind === 'show' ? <ShowBody step={step} context={context} edit={edit} system={system} /> : null}
     </>
   );
 
-  const nameNode = group.kind === 'number' || group.kind === 'roll' ? null : <StepName group={group} effect={effect} system={system} steps={steps} edit={edit} branches={byOutput} active={activeOutput} readers={readers} />;
+  const nameNode = <StepName group={group} effect={effect} system={system} steps={steps} edit={edit} branches={byOutput} active={activeOutput} readers={readers} />;
 
   if (asIf) {
     return (
@@ -179,7 +180,7 @@ export function GroupCard({
   if (folded) {
     return (
       <StepRow
-        foldKey={foldKey} plate={pill} title={shown} said={said} trial={trial} bad={Boolean(problem)} name={called}
+        foldKey={foldKey} plate={pill} title={shown} trial={trial} bad={Boolean(problem)} name={called}
         onOpen={onFold}
       />
     );
@@ -281,7 +282,7 @@ function SplitStrip({ step, position, system, effect, earlier, edit, actions, tr
         </>
       )}
       <span className="spacer" />
-      {trial !== undefined ? <span className="step-row__trial">{trial}</span> : null}
+      {trial !== undefined ? <span className="step-row__trial"><TrialText text={trial} /></span> : null}
       {actions}
     </div>
   );
@@ -293,11 +294,14 @@ function StepName({ group, effect, system, steps, edit, branches, active, reader
   const id = group.step.id ? String(group.step.id) : '';
   const calledId = group.step.type === 'emit' ? (group.step as { effect?: unknown }).effect : undefined;
   const returns = typeof calledId === 'string' ? system.effects[calledId]?.returns ?? [] : [];
-  const own = resultsOf(system, effect.params ?? [], group.step, steps).filter(one => one.path);
+  const inBody = group.kind === 'roll' || group.kind === 'number' || group.kind === 'check' || group.kind === 'table';
+  const whole = group.kind === 'roll' || group.kind === 'number';
+  const own = resultsOf(system, effect.params ?? [], group.step, steps).filter(one => whole || one.path);
   const outputs: ResultOutput[] = [
     ...returns.map(column => ({ ...column, path: `.${column.key}` })),
-    ...own.map(one => ({ key: one.path, path: one.path, label: withoutYesNo(one.label), kind: one.kind, ...(one.from ? { from: one.from } : {}) })),
+    ...own.map(one => ({ key: one.path || 'whole', path: one.path, label: withoutYesNo(one.label), kind: one.kind, ...(one.from ? { from: one.from } : {}) })),
   ];
+  if (inBody && (!id || !outputs.length)) return null;
   if (!id && group.step.type !== 'apply' && !outputs.length) return null;
   const keys = [...(effect.steps ?? []), ...(effect.cost ?? [])].map(s => String(s.id ?? '')).filter(Boolean).concat((effect.params ?? []).map(p => p.key));
   const others = [...namedSteps(effect).filter(one => one.id !== id), ...loopNames(effect)];
@@ -319,7 +323,7 @@ function StepName({ group, effect, system, steps, edit, branches, active, reader
         <span className="step-gives__label">{label}</span>
         <div className="inline inline--tight step-name">
           <ResultChips name={said} stepId={id} outputs={outputs} system={system} {...(branches ? { branches } : {})} active={active}
-            onName={() => setOpen(true)} nameSlot={field} />
+            {...(inBody ? { bare: true } : { onName: () => setOpen(true), nameSlot: field })} />
         </div>
       </div>
     );

@@ -1,0 +1,30 @@
+{
+  "mark": {
+    "if": "если",
+    "else": "иначе"
+  },
+  "head": {
+    "of": "шаг {{n}} из {{total}}",
+    "ofMany": "шаги {{n}} из {{total}}",
+    "branch": "ветка",
+    "prev": "Предыдущий шаг",
+    "next": "Следующий шаг",
+    "close": "Закрыть шаг"
+  },
+  "bar": {
+    "label": "Проба эффекта",
+    "moreInputs_one": "ещё {{count}} вход",
+    "moreInputs_few": "ещё {{count}} входа",
+    "moreInputs_many": "ещё {{count}} входов",
+    "moreFields_one": "ещё {{count}} поле",
+    "moreFields_few": "ещё {{count}} поля",
+    "moreFields_many": "ещё {{count}} полей",
+    "result": "итог: {{text}}",
+    "expand": "развернуть",
+    "collapse": "свернуть",
+    "expandTitle": "Показать все входы и поля пробы",
+    "collapseTitle": "Оставить в строке только первые",
+    "side": "{{side}} · {{name}}",
+    "change": "{{side}} · {{name}} {{from}} → {{to}}"
+  }
+}

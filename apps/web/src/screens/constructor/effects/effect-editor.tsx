@@ -3,7 +3,7 @@ import { roleOf, roleWordsOf, unboundHint, plateOf, plateWord } from './roles.ts
 import { linksOf } from './effects-overview.tsx';
 import { useUsage } from '../usage.ts';
 import { IconPick } from '../../../ui/icon-pick.tsx';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { paramsOf, rolesOf, launchOf, activationFor, DURATIONS, REAPPLY } from '@vtt/engine';
 import type { NamePlace as Place } from '@vtt/engine';
@@ -31,7 +31,7 @@ import { ParamsEditor } from './params-editor.tsx';
 import { BoundFormula } from '../bound-field.tsx';
 import { ReturnsEditor } from './returns-editor.tsx';
 import { TrialStrip } from './trial-strip.tsx';
-import { TrialColumnContext } from './trial-column.tsx';
+import { TrialColumnContext, useColumnOf } from './trial-column.tsx';
 import { openStep } from './open-step.ts';
 import { TrialFields, TrialOut } from './trial-fields.tsx';
 import { useTrial } from '../../../engine/trial.ts';
@@ -100,11 +100,7 @@ function PipelineLayout({ id, effect, system, edit, steps }: {
   const compendium = useBook();
   const samples = useWorld(s => s.sheets);
   const view = useTrial(system, compendium, samples, id);
-  const column = useMemo(() => ({
-    steps: view.steps,
-    hidden: view.state.hidden,
-    names: { [view.sheets.actor.id]: view.sheets.actor.name, [view.sheets.target.id]: view.sheets.target.name },
-  }), [view.steps, view.state.hidden, view.sheets.actor, view.sheets.target]);
+  const column = useColumnOf(view);
   return (
     <TrialColumnContext.Provider value={column}>
       <TrialStrip effectId={id} view={view} />

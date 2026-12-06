@@ -1,4 +1,20 @@
 {
+  "body": {
+    "what": "What is rolled",
+    "seg": {
+      "field": "sheet field",
+      "die": "die"
+    },
+    "addend": "Add",
+    "check": {
+      "value": "What",
+      "sign": "Success if",
+      "versus": "Threshold",
+      "outcome": "Outcome",
+      "plain": "success / failure",
+      "steps": "by degrees"
+    }
+  },
   "what": {
     "group": {
       "byInput": "By effect input",
@@ -126,6 +142,7 @@
   },
   "formula": {
     "label": "Formula",
+    "hint": "a number, a sheet field or a step result — all picked from the suggestions",
     "where": "number · how much",
     "placeholder": "start typing a name"
   },
@@ -233,13 +250,6 @@
   "against": {
     "many": "“against” edits do not apply to this comparison: the threshold names more than one sheet",
     "one": "“against” edits on this comparison — against: {{name}}"
-  },
-  "more": {
-    "degrees": "outcome by margins",
-    "succeedOn": "success from {{said}} on the die",
-    "failIf": "has a failure condition",
-    "passWith": "success with margin",
-    "failOn": "failure up to {{said}}"
   },
   "contest": {
     "rolls": "{{who}} rolls {{what}}",

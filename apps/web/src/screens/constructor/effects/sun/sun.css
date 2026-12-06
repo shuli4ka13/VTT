@@ -127,8 +127,8 @@
 .sun-says__head { cursor: pointer; }
 .sun-says:not([open]) { max-height: none; }
 
-.sun__body { grid-template-columns: minmax(170px, 17%) minmax(0, 1fr) minmax(380px, 34%); }
-.sun__body--shut { grid-template-columns: auto minmax(0, 1fr) minmax(380px, 34%); }
+.sun__body { grid-template-columns: minmax(170px, 17%) minmax(0, 1fr) minmax(380px, 440px); }
+.sun__body--shut { grid-template-columns: auto minmax(0, 1fr) minmax(380px, 440px); }
 .sun__body--bare { grid-template-columns: minmax(170px, 17%) minmax(0, 1fr); }
 .sun__body--shut.sun__body--bare { grid-template-columns: auto minmax(0, 1fr); }
 
@@ -227,3 +227,19 @@
 .sun-lines line { stroke: var(--border); stroke-width: 1; stroke-dasharray: none; }
 .sun-says { box-shadow: var(--shadow-1); border: 0; opacity: 1; }
 .sun-legend-note__ring { border: 1.5px solid var(--border-strong); box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--border-strong); }
+
+.sun-step { display: flex; flex-direction: column; gap: var(--s-2); }
+.sun-step__head { display: flex; align-items: center; gap: var(--s-2); }
+.sun-step__head .spacer { flex: 1; }
+.sun-step__pill { padding: 2px var(--s-3); border-radius: var(--r-1); background: var(--accent-soft); color: var(--accent-strong); font-size: var(--fs-1); font-weight: 600; }
+.sun-step__count { font-size: var(--fs-1); color: var(--text-muted); }
+.sun-step__title { margin: 0; font-family: var(--font-head); font-size: var(--fs-5); font-weight: 700; line-height: 1.25; }
+
+.sun-bar { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-3); padding: var(--s-3) var(--s-5); background: var(--accent-faint); border-top: 1px solid var(--accent-line); font-size: var(--fs-1); }
+.sun-bar__title { font-family: var(--font-head); font-size: var(--fs-4); font-weight: 700; }
+.sun-bar__pair { padding: 1px var(--s-2); border-radius: var(--r-1); background: var(--surface); }
+.sun-bar__more { color: var(--text-muted); }
+.sun-bar__sep { width: 1px; height: 20px; background: var(--accent-line); }
+.sun-bar__result { min-width: 0; font-size: var(--fs-1); }
+.sun-bar__result--bad { color: var(--danger); }
+.sun-bar .spacer { flex: 1; }

@@ -138,7 +138,7 @@ function forkedLabel(system: System, outputs: readonly ResultOutput[], active: s
   return `${label} → ${column?.label ?? flag}`;
 }
 
-export function ResultChips({ name, stepId = '', outputs, system, branches = {}, active, onName, nameSlot }: {
+export function ResultChips({ name, stepId = '', outputs, system, branches = {}, active, onName, nameSlot, bare = false }: {
   name: string;
   stepId?: string;
   outputs: readonly ResultOutput[];
@@ -147,6 +147,7 @@ export function ResultChips({ name, stepId = '', outputs, system, branches = {},
   active?: string | undefined;
   onName?: (() => void) | undefined;
   nameSlot?: ReactNode;
+  bare?: boolean;
 }) {
   const t = useT('rollCards');
   const [tip, setTip] = useState<string | null>(null);
@@ -163,13 +164,13 @@ export function ResultChips({ name, stepId = '', outputs, system, branches = {},
   };
   return (
     <div className="result-row">
-      <span className="result-row__said">{t('result.caption')}</span>
-      {nameSlot ?? (onName
+      {bare ? null : <span className="result-row__said">{t('result.caption')}</span>}
+      {bare ? null : nameSlot ?? (onName
         ? <button type="button" className="result-row__name" title={t('result.renameTitle')} onClick={onName}>
             {name || t('result.name')}
           </button>
         : <span className="result-row__name" title={t('result.lockedTitle')}>{name}</span>)}
-      <span className="result-row__arrow" aria-hidden="true">→</span>
+      {bare ? null : <span className="result-row__arrow" aria-hidden="true">→</span>}
       <span className="result-row__chips">
         {outputs.map(one => <ResultChip key={one.key} onPick={pick} one={one} system={system} branch={branches[one.key]} active={active} branches={branches} forked={active ? forkedLabel(system, outputs, active) : undefined} />)}
       </span>

@@ -6,6 +6,7 @@ import { ConditionField } from '../../condition-field.tsx';
 import { namesOf } from '../../slots.tsx';
 import type { SlotContext, EarlierStep } from '../../slots.tsx';
 import { quickOf } from './condition-fold.tsx';
+import { TrialText } from './trial-text.tsx';
 import { Select } from '../../../../ui/primitives.tsx';
 import { readGuard, writeGuard } from '../../guard-expr.ts';
 import { yesNo } from '../../condition-field.tsx';
@@ -78,7 +79,7 @@ export function StopStrip({ step, position, problem, edit, actions, trial }: {
       />
       {problem ? <span className="field__error">{problem}</span> : null}
       <span className="spacer" />
-      {trial !== undefined ? <span className="step-row__trial">{trial}</span> : null}
+      {trial !== undefined ? <span className="step-row__trial"><TrialText text={trial} /></span> : null}
       {actions}
     </div>
   );
@@ -96,7 +97,7 @@ export function HeadFrame({ word, bad = false, actions, children, guide, trial }
     <div className={`flow-head${bad ? ' flow-head--bad' : ''}`}>
       <span className="flow-head__word">{word}</span>
       <div className="flow-head__cond" {...(guide ? { 'data-guide': guide } : {})}>{children}</div>
-      {trial !== undefined ? <span className="step-row__trial">{trial}</span> : null}
+      {trial !== undefined ? <span className="step-row__trial"><TrialText text={trial} /></span> : null}
       <div className="flow-head__actions">{actions}</div>
     </div>
   );

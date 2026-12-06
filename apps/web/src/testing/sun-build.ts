@@ -103,7 +103,8 @@ export const where = (mode: 'inside' | 'after'): void => {
 };
 
 const rowButton = (label: string): HTMLElement => {
-  const found = [...panel().querySelectorAll<HTMLElement>('.sun-panel__row button')].find(one => textOf(one) === label);
+  const found = [...panel().querySelectorAll<HTMLElement>('.sun-panel__row button, .step-frame__foot button')]
+    .find(one => textOf(one) === label || textOf(one).startsWith(`${label} `));
   if (!found) throw new Error(`нет кнопки «${label}» в ряду панели`);
   return found;
 };
@@ -114,7 +115,7 @@ export const down = (): void => press(rowButton('↓'));
 
 export const removeStep = (): void => {
   press(rowButton('Удалить шаг'));
-  const sure = panel().querySelector<HTMLElement>('.sun-panel__row .danger-confirm button');
+  const sure = panel().querySelector<HTMLElement>('.sun-panel__row .danger-confirm button, .step-frame__foot .danger-confirm button');
   if (sure) press(sure);
 };
 

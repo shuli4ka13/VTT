@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Button, Card, DangerButton, NamePill } from '../../../../ui/primitives.tsx';
 import { useT } from '../../../../i18n/author.ts';
+import { TrialText } from './trial-text.tsx';
 
 const INTERACTIVE = 'button, input, select, textarea, a, [role="button"], [role="combobox"]';
 
@@ -11,11 +12,10 @@ export function Named({ text }: { text: string }) {
   return <>{parts.map((part, at) => (part.startsWith('«') ? <NamePill key={at}>{part}</NamePill> : <span key={at}>{part}</span>))}</>;
 }
 
-export function StepRow({ foldKey, plate, title, said, trial, bad, name, onOpen }: {
+export function StepRow({ foldKey, plate, title, trial, bad, name, onOpen }: {
   foldKey: string;
   plate: Plate;
   title: string;
-  said: string;
   trial: string | undefined;
   bad: boolean;
   name: string;
@@ -35,8 +35,7 @@ export function StepRow({ foldKey, plate, title, said, trial, bad, name, onOpen 
     >
       <span className={`step-plate step-plate--${plate.tone}`} aria-hidden>{plate.word}</span>
       <b className="step-row__title" data-called={name}><Named text={title} /></b>
-      <span className="step-fold__summary step-row__said">{said}</span>
-      {trial !== undefined ? <span className="step-row__trial">{trial}</span> : null}
+      {trial !== undefined ? <span className="step-row__trial"><TrialText text={trial} /></span> : null}
     </div>
   );
 }
@@ -72,14 +71,14 @@ export function StepFrame({ called, foldKey, tone, plate, title, said, trial, la
           <span className={`step-plate step-plate--${plate.tone}`} aria-hidden>{plate.word}</span>
           <b className="step-row__title" data-called={called}><Named text={title} /></b>
           <span className="spacer" />
-          {trial !== undefined ? <span className="step-row__trial">{trial}</span> : null}
+          {trial !== undefined ? <span className="step-row__trial"><TrialText text={trial} /></span> : null}
         </div>
-        {said ? <p className="step-frame__said">{said}</p> : null}
+        {said ? <p className="step-frame__said"><Named text={said} /></p> : null}
         {body}
         {shown ? (
           <div className="step-frame__trial">
             <span className="step-frame__trial-title">{t('shell.inTrial')}</span>
-            <span className="step-frame__trial-text">{shown}</span>
+            <span className="step-frame__trial-text"><TrialText text={shown} /></span>
           </div>
         ) : null}
         {gives}

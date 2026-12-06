@@ -6,6 +6,7 @@ import type { Said } from './bubble.tsx';
 import { KIND_LOOK, KIND_ORDER } from './kinds.ts';
 import type { Placed } from './layout.ts';
 import type { Early } from './early.ts';
+import { useMark } from './numbers.ts';
 
 export interface InspectorProps {
   system: System;
@@ -89,6 +90,7 @@ function Seams({ system, sun, onOpenEffect }: { system: System; sun: Sun; onOpen
 function RayInfo({ system, placed, onOpenEffect, onOpenForm, early }: InspectorProps & { placed: Placed }): ReactElement | null {
   const t = useT('sun');
   const ray = placed.ray;
+  const mark = useMark(ray ?? { key: '', number: 0 });
   if (!ray) return null;
   const once = ray.bubbles.filter((one, at) => !one.seam || ray.bubbles.findIndex(other => other.seam?.by === one.seam!.by) === at);
   const byRole = ROLES.map(role => [role, once.filter(one => one.role === role)] as const).filter(([, list]) => list.length);
@@ -103,7 +105,7 @@ function RayInfo({ system, placed, onOpenEffect, onOpenForm, early }: InspectorP
   );
   return (
     <Card>
-      <CardHead title={`${ray.number}. ${ray.label}`} sub={t('insp.stage', { stage: SUN_STAGES[ray.stage] })} />
+      <CardHead title={mark.text ? `${mark.text}. ${ray.label}` : ray.label} sub={t('insp.stage', { stage: SUN_STAGES[ray.stage] })} />
       {late ? <p className="sun-late" role="alert">{t('late.note', { name: late.name, n: late.number, label: late.label })}</p> : null}
       {byRole.length === 0 ? <p className="muted">{t('insp.noCompanions')}</p> : null}
       {byRole.map(([role, list]) => (

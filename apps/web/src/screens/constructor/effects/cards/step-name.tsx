@@ -46,7 +46,8 @@ export function NameField(props: Parameters<typeof useNameInput>[0]) {
   return <>{input}{trouble}</>;
 }
 
-export function useStepName({ step, context, edit, takenNames }: {
+export function useStepName({ step, context, edit, takenNames, optional = false }: {
+  optional?: boolean;
   step: { id?: unknown; label?: unknown };
   context: SlotContext;
   edit: EditFn;
@@ -60,6 +61,7 @@ export function useStepName({ step, context, edit, takenNames }: {
   const others = namedSteps(context.effect).filter(one => one.id !== current);
   return useNameInput({
     shown: current ? stepSaid(step) : '',
+    optional,
     check: typed => stepNameTrouble(typed, step, [...others, ...loopNames(context.effect)]),
     onCommit: typed => edit(0, target => applyName(target as unknown as Record<string, unknown>, STEP_KEYS, typed, keys)),
   });

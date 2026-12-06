@@ -28,6 +28,7 @@ describe('«Проверка»: ступени списком', () => {
   it('список ступеней пишется в degrees и снимается вместе с ключом', () => {
     open(system => { delete (system.effects.saving_throw!.steps!.find((s: any) => s.type === 'check') as any).degrees; });
     expect(checkOf().degrees).toBeUndefined();
+    fireEvent.click(button('ступенями')!);
     fireEvent.click(button('+ ступень')!);
     expect(checkOf().degrees).toHaveLength(1);
     fireEvent.click(document.querySelector('[aria-label="убрать ступень"]')!);

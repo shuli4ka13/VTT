@@ -187,9 +187,19 @@ button.effects-table__row:hover { background: var(--accent-faint); }
 .effect-steps .step-row { gap: 10px; min-height: var(--control-h); padding: 5px 8px; border-bottom: 1px solid var(--surface-sunken); background: var(--surface); cursor: pointer; }
 .effect-steps .step-row:hover, .effect-steps .step-row:focus-visible { background: var(--surface-sunken); }
 .effect-steps .step-row--bad { box-shadow: inset 3px 0 0 var(--danger); }
-.step-row__title { flex: none; font-size: var(--fs-3); font-weight: 600; }
-.step-row__said { flex: 1; }
+.step-row__title { flex: 1 1 0; min-width: 0; font-size: var(--fs-3); font-weight: 600; }
 .step-row__trial { flex: none; max-width: 40%; margin-left: auto; padding-left: var(--s-4); border-left: 1px solid var(--accent-line); color: var(--accent-strong); font-size: var(--fs-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.step-row > .step-row__trial { flex: 0 0 40%; line-height: 1.35; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; }
+.trial-die { display: inline-flex; align-items: center; justify-content: center; min-width: var(--s-6); height: var(--s-6); padding: 0 3px; margin-right: 2px; border-radius: var(--r-1); background: var(--surface); border: 1px solid var(--border-strong); font-weight: 700; font-size: var(--fs-1); color: var(--text); vertical-align: middle; }
+.body-row__hint { grid-column: 2; font-size: var(--fs-1); color: var(--text-muted); }
+.body-note { display: block; padding-left: calc(var(--label-w) + var(--s-4)); font-size: var(--fs-2); color: var(--text-muted); }
+.body-row > .seg-pick { justify-self: start; width: auto; max-width: none; }
+.body-row .roll-what { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-3); }
+.body-row .roll-what .roll-pick { flex: 1 1 220px; min-width: 0; }
+.body-name { display: flex; align-items: center; gap: var(--s-3); padding-left: calc(var(--label-w) + var(--s-4)); font-size: var(--fs-2); color: var(--text-muted); flex-wrap: wrap; }
+.body-name .input { width: var(--field-w); max-width: 100%; }
+.body-more { padding-left: calc(var(--label-w) + var(--s-4)); }
+.body-more .btn { padding-left: 0; }
 .step-frame__box { display: flex; flex-direction: column; gap: var(--s-3); }
 .step-frame__head { gap: 10px; cursor: pointer; }
 .step-frame__head .step-row__trial { margin-left: 0; }
@@ -209,6 +219,9 @@ button.effects-table__row:hover { background: var(--accent-faint); }
 .step-add-end__button { width: 100%; height: var(--control-h); border: 1px dashed var(--accent-line); border-radius: var(--r-2); background: transparent; color: var(--accent-strong); font-size: var(--fs-3); font-weight: 600; cursor: pointer; }
 .step-add-end__button:hover { background: var(--accent-faint); }
 .chain-hint--gap { display: none; }
+.effect-steps .card__lead { flex-wrap: nowrap; }
+.effect-steps .card__sub--inline { flex: 1 1 0; min-width: 0; max-width: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.effect-steps .card__head > .inline { flex: none; }
 .effect-steps:has(.step-gap:hover) .chain-hint--open { display: none; }
 .effect-steps:has(.step-gap:hover) .chain-hint--gap { display: inline; }
 .step-menu { position: absolute; left: 0; right: 0; top: 100%; z-index: 30; }

@@ -60,7 +60,7 @@ describe('раскрытость шагов цепочки', () => {
 
   it('щелчок по свёрнутому шагу раскрывает его на месте, открытым остаётся один', () => {
     start();
-    const summary = (at: number) => document.querySelectorAll<HTMLElement>('.step-fold__summary')[at]!;
+    const summary = (at: number) => document.querySelectorAll<HTMLElement>('.step-row')[at]!;
     act(() => { fireEvent.click(summary(1)); });
     expect(useOpened.getState().opened[KEY(1)]).toBe(true);
     act(() => { fireEvent.click(summary(0)); });

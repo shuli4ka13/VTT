@@ -1,7 +1,7 @@
 import type { System } from '@vtt/schema';
 import { rowTables, columnsOfRead, formOfRef } from '@vtt/engine';
 import { useState } from 'react';
-import { Field, Select, Input } from '../../../../ui/primitives.tsx';
+import { Select, Input } from '../../../../ui/primitives.tsx';
 import { normalizeDice } from '../../value-field.tsx';
 import { unquote } from '../../roll-expr.ts';
 import { asDice, dice } from '../../../../words.ts';
@@ -11,6 +11,8 @@ import type { NameAt } from '@vtt/engine';
 import type { EditFn } from '../words.ts';
 import { dieEntries } from '../../rules/dice-section.tsx';
 import { useT } from '../../../../i18n/author.ts';
+import { BodyRow, NameRow, SegPick } from './body-parts.tsx';
+import { useStepName } from './step-name.tsx';
 
 const loose = (draft: unknown): Record<string, unknown> => draft as Record<string, unknown>;
 
@@ -30,7 +32,7 @@ const viaInputs = (scope: readonly NameAt[] | undefined): [string, string][] => 
   return out;
 };
 
-export function TableBody({ step, context, edit, system }: { step: Record<string, unknown>; context: SlotContext; edit: EditFn; system: System }) {
+export function TableBody({ step, context, edit, system, takenNames }: { step: Record<string, unknown>; context: SlotContext; edit: EditFn; system: System; takenNames?: readonly string[] | undefined }) {
   const t = useT('stepCards');
   const tables = rowTables(system);
   const by = step.dice !== undefined ? 'dice' : 'value';
@@ -50,10 +52,37 @@ export function TableBody({ step, context, edit, system }: { step: Record<string
     ...(chosen && !(columns ?? []).some(column => column.key === chosen) ? [[chosen, chosen] as const] : []),
   ];
   const ownText = own ? asDice(unquote(String((step.dice as { expr?: unknown }).expr ?? ''))) : '';
-  return (
-    <div className="row">
-      <Field label={t('table.which.label')} needed={!step.table}>
+  const name = useStepName({ step, context, edit, takenNames, optional: true });
+  const numberRow = by === 'dice' ? (
+    <BodyRow label={t('table.die.label')}>
+      <div className="inline inline--tight">
         <Select<string>
+          value={own ? OWN_DIE : picked}
+          options={[['', t('table.die.blank')], ...dieEntries(system).filter(([, c]) => (c.dice ?? []).length === 1).map(([key, c]) => [key, c.label || key] as const), [OWN_DIE, t('table.die.own')]]}
+          onChange={next => edit(0, draft => {
+            if (next === OWN_DIE) loose(draft).dice = { expr: JSON.stringify(dice(1, 6)) };
+            else if (next) loose(draft).dice = next;
+          })}
+        />
+        {own ? (
+          <DiceText value={ownText} onCommit={notation => edit(0, draft => { loose(draft).dice = { expr: JSON.stringify(notation) }; })} />
+        ) : null}
+      </div>
+    </BodyRow>
+  ) : (
+    <BodyRow label={t('table.number.label')}>
+      <ValueField
+        where={t('table.number.where')}
+        value={step.value} context={context}
+        onChange={next => edit(0, draft => { if (next) loose(draft).value = next; else delete loose(draft).value; })}
+      />
+    </BodyRow>
+  );
+  return (
+    <>
+      <BodyRow label={t('table.row.which')} needed={!step.table}>
+        <span data-field={t('table.which.label')}>
+          <Select<string>
           value={whichValue}
           options={[
             ['', t('table.which.blank')],
@@ -66,52 +95,34 @@ export function TableBody({ step, context, edit, system }: { step: Record<string
             else if (next.startsWith(VIA)) loose(draft).table = { expr: next.slice(VIA.length) };
             else loose(draft).table = next;
           })}
-        />
-      </Field>
-      <Field label={t('table.by.label')} hint={t('table.by.hint')}>
-        <Select<string>
+          />
+        </span>
+      </BodyRow>
+      <BodyRow label={t('table.row.by')}>
+        <span data-field={t('table.by.label')}>
+        <SegPick<'value' | 'dice'>
           value={by}
-          options={[['value', t('table.by.value')], ['dice', t('table.by.dice')]]}
+          options={[{ key: 'value', label: t('body.tableNumber') }, { key: 'dice', label: t('body.tableDie') }]}
           onChange={next => edit(0, draft => {
             const d = loose(draft);
             if (next === 'dice') { delete d.value; d.dice = dieEntries(system).find(([, c]) => (c.dice ?? []).length === 1)?.[0] ?? { expr: '"1d6"' }; }
             else { delete d.dice; d.value = d.value ?? { expr: '0' }; }
           })}
         />
-      </Field>
-      <Field label={t('table.column.label')} hint={read?.kind === 'any' ? t('table.column.anyHint') : t('table.column.hint')}>
-        <Select<string>
-          value={chosen}
-          options={columnOptions}
-          onChange={next => edit(0, draft => { if (next) loose(draft).column = next; else delete loose(draft).column; })}
-        />
-      </Field>
-      {by === 'dice' ? (
-        <Field label={t('table.die.label')}>
-          <div className="inline inline--tight">
-            <Select<string>
-              value={own ? OWN_DIE : picked}
-              options={[['', t('table.die.blank')], ...dieEntries(system).filter(([, c]) => (c.dice ?? []).length === 1).map(([key, c]) => [key, c.label || key] as const), [OWN_DIE, t('table.die.own')]]}
-              onChange={next => edit(0, draft => {
-                if (next === OWN_DIE) loose(draft).dice = { expr: JSON.stringify(dice(1, 6)) };
-                else if (next) loose(draft).dice = next;
-              })}
-            />
-            {own ? (
-              <DiceText value={ownText} onCommit={notation => edit(0, draft => { loose(draft).dice = { expr: JSON.stringify(notation) }; })} />
-            ) : null}
-          </div>
-        </Field>
-      ) : (
-        <Field label={t('table.number.label')}>
-          <ValueField
-            where={t('table.number.where')}
-            value={step.value} context={context}
-            onChange={next => edit(0, draft => { if (next) loose(draft).value = next; else delete loose(draft).value; })}
+        </span>
+      </BodyRow>
+      {numberRow}
+      <BodyRow label={t('table.row.column')} hint={read?.kind === 'any' ? t('table.column.anyHint') : t('table.column.hint')}>
+        <span data-field={t('table.column.label')}>
+          <Select<string>
+            value={chosen}
+            options={columnOptions}
+            onChange={next => edit(0, draft => { if (next) loose(draft).column = next; else delete loose(draft).column; })}
           />
-        </Field>
-      )}
-    </div>
+        </span>
+      </BodyRow>
+      <NameRow input={name.input} trouble={name.trouble} />
+    </>
   );
 }
 

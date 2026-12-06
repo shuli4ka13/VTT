@@ -4,6 +4,7 @@ import type { System } from '@vtt/schema';
 import { useT } from '../../../../../i18n/author.ts';
 import { modifierSentence } from '../../../modifier-words.ts';
 import { StepWords, raySaid } from '../windows/step-words.tsx';
+import { useMarks } from '../numbers.ts';
 
 const depthOf = (sun: Sun, ray: SunRay): number => {
   let depth = 0;
@@ -45,6 +46,7 @@ export function Says({ system, effectId, sun, onSelect }: {
 }): ReactElement {
   const t = useT('sunWindow');
   const description = system.effects?.[effectId]?.description;
+  const marks = useMarks();
   if (!sun.rays.length) {
     return (
       <div className="sundock__says">
@@ -68,7 +70,7 @@ export function Says({ system, effectId, sun, onSelect }: {
               data-ray={ray.key}
             >
               <button type="button" className="sundock__line-head" title={t('dock.showOnCanvas')} onClick={() => onSelect?.(ray.key)}>
-                <span className="sundock__num">{ray.number}</span>
+                <span className="sundock__num">{marks?.of.get(ray.key)?.text ?? (marks ? '' : ray.number)}</span>
                 <span className="sundock__label">{ray.label}</span>
               </button>
               <RayLine system={system} effectId={effectId} ray={ray} />

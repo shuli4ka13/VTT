@@ -9,6 +9,7 @@ import { useWorld } from '../../../../../store/world.ts';
 import { useEffectView } from '../../../../../store/effect-view.ts';
 import { useEffectUndo } from '../../../../../store/effect-undo.ts';
 import { useLocale } from '../../../../../store/locale.ts';
+import { useOpened } from '../../../../../store/opened.ts';
 import { load } from '../../../../../testing/round-trip.tsx';
 import { within as cards } from '../../../../../testing/cards.ts';
 import { SunPanel, prefixShape } from './panel.tsx';
@@ -31,7 +32,7 @@ const stepCards = (): HTMLElement[] => [...panel().querySelectorAll<HTMLElement>
 const button = (name: string | RegExp, root: ParentNode = document): HTMLElement =>
   [...root.querySelectorAll<HTMLElement>('button')].find(one => (typeof name === 'string' ? text(one) === name : name.test(text(one))))!;
 
-const row = (): HTMLElement => panel().querySelector<HTMLElement>('.sun-panel__row')!;
+const foot = (): HTMLElement => panel().querySelector<HTMLElement>('.step-frame__foot')!;
 
 const effectNow = (id: string): Effect => useWorld.getState().system.effects[id]!;
 
@@ -39,6 +40,7 @@ const open = (id: string): void => {
   load(structuredClone(dnd), { activeTab: 'effects', activeEffectId: id });
   useEffectView.setState({ view: 'sun', trail: [] });
   useEffectUndo.setState({ stacks: {} });
+  useOpened.setState({ opened: {} });
   render(<EffectsTab />);
   fireEvent.click(document.querySelector<HTMLElement>('.sun-palette--closed button')!);
 };
@@ -51,7 +53,7 @@ describe('правка в пузырях: панель', () => {
     open('strike');
     pick('steps:10');
     expect(stepCards()).toHaveLength(1);
-    expect(text(stepCards()[0]!)).toMatch(/7 · /);
+    expect(text(stepCards()[0]!)).toMatch(/6 · /);
     expect(text(panel())).not.toMatch(/(^|\s)8 · урон/);
     expect(document.querySelector('.sunw')).toBeNull();
     expect(bubble('steps:10').getAttribute('aria-pressed')).toBe('true');
@@ -61,7 +63,7 @@ describe('правка в пузырях: панель', () => {
     open('strike');
     pick('steps:12');
     const card = stepCards()[0]!;
-    const input = card.querySelector<HTMLElement>('.number-line input.input');
+    const input = card.querySelector<HTMLElement>('.body-name input.input');
     expect(input).not.toBeNull();
     cards(card).type(input!, 'сила_удара');
     const step = effectNow('strike').steps![12] as { id?: string; label?: string };
@@ -72,31 +74,30 @@ describe('правка в пузырях: панель', () => {
   it('«↓» переставляет шаг, выбор идёт за ним; «↑» возвращает порядок', () => {
     open('strike');
     const original = structuredClone(effectNow('strike'));
-    pick('steps:13');
-    fireEvent.click(button('↓', row()));
+    pick('steps:12');
+    fireEvent.click(button('↓ ниже', foot()));
     const moved = effectNow('strike');
     expect(moved.steps).not.toEqual(original.steps);
-    const selected = canvas().querySelector<HTMLElement>('.sun-bubble--ray[aria-pressed="true"]');
-    expect(selected).not.toBeNull();
-    fireEvent.click(button('↑', row()));
+    expect(canvas().querySelector('.sun-bubble--ray[aria-pressed="true"]')).not.toBeNull();
+    expect(stepCards()).toHaveLength(1);
+    fireEvent.click(button('↑ выше', foot()));
     expect(effectNow('strike').steps).toEqual(original.steps);
   });
 
-  it('кнопки внутри блока шага, меняющие порядок, снимают выбор: ключ луча уже указывает на другой шаг', () => {
+  it('кнопка «ниже» внутри блока шага тоже оставляет шаг открытым: выбор идёт за ним', () => {
     open('strike');
-    pick('steps:13');
-    const own = stepCards()[0]!.querySelector<HTMLElement>('button[title="ниже"]')!;
-    fireEvent.click(own);
-    expect(document.querySelector('.sun-panel')).toBeNull();
-    expect(canvas().querySelector('.sun-bubble--ray[aria-pressed="true"]')).toBeNull();
+    pick('steps:12');
+    fireEvent.click(stepCards()[0]!.querySelector<HTMLElement>('button[title="ниже"]')!);
+    expect(document.querySelector('.sun-panel')).not.toBeNull();
+    expect(canvas().querySelector('.sun-bubble--ray[aria-pressed="true"]')).not.toBeNull();
   });
 
   it('«Удалить шаг» убирает шаг и даёт «Вернуть», которое возвращает эффект целиком', () => {
     open('strike');
     const original = structuredClone(effectNow('strike'));
     pick('steps:12');
-    fireEvent.click(button('Удалить шаг', row()));
-    fireEvent.click(panel().querySelector<HTMLElement>('.sun-panel__row .danger-confirm button')!);
+    fireEvent.click(button('Удалить шаг', foot()));
+    fireEvent.click(panel().querySelector<HTMLElement>('.step-frame__foot .danger-confirm button')!);
     expect(effectNow('strike').steps!.length).toBe(original.steps!.length - 1);
     expect(screen.getByText(/Шаг удалён/)).toBeTruthy();
     expect(document.querySelector('.sun-panel__step')).toBeNull();
@@ -111,8 +112,8 @@ describe('правка в пузырях: панель', () => {
     const undo = screen.getByRole('button', { name: 'Отменить' }) as HTMLButtonElement;
     const redo = screen.getByRole('button', { name: 'Повторить' }) as HTMLButtonElement;
     expect(undo.disabled).toBe(true);
-    pick('steps:13');
-    fireEvent.click(button('↓', row()));
+    pick('steps:12');
+    fireEvent.click(button('↓ ниже', foot()));
     const moved = structuredClone(effectNow('strike'));
     expect((screen.getByRole('button', { name: 'Отменить' }) as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(screen.getByRole('button', { name: 'Отменить' }));

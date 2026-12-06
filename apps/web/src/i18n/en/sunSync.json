@@ -1,0 +1,28 @@
+{
+  "mark": {
+    "if": "if",
+    "else": "else"
+  },
+  "head": {
+    "of": "step {{n}} of {{total}}",
+    "ofMany": "steps {{n}} of {{total}}",
+    "branch": "branch",
+    "prev": "Previous step",
+    "next": "Next step",
+    "close": "Close step"
+  },
+  "bar": {
+    "label": "Effect trial",
+    "moreInputs_one": "{{count}} more input",
+    "moreInputs_other": "{{count}} more inputs",
+    "moreFields_one": "{{count}} more field",
+    "moreFields_other": "{{count}} more fields",
+    "result": "result: {{text}}",
+    "expand": "expand",
+    "collapse": "collapse",
+    "expandTitle": "Show every input and field of the trial",
+    "collapseTitle": "Keep only the first ones in the row",
+    "side": "{{side}} · {{name}}",
+    "change": "{{side}} · {{name}} {{from}} → {{to}}"
+  }
+}

@@ -31,7 +31,7 @@ const start = (systemId: string, without: string[]): Effect[] => {
 
 const nameStep = (card: HTMLElement, name: string): void => {
   const title = (card.querySelector('.step-fold, .card__head, .step-row__title')?.textContent ?? '').replace(/^[▾▸]\s*/, '').split('·')[0]!.trim();
-  const own = card.querySelector<HTMLElement>('.number-line input.input');
+  const own = card.querySelector<HTMLElement>('.body-name input.input');
   if (own) { within(card).type(own, name); return; }
   within(card).clickName();
   const fresh = stepCard(new RegExp(`^${title} · `));
@@ -187,7 +187,6 @@ describe('эффекты пресетов собираются в констру
     within(card).formula('Своя кость', '@damage_dice');
     within(card).click('+ сколько раз');
     within(card).formula('Сколько раз', '@dice');
-    within(card).click('+ прибавка');
     within(card).formula('Прибавка', '@damage_with');
     card = stepCard(/^7 · /);
     marks(card, 'uron', 'oruzhie', '=@dalnost', '=@svoystva', '=if(@бросок.krit, "krit", "")');
@@ -562,7 +561,6 @@ describe('эффекты пресетов собираются в констру
     within(card).formula('Сколько костей', viaLabels(goal!, damage.count.expr));
     within(card).click('+ оставить');
     within(card).formula('Сколько оставить', viaLabels(goal!, damage.keep.expr));
-    within(card).click('+ прибавка');
     within(card).formula('Прибавка', viaLabels(goal!, damage.bonus.expr));
     card = stepCard(/^3 · /);
     nameStep(card, 'урон');
@@ -573,6 +571,7 @@ describe('эффекты пресетов собираются в констру
     within(card).formula('Что проверяем', '@бросок_бросок');
     within(card).formula('С чем', '@цель.difficulty');
     const ladder = (goal!.steps![3] as unknown as { degrees: { label: string; if: { expr: string } }[] }).degrees;
+    within(stepCard(/^4 · /)).click('ступенями');
     ladder.forEach((degree, at) => {
       within(stepCard(/^4 · /)).click(degree.if.expr === 'да' ? '+ иначе' : '+ ступень');
       const row = stepCard(/^4 · /).querySelectorAll<HTMLElement>('.roll-degree')[at]!;
@@ -667,6 +666,7 @@ describe('эффекты пресетов собираются в констру
     ui.click('+ проверка');
     within(at(3)).formula('Что проверяем', '@бросок_бросок');
     within(at(3)).formula('С чем', '4');
+    within(at(3)).click('ступенями');
     within(at(3)).click('из таблицы по итогу или степеням');
     within(at(3)).select('Ступени', 'outcome');
     nameStep(at(3), 'бросок');
@@ -716,6 +716,7 @@ describe('эффекты пресетов собираются в констру
     const check = (n: number, versus: string, ladder: { label: string; if: { expr: string } }[]): void => {
       within(stepCard(new RegExp(`^${n} · `))).formula('Что проверяем', '@бросок');
       within(stepCard(new RegExp(`^${n} · `))).formula('С чем', versus);
+      within(stepCard(new RegExp(`^${n} · `))).click('ступенями');
       ladder.forEach((degree, at) => {
         within(stepCard(new RegExp(`^${n} · `))).click('+ ступень');
         const row = stepCard(new RegExp(`^${n} · `)).querySelectorAll<HTMLElement>('.roll-degree')[at]!;
@@ -758,7 +759,6 @@ describe('эффекты пресетов собираются в констру
     within(at(2)).formula('Адрес поля', '@deystvuyuschiy.[@pervaya.pole]');
     within(at(2)).select('Второе поле', 'own-field');
     within(at(2)).formula('Адрес второго поля', '@deystvuyuschiy.[@vtoraya.pole]');
-    within(at(2)).click('+ прибавка к итогу');
     within(at(2)).formula('Прибавка к итогу', '@tochnost');
     nameStep(at(2), 'бросок');
     within(at(2)).click('↑');
@@ -767,6 +767,7 @@ describe('эффекты пресетов собираются в констру
     ui.click('+ проверка');
     within(at(3)).formula('Что проверяем', '@бросок');
     within(at(3)).formula('С чем', viaLabels(goal!, verify.versus.expr));
+    within(at(3)).click('ступенями');
     verify.degrees.forEach((degree, n) => {
       within(at(3)).click('+ ступень');
       const row = () => at(3).querySelectorAll<HTMLElement>('.roll-degree')[n]!;

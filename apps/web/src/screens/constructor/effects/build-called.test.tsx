@@ -34,7 +34,7 @@ const textOf = (el: Element): string => (el.textContent ?? '').replace(/\s+/g, '
 
 const nameStep = (card: HTMLElement, name: string): void => {
   const title = (card.querySelector('.step-fold, .card__head, .step-row__title')?.textContent ?? '').replace(/^[▾▸]\s*/, '').split('·')[0]!.trim();
-  const own = card.querySelector<HTMLElement>('.number-line input.input');
+  const own = card.querySelector<HTMLElement>('.body-name input.input');
   if (own) { within(card).type(own, name); return; }
   within(card).clickName();
   const fresh = stepCard(new RegExp(`^${title} · `));
@@ -98,7 +98,6 @@ describe('вызываемые блоки D&D собираются руками'
     ui.click('+ бросок');
     within(at(1)()).select('Кто бросает', '@kto');
     within(at(1)()).select('Что бросает', 'die:lead_die');
-    within(at(1)()).click('+ прибавка');
     within(at(1)()).formula('Прибавка', '@bonus');
     within(at(1)()).select('Метки', 'ataka');
     for (const tag of ['@sposob', 'if(@vplotnuyu == true, "vplotnuyu", "")']) {

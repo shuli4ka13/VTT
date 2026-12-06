@@ -15,6 +15,8 @@ import { ReturnsEditor } from '../../returns-editor.tsx';
 import { canMove, canRemove, carrierPartOf, isBlockHead, moveAtom, rangeOf, removeAtom, removeHandler, removeHook } from './ops.ts';
 import type { Mode } from './ops.ts';
 import type { SunEdit } from './use-sun-edit.ts';
+import { StepHead } from './step-head.tsx';
+import { useMark } from '../numbers.ts';
 
 export interface PanelProps {
   system: System;
@@ -40,11 +42,14 @@ export const prefixShape = (steps: Effect['steps'], upTo: number): string =>
 
 function StepPanel({ system, effectId, effect, ray, edit, mode, onMode, onSelect, onRemoved, onAbout }: PanelProps & { ray: SunRay }): ReactElement {
   const t = useT('sunEdit');
+  const mark = useMark(ray);
   const span = ray.span!;
   const at = carrierPartOf(span)!;
   const cost = at.part === 'cost' || at.part === 'handler-cost';
+  const listed = at.part === 'cost' || at.part === 'steps';
   const range = rangeOf(effect, span);
   const handler = at.part === 'handler' ? effect.on?.[at.handler ?? 0] : undefined;
+  const startAt = at.part === 'steps' ? groupSteps(effect.cost ?? []).filter(card => card.kind !== 'flow').length : 0;
 
   const formEdit = (change: (draft: Effect) => void): void => {
     const live = (): Effect | undefined => useWorld.getState().system.effects[effectId];
@@ -53,7 +58,7 @@ function StepPanel({ system, effectId, effect, ray, edit, mode, onMode, onSelect
     edit(change);
     const after = live();
     if (before && after && stepsOf(after, at).length < stepsOf(before, at).length) onRemoved();
-    if (!cost && after && prefixShape(stepsOf(after, at), span.from) !== sig) onSelect(null);
+    if (!listed && after && prefixShape(stepsOf(after, at), span.from) !== sig) onSelect(null);
   };
 
   const run = (op: (draft: Effect) => string | null, fallback: string | null): void => {
@@ -64,10 +69,12 @@ function StepPanel({ system, effectId, effect, ray, edit, mode, onMode, onSelect
 
   return (
     <>
-      <CardHead
-        title={t('panel.step', { n: ray.number, label: ray.label })}
-        actions={<Button size="sm" variant="ghost" title={t('panel.aboutTitle')} onClick={onAbout}>{t('panel.about')}</Button>}
-      />
+      {listed ? <StepHead ray={ray} onSelect={onSelect} /> : (
+        <CardHead
+          title={mark.text ? t('panel.step', { n: mark.text, label: ray.label }) : ray.label}
+          actions={<Button size="sm" variant="ghost" title={t('panel.aboutTitle')} onClick={onAbout}>{t('panel.about')}</Button>}
+        />
+      )}
       {range ? (
         <div className={`sun-panel__step${cost ? '' : ' sun-panel__step--own'}`} key={`${effectId}|${ray.key}`}>
           <Chain
@@ -79,12 +86,12 @@ function StepPanel({ system, effectId, effect, ray, edit, mode, onMode, onSelect
             edit={editCarrier(formEdit, at)}
             lane={cost ? 'cost' : 'steps'}
             only={range}
-            numberAs={ray.number}
+            startAt={startAt}
             onRoll={handler?.on === SEEN}
           />
         </div>
       ) : <p className="muted">{t('panel.empty')}</p>}
-      {cost ? null : (
+      {cost || listed ? null : (
         <div className="sun-panel__row">
           <Button size="sm" title={t('panel.upTitle')} disabled={!canMove(effect, span)} onClick={() => run(draft => moveAtom(draft, system, effectId, span, -1), ray.key)}>{t('panel.up')}</Button>
           <Button size="sm" title={t('panel.downTitle')} disabled={!canMove(effect, span)} onClick={() => run(draft => moveAtom(draft, system, effectId, span, 1), ray.key)}>{t('panel.down')}</Button>
@@ -106,6 +113,7 @@ function StepPanel({ system, effectId, effect, ray, edit, mode, onMode, onSelect
 
 function HandlerPanel({ system, effectId, effect, ray, edit, onSelect, onAbout }: PanelProps & { ray: SunRay }): ReactElement | null {
   const t = useT('sunEdit');
+  const mark = useMark(ray);
   const index = ray.span!.handler ?? 0;
   const handler = effect.on?.[index];
   if (!handler) return null;
@@ -116,7 +124,7 @@ function HandlerPanel({ system, effectId, effect, ray, edit, onSelect, onAbout }
   return (
     <>
       <CardHead
-        title={t('panel.step', { n: ray.number, label: ray.label })}
+        title={mark.text ? t('panel.step', { n: mark.text, label: ray.label }) : ray.label}
         actions={<Button size="sm" variant="ghost" title={t('panel.aboutTitle')} onClick={onAbout}>{t('panel.about')}</Button>}
       />
       <div key={`${effectId}|${ray.key}`}>
@@ -139,12 +147,13 @@ function HandlerPanel({ system, effectId, effect, ray, edit, onSelect, onAbout }
 
 function HookPanel({ effect, ray, edit, onSelect, onAbout }: PanelProps & { ray: SunRay }): ReactElement {
   const t = useT('sunEdit');
+  const mark = useMark(ray);
   const turn = ray.span!.part === 'detach-on' ? 'detach' : 'attach';
   const title = tt(`effects:hooks.${turn}.title`).toLowerCase();
   return (
     <>
       <CardHead
-        title={t('panel.step', { n: ray.number, label: ray.label })}
+        title={mark.text ? t('panel.step', { n: mark.text, label: ray.label }) : ray.label}
         actions={<Button size="sm" variant="ghost" title={t('panel.aboutTitle')} onClick={onAbout}>{t('panel.about')}</Button>}
       />
       <p className="muted">{tt(`effects:hooks.${turn}.hint`)}</p>

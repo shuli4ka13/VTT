@@ -1,5 +1,6 @@
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useMemo } from 'react';
 import type { TrialStepSaid } from '@vtt/engine';
+import type { TrialView } from './trial-strip.tsx';
 
 export interface TrialColumn {
   steps: TrialStepSaid[];
@@ -8,6 +9,12 @@ export interface TrialColumn {
 }
 
 export const TrialColumnContext = createContext<TrialColumn | null>(null);
+
+export const useColumnOf = (view: TrialView): TrialColumn => useMemo(() => ({
+  steps: view.steps,
+  hidden: view.state.hidden,
+  names: { [view.sheets.actor.id]: view.sheets.actor.name, [view.sheets.target.id]: view.sheets.target.name },
+}), [view.steps, view.state.hidden, view.sheets.actor, view.sheets.target]);
 
 export const useTrialColumn = (): TrialColumn | null => useContext(TrialColumnContext);
 
