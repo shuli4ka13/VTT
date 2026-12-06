@@ -215,12 +215,11 @@
   },
   "tag": {
     "title": "Tags",
-    "sub": "An action tag, for example \"attack\": triggers listen to \"everything with the tag\", roll edits edit \"by tag\". Tag contract — what every action with it must have.",
+    "sub": "words for actions: triggers listen to \"everything with the tag\", roll edits edit \"by tag\"",
     "add": "+ tag",
     "new": "New tag",
     "empty": "No tags with a contract.",
     "rolls": "Roll tags",
-    "rollsSummary": "gathered from tables: {{tables}} · {{n}}",
     "rollsNote": "Roll tags are table rows; they are created in \"Tables\".",
     "fromTable": "from table \"{{table}}\"",
     "has": "What an action with this tag has",
@@ -265,7 +264,11 @@
       "name": "Tag",
       "contract": "Contract: what an action with it must have",
       "where": "Where it is"
-    }
+    },
+    "whereEffect": "effect «{{name}}»",
+    "rollsFrom": "gathered from tables: {{tables}}",
+    "rollsCount_one": "{{count}} tag",
+    "rollsCount_other": "{{count}} tags"
   },
   "desk": {
     "title": "Table rules",

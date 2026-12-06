@@ -31,6 +31,7 @@ export function TagsSection({ system, editSystem }: { system: System; editSystem
   const rows = [...tagWords(system)];
   const sources = [...new Set(rows.map(([, table]) => table))];
   const [open, setOpen] = useState<string | null>(null);
+  const [rollsOpen, setRollsOpen] = useState(false);
   const editTag = (key: string, change: (tag: TagContract) => void) => editSystem(draft => {
     const tag = draft.tags?.[key];
     if (tag) change(tag);
@@ -47,7 +48,7 @@ export function TagsSection({ system, editSystem }: { system: System; editSystem
           setOpen(key);
         })}>{t('tag.add')}</Button>}
       />
-      {tags.length ? (
+      {tags.length || rows.length ? (
         <div className="tags-table" role="table" aria-label={t('tag.title')}>
           <div className="tags-table__row tags-table__row--head" role="row">
             <span>{t('tag.col.name')}</span>
@@ -56,24 +57,39 @@ export function TagsSection({ system, editSystem }: { system: System; editSystem
           </div>
           {tags.map(([key, tag]) => {
             const where = whereOf(system, key).filter(Boolean);
+            const inputs = (tag.inputs ?? []).map(input => saidOf(tag, input.key));
+            const outputs = (tag.outputs ?? []).map(output => saidOf(tag, output.key));
             return (
               <button key={key} type="button" role="row" className="tags-table__row" onClick={() => setOpen(key)}>
                 <b>{tag.label ?? key}</b>
-                <span>{contractSaid(tag)}</span>
-                <span className="faint">{where.join(', ')}</span>
+                <span className="tags-table__contract">
+                  {inputs.map(name => <span key={name} className="tags-table__chip">{name}</span>)}
+                  {outputs.length ? <span className="faint">{t('tag.saidOutputs', { list: outputs.join(', ') })}</span> : null}
+                  {inputs.length || outputs.length ? null : <span className="faint">{t('tag.saidEmpty')}</span>}
+                </span>
+                <span className="faint">{where.map(name => t('tag.whereEffect', { name })).join(', ')}</span>
               </button>
             );
           })}
+          {rows.length ? (
+            <>
+              <button type="button" role="row" className="tags-table__row" aria-expanded={rollsOpen} onClick={() => setRollsOpen(!rollsOpen)}>
+                <b>{t('tag.rolls')}</b>
+                <span>{t('tag.rollsFrom', { tables: sources.join(', ') })}</span>
+                <span className="faint">{t('tag.rollsCount', { count: rows.length })}</span>
+              </button>
+              {rollsOpen ? (
+                <div className="tags-table__more">
+                  <span className="faint">{t('tag.rollsNote')}</span>
+                  <div className="inline inline--tight">
+                    {rows.map(([word, table]) => <Chip key={`${table}:${word}`} title={t('tag.fromTable', { table })}>{rowSaid(system, word)}</Chip>)}
+                  </div>
+                </div>
+              ) : null}
+            </>
+          ) : null}
         </div>
       ) : <span className="faint">{t('tag.empty')}</span>}
-      {rows.length ? (
-        <Fold title={t('tag.rolls')} summary={t('tag.rollsSummary', { n: rows.length, tables: sources.join(', ') })}>
-          <span className="faint">{t('tag.rollsNote')}</span>
-          <div className="inline inline--tight">
-            {rows.map(([word, table]) => <Chip key={`${table}:${word}`} title={t('tag.fromTable', { table })}>{rowSaid(system, word)}</Chip>)}
-          </div>
-        </Fold>
-      ) : null}
 
       {open && system.tags?.[open] ? (
         <Contract

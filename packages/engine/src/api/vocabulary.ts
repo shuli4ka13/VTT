@@ -48,7 +48,7 @@ export type { RowPiece } from '../model/sheet-columns.ts';
 export { choiceTables, columnOf as tableColumnOf, columnsHome, columnsOf as tableColumnsOf, degreeWords, formOf, isNumberKeyed, isRange, isWordTable, keyOf as tableKeyOf, numberTables, ownColumnsOf, rowTables } from '../model/tables.ts';
 export { addFormTable, columnsOfRead, dropForm, formFit, formOfRef, formTables, isPlainRows, makeForm, moveIntoForm, readLabel, renameColumnReads, renameColumnReadsInBook, renameFormColumn, takenKeys, takeOutOfForm } from '../model/table-forms.ts';
 export type { ColumnOwner, FormFit, TableRead } from '../model/table-forms.ts';
-export { ARMOR_OPTIONS, armorOf, CRIT_OPTIONS, critOf, setArmor, setCrit, sheetInputOf } from '../model/toggles.ts';
+export { ARMOR_OPTIONS, armorOf, CRIT_OPTIONS, critOf, DAMAGE_EFFECT, setArmor, setCrit, sheetInputOf } from '../model/toggles.ts';
 export type { ArmorChoice } from '../model/toggles.ts';
 export { isTyped, typedChoices } from '../model/typed-choices.ts';
 export type { Want as ChoiceWant } from '../model/typed-choices.ts';

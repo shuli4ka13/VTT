@@ -214,7 +214,21 @@ export function setArmor(draft: System, choice: ArmorChoice, at: { event: string
   inSystemTongue(draft, () => setArmorIn(draft, choice, at));
 }
 
+export const DAMAGE_EFFECT = 'damage';
+
+function damageShell(): System['effects'][string] {
+  return {
+    label: tr`Урон`,
+    params: [
+      { key: 'list', label: tr`Лист`, kind: 'sheet', role: 'target' },
+      { key: 'amount', label: tr`Сколько урона`, kind: 'number', role: 'amount' },
+    ],
+    steps: [],
+  } as unknown as System['effects'][string];
+}
+
 function setArmorIn(draft: System, choice: ArmorChoice, at: { event: string; armor: string; pool: string }): void {
+  if (!draft.effects?.[at.event] && at.event === DAMAGE_EFFECT) (draft.effects ??= {})[DAMAGE_EFFECT] = damageShell();
   const called = draft.effects?.[at.event];
   const sheet = sheetInputOf(called);
   if (!called || !sheet) return;

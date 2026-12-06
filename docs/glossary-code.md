@@ -154,5 +154,6 @@
 | Проблемы | Находки линта словами экрана с адресом | `lintSystem`, `references` | `packages/engine/src/model/lint.ts`, `packages/engine/src/model/references.ts` |
 | Словарь мишеней | Выводится из объявленных тегов, нигде не хранится | `vocabulary` | `packages/engine/src/api/vocabulary.ts` |
 | Слова | Подписи шагов и общие слова; русская фраза — шаблон `tr` | `tr`, `live` | `packages/engine/src/words/tongue.ts` |
+| Общий «Урон» | Ключ эффекта, который «Быстрые настройки → Урон и броня» заводят сами, если в системе нет эффекта с величиной | `DAMAGE_EFFECT` | `packages/engine/src/model/toggles.ts` |
 
 Для проверки слов: `docs/engine-api.md` (фасад), `docs/latin-keys.md` (ключи и подписи), `docs/guide-lessons.md` (уроки).

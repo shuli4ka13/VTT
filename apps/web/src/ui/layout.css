@@ -875,3 +875,7 @@ button.origin:hover { border-color: var(--accent); color: var(--text); }
 .tags-table__row:hover { background: var(--surface-soft); }
 .tags-table__row--head { border-top: 0; color: var(--text-muted); font-size: var(--fs-1); cursor: default; }
 .tags-table__row--head:hover { background: transparent; }
+.tags-table__contract { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-2); }
+.tags-table__chip { padding: 0 var(--s-2); border-radius: var(--r-1); background: var(--accent-soft); color: var(--accent-strong); line-height: 20px; }
+.tags-table__more { display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-2) var(--s-1) var(--s-3); border-top: 1px solid var(--hairline); }
+.tags-table__row > b { font-weight: 600; }

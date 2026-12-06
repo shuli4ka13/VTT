@@ -180,6 +180,8 @@ export const MODEL: Record<string, string> = {
   "Взрывная кость": "Exploding die",
   "Кость проверки на максимуме кидается ещё раз, результат прибавляется.": "A check die on the maximum is rolled once more, and the result is added.",
   "\"броня выдержала\"": "\"armor held\"",
+  "Урон": "Damage",
+  "Сколько урона": "How much damage",
   "строка «{0}»": "row “{0}”",
   "первый из «{0}»": "first of “{0}”",
   "ступени «{0}»": "tiers of “{0}”",

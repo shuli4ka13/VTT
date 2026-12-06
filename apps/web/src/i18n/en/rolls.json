@@ -329,26 +329,26 @@
   },
   "combat": {
     "title": "Combat",
-    "sub": "How the table builds the turn order. Empty — the game master arranges the order by hand.",
+    "sub": "how the table builds initiative; empty — the GM arranges it by hand",
     "addInitiative": "+ initiative",
-    "initiativeDie": "Initiative die",
+    "initiativeDie": "Die",
     "bonus": "Bonus",
-    "bonusHint": "A formula over the roller's sheet: dexterity.",
+    "bonusHint": "a formula over the roller's sheet",
     "bonusWhere": "initiative · bonus",
     "bonusPlaceholder": "for example: initiative",
     "tags": "Roll tags",
     "dropInitiative": "remove initiative",
     "grid": "Battlefield",
-    "gridHint": "Cells the tokens stand on; the distance to a target is counted from them.",
-    "gridCheck": "Has a field with cells",
+    "gridHint": "cells the tokens stand on; the table counts distance from them",
+    "gridCheck": "Field with cells",
     "step": "In a cell",
     "unit": "Unit",
     "unitHint": "for example «m» or «ft»",
     "unitPlaceholder": "m",
     "diagonal": "Diagonal",
-    "diagonalOne": "like one cell",
-    "diagonalAlt": "every other one counts two",
-    "diagonalLine": "in a straight line",
+    "diagonalOne": "as straight",
+    "diagonalAlt": "1–2 alternating",
+    "diagonalLine": "exact",
     "limitsSummary": "limits of reaction chains",
     "limitsHint": "Limits cut off endless chains of answers. Usually they are left alone.",
     "limit": {
@@ -365,7 +365,8 @@
     "cell": "One cell",
     "soGrid": "a cell is {{step}} {{unit}}; three cells diagonally are {{far}} {{unit}}.",
     "noGrid": "No grid — distance to the target is not measured.",
-    "soGridBare": "three cells diagonally count as {{far}}."
+    "soGridBare": "three cells diagonally count as {{far}}.",
+    "gridNote": "turns on the «Map» view at the table"
   },
   "health": {
     "title": "Health",
@@ -391,9 +392,8 @@
   },
   "toggles": {
     "title": "Quick settings",
-    "sub": "These switches write the data for you: what was written is visible in the effect.",
+    "sub": "The switches write data for you. What exactly was written is in the effect on the «Effects» tab.",
     "crit": "Crit",
-    "needDamage": "Armor needs a common damage effect — create it on the «Effects» tab in the «Common» group, and a switch will appear here.",
     "damage": "Common damage effect",
     "armorField": "Armor field",
     "hpField": "Hit points field",
@@ -405,7 +405,11 @@
     "replaced_other": "The effect «{{name}}» will be rewritten: {{count}} steps will be replaced with ready-made ones.",
     "put": "Ready-made steps will go into the effect «{{name}}».",
     "armorTitle": "Damage and armor",
-    "openEffect": "open «{{name}}» →"
+    "openEffect": "open «{{name}}» →",
+    "critSub": "what happens when a die rolls its maximum",
+    "armorSub": "the shared effect «{{name}}» is written for you",
+    "damageName": "Damage",
+    "create": "A shared effect «{{name}}» with ready steps will be made."
   },
   "fields": {
     "sheet": "Sheet",

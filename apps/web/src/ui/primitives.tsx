@@ -24,10 +24,12 @@ export function CardHead({ title, sub, badge, actions }: {
   return (
     <div className="card__headline">
       <div className="card__head">
-        <h3 className="card__title">{title}{badge}</h3>
+        <div className="card__lead">
+          <h3 className="card__title">{title}{badge}</h3>
+          {sub ? <p className="card__sub card__sub--inline">{sub}</p> : null}
+        </div>
         {actions ? <div className="inline inline--tight">{actions}</div> : null}
       </div>
-      {sub ? <p className="card__sub">{sub}</p> : null}
     </div>
   );
 }

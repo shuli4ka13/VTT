@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { rowKeyOf, tableColumnsOf } from '@vtt/engine';
+import { ownColumnsOf, rowKeyOf, tableColumnsOf } from '@vtt/engine';
 import type { System } from '@vtt/schema';
 
 interface FieldLike { tag: string; home: string; cell?: { table: string; row: string; column: string } }
@@ -19,11 +19,11 @@ export function withFieldValue(system: System, field: FieldLike, value: number |
   }
   const table = copy.tables?.[field.home];
   if (!table) return system;
-  const own = (table.columns ?? []).find(column => column.key === field.tag);
+  const own = ownColumnsOf(table as never).find(column => column.key === field.tag);
   if (own) { own.expr = expr; return copy; }
   const shared = tableColumnsOf(copy, table).find(column => column.key === field.tag);
   if (!shared) return system;
-  table.columns = [...(table.columns ?? []), { ...structuredClone(shared), expr }] as never;
+  table.columns = [...ownColumnsOf(table as never), { ...structuredClone(shared), expr }] as never;
   return copy;
 }
 

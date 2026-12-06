@@ -15,19 +15,19 @@ describe('поле боя и дистанция', () => {
   const editSystem = (change: (draft: System) => void) => useWorld.getState().editSystem(change);
   const Section = () => <CombatSection system={useWorld(s => s.system)} editSystem={editSystem} />;
 
-  it('галочка «Есть поле с клетками» пишет сетку, диагональ по умолчанию не пишется, снятая убирает сетку', () => {
+  it('галочка «Поле с клетками» пишет сетку, диагональ по умолчанию не пишется, снятая убирает сетку', () => {
     render(<Section />);
-    const check = screen.getByLabelText('Есть поле с клетками');
+    const check = screen.getByLabelText('Поле с клетками');
     fireEvent.click(check);
     expect(useWorld.getState().system.grid).toEqual({ step: 1 });
     fireEvent.change(screen.getByPlaceholderText('м'), { target: { value: 'фт' } });
-    expect(screen.getByRole('button', { name: 'как одна клетка' }).getAttribute('aria-pressed')).toBe('true');
-    fireEvent.click(screen.getByRole('button', { name: 'по прямой' }));
+    expect(screen.getByRole('button', { name: 'как прямая' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'честная' }));
     expect(useWorld.getState().system.grid).toEqual({ step: 1, unit: 'фт', diagonal: 'line' });
     expect(screen.getByText(/три клетки по диагонали — 5 фт/)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'как одна клетка' }));
+    fireEvent.click(screen.getByRole('button', { name: 'как прямая' }));
     expect(useWorld.getState().system.grid).toEqual({ step: 1, unit: 'фт' });
-    fireEvent.click(screen.getByLabelText('Есть поле с клетками'));
+    fireEvent.click(screen.getByLabelText('Поле с клетками'));
     expect(useWorld.getState().system.grid).toBeUndefined();
   });
 

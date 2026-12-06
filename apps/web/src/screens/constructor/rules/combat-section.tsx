@@ -91,6 +91,7 @@ export function CombatSection({ system, editSystem }: { system: System; editSyst
             label={t('combat.gridCheck')}
             onChange={on => editSystem(draft => { if (on) draft.grid ??= { step: 1 }; else delete draft.grid; })}
           />
+          <span className="faint">{t('combat.gridNote')}</span>
         </SettingRow>
         {grid ? (
           <>
