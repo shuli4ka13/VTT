@@ -45,4 +45,11 @@ describe('заголовок листа: облики', () => {
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByRole('dialog')).toBeNull();
   });
+
+  it('крупный облик подписан именем и номером облика', () => {
+    render(<SheetView system={system} sheet={two} reader={reader} />);
+    fireEvent.click(document.querySelector('.face__btn')!);
+    expect(document.querySelector('.art-view__name')!.textContent).toBe('Арвен');
+    expect(screen.getByText('облик «В плаще» · 1 из 2')).toBeTruthy();
+  });
 });

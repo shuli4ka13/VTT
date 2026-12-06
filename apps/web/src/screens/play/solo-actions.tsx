@@ -27,7 +27,7 @@ export function SoloTop({ room }: { room: RoomState }) {
     <>
       <UpgradeNote room={room} solo />
       {room.pending ? <div id={QUESTION_ID}><Prompt room={room} onError={setError} /></div> : null}
-      {entry ? <ResultCard entry={entry} onClose={() => markSent(null)} /> : null}
+      {entry ? <div className="solo-result"><ResultCard entry={entry} onClose={() => markSent(null)} /></div> : null}
     </>
   );
 }
@@ -61,7 +61,7 @@ export function SoloActions({ room, sheet }: { room: RoomState; sheet: Sheet }) 
         const targets = manual ? [] : aim === 'self' ? [{ id: sheet.id, name }] : [{ id: NOBODY, name: t('sheet.solo.nobody') }];
         return (
           <div key={action.id} className={`solo-action${opened ? ' solo-action--open' : ''}`}>
-            <Button variant={opened ? 'primary' : lack ? 'ghost' : undefined} onClick={() => setOpen(opened ? null : action.id)}>{action.label}</Button>
+            <Button variant={opened ? 'primary' : lack ? 'ghost' : 'action'} onClick={() => setOpen(opened ? null : action.id)}>{action.label}</Button>
             {lack ? <span className="faint solo-action__why">{lack}</span> : null}
             {opened ? (
               <div className="stack stack--tight solo-action__body">

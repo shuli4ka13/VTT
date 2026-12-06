@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Compendium, Sheet, System } from '@vtt/engine';
 import { growthOf } from '@vtt/engine';
-import { Button, Chip, Drawer, Fold, Verdict } from '../ui/primitives.tsx';
+import { Button, Chip, Dialog, Drawer, Fold, Verdict } from '../ui/primitives.tsx';
 import { useT } from '../i18n/index.ts';
 import { courseOf, levelBounds, openChoices, optionsOf, projected, stepWords } from './growth.ts';
 import { ClassSun } from './class-sun.tsx';
@@ -40,27 +40,61 @@ export function GrowthBar({ system, sheet, controls }: { system: System; sheet: 
     ? (drawer.at === null ? openChoices(system, view) : growthOf(system, view).slots.filter(slot => slot.at === drawer.at))
     : [];
   const words = drawer?.at != null ? stepWords(system, controls.compendium, course.row, drawer.at) : null;
+  const rising = armed !== null && armed.to > course.levelNow;
+  const ahead = armed && rising ? projected(sheet, course, armed.to) : sheet;
+  const aheadWords = armed && rising ? stepWords(system, controls.compendium, course.row, armed.to) : null;
+  const aheadSlots = armed && rising ? growthOf(system, ahead).slots.filter(slot => slot.at === armed.to) : [];
 
   return (
     <div className="grow-bar">
-      {armed ? (
-        <span className="grow-bar__ask">
-          <span>{t(armed.to > course.levelNow ? 'grow.sureUp' : 'grow.sureDown', { n: armed.to })}</span>
-          <Button size="sm" variant="primary" onClick={confirm}>{t('grow.yes')}</Button>
-          <Button size="sm" variant="ghost" onClick={() => setArmed(null)}>{t('common:cancel')}</Button>
-        </span>
-      ) : (
-        <Button size="sm" disabled={course.levelNow >= max} onClick={() => ask(course.levelNow + 1)}>{t('grow.up')}</Button>
-      )}
+      <Button size="sm" variant="action" disabled={course.levelNow >= max} onClick={() => ask(course.levelNow + 1)}>{t('grow.up')}</Button>
+      <Button size="sm" onClick={() => setSun(true)}>{t('grow.sun')}</Button>
       {open.length ? (
-        <Chip active onClick={() => setDrawer({ at: null })} title={t('grow.choiceTitle')}>
-          {open.length > 1 ? t('grow.choiceMany', { n: open.length }) : t('grow.choice')}
-        </Chip>
+        <button type="button" className="grow-bar__choice" onClick={() => setDrawer({ at: null })} title={t('grow.choiceTitle')}>
+          {t('grow.choiceMany', { n: open.length })}
+        </button>
       ) : null}
-      <Button size="sm" variant="ghost" onClick={() => setSun(true)}>{t('grow.sun')}</Button>
       <Fold title={t('grow.more')}>
         <Button size="sm" variant="ghost" disabled={course.levelNow <= min} onClick={() => ask(course.levelNow - 1)}>{t('grow.down')}</Button>
       </Fold>
+      <Dialog
+        open={armed !== null}
+        title={armed ? t(rising ? 'grow.sureUp' : 'grow.sureDown', { n: armed.to }) : ''}
+        sub={armed ? (rising ? t('grow.now', { name, n: course.levelNow, to: armed.to }) : t('grow.nowDown', { name, n: course.levelNow })) : undefined}
+        onClose={() => setArmed(null)}
+        footer={(
+          <>
+            <span className="spacer" />
+            <Button onClick={() => setArmed(null)}>{t('ui:dialog.cancel')}</Button>
+            <Button variant="primary" onClick={confirm}>{t('grow.yes')}</Button>
+          </>
+        )}
+      >
+        {aheadWords ? (
+          <div className="grow-sect">
+            <span className="grow-sect__label">{t('grow.given')}</span>
+            {aheadWords.gives.length
+              ? aheadWords.gives.map(give => <div key={`${give.kind}:${give.id}`} className="grow-line"><span className="faint">{t(`grow.kind.${give.kind}`)}</span> {give.label}</div>)
+              : <span>{t('grow.nothing')}</span>}
+          </div>
+        ) : null}
+        {aheadSlots.length ? (
+          <div className="grow-sect">
+            <span className="grow-sect__label">{t('grow.choices')}</span>
+            {aheadSlots.map(slot => (
+              <div key={slot.slot} className="stack stack--tight" data-slot={slot.slot}>
+                <div className="inline inline--tight">
+                  <Chip active>{slot.label}</Chip>
+                  <span>{t('grow.chosenOf', { n: slot.chosen.length, count: slot.count })}</span>
+                </div>
+                <div className="inline inline--tight">
+                  {optionsOf(system, controls.compendium, slot, ahead).map(option => <Chip key={option.id} active={option.chosen}>{option.label}</Chip>)}
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : null}
+      </Dialog>
       <Drawer
         open={drawer !== null}
         title={drawer?.at != null ? t('grow.newAt', { n: drawer.at }) : t('grow.choices')}

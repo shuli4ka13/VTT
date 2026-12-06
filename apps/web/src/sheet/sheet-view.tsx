@@ -1,7 +1,8 @@
 import { Fragment, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { Card, CardHead, Chip, Select } from '../ui/primitives.tsx';
-import { Face, ArtView, useShownLook } from '../ui/face.tsx';
+import { Face, useShownLook } from '../ui/face.tsx';
+import { ArtView } from './art-view.tsx';
 import { FieldCell } from './field-cell.tsx';
 import type { Reader } from '../engine/use-calc.ts';
 import { Tabs } from '../ui/layout.tsx';
@@ -151,7 +152,7 @@ export function SheetView({ system, sheet, reader, onChange, onShift, mayEdit, m
         <Select value={sheet.look ?? looks[0]!.id} label={t('looks.pick')} options={looks.map(look => [look.id, look.label] as const)} onChange={onLook} />
       ) : null}
       {looks.length > 1 && onLook && byHealth ? <span className="faint">{t('looks.byHealth', { label: byHealth })}</span> : null}
-      {artOpen && face.art ? <ArtView src={face.art} {...(face.label ? { label: face.label } : {})} onClose={() => setArtOpen(false)} /> : null}
+      {artOpen && face.art ? <ArtView src={face.art} name={sheet.name ?? sheet.id} {...(face.label ? { label: face.label } : {})} at={Math.max(0, looks.findIndex(look => look.id === (shownLook ?? chosen))) + 1} count={looks.length} onClose={() => setArtOpen(false)} /> : null}
       {badge ? <Chip>{badge}</Chip> : null}
     </div>
   );

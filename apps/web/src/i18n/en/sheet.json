@@ -104,7 +104,9 @@
     "pick": "Look",
     "show": "Show look “{{name}}” large",
     "close": "close",
-    "first": "— first —"
+    "first": "— first —",
+    "shown": "look \"{{label}}\" · {{n}} of {{count}}",
+    "shownBare": "look · {{n}} of {{count}}"
   },
   "archive": {
     "title": "Archive",
@@ -126,7 +128,6 @@
     "sureUp": "Raise to level {{n}}?",
     "sureDown": "Lower to level {{n}}?",
     "yes": "Yes",
-    "choice": "choice",
     "choiceMany": "choices · {{n}}",
     "choiceTitle": "Something is left to choose — tap to choose",
     "sun": "progression",
@@ -144,6 +145,12 @@
     "fromClass": "from class",
     "sunTitle": "Progression: {{name}}",
     "pickOne": "choice: {{label}}",
-    "pickMany": "choice: {{label}} ×{{n}}"
+    "pickMany": "choice: {{label}} ×{{n}}",
+    "now": "{{name}} · now level {{n}}. New at level {{to}}:",
+    "nowDown": "{{name}} · now level {{n}}."
+  },
+  "solo": {
+    "title": "Sheet without a table: {{name}}",
+    "sub": "playing alone · the server rolls the dice, no GM"
   }
 }

@@ -192,6 +192,7 @@ function NarrowSheets({ room }: { room: RoomState }) {
 
 function SoloSheet({ room }: { room: RoomState }) {
   const t = useT('play');
+  const ts = useT('sheet');
   const me = useSession(s => s.userId);
   const leave = useRoom(s => s.leave);
   const offline = useRoom(s => s.offline);
@@ -204,7 +205,11 @@ function SoloSheet({ room }: { room: RoomState }) {
         body: (
           <>
             <div className="solo-head">
-              <Button size="sm" variant="ghost" onClick={leave}>{t('sheet.solo.back')}</Button>
+              <Button size="sm" variant="quiet" onClick={leave}>{`← ${t('sheet.solo.back')}`}</Button>
+              <div className="solo-head__title">
+                <b>{ts('solo.title', { name: room.title })}</b>
+                <span className="faint">{ts('solo.sub')}</span>
+              </div>
               <LangSwitch />
             </div>
             {offline ? <Verdict tone="warn">{t('sheet.solo.offline')}</Verdict> : null}

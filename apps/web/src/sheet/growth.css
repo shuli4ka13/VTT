@@ -13,3 +13,6 @@
 .class-sun__ray.is-on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
 .class-sun__level { font-family: var(--font-head); }
 .class-sun__pick { color: var(--accent); }
+.grow-bar__choice { margin-left: auto; padding: 0; border: 0; background: none; color: var(--accent-strong); font: inherit; font-size: var(--fs-1, 12px); cursor: pointer; }
+.grow-sect { display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-3) 0; border-top: 1px solid var(--hairline); font-size: 13px; }
+.grow-sect__label { font-size: 12px; color: var(--text-muted); }

@@ -50,6 +50,18 @@ describe('лист: развитие класса', () => {
     expect(belongs.at(-1)).toEqual(['к', 'sil', 'has', 'subclass_thief', true, undefined, { pick: 'plut:sub' }]);
   });
 
+  it('перед повышением окно «Повысить до 3 уровня?» показывает выдачу и выборы, «Отмена» ничего не шлёт', () => {
+    show(roomWith('Силь', 2, ['subclass_thief']));
+    fireEvent.click(screen.getByText('Повысить уровень'));
+    const dialog = screen.getByRole('dialog');
+    expect(within(dialog).getByText('Повысить до 3 уровня?')).toBeTruthy();
+    expect(within(dialog).getByText('Выдано')).toBeTruthy();
+    expect(within(dialog).getByText(/Подкласс плута/)).toBeTruthy();
+    fireEvent.click(within(dialog).getByText('Отмена'));
+    expect(values).toEqual([]);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
   it('выбор той же записью, что уже лежит на листе: чип подсвечен, снятие идёт с ключом записи выбора', () => {
     const room = roomWith('Силь', 2, ['subclass_thief']);
     const sheet = room.sheets[0] as unknown as Sheet;
@@ -65,7 +77,7 @@ describe('лист: развитие класса', () => {
 
   it('открытый выбор виден значком в шапке и открывает ту же шторку', () => {
     show(roomWith('Силь', 3, ['subclass_thief']));
-    fireEvent.click(screen.getByText('выбор'));
+    fireEvent.click(screen.getByText('выбор · 1'));
     expect(screen.getByText(/Подкласс плута/)).toBeTruthy();
   });
 
