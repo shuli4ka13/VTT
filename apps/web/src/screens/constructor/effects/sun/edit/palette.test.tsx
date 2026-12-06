@@ -30,9 +30,9 @@ describe('палитра: срок', () => {
   afterEach(() => cleanup());
 
   it('у эффекта без срока нажатие заводит бессрочный срок и выбирает центр', () => {
-    const effect = structuredClone(dnd.system.effects!.blessed) as Effect;
+    const effect = structuredClone(dnd.system.effects!.baned) as Effect;
     delete effect.duration;
-    const { onSelect, after } = press('blessed', effect);
+    const { onSelect, after } = press('baned', effect);
     expect(after.duration).toEqual({ kind: 'permanent' });
     expect(onSelect).toHaveBeenCalledWith(null);
   });

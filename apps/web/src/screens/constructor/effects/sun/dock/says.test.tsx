@@ -95,7 +95,7 @@ describe('вкладка «Словами»', () => {
 
   it('латинских ключей системы во вкладке нет', () => {
     const keys = forbiddenKeys(world);
-    for (const id of ['strike', 'shield', 'blessed', 'mage_armored', 'frightened']) {
+    for (const id of ['strike', 'shield', 'baned', 'mage_armored', 'frightened']) {
       says(id);
       expect(leaks(shownText(document.querySelector('.sundock')!), keys)).toEqual([]);
       cleanup();
