@@ -260,6 +260,7 @@ export function SheetSample({ system, picked, onPick, onPickBlock, onPickRow, mo
       {phone ? (
         <div className="sample-phone">
           <iframe title={t('preview.frame')} src={`${PREVIEW_PATH}?as=${asked}${of ? `&of=${encodeURIComponent(of)}` : ''}`} width={390} height={760} />
+          <span className="sample-phone__caption">{t('preview.phoneCaption')}</span>
         </div>
       ) : who !== 'author' ? <SamplePreview system={system} who={who} of={of} /> : authored}
     </>

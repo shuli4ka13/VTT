@@ -760,8 +760,9 @@ button.origin:hover { border-color: var(--accent); color: var(--text); }
 .bar-menu__info { display: flex; flex-direction: column; gap: var(--s-1); padding: var(--s-2) var(--s-3); border-top: 1px solid var(--border); font-size: var(--fs-2); color: var(--text-muted); }
 
 .sample-switch { justify-content: space-between; }
-.sample-phone { display: flex; justify-content: center; }
-.sample-phone > iframe { flex: 0 0 auto; width: 390px; max-width: 100%; height: 760px; border: 1px solid var(--border-strong); border-radius: var(--r-2); background: var(--bg); }
+.sample-phone { display: flex; flex-direction: column; align-items: center; gap: var(--s-2); }
+.sample-phone > iframe { flex: 0 0 auto; width: 390px; max-width: 100%; height: 760px; border: 8px solid var(--ink); border-radius: 32px; background: var(--bg); box-shadow: var(--shadow-2); }
+.sample-phone__caption { font-size: var(--fs-1); color: var(--text-muted); }
 
 .badges { --sheet-stick: 44px; display: flex; flex-direction: column; gap: var(--s-3); min-width: 0; }
 .badges__row {

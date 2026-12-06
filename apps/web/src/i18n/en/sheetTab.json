@@ -205,7 +205,8 @@
     "gm": "GM",
     "desktop": "computer",
     "phone": "phone",
-    "frame": "Sheet on a phone screen"
+    "frame": "Sheet on a phone screen",
+    "phoneCaption": "the sheet on a phone screen"
   },
   "add": {
     "title": "New block",
