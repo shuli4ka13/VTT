@@ -6,7 +6,7 @@ import { SceneSection, SceneViewTop, HealthRules } from './scene.tsx';
 import { mayAnswer, mayAllowItems, mayField, seesField } from '../../engine/rights.ts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { useSearchParams } from 'react-router';
+import { useInRouterContext, useNavigate, useSearchParams } from 'react-router';
 import { useRoom, useAheadRules, sendRules } from '../../store/room.ts';
 import { tableSocket } from '../../api/socket.ts';
 import { Stage, BackdropPanel } from './backdrop.tsx';
@@ -118,6 +118,17 @@ function useTargetNotes(roomId: string, log: LogEntry[], mineFrom: string | null
   return notes;
 }
 
+function PeekWhole({ id }: { id: string }) {
+  const t = useT('play');
+  const inRouter = useInRouterContext();
+  return inRouter ? <PeekWholeLink id={id} label={t('table.peek.whole')} /> : null;
+}
+
+function PeekWholeLink({ id, label }: { id: string; label: string }) {
+  const navigate = useNavigate();
+  return <Button size="sm" onClick={() => { useRoom.getState().pickSheet(id); navigate('/play/sheet'); }}>{label}</Button>;
+}
+
 function useParts(room: RoomState, aim: Aim, narrow: boolean): Parts {
   const t = useT('play');
   const log = useRoom(s => s.log);
@@ -200,6 +211,8 @@ function useParts(room: RoomState, aim: Aim, narrow: boolean): Parts {
   const peekOpen = peeking && peekSheet !== null;
   const peekClose = () => setPeeking(false);
   const peekTitle = peekSheet ? peekSheet.name ?? peekSheet.id : '';
+  const peekPlayer = peekSheet ? room.members.find(member => member.sheetId === peekSheet.id && member.role !== 'gm')?.name ?? null : null;
+
   const peek = peekSheet ? (
     <>
       {narrow ? (
@@ -210,9 +223,16 @@ function useParts(room: RoomState, aim: Aim, narrow: boolean): Parts {
         <aside className="sheet-peek" role="dialog" aria-label={peekTitle}>
           <div className="sheet-peek__head">
             <span className="sheet-peek__title">{peekTitle}</span>
+            <span className="sheet-peek__kind">{t('table.peek.kind')}</span>
+            {peekPlayer ? <span className="sheet-peek__who">{t('table.peek.plays', { name: peekPlayer })}</span> : null}
+            <span className="spacer" />
             <Button size="sm" variant="ghost" ariaLabel={t('table.peek.close')} onClick={peekClose}>×</Button>
           </div>
           <div className="sheet-peek__body"><SheetPeek room={room} sheet={peekSheet} /></div>
+          <div className="sheet-peek__foot">
+            <PeekWhole id={peekSheet.id} />
+            <span className="faint">{t('table.peek.stays')}</span>
+          </div>
         </aside>
       ) : null}
     </>

@@ -108,19 +108,6 @@
     "shown": "look \"{{label}}\" · {{n}} of {{count}}",
     "shownBare": "look · {{n}} of {{count}}"
   },
-  "archive": {
-    "title": "Archive",
-    "hint": "values of fields the new rules version does not have",
-    "drop": "remove",
-    "yes": "yes",
-    "no": "no",
-    "why": {
-      "removed": "the field is gone",
-      "retyped": "the field changed type",
-      "computed": "now worked out on its own",
-      "effect": "the effect is gone"
-    }
-  },
   "grow": {
     "up": "Level up",
     "down": "Level down",

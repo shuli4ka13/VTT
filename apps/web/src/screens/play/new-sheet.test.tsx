@@ -141,7 +141,7 @@ describe('форма «новый лист»', () => {
     open('g', { ...room('gm'), scene } as RoomState);
     fireEvent.click(screen.getByText('+ лист'));
     fireEvent.click(screen.getByText('NPC'));
-    fireEvent.click(screen.getByText('готово'));
+    fireEvent.click(screen.getByText('Отмена'));
     fireEvent.click(screen.getByText('+ лист'));
     fireEvent.click(screen.getByText('Завести'));
     expect(made.at(-1)?.[3]).toBe('npc');

@@ -19,21 +19,34 @@ export function Prompt({ room, onError }: { room: RoomState; onError: (message: 
     tableSocket.answer({ roomId: room.id, pendingId: pending.id, chosen: ids });
     setChosen([]);
   };
+  const owner = room.members.find(member => member.sheetId === pending.sheetId && member.role !== 'gm');
+  const kind = pending.stage === 'seen' ? t('table.prompt.kindSeen') : pending.stage === 'target' || pending.stage === 'after' || pending.stage === 'moment' ? t('table.prompt.kindReaction') : null;
+  const cancel = gm ? (
+    <DangerButton size="sm" onConfirm={() => { onError(null); tableSocket.cancel({ roomId: room.id, pendingId: pending.id }); }}>
+      {t('table.prompt.cancel')}
+    </DangerButton>
+  ) : null;
+  const skip = <Button size="sm" disabled={!may} title={why} onClick={() => reply([])}>{t('table.prompt.skip')}</Button>;
   return (
     <Card className="prompt">
+      <div className="prompt__who">
+        {kind ? <span className="prompt__kind">{kind}</span> : null}
+        <span className="prompt__owner">{owner ? t('table.prompt.answers', { name: owner.name }) : t('table.prompt.who')}</span>
+      </div>
       <CardHead title={pending.question} />
-      {pending.preview.map((line, i) => <div key={i} className="faint">{line}</div>)}
+      {pending.preview.length ? (
+        <div className="prompt__preview">
+          {pending.preview.map((line, i) => <div key={i}>{line}</div>)}
+        </div>
+      ) : null}
       {pending.one ? (
-        <div className="inline inline--tight">
-          {pending.options.map(option => (
-            <Button key={option.id} size="sm" variant="primary" disabled={!may} title={why} onClick={() => reply([option.id])}>{option.label}</Button>
-          ))}
-          {gm ? (
-            <DangerButton size="sm" onConfirm={() => { onError(null); tableSocket.cancel({ roomId: room.id, pendingId: pending.id }); }}>
-              {t('table.prompt.cancel')}
-            </DangerButton>
-          ) : null}
-          {may ? null : <span className="faint">{why}</span>}
+        <div className="prompt__foot">
+          <span className="inline inline--tight">{cancel}{may ? null : <span className="faint">{why}</span>}</span>
+          <span className="inline inline--tight">
+            {pending.options.map(option => (
+              <Button key={option.id} size="sm" variant="primary" disabled={!may} title={why} onClick={() => reply([option.id])}>{option.label}</Button>
+            ))}
+          </span>
         </div>
       ) : (
       <>
@@ -49,15 +62,9 @@ export function Prompt({ room, onError }: { room: RoomState; onError: (message: 
           </Chip>
         ))}
       </div>
-      <div className="inline inline--tight">
+      <div className="prompt__foot">
+        <span className="inline inline--tight">{skip}{cancel}{may ? null : <span className="faint">{why}</span>}</span>
         <Button size="sm" variant="primary" disabled={!chosen.length || !may} title={why} onClick={() => reply(chosen)}>{t('table.prompt.apply')}</Button>
-        <Button size="sm" disabled={!may} title={why} onClick={() => reply([])}>{t('table.prompt.skip')}</Button>
-        {gm ? (
-          <DangerButton size="sm" onConfirm={() => { onError(null); tableSocket.cancel({ roomId: room.id, pendingId: pending.id }); }}>
-            {t('table.prompt.cancel')}
-          </DangerButton>
-        ) : null}
-        {may ? null : <span className="faint">{why}</span>}
       </div>
       </>
       )}

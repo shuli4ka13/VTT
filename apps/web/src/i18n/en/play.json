@@ -70,12 +70,21 @@
     "startInOrder": "Start in this order",
     "setOrder": "Set the order",
     "up": "{{name}} up",
-    "down": "{{name}} down"
+    "down": "{{name}} down",
+    "cancel": "Cancel",
+    "player": "player · {{name}}",
+    "rollAndStart": "Roll initiative and start",
+    "bySystem": "by the system rules",
+    "startNote": "They go in descending order of the roll; anyone not marked stays on the scene but does not take a turn."
   },
   "states": {
     "open": "conditions",
     "openOf": "Conditions: {{name}}",
     "hanging": "active: {{n}}",
+    "hint": "Active: {{n}}. Remove — on the right of the row; add — from the list below.",
+    "hintNone": "Add — from the list below.",
+    "hintLook": "Active: {{n}}.",
+    "remove": "remove",
     "none": "Nothing is active right now.",
     "heldBy": "held by: {{name}}",
     "readOnly": "Conditions cannot be set here — you can only look.",
@@ -264,7 +273,7 @@
   },
   "table": {
     "settings": { "open": "Table settings", "title": "Table settings", "gmOnly": "only the GM sees this", "close": "Close settings", "people": "Members" },
-    "peek": { "open": "Sheet", "close": "Close sheet" },
+    "peek": { "open": "Sheet", "close": "Close sheet", "kind": "sheet", "plays": "played by {{name}}", "whole": "Open in full", "stays": "the table stays visible" },
     "tab": {
       "table": "Table",
       "log": "Journal",
@@ -305,8 +314,11 @@
       "name": "name",
       "kind": "sheet type",
       "create": "Add",
-      "done": "done",
+      "done": "Cancel",
       "title": "New sheet",
+      "sub": "A character or an enemy straight onto the scene.",
+      "nameLabel": "Name",
+      "kindLabel": "Sheet type",
       "word": "Sheet",
       "only": "type: {{kind}}",
       "as": "put on the scene as",
@@ -323,7 +335,10 @@
       "who": "the sheet owner or the game master answers",
       "cancel": "Cancel the action",
       "apply": "Apply",
-      "skip": "Skip"
+      "skip": "Skip",
+      "answers": "{{name}} answers",
+      "kindSeen": "seeing the dice",
+      "kindReaction": "reaction"
     },
     "actions": {
       "who": "Who acts?",
@@ -453,6 +468,19 @@
       "days": "days"
     }
   },
+  "archive": {
+    "title": "Archive",
+    "hint": "values of fields the new rules version does not have; nothing returns from the archive on its own",
+    "drop": "remove",
+    "yes": "yes",
+    "no": "no",
+    "why": {
+      "removed": "the field is gone",
+      "retyped": "the field changed type",
+      "computed": "now worked out on its own",
+      "effect": "the effect is gone"
+    }
+  },
   "upgrade": {
     "newer": "A new version of the rules is out",
     "what": "What will change",
@@ -466,6 +494,10 @@
     "was": "{{label}}: {{was}} → {{now}}",
     "bySheet": "By sheet",
     "problems": "Will break",
+    "breaks": "Will break:",
+    "nothing": "nothing.",
+    "computedHead": "Now worked out on its own",
+    "sub": "A new version of the rules is out. The table does not move on its own: first you see what will change.",
     "same": "Sheet fields do not change",
     "go": "Move the table over",
     "later": "Not now",
@@ -473,6 +505,7 @@
     "no": "no",
     "solo": {
       "newer": "A new version of the sheet rules is out",
+      "sub": "A new version of the sheet rules is out. The sheet does not move on its own: first you see what will change.",
       "go": "Update the sheet rules"
     }
   },

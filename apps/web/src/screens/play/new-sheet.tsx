@@ -6,7 +6,7 @@ import { mayMake } from '../../engine/rights.ts';
 import { useRoom } from '../../store/room.ts';
 import { useSession } from '../../store/session.ts';
 import { useT } from '../../i18n/play.ts';
-import { Button, Chip, Input, Select, Verdict } from '../../ui/primitives.tsx';
+import { Button, Input, Segmented, Select, Verdict } from '../../ui/primitives.tsx';
 import { SheetDrawer } from '../../ui/sheet-drawer.tsx';
 import { useNarrow } from '../../ui/narrow.ts';
 import { SIDES } from './scene-cast.ts';
@@ -93,28 +93,45 @@ function Form({ room, me, choices, start, onDone, closeOnCreate }: {
   };
   const sideWords: [NewSide, string][] = [...SIDES.map(side => [side, t(`scene.side.${side}`)] as [NewSide, string]), ['reserve', t('table.newSheet.reserve')]];
   return (
-    <div className="new-sheet">
-      <Input value={name} onChange={setTyped} placeholder={t('table.newSheet.name')} autoFocus onFocus={e => e.target.select()}
-        onKeyDown={e => { if (e.key === 'Enter') create(); if (e.key === 'Escape') onDone(); }} />
+    <div className={closeOnCreate ? 'new-sheet' : 'new-sheet new-sheet--card'}>
+      {closeOnCreate ? null : (
+        <div className="new-sheet__head">
+          <h3 className="new-sheet__title">{t('table.newSheet.title')}</h3>
+          <p className="new-sheet__sub">{t('table.newSheet.sub')}</p>
+        </div>
+      )}
+      <div className="new-sheet__row">
+        <span className="new-sheet__label">{t('table.newSheet.nameLabel')}</span>
+        <Input value={name} onChange={setTyped} placeholder={t('table.newSheet.name')} autoFocus onFocus={e => e.target.select()}
+          onKeyDown={e => { if (e.key === 'Enter') create(); if (e.key === 'Escape') onDone(); }} />
+      </div>
       {kinds.length && choices.length > 1 ? (
-        <Select
-          value={of}
-          label={t('table.newSheet.kind')}
-          options={choices.map(key => [key, key ? kindLabel(key) : t('sheet.noKind')] as const) as never}
-          onChange={setPicked}
-        />
+        <div className="new-sheet__row">
+          <span className="new-sheet__label">{t('table.newSheet.kindLabel')}</span>
+          <Select
+            value={of}
+            label={t('table.newSheet.kind')}
+            options={choices.map(key => [key, key ? kindLabel(key) : t('sheet.noKind')] as const) as never}
+            onChange={setPicked}
+          />
+        </div>
       ) : kinds.length && of ? <span className="faint">{t('table.newSheet.only', { kind: kindLabel(of) })}</span> : null}
       {withSides ? (
-        <div className="new-sheet__sides inline inline--tight" role="group" aria-label={t('table.newSheet.as')}>
-          <span className="faint">{t('table.newSheet.as')}</span>
-          {sideWords.map(([side, word]) => (
-            <Chip key={side} active={aim.newSide === side} onClick={() => aim.setNewSide(side)}>{word}</Chip>
-          ))}
+        <div className="new-sheet__sides">
+          <span className="new-sheet__label">{t('table.newSheet.as')}</span>
+          <Segmented
+            value={aim.newSide}
+            label={t('table.newSheet.as')}
+            options={sideWords.map(([side, word]) => ({ key: side, label: word }))}
+            onChange={aim.setNewSide}
+          />
         </div>
       ) : null}
       {tried && error ? <Verdict tone="bad">{error}</Verdict> : null}
-      <Button size="sm" variant="primary" disabled={!name.trim() || waiting} onClick={create}>{t('table.newSheet.create')}</Button>
-      <Button size="sm" variant="ghost" onClick={onDone}>{t('table.newSheet.done')}</Button>
+      <div className="new-sheet__foot">
+        <Button size="sm" variant="ghost" onClick={onDone}>{t('table.newSheet.done')}</Button>
+        <Button size="sm" variant="primary" disabled={!name.trim() || waiting} onClick={create}>{t('table.newSheet.create')}</Button>
+      </div>
     </div>
   );
 }

@@ -8,6 +8,7 @@ import { useRoom } from '../../store/room.ts';
 import { useSession } from '../../store/session.ts';
 import { tableSocket } from '../../api/socket.ts';
 import { TableScreen, mayAnswer } from './table.tsx';
+import { MemoryRouter } from 'react-router';
 import type { RoomState } from '@vtt/schema';
 
 const room = (clock: object | null): RoomState => ({
@@ -253,7 +254,7 @@ describe('полоса боя: начать, вступить, выйти', () =
     renderOpen(<TableScreen />);
     fireEvent.click(screen.getByText('Начать бой…'));
     fireEvent.click(screen.getByLabelText('Мирра'));
-    fireEvent.click(screen.getAllByText('Бросить инициативу').at(-1)!.closest('button')!);
+    fireEvent.click(screen.getByText('Бросить инициативу и начать').closest('button')!);
     expect(sent.at(-1)).toEqual({ roomId: 'к', op: 'start', who: ['а'] });
 
     fireEvent.click(screen.getByText('Начать бой…'));
@@ -778,6 +779,7 @@ describe('стол: вопрос без предпросмотра', () => {
     renderOpen(<TableScreen />);
     const card = screen.getByText('По тебе попали. Щит?').closest('.card') as HTMLElement;
     expect(card.querySelectorAll('.faint')).toHaveLength(0);
+    expect(card.querySelector('.prompt__preview')).toBeNull();
     expect(screen.getByText('Щит')).toBeTruthy();
   });
 });
@@ -790,11 +792,14 @@ describe('лист на столе', () => {
   afterEach(() => { cleanup(); });
 
   it('ведущему лист выбранной фишки открывается панелью, не уходя со стола', () => {
-    renderOpen(<TableScreen />);
+    renderOpen(<MemoryRouter><TableScreen /></MemoryRouter>);
     expect(screen.queryByRole('button', { name: 'Лист' })).toBeNull();
     fireEvent.click(screen.getAllByText('Арвен')[0]!.closest('button')!);
     fireEvent.click(screen.getByRole('button', { name: 'Лист' }));
     expect(screen.getByRole('dialog', { name: 'Арвен' })).toBeTruthy();
+    expect(screen.getByText('стол остаётся виден')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Открыть целиком' }));
+    expect(useRoom.getState().mySheetId).toBe('а');
     fireEvent.click(screen.getByRole('button', { name: 'Закрыть лист' }));
     expect(screen.queryByRole('dialog', { name: 'Арвен' })).toBeNull();
   });
