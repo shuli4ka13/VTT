@@ -1800,12 +1800,10 @@ export class Run {
       : this.ext.ask(question);
     const quiet = question.mute === true && answered.chosen.includes(QUIET);
     const { byPerson } = answered;
-    const chosen = quiet ? [] : answered.chosen;
-    if (quiet) return { chosen: [], skipped: false, quiet };
-    const unique = [...new Set(chosen)];
+    const unique = [...new Set(quiet ? answered.chosen.filter(id => id !== QUIET) : answered.chosen)];
     const stray = unique.find(id => !question.offers.some(offer => offer.id === id));
     if (stray) throw new EngineError(tr`реакция «${stray}» сейчас не предлагается; можно: ${question.offers.map(o => o.label ?? o.id).join(', ') || tr`(ничего)`}`);
-    return { chosen: unique, skipped: byPerson && !unique.length, quiet: false };
+    return { chosen: unique, skipped: byPerson && !unique.length && !quiet, quiet };
   }
 
   private rollSaid(effectId: string, name: string): string {

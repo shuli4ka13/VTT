@@ -159,6 +159,20 @@ group('ответ «не спрашивать до конца хода»', () =>
     eq(once(first.sheets, battle, null).questions.length, 0);
   });
 
+  test('реакция вместе с «не спрашивать»: реакция срабатывает, дальше за ход не спрашивают', () => {
+    const first = once(start(), battle, ['щит', QUIET]);
+    eq(first.questions.length, 1);
+    eq(first.sheets.find(one => one.id === 'б')!.values.хп, 20);
+    deepEq(first.sheets.find(one => one.id === 'б')!.quiet, ['щит']);
+    eq(once(first.sheets, battle, null).questions.length, 0);
+  });
+
+  test('вне боя «не спрашивать» не принимается — посторонний ответ', () => {
+    let threw = '';
+    try { once(start(), null, ['щит', QUIET]); } catch (error) { threw = String(error); }
+    ok(threw.includes('не предлагается'), threw);
+  });
+
   test('конец хода снимает запомненное — снова спрашивают', () => {
     const first = once(start(), battle, [QUIET]);
     const turned = perform({ system: system({ щит: shield({}) }), compendium: book, clock: battle, sheets: first.sheets, die: () => 1 }, { op: 'turn', turn: 'next' });
