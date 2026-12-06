@@ -521,6 +521,7 @@
 .card.prompt { gap: var(--s-3); border: 2px solid var(--accent); padding: var(--s-5); }
 .prompt__who { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2); font-size: var(--fs-2); }
 .prompt__owner { color: var(--text-muted); }
+.prompt__quiet { display: inline-flex; align-items: center; gap: var(--s-1); font-size: var(--fs-2); color: var(--text-2); cursor: pointer; }
 .prompt__kind { padding: 2px var(--s-2); border-radius: var(--r-2); background: var(--surface-sunken); color: var(--text-2); }
 .prompt__preview { display: flex; flex-direction: column; gap: var(--s-1); padding: var(--s-3); border-radius: var(--r-3); background: var(--surface-sunken); color: var(--text-2); }
 .prompt__foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--s-3); padding-top: var(--s-3); border-top: 1px solid var(--hairline); }

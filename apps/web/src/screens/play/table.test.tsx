@@ -162,6 +162,23 @@ describe('вопрос стола: отвечает владелец листа 
     const skip = screen.getByText('Пропустить').closest('button') as HTMLButtonElement;
     expect(skip.disabled).toBe(false);
   });
+  it('«не спрашивать до конца хода» — переключатель, а не реакция: уходит вместе с выбранным и с «Пропустить»', () => {
+    const sent = vi.spyOn(tableSocket, 'answer').mockImplementation(() => undefined as never);
+    const quiet = { ...asked(), pending: { ...asked().pending!, options: [{ id: 'shield', label: 'Щит' }, { id: '~quiet', label: 'не спрашивать до конца хода' }] } } as unknown as RoomState;
+    useSession.setState({ userId: 'p1' });
+    useRoom.setState(state => ({ ...state, room: quiet, log: [], error: null }));
+    renderOpen(<TableScreen />);
+    const box = screen.getByRole('checkbox', { name: 'не спрашивать до конца хода' });
+    expect(screen.queryByRole('button', { name: 'не спрашивать до конца хода' })).toBeNull();
+    fireEvent.click(box);
+    fireEvent.click(screen.getByText('Щит'));
+    fireEvent.click(screen.getByText('Применить'));
+    expect(sent).toHaveBeenLastCalledWith({ roomId: 'к', pendingId: 'q', chosen: ['shield', '~quiet'] });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'не спрашивать до конца хода' }));
+    fireEvent.click(screen.getByText('Пропустить'));
+    expect(sent).toHaveBeenLastCalledWith({ roomId: 'к', pendingId: 'q', chosen: ['~quiet'] });
+    vi.restoreAllMocks();
+  });
 });
 
 describe('вопрос шага «Спросить»: один выбор кнопками', () => {
