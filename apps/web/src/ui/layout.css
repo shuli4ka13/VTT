@@ -636,6 +636,10 @@ button.origin:hover { border-color: var(--accent); color: var(--text); }
   .appbar .tabs__item { flex: none; }
   .appbar--narrow .appbar__row { flex-wrap: wrap; }
   .appbar--narrow .worldbar__name { flex: 1 1 0; min-width: 0; width: auto; }
+  .appbar__id--narrow { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
+  .appbar__id--narrow .worldbar__name { flex: none; width: 100%; }
+  .appbar__id--narrow .worldbar__name .input { border-color: transparent; background: transparent; padding-left: 0; font-weight: 600; }
+  .appbar__id--narrow .appbar__sub { font-size: var(--fs-1); color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .appbar--narrow .worldbar__name .input { text-overflow: ellipsis; }
   .appbar--narrow .appbar__row > .btn, .appbar--narrow .appbar__row > span > .btn { flex: none; }
   .formula-bar { flex-wrap: wrap; padding: var(--s-2) var(--s-5); }

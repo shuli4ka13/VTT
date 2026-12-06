@@ -1,10 +1,10 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import type { RoomState, TurnIntent } from '@vtt/schema';
 import { heardMoments, isDesk, isGroup } from '@vtt/engine';
 import { tableSocket } from '../../api/socket.ts';
 import { mayTurn } from '../../engine/rights.ts';
 import { useSession } from '../../store/session.ts';
-import { Card, CardHead, Button, Drawer, Fold, Segmented, Select, Input } from '../../ui/primitives.tsx';
+import { Card, CardHead, Button, Dialog, Fold, Segmented, Select, Input } from '../../ui/primitives.tsx';
 import { useNarrow } from '../../ui/narrow.ts';
 import { dayTime, UNITS } from './clock-words.ts';
 import { useT } from '../../i18n/play.ts';
@@ -12,6 +12,29 @@ import { useT } from '../../i18n/play.ts';
 type Op = TurnIntent['op'];
 
 const NEXT_GUARD_MS = 1000;
+
+function useWhoTag(room: RoomState) {
+  const t = useT('play');
+  return (id: string): string => {
+    const member = room.members.find(one => one.role !== 'gm' && one.sheetId === id);
+    if (member) return t('combat.player', { name: member.name });
+    const as = room.scene?.cast.find(entry => entry.sheet === id)?.as;
+    return as === 'foe' || as === 'npc' ? t(`scene.side.${as}`) : '';
+  };
+}
+
+function WhoRow({ on, name, tag, onFlip, extra }: { on: boolean; name: string; tag: string; onFlip: () => void; extra?: ReactNode }) {
+  return (
+    <div className="pick-list__row">
+      <label className="inline pick-list__who">
+        <input type="checkbox" checked={on} onChange={onFlip} />
+        <b>{name}</b>
+      </label>
+      {extra}
+      <span className="pick-list__tag">{tag}</span>
+    </div>
+  );
+}
 
 export const fightersOf = (room: RoomState) =>
   room.sheets.filter(sheet => !isDesk(sheet) && !isGroup(sheet, room.sheets));
@@ -100,7 +123,7 @@ export function CombatBar({ room, onError }: { room: RoomState; onError: (messag
       ) : null}
       {dialog === 'join' ? (
         <PickDialog
-          title={t('combat.joinTitle')} sub={t('combat.joinSub')}
+          room={room} title={t('combat.joinTitle')} sub={t('combat.joinSub')}
           sheets={outside.map(sheet => [sheet.id, sheet.name ?? sheet.id] as const)}
           go={t('combat.joinGo')} onClose={() => setDialog(null)}
           onPick={who => { send('join', { who }); setDialog(null); }}
@@ -128,44 +151,53 @@ function StartDialog({ room, onClose, onStart }: {
     return next;
   });
 
+  const tagOf = useWhoTag(room);
+  const go = () => onStart(mode === 'roll' ? { who: chosen } : { order: chosen });
+
   return (
-    <Drawer
+    <Dialog
       open title={t('combat.startTitle')} onClose={onClose}
       sub={mode === 'roll' ? t('combat.startRollSub') : t('combat.startOrderSub')}
       footer={
-        <Button variant="primary" disabled={!chosen.length} onClick={() => onStart(mode === 'roll' ? { who: chosen } : { order: chosen })}>
-          {mode === 'roll' ? t('combat.rollInitiative') : t('combat.startInOrder')}
-        </Button>
+        <>
+          <Button onClick={onClose}>{t('combat.cancel')}</Button>
+          <span className="spacer" />
+          <Button variant="primary" disabled={!chosen.length} onClick={go}>
+            {mode === 'roll' ? t('combat.rollAndStart') : t('combat.startInOrder')}
+          </Button>
+        </>
       }
     >
       {rolls ? (
-        <Segmented
-          value={mode}
-          options={[{ key: 'roll', label: t('combat.rollInitiative') }, { key: 'order', label: t('combat.setOrder') }]}
-          onChange={setMode}
-        />
+        <div className="pick-head">
+          <Segmented
+            value={mode}
+            options={[{ key: 'roll', label: t('combat.rollInitiative') }, { key: 'order', label: t('combat.setOrder') }]}
+            onChange={setMode}
+          />
+          {mode === 'roll' ? <span className="pick-head__hint">{t('combat.bySystem')}</span> : null}
+        </div>
       ) : null}
       <div className="pick-list">
         {rows.map((row, at) => (
-          <div key={row.id} className="pick-list__row">
-            <label className="inline">
-              <input type="checkbox" checked={row.on} onChange={() => flip(row.id)} />
-              <span>{row.name}</span>
-            </label>
-            {mode === 'order' ? (
-              <span className="inline inline--tight">
+          <WhoRow
+            key={row.id} on={row.on} name={row.name} tag={tagOf(row.id)} onFlip={() => flip(row.id)}
+            extra={mode === 'order' ? (
+              <span className="inline inline--tight pick-list__move">
                 <Button size="sm" variant="ghost" disabled={at === 0} ariaLabel={t('combat.up', { name: row.name })} onClick={() => move(at, -1)}>↑</Button>
                 <Button size="sm" variant="ghost" disabled={at === rows.length - 1} ariaLabel={t('combat.down', { name: row.name })} onClick={() => move(at, 1)}>↓</Button>
               </span>
-            ) : null}
-          </div>
+            ) : undefined}
+          />
         ))}
       </div>
-    </Drawer>
+      <p className="pick-note">{t('combat.startNote')}</p>
+    </Dialog>
   );
 }
 
-function PickDialog({ title, sub, sheets, go, onClose, onPick }: {
+function PickDialog({ room, title, sub, sheets, go, onClose, onPick }: {
+  room: RoomState;
   title: string;
   sub: string;
   sheets: readonly (readonly [string, string])[];
@@ -173,22 +205,28 @@ function PickDialog({ title, sub, sheets, go, onClose, onPick }: {
   onClose: () => void;
   onPick: (who: string[]) => void;
 }) {
+  const t = useT('play');
+  const tagOf = useWhoTag(room);
   const [picked, setPicked] = useState<string[]>([]);
   return (
-    <Drawer
+    <Dialog
       open title={title} sub={sub} onClose={onClose}
-      footer={<Button variant="primary" disabled={!picked.length} onClick={() => onPick(sheets.map(([id]) => id).filter(id => picked.includes(id)))}>{go}</Button>}
+      footer={
+        <>
+          <Button onClick={onClose}>{t('combat.cancel')}</Button>
+          <span className="spacer" />
+          <Button variant="primary" disabled={!picked.length} onClick={() => onPick(sheets.map(([id]) => id).filter(id => picked.includes(id)))}>{go}</Button>
+        </>
+      }
     >
       <div className="pick-list">
         {sheets.map(([id, name]) => (
-          <div key={id} className="pick-list__row">
-            <label className="inline">
-              <input type="checkbox" checked={picked.includes(id)} onChange={() => setPicked(list => (list.includes(id) ? list.filter(one => one !== id) : [...list, id]))} />
-              <span>{name}</span>
-            </label>
-          </div>
+          <WhoRow
+            key={id} on={picked.includes(id)} name={name} tag={tagOf(id)}
+            onFlip={() => setPicked(list => (list.includes(id) ? list.filter(one => one !== id) : [...list, id]))}
+          />
         ))}
       </div>
-    </Drawer>
+    </Dialog>
   );
 }

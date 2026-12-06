@@ -2,10 +2,15 @@
 .states__hanging { display: flex; flex-direction: column; gap: var(--s-1); flex: none; }
 .states__fold { align-self: flex-start; min-height: 44px; padding: 0 var(--s-3); background: transparent; border: 0; color: var(--kind-change); font: inherit; font-weight: 600; cursor: pointer; }
 .states__fold--plain { display: inline-flex; align-items: center; min-height: 0; padding: 0; cursor: default; }
+.states-win .states__fold--plain { display: none; }
 .states__fold[aria-expanded="true"]::after { content: ' ▴'; }
 .states__fold[aria-expanded="false"]::after { content: ' ▾'; }
 .states__rows { display: flex; flex-direction: column; max-height: 168px; overflow-y: auto; overscroll-behavior: contain; }
-.states__row { display: flex; align-items: flex-start; gap: var(--s-3); padding: var(--s-2) 0; border-bottom: 1px solid var(--border); }
+.states__row { display: flex; align-items: center; gap: var(--s-3); padding: var(--s-2) 0; border-top: 1px solid var(--hairline); }
+.states__row .hang__x { font-size: var(--fs-2); color: var(--text-muted); }
+.states__hint { margin: 0; font-size: var(--fs-2); color: var(--text-2); line-height: 1.45; }
+.states__label { font-size: var(--fs-1); color: var(--text-muted); }
+.states__lastline { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-2); flex: none; }
 .states__what { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; }
 .states__name { font-weight: 600; color: var(--kind-change); }
 .states__desc { font-size: var(--fs-1); }
@@ -16,12 +21,13 @@
 .states .badges, .states .badges__body { flex: 1 1 auto; min-height: 0; }
 .states .badge { min-height: 40px; }
 .states__who > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.states__lasts { display: flex; align-items: center; flex-wrap: nowrap; gap: var(--s-2); flex: none; overflow-x: auto; scrollbar-width: none; }
+.states__lasts { display: inline-flex; align-items: center; flex-wrap: nowrap; gap: 0; flex: none; overflow-x: auto; scrollbar-width: none; padding: 3px; border-radius: var(--r-3); background: var(--surface-sunken); }
 .states__lasts > * { flex: none; }
-.states__pick { white-space: nowrap; cursor: pointer; background: transparent; font: inherit; }
+.states .states__pick { white-space: nowrap; cursor: pointer; background: transparent; font: inherit; border: 0; border-radius: var(--r-2); height: 30px; padding: 0 var(--s-3); color: var(--text-muted); }
+.states .states__pick.chip--on { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: var(--shadow-1); }
 .states__pick:disabled { opacity: 0.45; cursor: default; }
 .states__rounds { width: 4.5rem; flex: none; }
-.states__recent { display: flex; align-items: center; gap: var(--s-2); flex: none; min-height: 0; }
+.states__recent { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-1); flex: none; min-height: 0; }
 .states__recent-row { display: flex; gap: var(--s-2); overflow-x: auto; }
 .states__mini--on { border-color: var(--kind-change); background: color-mix(in srgb, var(--kind-change) 14%, transparent); }
 .states__mini:disabled { opacity: 0.45; cursor: default; }
@@ -38,9 +44,9 @@
 
 .states-win { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; }
 .states-win__scrim { position: absolute; inset: 0; background: color-mix(in srgb, var(--text) 40%, transparent); }
-.states-win__panel { position: relative; display: flex; flex-direction: column; gap: var(--s-2); width: min(520px, 94vw); max-height: 80vh; box-sizing: border-box; padding: var(--s-4) var(--s-5); background: var(--surface); border: 1px solid var(--border-strong, var(--border)); border-radius: var(--r-3); overflow: hidden; }
+.states-win__panel { position: relative; display: flex; flex-direction: column; gap: var(--s-2); width: min(480px, 94vw); max-height: 80vh; box-sizing: border-box; padding: var(--s-4) var(--s-5); background: var(--surface); border: 0; border-radius: var(--r-4); box-shadow: var(--shadow-2); overflow: hidden; }
 .states-win__head { display: flex; align-items: center; gap: var(--s-3); flex: none; }
-.states-win__title { flex: 1 1 auto; min-width: 0; font-weight: 600; }
+.states-win__title { flex: 1 1 auto; min-width: 0; font-family: var(--font-head); font-size: var(--fs-5); font-weight: 700; }
 .states-win__title .states__who { padding-top: 0; }
 .states-win__close { min-width: 36px; min-height: 36px; background: transparent; border: 0; color: var(--text-muted); font-size: 22px; cursor: pointer; }
 .states-win__body { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }

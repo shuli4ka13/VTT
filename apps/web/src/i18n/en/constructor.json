@@ -13,7 +13,8 @@
     "undo": "Undo",
     "redo": "Redo",
     "undoTitle": "Undo the last change · Ctrl/Cmd+Z",
-    "redoTitle": "Redo the undone change · Shift+Ctrl/Cmd+Z"
+    "redoTitle": "Redo the undone change · Shift+Ctrl/Cmd+Z",
+    "recordsShort": "Items"
   },
   "misfit": {
     "lead": "Compendiums will stop fitting this version: {{books}}",

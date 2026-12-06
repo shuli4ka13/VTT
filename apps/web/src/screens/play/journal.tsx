@@ -16,8 +16,7 @@ const timeOf = (at: string): string => {
 export const sessionDate = (at: string, lang: string): string => {
   const stamp = new Date(at);
   if (Number.isNaN(stamp.getTime())) return '';
-  const year = stamp.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' as const };
-  return new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'long', ...year }).format(stamp);
+  return new Intl.DateTimeFormat(lang, { day: '2-digit', month: '2-digit', year: 'numeric' }).format(stamp);
 };
 
 export function Journal({ log, still, empty }: { log: LogEntry[]; still?: boolean; empty?: string }) {
@@ -71,11 +70,11 @@ function Line({ entry }: { entry: LogEntry }) {
   const outcome = rest[outcomeAt];
   const details = rest.filter((_, at) => at !== outcomeAt);
   return (
-    <div className={`log-line${lines ? ' log-line--act' : ''}`}>
+    <div className={`log-line${lines ? ' log-line--act' : ''}${entry.hidden && !lines ? ' log-line--secret' : ''}`}>
       <span className="log-line__at">{timeOf(entry.at)}</span>
       <div className="log-line__body">
         <span className="log-line__head">
-          {entry.hidden ? <span title={t('journal.secret')} aria-label={t('journal.secretLabel')}>🔒 </span> : null}{head}
+          {entry.hidden ? <span className="log-line__secret" title={t('journal.secret')}>{t('journal.secretLabel')}</span> : null}{head}
         </span>
         {outcome ? <span className="log-line__outcome">{dice(outcome)}</span> : null}
         {details.length ? (

@@ -13,7 +13,8 @@
     "undo": "Отменить",
     "redo": "Вернуть",
     "undoTitle": "Отменить последнюю правку · Ctrl/Cmd+Z",
-    "redoTitle": "Вернуть отменённую правку · Shift+Ctrl/Cmd+Z"
+    "redoTitle": "Вернуть отменённую правку · Shift+Ctrl/Cmd+Z",
+    "recordsShort": "Вещи"
   },
   "misfit": {
     "lead": "К этой версии перестанут подходить компендиумы: {{books}}",

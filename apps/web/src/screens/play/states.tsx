@@ -130,7 +130,7 @@ function StatesBody({ room, sheet, narrow, expanded, pick, rounds, onLasts }: {
                       title={t('hanging.remove')}
                       aria-label={t('hanging.removeNamed', { name: one.label })}
                       onClick={() => { useRoom.getState().setError(null); tableSocket.setBelonging(room.id, sheet.id, 'effects', one.entry.effectId, false, undefined, one.entry.inst ? { inst: one.entry.inst } : {}); }}
-                    >×</button>
+                    >{t('states.remove')}</button>
                   ) : null}
                 </div>
               ))}
@@ -145,6 +145,7 @@ function StatesBody({ room, sheet, narrow, expanded, pick, rounds, onLasts }: {
     return (
       <div className="states">
         {error ? <Verdict tone="bad">{error}</Verdict> : null}
+        {narrow || !worn.length ? null : <p className="states__hint">{t('states.hintLook', { n: worn.length })}</p>}
         {hanging}
         <span className="faint">{t('states.readOnly')}</span>
       </div>
@@ -155,8 +156,11 @@ function StatesBody({ room, sheet, narrow, expanded, pick, rounds, onLasts }: {
   return (
     <div className="states">
       {error ? <Verdict tone="bad">{error}</Verdict> : null}
+      {narrow ? null : <p className="states__hint">{worn.length ? t('states.hint', { n: worn.length }) : t('states.hintNone')}</p>}
       {hanging}
       {fight ? (
+        <div className="states__lastline">
+        <span className="states__label">{t('states.lasts.label')}</span>
         <div className="states__lasts" role="group" aria-label={t('states.lasts.label')}>
           {options.map(one => {
             const off = one === 'turn' && !inOrder;
@@ -184,16 +188,18 @@ function StatesBody({ room, sheet, narrow, expanded, pick, rounds, onLasts }: {
             );
           })}
         </div>
+        </div>
       ) : null}
       <Input value={query} onChange={setQuery} placeholder={t('states.find')} />
       {recents.length && !needle ? (
         <div className="states__recent" role="group" aria-label={t('states.recent')}>
-          <span className="faint">{t('states.recent')}</span>
+          <span className="states__label">{t('states.recent')}</span>
           <div className="states__recent-row">
             {recents.map(one => tile(one, true))}
           </div>
         </div>
       ) : null}
+      {folders.length > 1 && !needle ? <span className="states__label">{t('states.folders')}</span> : null}
       {folders.length > 1 && !needle ? (
         <Badges items={folders.map(one => ({ key: one.key, label: one.label, count: one.list.length }))} value={folder} onChange={setFolder} label={t('states.folders')} still>
           <div className="states__grid">{grid}</div>
@@ -226,6 +232,7 @@ function WideWindow({ onClose, title, children }: { onClose: () => void; title: 
 }
 
 export function StatesHost({ room }: { room: RoomState }) {
+  const t = useT('play');
   const aim = useAim(room.id);
   const narrow = useNarrow();
   const setError = useRoom(s => s.setError);
@@ -242,6 +249,7 @@ export function StatesHost({ room }: { room: RoomState }) {
   const name = sheet.name ?? sheet.id;
   const close = () => { if (!justHeld()) setStates(null); };
   const title = <span className="states__who"><Face sheet={sheet} name={name} className="face--sm" /><span>{name}</span></span>;
+  const heading = t('states.openOf', { name });
   const body = (
     <div className="states-guard" onClickCapture={event => { if (justHeld()) { event.stopPropagation(); event.preventDefault(); } }}>
       <StatesBody key={sheet.id} room={room} sheet={sheet} narrow={narrow} expanded={states.expanded} pick={states.lasts} rounds={states.rounds} onLasts={aim.setLasts} />
@@ -249,5 +257,5 @@ export function StatesHost({ room }: { room: RoomState }) {
   );
   return narrow
     ? <SheetDrawer slot="states" open onClose={close} label={name} title={title}>{body}</SheetDrawer>
-    : <WideWindow onClose={close} title={title}>{body}</WideWindow>;
+    : <WideWindow onClose={close} title={heading}>{body}</WideWindow>;
 }
