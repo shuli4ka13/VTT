@@ -9,7 +9,7 @@ import type { ActionRequest } from './action-form.tsx';
 import { Prompt } from './prompt.tsx';
 import { ResultCard } from './result-card.tsx';
 import { QUESTION_ID } from './pending-bar.tsx';
-import { NOBODY, claimsOf, ClaimWordsRow, listActions, unpaidWhy, isBlind } from './action-kit.tsx';
+import { NOBODY, claimsOf, ClaimWordsRow, listActions, unpaidWhy, isBlind, forecastFor } from './action-kit.tsx';
 import { useT } from '../../i18n/play.ts';
 import { UpgradeNote } from './upgrade.tsx';
 import './solo.css';
@@ -89,6 +89,11 @@ export function SoloActions({ room, sheet }: { room: RoomState; sheet: Sheet }) 
                       aim: (request: ActionRequest) => aimOf(
                         { system, compendium: room.compendium, clock: room.clock ?? null, sheets: room.sheets },
                         { actionId: request.actionId, fromId: sheet.id, toIds: [], ...(request.inputs ? { inputs: request.inputs } : {}) }),
+                      forecast: (request: ActionRequest) => forecastFor(room, false, {
+                        actionId: request.actionId, fromId: sheet.id, toIds: toOf(manual),
+                        ...(request.inputs ? { inputs: request.inputs } : {}),
+                        ...claimsOf(sheet.id, [], mine, []),
+                      }),
                     })}
                     actionId={action.id}
                     label={t('sheet.solo.go')}

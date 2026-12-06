@@ -1,4 +1,5 @@
-import { availableActions, costRefusal, fieldsOf, circleOf, isNoteField } from '@vtt/engine';
+import { availableActions, costRefusal, fieldsOf, fieldOf, circleOf, isNoteField, forecastOf, knows } from '@vtt/engine';
+import type { Forecast } from '@vtt/engine';
 import type { RoomState, Sheet, System } from '@vtt/schema';
 import { Chip } from '../../ui/primitives.tsx';
 import type { ActionRequest } from './action-form.tsx';
@@ -7,6 +8,21 @@ export { NOBODY } from '@vtt/engine';
 
 export const isBlind = (system: System, leading: boolean): boolean =>
   !leading && fieldsOf(system).some(field => circleOf(field) === 'gm' && !isNoteField(field));
+
+export function forecastFor(room: RoomState, leading: boolean, intent: { actionId: string; fromId: string; toIds: string[]; inputs?: ActionRequest['inputs']; claims?: Record<string, string[]> }): Forecast | null {
+  const system = room.system as System;
+  const found = forecastOf({ system, compendium: room.compendium, clock: room.clock ?? null, sheets: room.sheets }, intent);
+  if (!found?.versus || found.versus.value === undefined || leading) return found;
+  const { tag, sheetIds } = found.versus;
+  const field = tag ? fieldOf(system, tag) : null;
+  const hidden = isBlind(system, leading) || Boolean(tag && sheetIds.some(id => {
+    const sheet = room.sheets.find(one => one.id === id);
+    return !sheet || !knows(room.sheets, { gm: false, sheetId: intent.fromId }, sheet, field);
+  }));
+  if (!hidden) return found;
+  const { value: _value, ...versus } = found.versus;
+  return { ...found, versus };
+}
 
 export function claimsOf(actorId: string, targets: Sheet[], mine: string[], theirs: string[]): { claims?: Record<string, string[]> } {
   const claims: Record<string, string[]> = {};

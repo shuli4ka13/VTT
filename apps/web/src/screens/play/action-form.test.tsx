@@ -251,3 +251,30 @@ describe('форма действия: счёт целей', () => {
     expect((screen.getByText('Удар').closest('button') as HTMLButtonElement).disabled).toBe(false);
   });
 });
+
+describe('форма действия: «Будет: …»', () => {
+  afterEach(() => { cleanup(); });
+
+  it('строка предпросмотра пересчитывается по входам и уходит в движок с ответами', () => {
+    const asked: unknown[] = [];
+    render(<ActionForm system={system} compendium={compendium} actionId="ствол:0" label="Выстрел" onAct={() => {}}
+      forecast={request => {
+        asked.push(request.inputs);
+        const far = Number(request.inputs?.['дистанция'] ?? 0);
+        return { title: 'Бросок', dice: 'к10', edits: [], bonus: { label: 'Пистолеты', value: 14 }, adds: [{ label: 'Благословлён', dice: 'к4' }], versus: { label: 'сложность', value: far > 10 ? 15 : 13, sheetIds: [] } };
+      }} />);
+    fireEvent.click(screen.getByText('Выстрел…'));
+    expect(document.querySelector('.action-forecast')).toBeNull();
+    fireEvent.change(document.querySelector('input[type=number]') as HTMLInputElement, { target: { value: '20' } });
+    pickCombo(document.querySelector<HTMLElement>('[role="combobox"]')!, 'голова');
+    const line = document.querySelector('.action-forecast')?.textContent ?? '';
+    expect(line).toBe('Будет: к10 + Пистолеты 14 + Благословлён к4 против: сложность 15');
+    expect(asked.at(-1)).toMatchObject({ дистанция: 20 });
+  });
+
+  it('без предпросмотра от движка строки нет', () => {
+    render(<ActionForm system={system} compendium={compendium} actionId="ствол:0" label="Выстрел" onAct={() => {}} forecast={() => null} />);
+    fireEvent.click(screen.getByText('Выстрел…'));
+    expect(document.querySelector('.action-forecast')).toBeNull();
+  });
+});

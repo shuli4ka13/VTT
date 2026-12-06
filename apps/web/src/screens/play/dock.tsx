@@ -11,7 +11,7 @@ import { SheetDrawer } from '../../ui/sheet-drawer.tsx';
 import { Button, Card, CardHead, Chip, Empty, Fold, Verdict } from '../../ui/primitives.tsx';
 import { ActionForm } from './action-form.tsx';
 import type { ActionRequest } from './action-form.tsx';
-import { claimsOf, ClaimWordsRow, listActions, unpaidWhy, isBlind } from './action-kit.tsx';
+import { claimsOf, ClaimWordsRow, listActions, unpaidWhy, isBlind, forecastFor } from './action-kit.tsx';
 import { groupActions } from './action-groups.ts';
 import type { DockAction, GroupKey } from './action-groups.ts';
 import { ResultBody, ResultCard } from './result-card.tsx';
@@ -100,6 +100,11 @@ export function Dock(props: DockProps) {
           aim: (request: ActionRequest) => aimOf(
             { system, compendium: room.compendium, clock: room.clock ?? null, sheets: room.sheets },
             { actionId: request.actionId, fromId: from.id, toIds: [], ...(request.inputs ? { inputs: request.inputs } : {}) }),
+          forecast: (request: ActionRequest) => forecastFor(room, leading, {
+            actionId: request.actionId, fromId: from.id, toIds: to,
+            ...(request.inputs ? { inputs: request.inputs } : {}),
+            ...claimsOf(from.id, targets, mine, theirs),
+          }),
         })}
         actionId={action.id}
         label={action.label}

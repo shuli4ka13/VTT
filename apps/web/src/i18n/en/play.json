@@ -9,7 +9,9 @@
     "perTargetFirst": "asks for each target — choose targets first",
     "aimCount": "chosen {{n}} of {{max}}",
     "pickOption": "— which option —",
-    "waive": "Run without the cost"
+    "waive": "Run without the cost",
+    "forecast": "Will roll: {{text}}",
+    "versus": "vs: {{what}}"
   },
   "col": {
     "system": "System",

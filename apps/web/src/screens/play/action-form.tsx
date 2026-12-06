@@ -4,7 +4,7 @@ import { Button, Field, Input, Select, Verdict } from '../../ui/primitives.tsx';
 import { asksOf, askKindOf, checkInputs, choicesOf, isPerTarget, normalizeInputs, YES_NO, newPass, distanceOf, distanceWords, measuredValue } from '@vtt/engine';
 import type { AskedParam, Inputs } from '@vtt/engine';
 import type { System, Compendium, Sheet, Places } from '@vtt/schema';
-import type { aimOf } from '@vtt/engine';
+import type { aimOf, Forecast } from '@vtt/engine';
 import { useT } from '../../i18n/play.ts';
 
 export interface ActionRequest {
@@ -15,7 +15,7 @@ export interface ActionRequest {
 
 type Answer = string | Record<string, string>;
 
-export function ActionForm({ system, compendium, actor, targets = [], actionId, label, disabled, blocked, strict, soft, note, canWaive, manual, refuse, onAct, expect, places, aim, picked = 0, open: openProp, onOpen, wrap, quiet, heading }: {
+export function ActionForm({ system, compendium, actor, targets = [], actionId, label, disabled, blocked, strict, soft, note, canWaive, manual, refuse, onAct, expect, places, aim, forecast, picked = 0, open: openProp, onOpen, wrap, quiet, heading }: {
   system: System;
   compendium: Compendium;
   actor?: Sheet;
@@ -34,6 +34,7 @@ export function ActionForm({ system, compendium, actor, targets = [], actionId, 
   expect?: (request: ActionRequest) => string | null;
   places?: Places;
   aim?: (request: ActionRequest) => ReturnType<typeof aimOf>;
+  forecast?: (request: ActionRequest) => Forecast | null;
   picked?: number;
   open?: boolean;
   onOpen?: (open: boolean) => void;
@@ -138,6 +139,14 @@ export function ActionForm({ system, compendium, actor, targets = [], actionId, 
     </span>
   );
 
+  const ahead = (() => {
+    if (!forecast) return null;
+    const given = collect();
+    if (problemOf(given)) return null;
+    const found = forecast({ actionId, ...(asked.length ? { inputs: normalizeInputs(asked, given) } : {}) });
+    return found ? t('form.forecast', { text: forecastText(found, what => t('form.versus', { what })) }) : null;
+  })();
+
   const pending = blocked ?? soft ?? null;
   const waiver = (why: string | null) => (canWaive && why
     ? <Button size="sm" variant="ghost" disabled={disabled} onClick={() => send(true)}>{t('form.waive')}</Button>
@@ -145,7 +154,7 @@ export function ActionForm({ system, compendium, actor, targets = [], actionId, 
 
   if (!asked.length) {
     return <>
-      <Button variant={soft ? 'ghost' : 'primary'} disabled={disabled || Boolean(blocked) || over} onClick={() => send()} onMouseEnter={guess} title={pending ?? tip ?? undefined}>{label}</Button>
+      <Button variant={soft ? 'ghost' : 'primary'} disabled={disabled || Boolean(blocked) || over} onClick={() => send()} onMouseEnter={guess} title={pending ?? tip ?? ahead ?? undefined}>{label}</Button>
       {waiver(pending)}
       {count}
     </>;
@@ -208,12 +217,25 @@ export function ActionForm({ system, compendium, actor, targets = [], actionId, 
       {unpaid && note ? <span className="faint">{note}</span> : null}
       {count}
       <div className="inline inline--tight">
+        {ahead ? <span className="action-forecast">{ahead}</span> : null}
         <Button variant={unpaid && !hard ? 'ghost' : 'primary'} disabled={disabled || hard || over} onClick={() => send()} onMouseEnter={guess} title={unpaid ?? tip ?? undefined}>{label}</Button>
         {waiver(unpaid)}
       </div>
     </div>
   );
   return wrap ? <>{wrap(body, () => setOpen(false))}</> : body;
+}
+
+export function forecastText(found: Forecast, versus: (what: string) => string): string {
+  const signed = (value: number): string => (value < 0 ? `− ${-value}` : `+ ${value}`);
+  const terms = [
+    found.bonus ? (found.bonus.label ? `+ ${found.bonus.label} ${found.bonus.value}` : signed(found.bonus.value)) : '',
+    ...found.adds.map(one => (one.dice ? `+ ${one.label} ${one.dice}` : (one.value ?? 0) < 0 ? `− ${one.label} ${-(one.value ?? 0)}` : `+ ${one.label} ${one.value ?? 0}`)),
+  ].filter(Boolean);
+  const dice = [found.dice, ...terms].filter(Boolean).join(' ').replace(/^\+ /u, '');
+  const edits = found.edits.length ? ` (${found.edits.join(', ')})` : '';
+  const what = found.versus ? [found.versus.label, found.versus.value].filter(part => part !== undefined && part !== '').join(' ') : '';
+  return `${dice}${edits}${what ? ` ${versus(what)}` : ''}`;
 }
 
 function AskInput({ system, param, value, onChange }: {
