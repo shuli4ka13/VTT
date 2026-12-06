@@ -131,8 +131,3 @@ export const nextKey = (prefix: string, taken: readonly string[]): string => {
   while (taken.includes(`${prefix}${n}`)) n += 1;
   return `${prefix}${n}`;
 };
-
-export const sizeWords = (bytes: number | undefined): string => {
-  if (bytes === undefined) return '';
-  return bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
-};

@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { POINTS } from '@vtt/engine';
-import { Button, Card, CardHead, Empty, Field, Input, Select, Verdict } from '../../ui/primitives.tsx';
+import { Button, Card, CardHead, Chip, Empty, Field, Input, Select, Verdict } from '../../ui/primitives.tsx';
 import { useT } from '../../i18n/catalog.ts';
 import { useLocale } from '../../store/locale.ts';
 import { listRooms, listSystems } from '../../api/client.ts';
-import { getModulePage, listModules } from '../../api/workshop.ts';
+import { getModuleManifest, getModulePage, listModules } from '../../api/workshop.ts';
 import type { ModuleCard, ModulePage } from '../../api/workshop.ts';
 import { listenToRoom, useRoom } from '../../store/room.ts';
 import type { RoomSummary } from '@vtt/schema';
@@ -75,6 +75,14 @@ export function Catalog() {
   );
 }
 
+type Said = { ru?: string; en?: string };
+type Entry = Record<string, unknown>;
+
+const saidOf = (value: unknown, lang: string): string => {
+  const said = (value ?? {}) as Said;
+  return (lang === 'en' ? said.en || said.ru : said.ru || said.en) || '';
+};
+
 export function ModuleCardPage() {
   const params = useParams();
   const id = `${params.author}/${params.name}`;
@@ -82,6 +90,7 @@ export function ModuleCardPage() {
   const lang = useLocale(state => state.lang);
   const go = useNavigate();
   const [page, setPage] = useState<ModulePage | null>(null);
+  const [manifest, setManifest] = useState<Record<string, unknown> | null>(null);
   const [rooms, setRooms] = useState<RoomSummary[]>([]);
   const [room, setRoom] = useState('');
   const [trouble, setTrouble] = useState<string | null>(null);
@@ -95,10 +104,18 @@ export function ModuleCardPage() {
     }).catch(() => {});
   }, [id]);
 
+  const version = page?.card?.version;
+  useEffect(() => {
+    if (!version) return;
+    getModuleManifest(id, version).then(setManifest).catch(() => setManifest(null));
+  }, [id, version]);
+
   if (!page?.card) {
     return <div className="start__scroll"><div className="start">{trouble ? <Verdict tone="bad">{trouble}</Verdict> : <span className="faint">{t('loading')}</span>}</div></div>;
   }
   const card = page.card;
+  const provides = (manifest?.provides ?? {}) as Record<string, Entry[]>;
+  const settings = ((manifest?.settings ?? []) as Entry[]).filter(one => typeof one.key === 'string');
 
   const enable = () => {
     listenToRoom();
@@ -107,41 +124,79 @@ export function ModuleCardPage() {
   };
 
   return (
-    <div className="start__scroll"><div className="start catalog">
-      <div className="catalog__head">
-        <h1 className="start__title">{nameOf(card, lang)}</h1>
-        <Link className="btn btn--ghost" to="/play/modules">{t('back')}</Link>
-      </div>
-      <Card>
-        <CardHead title={t('about')} sub={t('by', { author: page.author })} />
-        <p>{textOf(card, lang)}</p>
-        <div className="catalog__facts">
-          <span>{t('points')}: {card.points.map(one => t(`pointName.${one}`)).join(', ')}</span>
-          <span>{t('levels')}: {card.levels.map(one => t(`levelName.${one}`)).join(', ')}</span>
-          {card.system ? <span>{t('forSystem')}: {card.system.id}</span> : null}
-        </div>
-      </Card>
-      <Card>
-        <CardHead title={t('enable.title')} sub={t('enable.sub')} />
-        {rooms.length === 0 ? <p className="faint">{t('enable.none')}</p> : (
-          <div className="inline">
-            <Select value={room} onChange={setRoom} options={rooms.map(one => [one.id, one.title] as const)} />
-            <Button variant="primary" disabled={!room} onClick={enable}>{t('enable.go')}</Button>
-          </div>
-        )}
-      </Card>
-      <Card>
-        <CardHead title={t('versions')} />
-        <div className="catalog__versions">
-          {page.versions.map(row => (
-            <div key={row.version} className="catalog__version">
-              <strong>{row.version}</strong>
-              <span className="faint">{t(`status.${row.status}`)}</span>
-              <span className="faint">{row.at.slice(0, 10)}</span>
+    <div className="start__scroll"><div className="start catalog catalog--page">
+      <div className="catalog__cols">
+        <div className="catalog__main">
+          <Link className="catalog__back" to="/play/modules">← {t('back')}</Link>
+          <Card>
+            <div className="catalog__hero">
+              <div className="catalog__lead">
+                <h1 className="catalog__name">{nameOf(card, lang)}</h1>
+                <span className="catalog__by">{t('by', { author: page.author })} · {card.id}</span>
+                <p className="catalog__text">{textOf(card, lang)}</p>
+                <div className="catalog__chips">
+                  {card.points.map(one => <Chip key={one}>{t(`pointName.${one}`)}</Chip>)}
+                  {card.levels.map(one => <Chip key={one}>{t(`levelName.${one}`)}</Chip>)}
+                  {card.system ? <Chip>{card.system.id}</Chip> : <Chip>{t('anySystem')}</Chip>}
+                </div>
+              </div>
             </div>
-          ))}
+          </Card>
+          <Card>
+            <CardHead title={t('gives')} />
+            <div className="catalog__rows">
+              {card.points.map(point => {
+                const names = (provides[point] ?? []).map(one => saidOf(one.label, lang)).filter(Boolean);
+                return (
+                  <div key={point} className="catalog__row">
+                    <strong className="catalog__row-name">{t(`pointName.${point}`)}</strong>
+                    <span>{names.join(', ')}</span>
+                  </div>
+                );
+              })}
+            </div>
+            {settings.length ? (
+              <>
+                <h4 className="catalog__sub">{t('settingsAfter')}</h4>
+                <div className="catalog__rows">
+                  {settings.map(one => (
+                    <div key={String(one.key)} className="catalog__row">
+                      <span>{saidOf(one.label, lang) || String(one.key)}{one.personal === true ? ` — ${t('personal')}` : ''}</span>
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : null}
+          </Card>
+          <Card>
+            <CardHead title={t('versions')} />
+            <div className="catalog__rows">
+              {page.versions.map(row => (
+                <div key={row.version} className="catalog__row">
+                  <strong className="catalog__row-name catalog__row-name--short">{row.version}</strong>
+                  <span className={row.status === 'published' ? 'catalog__status catalog__status--ok' : 'catalog__status'}>{t(`status.${row.status}`)}</span>
+                  <span className="faint">{row.at.slice(0, 10)}</span>
+                </div>
+              ))}
+            </div>
+          </Card>
         </div>
-      </Card>
+        <aside className="catalog__side">
+          <Card>
+            <CardHead title={t('enable.title')} sub={t('enable.sub')} />
+            {rooms.length === 0 ? <p className="faint">{t('enable.none')}</p> : (
+              <div className="catalog__enable">
+                <Select value={room} onChange={setRoom} options={rooms.map(one => [one.id, one.title] as const)} />
+                <div><Button variant="primary" disabled={!room} onClick={enable}>{t('enable.go')}</Button></div>
+              </div>
+            )}
+          </Card>
+          <Card>
+            <CardHead title={t('try.title')} sub={t('try.sub')} />
+            <div><Link className="btn" to={`/play/sandbox?module=${encodeURIComponent(id)}&version=${encodeURIComponent(card.version)}`}>{t('try.open')}</Link></div>
+          </Card>
+        </aside>
+      </div>
     </div></div>
   );
 }

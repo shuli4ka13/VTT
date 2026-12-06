@@ -39,9 +39,7 @@ describe('мастерская модулей', () => {
     view('/author/modules');
     await screen.findByText('Пока нет модулей');
     fireEvent.change(document.querySelector('input')!, { target: { value: 'mage/skulls' } });
-    const pick = screen.getAllByRole('combobox')[0]!;
-    fireEvent.focus(pick);
-    fireEvent.mouseDown(document.querySelector('[role="option"][data-value="counter"]')!);
+    fireEvent.click(screen.getByText('Иконки счётчиков: черепа'));
     fireEvent.click(screen.getByText('Создать'));
     await waitFor(() => expect(net.calls.filter(one => one.method === 'POST')).toHaveLength(2));
 
@@ -113,7 +111,7 @@ describe('мастерская модулей', () => {
     });
     view('/author/modules/mage/skulls');
     await screen.findByText('Файлы');
-    fireEvent.click(screen.getByText('Опубликовать'));
+    fireEvent.click(screen.getByText('Опубликовать 0.1.0'));
     await screen.findByText('модуль не готов к публикации');
     expect(screen.getByText('у файла «a.svg» нет загрузки')).toBeTruthy();
     expect(net.calls.some(call => call.method === 'PUT')).toBe(true);

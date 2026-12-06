@@ -148,7 +148,7 @@
     "stale": "Changes are not saved — problems will show after saving."
   },
   "save": "Save draft",
-  "publish": "Publish",
+  "publish": "Publish {{version}}",
   "published": "Version {{version}} published",
   "sandbox": "Try it at a table",
   "sandboxNoPreview": "These parts have no preview and can only be checked at a table: {{points}}.",
@@ -163,7 +163,7 @@
   "withdraw": "Withdraw",
   "files": {
     "title": "Files",
-    "sub": "Uploaded one by one; the kind is checked by content.",
+    "sub": "PNG, WebP, SVG, OGG, MP3, Lottie · the type is checked by content",
     "empty": "No files yet",
     "notSent": "not uploaded",
     "sending": "Uploading…",

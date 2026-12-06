@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router';
 import { SAMPLE_WORLDS } from '@vtt/engine/samples';
 import { POINTS, fieldsFor, isDesk, settingValue } from '@vtt/engine';
 import type { RoomState, Sheet, System } from '@vtt/schema';
-import { Button, Card, CardHead, Segmented, Verdict } from '../../ui/primitives.tsx';
+import { Button, Card, CardHead, Chip, Segmented, Verdict } from '../../ui/primitives.tsx';
 import { Lottie } from '../../ui/lottie.tsx';
 import { useT } from '../../i18n/catalog.ts';
 import { getModuleManifest, getModulePage, moduleFileUrl } from '../../api/workshop.ts';
@@ -24,6 +24,8 @@ interface Asset { path: string; type: string; hash?: string }
 interface Loaded { id: string; manifest: Record<string, unknown> }
 type Element = Record<string, unknown>;
 type Shape = 'phone' | 'desk';
+
+const SAMPLES = [['luck', 4, 6], ['action', 1, 1], ['charges', 2, 5], ['empty', 0, 3]] as const;
 
 const piecesOf = (): string[] => {
   const world = SAMPLE_WORLDS.find(one => one.system.name === 'D&D 5e') ?? SAMPLE_WORLDS[0];
@@ -188,94 +190,122 @@ export function Sandbox() {
 
   return (
     <div className="start__scroll"><div className="start sandbox">
-      <div className="sandbox__head">
-        <h1 className="start__title">{t('sandbox.title')}</h1>
-        <Segmented value={shape} onChange={setShape}
-          options={[{ key: 'desk', label: t('sandbox.desk') }, { key: 'phone', label: t('sandbox.phone') }]} />
-      </div>
-      <p className="faint">{loaded.id} · {textOf(manifest.version)}</p>
-
-      <div className={`sandbox__frame sandbox__frame--${shape}`}>
-        {stripOf('top')}
-        <div className={sideStrip ? 'sandbox__body sandbox__body--side' : 'sandbox__body'}>
-          {sideStrip}
-          <div className="sandbox__stage">
-            {pieces.map((name, at) => (
-              <div key={name} className="sandbox__piece" data-id={`sandbox-${at}`}>
-                <span>{name}</span>
-                {at === 0 && playing ? (
-                  <FxPlay key={playing} element={fx.find(one => one.key === playing) ?? {}} urlOf={urlOf} typeOf={typeOf} onEnd={() => setPlaying(null)} />
-                ) : null}
+      <div className="sandbox__cols">
+        {settings.length || others.length ? (
+          <aside className="sandbox__side">
+            {settings.length ? (
+              <Card>
+                <CardHead title={t('sandbox.settings')} />
+                <div className="stack stack--tight">
+                  {settings.map(setting => {
+                    const key = String(setting.key);
+                    return (
+                      <SettingRow key={key} setting={setting as unknown as ModuleSetting} manifest={manifest as unknown as Manifest}
+                        room={widgets?.room} value={values[key]}
+                        onChange={next => setValues(was => {
+                          const rest = { ...was };
+                          delete rest[key];
+                          return next === undefined ? rest : { ...rest, [key]: next };
+                        })} />
+                    );
+                  })}
+                </div>
+                <p className="sandbox__note">{t('sandbox.testOnly')}</p>
+              </Card>
+            ) : null}
+            {others.length ? (
+              <div className="sandbox__nopreview">
+                <strong>{t('sandbox.noPreview')}</strong>
+                <span>{t('sandbox.noPreviewHint')}</span>
+                <span>{others.map(point => t(`pointName.${point}`)).join(', ')}</span>
               </div>
-            ))}
+            ) : null}
+          </aside>
+        ) : null}
+        <div className="sandbox__main">
+          <div className="sandbox__head">
+            <h1 className="sandbox__title">{t('sandbox.title')}</h1>
+            <Chip>{loaded.id} {textOf(manifest.version)}</Chip>
+            <span className="sandbox__shape">
+              <Segmented value={shape} onChange={setShape}
+                options={[{ key: 'desk', label: t('sandbox.desk') }, { key: 'phone', label: t('sandbox.phone') }]} />
+            </span>
           </div>
-        </div>
-        {gmSeen ? <p className="faint" data-id="sandbox-gm-only">{t('sandbox.gmOnly')}</p> : null}
-        {counters.map((element, at) => {
-          const full = urlOf(textOf(element.full));
-          const empty = urlOf(textOf(element.empty));
-          return (
-            <div key={String(element.key ?? at)} className="sandbox__dots" role="group" aria-label={t('sandbox.counter')}>
-              {[1, 1, 1, 0, 0].map((on, i) => {
-                const src = on ? full : empty;
-                return src ? <img key={i} className="sandbox__dot" src={src} alt="" /> : <span key={i} className={`sandbox__dot sandbox__dot--blank${on ? ' sandbox__dot--on' : ''}`} />;
-              })}
-            </div>
-          );
-        })}
-      </div>
 
-      {fx.length ? (
-        <Card>
-          <CardHead title={t('sandbox.fxTitle')} />
-          <div className="sandbox__stack">
-            {fx.map((element, at) => (
-              <div key={String(element.key ?? at)} className="inline">
-                <strong>{nameOf(element, at)}</strong>
-                <Button size="sm" onClick={() => { setPlaying(null); setTimeout(() => setPlaying(String(element.key)), 0); }}>{t('sandbox.play')}</Button>
+          <div className={`sandbox__frame sandbox__frame--${shape}`}>
+            {stripOf('top')}
+            <div className={sideStrip ? 'sandbox__body sandbox__body--side' : 'sandbox__body'}>
+              {sideStrip}
+              <div className="sandbox__stage">
+                {pieces.map((name, at) => (
+                  <div key={name} className="sandbox__piece" data-id={`sandbox-${at}`}>
+                    <span>{name}</span>
+                    {at === 0 && playing ? (
+                      <FxPlay key={playing} element={fx.find(one => one.key === playing) ?? {}} urlOf={urlOf} typeOf={typeOf} onEnd={() => setPlaying(null)} />
+                    ) : null}
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-        </Card>
-      ) : null}
-
-      {filesOf.map(point => (
-        <Card key={point}>
-          <CardHead title={t(`pointName.${point}`)} sub={moves(point, listOf(manifest, point)) ? t('sandbox.atTable') : undefined} />
-          {listOf(manifest, point).map((element, at) => (
-            <div key={String(element.key ?? at)} className="sandbox__files" data-id={`sandbox-files-${point}`}>
-              {(POINTS[point]?.files(element) ?? []).map(path => <Picture key={path} path={path} url={urlOf(path)} type={typeOf(path)} />)}
             </div>
+            {gmSeen ? <p className="faint" data-id="sandbox-gm-only">{t('sandbox.gmOnly')}</p> : null}
+          </div>
+
+          {counters.map((element, at) => {
+            const full = urlOf(textOf(element.full));
+            const empty = urlOf(textOf(element.empty));
+            return (
+              <Card key={String(element.key ?? at)}>
+                <CardHead title={t('sandbox.counter')} />
+                <div className="sandbox__samples">
+                  {SAMPLES.map(([name, on, total]) => (
+                    <div key={name} className="sandbox__sample" role="group" aria-label={t('sandbox.counter')}>
+                      <div className="sandbox__sample-head"><span>{t(`sandbox.sample.${name}`)}</span><strong>{on}/{total}</strong></div>
+                      <div className="sandbox__dots">
+                        {Array.from({ length: total }, (_, i) => {
+                          const filled = i < on;
+                          const src = filled ? full : empty;
+                          return src ? <img key={i} className="sandbox__dot" src={src} alt="" /> : <span key={i} className={`sandbox__dot sandbox__dot--blank${filled ? ' sandbox__dot--on' : ''}`} />;
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </Card>
+            );
+          })}
+
+          <Card>
+            <div className="sandbox__fxhead">
+              <h3 className="sandbox__fxtitle">{t('sandbox.fxTitle')}</h3>
+              {fx.length === 0 ? <span className="sandbox__note">{t('sandbox.noFx')}</span> : null}
+              {fx.length === 0 ? <span className="sandbox__fxplay"><Button size="sm" disabled>{t('sandbox.play')}</Button></span> : null}
+            </div>
+            {fx.length ? (
+              <div className="sandbox__stack">
+                {fx.map((element, at) => (
+                  <div key={String(element.key ?? at)} className="inline">
+                    <strong>{nameOf(element, at)}</strong>
+                    <Button size="sm" onClick={() => { setPlaying(null); setTimeout(() => setPlaying(String(element.key)), 0); }}>{t('sandbox.play')}</Button>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+          </Card>
+
+          {filesOf.map(point => (
+            <Card key={point}>
+              <CardHead title={t(`pointName.${point}`)} sub={moves(point, listOf(manifest, point)) ? t('sandbox.atTable') : undefined} />
+              {listOf(manifest, point).map((element, at) => (
+                <div key={String(element.key ?? at)} className="sandbox__files" data-id={`sandbox-files-${point}`}>
+                  {(POINTS[point]?.files(element) ?? []).map(path => <Picture key={path} path={path} url={urlOf(path)} type={typeOf(path)} />)}
+                </div>
+              ))}
+            </Card>
           ))}
-        </Card>
-      ))}
 
-      {others.length ? (
-        <Card>
-          <CardHead title={t('sandbox.noPreview')} sub={t('sandbox.noPreviewHint')} />
-          <p>{others.map(point => t(`pointName.${point}`)).join(', ')}</p>
-        </Card>
-      ) : null}
-
-      {settings.length ? (
-        <Card>
-          <CardHead title={t('sandbox.settings')} />
-          <div className="stack stack--tight">
-            {settings.map(setting => {
-              const key = String(setting.key);
-              return (
-                <SettingRow key={key} setting={setting as unknown as ModuleSetting} manifest={manifest as unknown as Manifest}
-                  room={widgets?.room} value={values[key]}
-                  onChange={next => setValues(was => {
-                    const rest = { ...was };
-                    delete rest[key];
-                    return next === undefined ? rest : { ...rest, [key]: next };
-                  })} />
-              );
-            })}
-          </div>
-        </Card>
-      ) : null}
+          <p className="sandbox__note">{t('sandbox.atTableNote')}</p>
+        </div>
+      </div>
     </div></div>
   );
 }

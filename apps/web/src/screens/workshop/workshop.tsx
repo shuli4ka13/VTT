@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { Button, Card, CardHead, Empty, Field, Input, Select, Verdict } from '../../ui/primitives.tsx';
+import { Button, Card, CardHead, Chip, Empty, Field, Input, Verdict } from '../../ui/primitives.tsx';
 import { useT } from '../../i18n/author.ts';
 import { useNarrow } from '../../ui/narrow.ts';
 import { myModules, saveModuleDraft, uploadModuleFile } from '../../api/workshop.ts';
@@ -44,36 +44,44 @@ export function Workshop() {
   };
 
   return (
-    <div className="start__scroll"><div className="start workshop">
+    <div className="start__scroll"><div className="start workshop workshop--lobby">
       <h1 className="start__title">{t('title')}</h1>
       {trouble ? <Verdict tone="bad">{trouble}</Verdict> : null}
-      <div ref={form}><Card>
-        <CardHead title={t('new.title')} sub={t('new.sub')} />
-        <Field label={t('new.id')} hint={t('new.idHint')} error={name && !valid ? t('new.idBad') : undefined}>
-          <Input value={id} onChange={setId} placeholder={t('new.idExample')} invalid={Boolean(name) && !valid} />
-        </Field>
-        <Field label={t('new.template')}>
-          <Select value={template} onChange={setTemplate}
-            options={[['', t('new.blank')] as const, ...TEMPLATES.map(one => [one.key, t(`template.${one.key}.name`)] as const)]} />
-        </Field>
-        <div><Button variant="primary" disabled={!valid || busy} onClick={() => void create()}>{busy ? t('new.creating') : t('new.create')}</Button></div>
-      </Card></div>
-      <Card>
-        <CardHead title={t('mine.title')} />
-        {rows === null ? <span className="faint">{t('loading')}</span> : rows.length === 0 ? <Empty title={t('mine.empty')} hint={t('mine.emptyHint')}
-          action={<div><Button variant="primary" onClick={() => form.current?.querySelector('input')?.focus()}>{t('mine.create')}</Button></div>} /> : (
-          <div className="workshop__stack">
-            {rows.map(row => (
-              <div key={row.id} className="workshop__file">
-                <Link to={`/author/modules/${row.id}`}><strong>{row.name?.ru || row.name?.en || row.id}</strong></Link>
-                <span className="faint">{row.id}</span>
-                <span className="faint">{row.published.length ? t('mine.published', { versions: row.published.join(', ') }) : t('mine.draft')}</span>
-                <Link className="btn btn--sm" to={`/author/modules/${row.id}`}>{t('mine.open')}</Link>
+      <div className="workshop__cols workshop__cols--lobby">
+        <aside className="workshop__side workshop__side--wide">
+          <Card>
+            <CardHead title={t('mine.title')} />
+            {rows === null ? <span className="faint">{t('loading')}</span> : rows.length === 0 ? <Empty title={t('mine.empty')} hint={t('mine.emptyHint')}
+              action={<div><Button variant="primary" onClick={() => form.current?.querySelector('input')?.focus()}>{t('mine.create')}</Button></div>} /> : (
+              <div className="workshop__modules">
+                {rows.map(row => (
+                  <Link key={row.id} to={`/author/modules/${row.id}`} className="workshop__module">
+                    <strong>{row.name?.ru || row.name?.en || row.id}</strong>
+                    <span className="workshop__module-sub">{row.id} · {row.published.length ? t('mine.published', { versions: row.published.join(', ') }) : t('mine.draft')}</span>
+                  </Link>
+                ))}
               </div>
-            ))}
-          </div>
-        )}
-      </Card>
+            )}
+            <button type="button" className="workshop__add" onClick={() => form.current?.querySelector('input')?.focus()}>+ {t('new.title')}</button>
+          </Card>
+        </aside>
+        <div className="workshop__main" ref={form}>
+          <Card>
+            <CardHead title={t('new.title')} sub={t('new.sub')} />
+            <Field label={t('new.id')} hint={t('new.idHint')} error={name && !valid ? t('new.idBad') : undefined}>
+              <Input value={id} onChange={setId} placeholder={t('new.idExample')} invalid={Boolean(name) && !valid} />
+            </Field>
+            <div className="workshop__start">
+              <span className="workshop__start-label">{t('new.template')}</span>
+              <div className="workshop__chips">
+                <Chip active={template === ''} onClick={() => setTemplate('')}>{t('new.blank')}</Chip>
+                {TEMPLATES.map(one => <Chip key={one.key} active={template === one.key} onClick={() => setTemplate(one.key)}>{t(`template.${one.key}.name`)}</Chip>)}
+              </div>
+            </div>
+            <div><Button variant="primary" disabled={!valid || busy} onClick={() => void create()}>{busy ? t('new.creating') : t('new.create')}</Button></div>
+          </Card>
+        </div>
+      </div>
     </div></div>
   );
 }

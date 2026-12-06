@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Button, Card, CardHead, Verdict } from '../../ui/primitives.tsx';
 import { useT } from '../../i18n/author.ts';
 import { uploadModuleFile } from '../../api/workshop.ts';
-import { pathOfFile, sizeWords, typeOfFile } from './manifest.ts';
+import { pathOfFile, typeOfFile } from './manifest.ts';
 import type { Manifest } from './manifest.ts';
 import type { StoredAsset } from '../../api/workshop.ts';
 
@@ -52,13 +52,12 @@ export function FilesPanel({ manifest, onUploaded, onRemove, ready }: {
       <CardHead title={t('files.title')} sub={t('files.sub')} />
       {trouble.map((line, at) => <Verdict key={at} tone="bad">{line}</Verdict>)}
       {assets.length === 0 ? <p className="faint">{t('files.empty')}</p> : (
-        <div className="rows-table" role="table">
+        <div className="workshop__list">
           {assets.map(asset => (
-            <div key={asset.path} role="row" className="workshop__file">
+            <div key={asset.path} className="workshop__line">
               <span className="workshop__file-name">{asset.path}</span>
-              <span className="faint">{t(`assetType.${asset.type}`)}</span>
-              <span className="faint">{asset.hash ? sizeWords(asset.size) : t('files.notSent')}</span>
-              <Button size="sm" variant="ghost" onClick={() => onRemove(asset.path)}>{t('remove')}</Button>
+              <span className="faint">{t(`assetType.${asset.type}`)}{asset.hash ? '' : ` · ${t('files.notSent')}`}</span>
+              <span className="workshop__line-end"><Button size="sm" variant="ghost" onClick={() => onRemove(asset.path)}>{t('remove')}</Button></span>
             </div>
           ))}
         </div>
