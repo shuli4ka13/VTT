@@ -121,7 +121,7 @@
   },
   "damage": {
     "say": "Make damage: on success the target loses 5 hit points.",
-    "step": "In the “success” branch choose “change” in the “+ step” list.",
+    "step": "In the “success” branch press “+ step” and choose the change step in the menu.",
     "target": "In “Whose” choose “Target”, in “Which field” — “Hit points”.",
     "targetHint": "At first “Whose” says “Who acts” — that is the hero himself. A strike needs “Target”.",
     "amount": "Click “How much” and type 5.",

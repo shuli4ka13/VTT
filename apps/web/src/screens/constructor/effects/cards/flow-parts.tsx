@@ -11,7 +11,10 @@ import { Select } from '../../../../ui/primitives.tsx';
 import { readGuard, writeGuard } from '../../guard-expr.ts';
 import { yesNo } from '../../condition-field.tsx';
 import type { QuickRef } from '../../condition-field.tsx';
-import { functionSpec } from '@vtt/engine';
+import { functionSpec, compile } from '@vtt/engine';
+import { formulaWords } from '../../../../ui/formula-words.ts';
+import { StepRow, StepFrame } from './step-shell.tsx';
+import { BodyRow } from './body-parts.tsx';
 import { useT } from '../../../../i18n/author.ts';
 
 const quoted = (text: string): string => (text.includes('"') ? `'${text}'` : `"${text}"`);
@@ -45,46 +48,6 @@ export function NoteField({ value, onChange, placeholder }: {
   return <Input value={draft ?? shown} placeholder={placeholder ?? t('note.placeholder')} onChange={setDraft} onBlur={commit} />;
 }
 
-export function StopStrip({ step, position, problem, edit, actions, trial }: {
-  trial?: string | undefined;
-  step: Step;
-  position: number;
-  problem: string | null;
-  edit: (change: (draft: Step) => void) => void;
-  actions: ReactNode;
-}) {
-  const t = useT('stepCards');
-  const note = (step as { note?: unknown }).note;
-  const refusal = (step as { refusal?: string }).refusal;
-  return (
-    <div className={`flow-stop${problem ? ' flow-stop--bad' : ''}`} title={t('stop.hint')}>
-      <span className="flow-stop__mark" aria-hidden>■</span>
-      <span className="flow-stop__word">{t('stop.word', { n: position })}</span>
-      <span className="faint">{t('stop.log')}</span>
-      <span className="flow-stop__note">
-        <NoteField value={note} placeholder={t('stop.note')} onChange={next => edit(draft => {
-          const d = draft as { note?: unknown };
-          if (next) d.note = next; else delete d.note;
-        })} />
-      </span>
-      <Select<string>
-        value={refusal ?? ''}
-        label={t('stop.refusal.label')}
-        title={t('stop.refusal.label')}
-        options={[['', t('stop.refusal.place')], ['soft', t('stop.refusal.soft')], ['hard', t('stop.refusal.hard')]]}
-        onChange={next => edit(draft => {
-          const d = draft as { refusal?: string };
-          if (next) d.refusal = next; else delete d.refusal;
-        })}
-      />
-      {problem ? <span className="field__error">{problem}</span> : null}
-      <span className="spacer" />
-      {trial !== undefined ? <span className="step-row__trial"><TrialText text={trial} /></span> : null}
-      {actions}
-    </div>
-  );
-}
-
 export function HeadFrame({ word, bad = false, actions, children, guide, trial }: {
   trial?: string | undefined;
   word: string;
@@ -103,7 +66,22 @@ export function HeadFrame({ word, bad = false, actions, children, guide, trial }
   );
 }
 
-export function FlowHead({ word, step, context, earlier, required, edit, actions, problem, tail, trial }: {
+export interface HeadOps {
+  onUp?: (() => void) | undefined;
+  onDown?: (() => void) | undefined;
+  upTitle?: string | undefined;
+  downTitle?: string | undefined;
+  onDelete: () => void;
+  keep?: { label: string; run: () => void } | undefined;
+  deleteLabel?: string;
+  noMove?: boolean;
+}
+
+const compiles = (text: string): boolean => {
+  try { compile(text); return true; } catch { return false; }
+};
+
+export function FlowHead({ word, step, context, earlier, required, edit, problem, tail, trial, foldKey, folded, onFold, ops, arms }: {
   trial?: string | undefined;
   word: string;
   step: Step;
@@ -111,35 +89,59 @@ export function FlowHead({ word, step, context, earlier, required, edit, actions
   earlier: EarlierStep[];
   required: boolean;
   edit: (change: (draft: Step) => void) => void;
-  actions: ReactNode;
   problem: string | null;
   tail?: string;
+  foldKey: string;
+  folded: boolean;
+  onFold: (() => void) | undefined;
+  ops: HeadOps;
+  arms?: ReactNode;
 }) {
   const t = useT('stepCards');
   const written = (step as { if?: { expr?: string } }).if?.expr;
   const bare = !required && written === undefined;
-  return (
-    <HeadFrame word={word} bad={Boolean(problem)} actions={actions} guide="if-condition" trial={trial}>
-      {bare ? null : (
-        <ConditionField
-          bare required spoken={!problem}
-          value={written || undefined}
-          onChange={expr => edit(draft => {
-            const d = draft as { if?: { expr: string } };
-            d.if = { expr: expr ?? '' };
-          })}
-          system={context.system}
-          quick={quickOf(context, earlier)}
-          names={namesOf(context)}
-          {...(context.tables ? { tables: context.tables } : {})}
-          {...(context.sheets ? { sheets: context.sheets } : {})}
-          {...(tail ? { tail } : {})}
-          where={t('head.where', { word: word.toLowerCase() })}
-          placeholder={t('head.placeholder')}
-        />
+  const names = namesOf(context);
+  const spoken = written?.trim() && compiles(written) ? `${formulaWords(context.system, written, names, context.tables)}${tail ? ` — ${tail}` : ''}` : (written?.trim() || t('head.blank'));
+  const plate = { word, tone: 'plain' };
+  const wrap = (node: ReactNode) => <div className={`flow-head flow-head--card${problem ? ' flow-head--bad' : ''}`}>{node}</div>;
+  if (folded) {
+    return wrap(<StepRow foldKey={foldKey} plate={plate} title={spoken} trial={trial} bad={Boolean(problem)} name={word} onOpen={onFold} wordClass="flow-head__word" titleClass="flow-head__words" />);
+  }
+  return wrap(
+    <StepFrame
+      called={word} foldKey={foldKey} tone={problem ? 'bad' : 'flat'} plate={plate} title={spoken} said="" trial={trial} label={t('group.card.label', { name: word })}
+      body={(
+        <>
+          <BodyRow label={t('head.cond')}>
+            <div className="flow-head__cond" data-guide="if-condition">
+              {bare ? null : (
+                <ConditionField
+                  bare required spoken={!problem}
+                  value={written || undefined}
+                  onChange={expr => edit(draft => {
+                    const d = draft as { if?: { expr: string } };
+                    d.if = { expr: expr ?? '' };
+                  })}
+                  system={context.system}
+                  quick={quickOf(context, earlier)}
+                  names={names}
+                  {...(context.tables ? { tables: context.tables } : {})}
+                  {...(context.sheets ? { sheets: context.sheets } : {})}
+                  {...(tail ? { tail } : {})}
+                  where={t('head.where', { word: word.toLowerCase() })}
+                  placeholder={t('head.placeholder')}
+                />
+              )}
+              {problem ? <span className="field__error">{problem}</span> : null}
+            </div>
+          </BodyRow>
+          {arms ? <BodyRow label={t('head.else')}><div className="inline inline--tight">{arms}</div></BodyRow> : null}
+        </>
       )}
-      {problem ? <span className="field__error">{problem}</span> : null}
-    </HeadFrame>
+      gives={null} onUp={ops.onUp} onDown={ops.onDown} upTitle={ops.upTitle} downTitle={ops.downTitle}
+      onDelete={ops.onDelete} keep={ops.keep} {...(ops.deleteLabel ? { deleteLabel: ops.deleteLabel } : {})} {...(ops.noMove ? { noMove: true } : {})}
+      onClose={onFold} extra={null} wordClass="flow-head__word" titleClass="flow-head__words"
+    />,
   );
 }
 

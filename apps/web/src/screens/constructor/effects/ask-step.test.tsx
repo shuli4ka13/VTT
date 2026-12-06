@@ -52,13 +52,13 @@ describe('шаг «Спросить» в конструкторе', () => {
     within(card).formula('Кого', '@цель');
     card = stepCard(/^1 · Спросить/);
     expect(card.querySelector<HTMLInputElement>('input[placeholder="да"]')).not.toBeNull();
-    within(card).type('Ответ «да» словами', 'Бьющий');
+    within(card).type('Ответ «да»', 'Бьющий');
     card = stepCard(/^1 · Спросить/);
-    within(card).type('Ответ «нет» словами', 'Защитник');
+    within(card).type('Ответ «нет»', 'Защитник');
     expect(steps()).toEqual([{ id: 'reshenie', label: 'решение', type: 'ask', question: 'Кто победил?', to: { expr: '@цель' }, yes: 'Бьющий', no: 'Защитник' }]);
     card = stepCard(/^1 · Спросить/);
     expect(card.querySelector('.verdict--bad')).toBeNull();
-    within(card).type('Ответ «да» словами', '');
+    within(card).type('Ответ «да»', '');
     card = stepCard(/^1 · Спросить/);
     within(card).formula('Кого', '');
     expect(steps()).toEqual([{ id: 'reshenie', label: 'решение', type: 'ask', question: 'Кто победил?', no: 'Защитник' }]);

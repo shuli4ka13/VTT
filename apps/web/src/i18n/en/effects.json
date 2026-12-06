@@ -299,6 +299,7 @@
     "first": "the step goes first, before {{b}}",
     "last": "the step goes last, after {{a}}",
     "only": "the step goes first",
+    "arm": "the step goes to the end of this branch",
     "pay": "the step goes into the cost",
     "none": "nothing found",
     "back": "← to step kinds",

@@ -225,7 +225,7 @@ export const links: Lesson = lazyLesson('links', words => {
         say: t('lessonLinks:call.say'),
         hint: t('lessonLinks:call.hint'),
         at: [
-          { at: { guide: 'arm-add' }, say: t('lessonLinks:call.add'), done: view => stepsOf(strike(view)?.[1]).some(step => step.type === 'emit') },
+          { at: [{ guide: 'add-step-call' }, { guide: 'arm-add' }], say: t('lessonLinks:call.add'), done: view => stepsOf(strike(view)?.[1]).some(step => step.type === 'emit') },
           {
             at: { text: WHICH_EFFECT },
             say: t('lessonLinks:call.five'),
@@ -251,7 +251,7 @@ export const links: Lesson = lazyLesson('links', words => {
         tab: 'effects',
         say: t('lessonLinks:drop.say'),
         at: [
-          { at: [{ text: t('stepCards:shell.delete'), in: CHANGE_HEAD }, { text: t('stepCards:shell.delete') }], say: t('lessonLinks:drop.delete'), done: () => visible({ text: t('ui:danger.sure') }) },
+          { at: [{ text: t('stepCards:shell.delete'), in: CHANGE_HEAD }, { text: CHANGE_HEAD }, { text: t('stepCards:shell.delete') }], say: t('lessonLinks:drop.delete'), done: () => visible({ text: t('ui:danger.sure') }) },
           { at: { text: t('ui:danger.sure') }, say: t('lessonLinks:drop.confirm') },
         ],
         done: view => calls(view).length > 0 && !stepsOf(strike(view)?.[1]).some(step => step.type === 'apply'),

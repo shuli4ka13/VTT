@@ -129,15 +129,20 @@
     "tableByDice": "roll «{{name}}»"
   },
   "split": {
-    "title": "{{n}} · For each of",
+    "plate": "For each of",
+    "titleList": "{{n}} · {{list}} · each: {{name}}",
+    "titleRows": "{{n}} · {{list}} · each: {{name}}",
+    "titleBare": "{{n}} · which list?",
+    "namesRead": "the steps below read this name",
     "rowsOf": "rows of «{{name}}»",
     "list": {
+      "title": "From which list",
       "label": "from which list",
       "blank": "— which list —"
     },
-    "rowName": "the row is called:",
+    "rowName": "The row is called",
     "rowsNote": "steps below run for each row in turn, steps above run once",
-    "each": "each:",
+    "each": "Each is called",
     "eachNote": "steps below run for each in turn, steps above run once"
   },
   "name": {
@@ -152,8 +157,10 @@
   },
   "stop": {
     "hint": "We go no further. Before «For each of» and in the cost — the action did not happen; in the body — a stop for this target.",
-    "word": "{{n}} · Stop",
-    "log": "to the log:",
+    "bare": "stop",
+    "said": "We go no further; to the log: «{{note}}».",
+    "saidBare": "We go no further.",
+    "log": "To the log",
     "note": "«stop»",
     "refusal": {
       "label": "Refusal",
@@ -166,6 +173,9 @@
     "where": "{{word}} · condition",
     "placeholder": "for example: step.natural >= 19",
     "if": "If",
+    "cond": "Condition",
+    "else": "Else",
+    "blank": "no condition yet",
     "hide": "collapse the step fields",
     "show": "show the step fields",
     "step": "step"
@@ -222,11 +232,11 @@
       "where": "ask · whom"
     },
     "yes": {
-      "label": "The «yes» answer in words",
+      "label": "The «yes» answer",
       "hint": "Button caption. Empty — «yes»."
     },
     "no": {
-      "label": "The «no» answer in words",
+      "label": "The «no» answer",
       "hint": "Button caption. Empty — «no»."
     }
   },

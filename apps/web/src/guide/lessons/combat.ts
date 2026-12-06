@@ -17,6 +17,7 @@ export const combat: Lesson = lazyLesson('combat', words => {
   const ALONE = t('lessonCombat:chapter.alone.title');
   const AMOUNT = t('stepCards:change.amount.label');
 
+  const IF_ROW = { text: t('stepCards:shell.open', { name: t('stepCards:head.if') }) };
   const strike = (view: View): [string, Effect] | undefined => effectBy(view.system, STRIKE);
   const steps = (view: View): Record<string, unknown>[] => stepsOf(strike(view)?.[1]);
   const counter = (view: View): string | undefined => fieldBy(view.system, LEFT)?.tag;
@@ -73,9 +74,9 @@ export const combat: Lesson = lazyLesson('combat', words => {
         at: [
           opened(STRIKE),
           { at: [{ guide: 'add-step-branch' }, { guide: 'add-step-end' }], say: t('lessonCombat:if.brick'), done: view => steps(view).some(step => step.type === 'branch') },
-          { at: { guide: 'if-condition' }, say: t('lessonCombat:if.type'), done: view => barOpen(view) || inCombat(view) >= 0 },
-          { at: { guide: 'if-condition' }, say: t('lessonCombat:if.pick'), done: view => is(barText(view), COMBAT) || inCombat(view) >= 0 },
-          { at: [FORMULA_DONE, { guide: 'if-condition' }], say: t('lessonCombat:if.enter') },
+          { at: [{ guide: 'if-condition' }, IF_ROW], say: t('lessonCombat:if.type'), done: view => barOpen(view) || inCombat(view) >= 0 },
+          { at: [{ guide: 'if-condition' }, IF_ROW], say: t('lessonCombat:if.pick'), done: view => is(barText(view), COMBAT) || inCombat(view) >= 0 },
+          { at: [FORMULA_DONE, { guide: 'if-condition' }, IF_ROW], say: t('lessonCombat:if.enter') },
         ],
         done: view => inCombat(view) >= 0,
         result: () => t('lessonCombat:if.result'),
@@ -87,7 +88,7 @@ export const combat: Lesson = lazyLesson('combat', words => {
         say: t('lessonCombat:spend.say'),
         hint: t('lessonCombat:spend.hint'),
         at: [
-          { at: { guide: 'arm-add' }, say: t('lessonCombat:spend.addStep'), done: view => inCombat(view) >= 0 && armOf(steps(view), inCombat(view)).some(step => step.type === 'apply') },
+          { at: [{ guide: 'add-step-change' }, { guide: 'arm-add' }], say: t('lessonCombat:spend.addStep'), done: view => inCombat(view) >= 0 && armOf(steps(view), inCombat(view)).some(step => step.type === 'apply') },
           {
             at: { text: t('fields:target.field') },
             say: t('lessonCombat:spend.field'),

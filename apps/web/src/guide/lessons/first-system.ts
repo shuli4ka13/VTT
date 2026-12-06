@@ -275,7 +275,7 @@ export const firstSystem: Lesson = lazyLesson('first-system', words => {
         tab: 'effects',
         say: t('lessonFirstSystem:damage.say'),
         at: [
-          { at: { guide: 'arm-add' }, say: t('lessonFirstSystem:damage.step'), done: view => armApplies(view).length > 0 },
+          { at: [{ guide: 'add-step-change' }, { guide: 'arm-add' }], say: t('lessonFirstSystem:damage.step'), done: view => armApplies(view).length > 0 },
           {
             at: { text: t('fields:target.owner') },
             say: t('lessonFirstSystem:damage.target'),

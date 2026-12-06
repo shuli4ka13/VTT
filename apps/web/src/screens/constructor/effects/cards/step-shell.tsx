@@ -12,7 +12,7 @@ export function Named({ text }: { text: string }) {
   return <>{parts.map((part, at) => (part.startsWith('«') ? <NamePill key={at}>{part}</NamePill> : <span key={at}>{part}</span>))}</>;
 }
 
-export function StepRow({ foldKey, plate, title, trial, bad, name, onOpen }: {
+export function StepRow({ foldKey, plate, title, trial, bad, name, onOpen, wordClass, titleClass }: {
   foldKey: string;
   plate: Plate;
   title: string;
@@ -20,6 +20,8 @@ export function StepRow({ foldKey, plate, title, trial, bad, name, onOpen }: {
   bad: boolean;
   name: string;
   onOpen: (() => void) | undefined;
+  wordClass?: string;
+  titleClass?: string;
 }) {
   const t = useT('stepCards');
   return (
@@ -33,17 +35,22 @@ export function StepRow({ foldKey, plate, title, trial, bad, name, onOpen }: {
       onClick={onOpen}
       onKeyDown={event => { if (event.key === 'Enter' && event.target === event.currentTarget) onOpen?.(); }}
     >
-      <span className={`step-plate step-plate--${plate.tone}`} aria-hidden>{plate.word}</span>
-      <b className="step-row__title" data-called={name}><Named text={title} /></b>
+      <span className={`step-plate step-plate--${plate.tone}${wordClass ? ` ${wordClass}` : ''}`} aria-hidden>{plate.word}</span>
+      <b className={`step-row__title${titleClass ? ` ${titleClass}` : ''}`} data-called={name}><Named text={title} /></b>
       {trial !== undefined ? <span className="step-row__trial"><TrialText text={trial} /></span> : null}
     </div>
   );
 }
 
-export function StepFrame({ called, foldKey, tone, plate, title, said, trial, label, body, gives, onUp, onDown, upTitle, downTitle, onDelete, onClose, extra }: {
+export function StepFrame({ called, foldKey, tone, plate, title, said, trial, label, body, gives, onUp, onDown, upTitle, downTitle, onDelete, onClose, extra, keep, deleteLabel, noMove, wordClass, titleClass }: {
   called: string;
   foldKey: string;
-  tone: 'check' | 'change' | 'number' | 'table' | 'bad';
+  tone: 'check' | 'change' | 'number' | 'table' | 'bad' | 'flat';
+  keep?: { label: string; run: () => void } | undefined;
+  deleteLabel?: string;
+  noMove?: boolean;
+  wordClass?: string;
+  titleClass?: string;
   plate: Plate;
   title: string;
   said: string;
@@ -68,8 +75,8 @@ export function StepFrame({ called, foldKey, tone, plate, title, said, trial, la
           className="step-frame__head step-fold__row"
           onClick={onClose ? event => { if (!(event.target as HTMLElement).closest(INTERACTIVE)) onClose(); } : undefined}
         >
-          <span className={`step-plate step-plate--${plate.tone}`} aria-hidden>{plate.word}</span>
-          <b className="step-row__title" data-called={called}><Named text={title} /></b>
+          <span className={`step-plate step-plate--${plate.tone}${wordClass ? ` ${wordClass}` : ''}`} aria-hidden>{plate.word}</span>
+          <b className={`step-row__title${titleClass ? ` ${titleClass}` : ''}`} data-called={called}><Named text={title} /></b>
           <span className="spacer" />
           {trial !== undefined ? <span className="step-row__trial"><TrialText text={trial} /></span> : null}
         </div>
@@ -83,11 +90,11 @@ export function StepFrame({ called, foldKey, tone, plate, title, said, trial, la
         ) : null}
         {gives}
         <div className="step-frame__foot">
-          <Button variant="ghost" title={upTitle ?? t('group.up')} disabled={!onUp} onClick={onUp}>{t('shell.up')}</Button>
-          <Button variant="ghost" title={downTitle ?? t('group.down')} disabled={!onDown} onClick={onDown}>{t('shell.down')}</Button>
+          {noMove ? null : <Button variant="ghost" title={upTitle ?? t('group.up')} disabled={!onUp} onClick={onUp}>{t('shell.up')}</Button>}
+          {noMove ? null : <Button variant="ghost" title={downTitle ?? t('group.down')} disabled={!onDown} onClick={onDown}>{t('shell.down')}</Button>}
           <span className="spacer" />
           {extra}
-          <DangerButton onConfirm={onDelete}>{t('shell.delete')}</DangerButton>
+          <DangerButton onConfirm={onDelete} keep={keep}>{deleteLabel ?? t('shell.delete')}</DangerButton>
           {onClose ? <Button onClick={onClose}>{t('shell.close')}</Button> : null}
         </div>
       </div>

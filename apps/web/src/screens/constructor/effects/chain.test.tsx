@@ -264,7 +264,7 @@ describe('блок «Если»: условие строкой, руки, «Ст
     addArm(block(0), '+ иначе');
     addToArm(block(0), 1, 'stop');
     expect(steps().map(step => step.type)).toEqual(['branch', 'apply', 'orElse', 'stop', 'end']);
-    expect(within(block(0).querySelector<HTMLElement>(':scope > .flow-block__foot')!).has('+ иначе')).toBe(false);
+    expect(within(headOf(block(0))).has('+ иначе')).toBe(false);
     addArm(block(0), '+ иначе, если');
     expect(steps().map(step => step.type)).toEqual(['branch', 'apply', 'orElse', 'orElse', 'stop', 'end']);
     expect([0, 1, 2].map(k => armWord(block(0), k))).toEqual(['Если', 'Иначе, если', 'иначе:']);
@@ -272,7 +272,7 @@ describe('блок «Если»: условие строкой, руки, «Ст
     addToArm(block(0), 1, 'number');
     expect(steps()[2]).toEqual({ type: 'orElse', if: { expr: '2 > 1' } });
     expect(steps().map(step => step.type)).toEqual(['branch', 'apply', 'orElse', 'roll', 'orElse', 'stop', 'end']);
-    expect(armOf(block(0), 1).querySelector('.step-row__title')!.textContent).toBe('2');
+    expect(armOf(block(0), 1).querySelector('.flow-block__arm .step-row__title')!.textContent).toBe('2');
 
     within(headOf(block(0), 2)).click('убрать ветку');
     within(headOf(block(0), 2)).click('точно убрать');
@@ -288,7 +288,7 @@ describe('блок «Если»: условие строкой, руки, «Ст
     start([]);
     within().click('+ стоп');
     expect(steps()).toEqual([{ type: 'stop' }]);
-    expect(stopStrip(1).textContent).toContain('в журнал:');
+    expect(stopStrip(1).textContent).toContain('В журнал');
     stopNote(1, 'не хватает ячейки');
     expect(steps()[0]).toEqual({ type: 'stop', note: { expr: '"не хватает ячейки"' } });
     expect(stopStrip(1).querySelector<HTMLInputElement>('input')!.value).toBe('не хватает ячейки');
@@ -337,7 +337,7 @@ describe('условие блока «Если» в покое — словам�
     expect(face()!.title).toBe('не пусто(Состояние при попадании)');
     expect(chipsInHead()).toBeNull();
     expect(headOf(block(0)).querySelector('.cond__words')).toBeNull();
-    expect(headOf(block(0)).textContent!.split('Состояние при попадании')).toHaveLength(2);
+    expect(headOf(block(0)).querySelector('.flow-head__cond')!.textContent!.split('Состояние при попадании')).toHaveLength(2);
 
     within(headOf(block(0))).click('задано «Состояние при попадании»');
     expect(face()).toBeNull();
@@ -490,7 +490,7 @@ describe('«+ бросок» и «+ проверка»: что кладётся 
     const effect = { label: 'Удар', activation: 'manual', params: [sheet('кто'), sheet('цели', true)], steps: [{ type: 'each', of: 'цели' }, { type: 'branch' }, { type: 'end' }] } as unknown as Effect;
     cleanup();
     render(<Chain id="удар" placeAt={index => ({ part: 'steps', index })} effect={effect} system={system({ удар: effect })} edit={change => change(effect)} />);
-    within(armOf(block(0))).select(armOf(block(0)).querySelector<HTMLElement>('.flow-block__add [role="combobox"], .flow-block__add select')!, 'roll');
+    addToArm(block(0), 0, 'roll');
     const roll = effect.steps!.find(step => step.type === 'roll') as unknown as Record<string, unknown>;
     expect(roll).toMatchObject({ by: { expr: '@кто' } });
   });

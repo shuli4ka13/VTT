@@ -36,8 +36,8 @@ describe('список шагов «Выстрела»: строки, один �
 
   it('номера: плата 1, 2, дальше 3…, у «Если» номера нет', () => {
     const numbers = rows().map(numberOf);
-    expect(numbers.slice(0, 5)).toEqual([1, 2, 3, 4, 5]);
-    expect(numbers.every(n => n !== null)).toBe(true);
+    expect(numbers.slice(0, 4)).toEqual([1, 2, 3, 4]);
+    expect(rows().filter(row => !row.closest('.flow-head')).map(numberOf).every(n => n !== null)).toBe(true);
     const heads = [...document.querySelectorAll<HTMLElement>('.flow-head__word')].map(el => el.textContent ?? '').filter(text => /^(Если|Иначе)/.test(text));
     expect(heads.length).toBeGreaterThan(0);
     for (const head of heads) expect(head).not.toMatch(/\d/);

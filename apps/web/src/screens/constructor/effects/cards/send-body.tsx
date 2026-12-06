@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { System } from '@vtt/schema';
-import { Button, Field, Fold } from '../../../../ui/primitives.tsx';
+import { Button } from '../../../../ui/primitives.tsx';
+import { BodyRow, MoreBox } from './body-parts.tsx';
 import { TagsField } from '../../tags-field.tsx';
 import { CallEditor } from '../../call-editor.tsx';
 import type { SlotContext } from '../../slots.tsx';
@@ -60,8 +61,8 @@ export function SendBody({ step, at, context, edit, system, onOpenEffect }: {
         {null}
       </CallEditor>
 
-      <Fold title={t('common:more')} summary={t('send.moreSummary')} open={Array.isArray(step.tags) && step.tags.length > 0}>
-        <Field label={t('send.tags')} hint={t('send.tagsHint')}>
+      <MoreBox names={[t('send.moreSummary')]} open={Array.isArray(step.tags) && step.tags.length > 0}>
+        <BodyRow label={t('send.tags')} hint={t('send.tagsHint')}>
           <TagsField
             system={system}
             value={step.tags}
@@ -70,8 +71,8 @@ export function SendBody({ step, at, context, edit, system, onOpenEffect }: {
             {...(context.names ? { names: context.names } : {})}
             onChange={next => edit(at, draft => { if (next.length) loose(draft).tags = next; else delete loose(draft).tags; })}
           />
-        </Field>
-      </Fold>
+        </BodyRow>
+      </MoreBox>
 
       <WhatNext
         open={peek}

@@ -70,7 +70,8 @@ describe('EffectsTab: палитра трёх понятий', () => {
     const card = document.querySelector('.step-frame') as HTMLElement;
     expect(card.querySelector('.step-plate')!.textContent).toBe('Проверка');
     addStep('Для каждого');
-    expect(screen.getByText(/2 · Для каждого из/)).toBeTruthy();
+    expect(screen.getByText('2 · Цели · каждый: Цель')).toBeTruthy();
+    expect(document.querySelector('.steps__split .step-plate')!.textContent).toBe('Для каждого из');
   });
 
   it('щелчок по строке раскрывает шаг на месте, открыт один; «Свернуть» закрывает', () => {
@@ -683,9 +684,14 @@ describe('EffectsTab: привязка к якорю', () => {
     renderOpen(<EffectsTab />);
   };
   const strike = () => useWorld.getState().system.effects.strike as Effect & { steps: Record<string, unknown>[] };
-  const fieldSelect = (label: string) => [...document.querySelectorAll<HTMLElement>('.field__label')]
-    .find(el => el.textContent === label)?.closest('label')?.querySelector<HTMLElement>('[role="combobox"]') ?? null;
-  const choice = () => fieldSelect('Когда сняли якорь');
+  const fieldRow = (label: string) => [...document.querySelectorAll<HTMLElement>('.field__label')]
+    .find(el => el.textContent === label)?.closest<HTMLElement>('.field') ?? null;
+  const pickSegment = (label: string, key: string) => {
+    const row = fieldRow(label)!;
+    const values = row.querySelector<HTMLElement>('.seg-pick')!.dataset.values!.split('|');
+    fireEvent.click(row.querySelectorAll<HTMLElement>('.segmented__item')[values.indexOf(key)]!);
+  };
+  const choice = () => fieldRow('Когда сняли якорь');
 
   afterEach(cleanup);
 
@@ -702,12 +708,12 @@ describe('EffectsTab: привязка к якорю', () => {
 
   it('с привязкой: «остаётся» пишет отметку, «спадает» её снимает, «снимаем» её убирает', () => {
     open({ steps: [{ type: 'each', of: 'цели' }, put], bond: { effect: 'концентрация', by: 'действующий' } });
-    pickCombo(choice()!, 'stays');
+    pickSegment('Когда сняли якорь', 'stays');
     expect(strike().steps[1]!.unbound).toBe(true);
-    pickCombo(choice()!, 'falls');
+    pickSegment('Когда сняли якорь', 'falls');
     expect('unbound' in strike().steps[1]!).toBe(false);
-    pickCombo(choice()!, 'stays');
-    pickCombo(fieldSelect('Что делаем')!, 'remove');
+    pickSegment('Когда сняли якорь', 'stays');
+    pickSegment('Что делаем', 'remove');
     expect('unbound' in strike().steps[1]!).toBe(false);
   });
 

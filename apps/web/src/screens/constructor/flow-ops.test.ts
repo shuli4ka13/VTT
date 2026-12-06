@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { PLAYABLE_WORLDS } from '@vtt/engine/samples';
 import type { Step } from '@vtt/schema';
 import { moveGroup, moveSpan, blockSpan, addArm, dropArm, unwrapBlock, armEnd, validFlow, groupSteps } from './cards.ts';
 
@@ -16,6 +17,31 @@ describe('операции над блоками «Если»', () => {
     const b = groups.findIndex(g => g.step.id === 'b');
     expect(shape(moveGroup(steps, b, -1))).toEqual(['a', 'b', 'branch', 'end']);
     expect(shape(moveGroup(steps, 0, 1))).toEqual(['branch', 'a', 'b', 'end']);
+  });
+
+  it('шаг вместе со своим «Если» и блок не выходят из своей руки: на границе ход пустой', () => {
+    const steps = [IF('@x'), s('a'), IF('@y'), s('b'), END, ELSE, s('c'), END];
+    const span = [1, 4] as [number, number];
+    expect(moveSpan(steps, span, 1, true)).toBe(steps);
+    expect(moveSpan(steps, span, -1, true)).toBe(steps);
+    expect(moveSpan(steps, blockSpan(steps, 2), 1, true)).toBe(steps);
+    expect(moveSpan(steps, [6, 6], -1, true)).toBe(steps);
+  });
+
+  it('образец «Выстрел»: внутренний «Если» ходит вверх по своей руке, но не выходит ни вниз за «конец», ни вверх за «Если»', () => {
+    const dnd = PLAYABLE_WORLDS.find(world => world.system.name === 'D&D 5e')!;
+    const steps = dnd.system.effects.strike!.steps as Step[];
+    const inner = blockSpan(steps, 14);
+    expect(moveSpan(steps, inner, 1, true)).toBe(steps);
+    const up = moveSpan(steps, inner, -1, true);
+    expect(validFlow(up)).toBe(true);
+    expect(up[13]!.type).toBe('branch');
+    expect(up[16]!.type).toBe('emit');
+    const top = moveSpan(up, [13, 15], -1, true);
+    expect(top[11]!.type).toBe('branch');
+    expect(top[12]!.type).toBe('branch');
+    expect(moveSpan(top, [12, 14], -1, true)).toBe(top);
+    expect(moveSpan(top, [12, 14], 1, true)).toEqual(up);
   });
 
   it('блок двигается целиком и перепрыгивает соседа', () => {

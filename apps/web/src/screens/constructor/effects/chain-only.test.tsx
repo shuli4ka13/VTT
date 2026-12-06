@@ -71,11 +71,11 @@ describe('Chain: режим only', () => {
     render(<Only id="strike" only={{ from: 11, to: 11 }} />);
     expect(document.querySelectorAll('.flow-block')).toHaveLength(1);
     expect(document.querySelector('.flow-block__arm')).toBeNull();
-    expect(cards()).toHaveLength(0);
-    expect(document.querySelector('.flow-head')).not.toBeNull();
-    const foot = text(document.querySelector('.flow-block__foot'));
-    expect(foot).toContain('+ иначе, если');
-    expect(foot).toContain('+ иначе');
+    expect(cards()).toHaveLength(1);
+    expect(document.querySelectorAll('.flow-head .step-frame')).toHaveLength(1);
+    const head = text(document.querySelector('.flow-head'));
+    expect(head).toContain('+ иначе, если');
+    expect(head).toContain('+ иначе');
   });
 
   it('на всём блоке рисует его целиком, как в форме', () => {

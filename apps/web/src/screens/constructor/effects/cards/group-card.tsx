@@ -1,4 +1,4 @@
-import { STEP_WORDS, loopOf, rowTables, isRange, stepSaid, resultsOf, withoutYesNo } from '@vtt/engine';
+import { STEP_WORDS, stepSaid, resultsOf, withoutYesNo } from '@vtt/engine';
 import type { NameAt } from '@vtt/engine';
 import type { SheetNames } from '../../../../ui/formula-chips.tsx';
 import type { ReactNode } from 'react';
@@ -6,7 +6,7 @@ import { useState } from 'react';
 import type { System, Effect, Step, ValueKind } from '@vtt/schema';
 import { Card, CardHead, Verdict, Button, DangerButton, Select } from '../../../../ui/primitives.tsx';
 import { applyName, loopNames, namedSteps, stepNameTrouble } from '../../keys.ts';
-import { NameField, STEP_KEYS, LOOP_KEYS } from './step-name.tsx';
+import { NameField, STEP_KEYS } from './step-name.tsx';
 import type { CardGroup } from '../../cards.ts';
 import type { Segment } from '../../readback.ts';
 import { checkReadback, changeReadback, sendReadback, numberReadback, rollReadback, seenReadback, askReadback, showReadback, amountValueSegments, refSegment } from '../../readback.ts';
@@ -21,10 +21,11 @@ import { SeenBody } from './seen-body.tsx';
 import { TableBody } from './table-body.tsx';
 import { AskBody } from './ask-body.tsx';
 import { ShowBody } from './show-body.tsx';
-import { StopStrip, StepHead, FlowActions } from './flow-parts.tsx';
+import { StepHead, FlowActions } from './flow-parts.tsx';
+import { StopCard } from './stop-card.tsx';
+import { SplitCard } from './split-card.tsx';
 import { ResultChips } from './result-chips.tsx';
 import { StepRow, StepFrame } from './step-shell.tsx';
-import { TrialText } from './trial-text.tsx';
 import type { Plate } from './step-shell.tsx';
 import type { ResultOutput } from './result-chips.tsx';
 import { titleOf, STEP_TITLES, CARD_TITLES } from '../words.ts';
@@ -117,11 +118,21 @@ export function GroupCard({
   );
 
   if (group.kind === 'split') {
-    return <SplitStrip step={step} position={position} system={system} effect={effect} earlier={earlier} edit={edit} actions={actions} trial={trial} />;
+    return (
+      <SplitCard
+        step={step} position={position} system={system} effect={effect} earlier={earlier} edit={edit} trial={trial}
+        foldKey={foldKey} folded={folded} onFold={onFold} onUp={onMoveUp} onDown={onMoveDown} upTitle={upTitle} downTitle={downTitle} onDelete={onDelete}
+      />
+    );
   }
 
   if (group.kind === 'stop') {
-    return <StopStrip step={group.step} position={position} problem={problem?.text ?? null} edit={change => edit(0, change)} actions={actions} trial={trial} />;
+    return (
+      <StopCard
+        step={group.step} position={position} problem={problem?.text ?? null} edit={change => edit(0, change)} trial={trial}
+        foldKey={foldKey} folded={folded} onFold={onFold} onUp={onMoveUp} onDown={onMoveDown} upTitle={upTitle} downTitle={downTitle} onDelete={onDelete}
+      />
+    );
   }
 
   if (group.kind === 'unknown' || group.kind === 'flow') {
@@ -224,68 +235,6 @@ function summaryOf(group: CardGroup, system: System, effect: Effect, names: Map<
         ? (step.type === 'emit' ? sendReadback(step, system, effect, names) : changeReadback(step, group.amount, system, effect, names))
         : [];
   return segments.map(part => ('text' in part ? part.text : part.hole)).join(' ').replace(/\s+([.,])/g, '$1');
-}
-
-const TABLE_ROWS = 'rows:';
-
-function SplitStrip({ step, position, system, effect, earlier, edit, actions, trial }: {
-  trial?: string | undefined;
-  step: { of?: unknown; rows?: unknown; as?: unknown; asLabel?: unknown };
-  position: number;
-  system: System;
-  effect: Effect;
-  earlier: EarlierStep[];
-  edit: (slotIndexInGroup: number, change: (draft: Step) => void) => void;
-  actions: ReactNode;
-}) {
-  const t = useT('stepCards');
-  const lists = (effect.params ?? []).filter(p => p.kind === 'sheet' && p.many).map(p => [p.key, p.label || p.key] as const);
-  const tables = rowTables(system).filter(([, table]) => !isRange(system, table) && (table.rows ?? []).length).map(([id, table]) => [`${TABLE_ROWS}${id}`, t('split.rowsOf', { name: table.label || id })] as const);
-  const rows = typeof step.rows === 'string' ? step.rows : '';
-  const value = rows ? `${TABLE_ROWS}${rows}` : String(step.of ?? '');
-  const known = [...lists, ...tables].some(([key]) => key === value);
-  const name = typeof step.as === 'string' ? step.as : '';
-  const taken = [
-    ...(effect.params ?? []).map(p => p.key),
-    ...earlier.map(one => one.id),
-  ].filter(one => one !== name);
-  return (
-    <div className="steps__split" title={STEP_WORDS.each.hint}>
-      <span className="steps__split-title">{t('split.title', { n: position })}</span>
-      <Select<string> label={t('split.list.label')} value={value}
-        options={[...(known ? [] : [['', t('split.list.blank')] as const]), ...lists, ...tables]}
-        onChange={next => edit(0, draft => {
-          const loop = draft as { of?: string; rows?: string; as?: string; asLabel?: string };
-          if (next.startsWith(TABLE_ROWS)) {
-            delete loop.of;
-            loop.rows = next.slice(TABLE_ROWS.length);
-          } else {
-            delete loop.rows;
-            delete loop.as;
-            delete loop.asLabel;
-            loop.of = next;
-          }
-        })} />
-      {rows ? (
-        <>
-          <span className="faint">{t('split.rowName')}</span>
-          <NameField shown={name ? stepSaid({ id: name, label: step.asLabel }) : ''}
-            check={typed => stepNameTrouble(typed, { id: name, label: step.asLabel }, [...namedSteps(effect), ...loopNames(effect).filter(one => one.id !== name)])}
-            onCommit={typed => edit(0, draft => applyName(draft as unknown as Record<string, unknown>, LOOP_KEYS, typed, taken))} />
-          <span className="step-fold__summary">{t('split.rowsNote')}</span>
-        </>
-      ) : (
-        <>
-          <span className="faint">{t('split.each')}</span>
-          <span className="chips__chip"><span>{loopOf(effect.params, step)?.label ?? '?'}</span></span>
-          <span className="step-fold__summary">{t('split.eachNote')}</span>
-        </>
-      )}
-      <span className="spacer" />
-      {trial !== undefined ? <span className="step-row__trial"><TrialText text={trial} /></span> : null}
-      {actions}
-    </div>
-  );
 }
 
 function StepName({ group, effect, system, steps, edit, branches, active, readers }: { readers?: number[]; group: CardGroup; effect: Effect; system: System; steps: readonly Step[]; edit: (k: number, change: (draft: Step) => void) => void; branches?: Record<string, () => void> | undefined; active?: string | undefined }) {

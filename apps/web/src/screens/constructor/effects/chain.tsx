@@ -7,13 +7,14 @@ import { useWorld, freeId } from '../../../store/world.ts';
 import { stepIdsOf } from '../keys.ts';
 import { STEP } from '../../../words.ts';
 import { cardTitle, titleOf } from './words.ts';
-import { Button, CardHead, Select, Verdict } from '../../../ui/primitives.tsx';
+import { Button, CardHead, Verdict } from '../../../ui/primitives.tsx';
 import { problemOf } from '../step-card.tsx';
 import type { StepOutput } from '../slots.tsx';
 import { outcomeRefs, factsOf } from '../slots.tsx';
 import { groupSteps, moveGroup, moveSpan, blockSpan, removeSteps, armEnd, addArm, unwrapBlock, BRICKS, SEEN_BRICKS } from '../cards.ts';
 import type { Removal } from '../cards.ts';
 import { FlowHead, FlowActions, ArmLabel, OutcomePick, HeadFrame } from './cards/flow-parts.tsx';
+import type { HeadOps } from './cards/flow-parts.tsx';
 import { newCost, saidId, namedStep, payStep } from '../factory.ts';
 import { GroupCard } from './cards/group-card.tsx';
 import { AddStepMenu } from './add-step-menu.tsx';
@@ -30,16 +31,11 @@ import type { System, Effect, Step, ValueKind } from '@vtt/schema';
 
 export type Lane = 'steps' | 'cost';
 
-const CALL_PREFIX = 'call:';
-
 export const callableOf = (system: System, except: string): [string, Effect, string | undefined][] =>
   Object.entries(system.effects ?? {})
     .filter(([key, one]) => key !== except && activationOf(one) !== 'passive')
     .map(([key, one]) => [key, one, one.group || undefined] as [string, Effect, string | undefined])
     .sort((a, b) => (a[2] ?? '').localeCompare(b[2] ?? '', 'ru') || (a[1].label || a[0]).localeCompare(b[1].label || b[0], 'ru'));
-
-const callOptions = (system: System, except: string): (readonly [string, string] | readonly [string, string, string])[] =>
-  callableOf(system, except).map(([key, one, group]) => (group ? [`${CALL_PREFIX}${key}`, one.label || key, group] as const : [`${CALL_PREFIX}${key}`, one.label || key] as const));
 
 const callStep = (system: System, caller: Effect, key: string, earlier: readonly Step[]): Step =>
   filledStep(system, caller, { type: 'emit', effect: key }, earlier) as unknown as Step;
@@ -73,6 +69,7 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
   numberAs?: number;
 }) {
   const t = useT('effects');
+  const ts = useT('stepCards');
   const title = titleProp ?? t('chain.title');
   const empty = emptyProp ?? t('chain.empty');
   const ABOVE_PAY = t('chain.abovePay');
@@ -80,7 +77,7 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
   const pick = useWorld(s => s.pick);
   const onOpenEffect = (id: string) => pick({ activeEffectId: id });
   const [removed, setRemoved] = useState<{ text: string; before: Step[]; after: string } | null>(null);
-  const [menu, setMenu] = useState<{ at: number; stage: 'root' | 'call' | 'pay' } | null>(null);
+  const [menu, setMenu] = useState<{ at: number; stage: 'root' | 'call' | 'pay'; arm?: boolean } | null>(null);
   const column = useTrialColumn();
   const editSystem = useWorld(s => s.editSystem);
   const compendium = useWorld(s => s.compendium);
@@ -136,10 +133,13 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
   const setOpen = useOpened(st => st.setOpen);
   const name = foldName ?? effect.label ?? '';
   const foldKey = (group: (typeof cards)[number]) => stepKey(name, lane, String(group.step.id ?? group.indices[0]));
-  const keys = cards.filter(card => card.kind !== 'flow').map(foldKey);
+  const foldable = (card: (typeof cards)[number]) => card.kind !== 'flow'
+    || card.step.type === 'branch'
+    || (card.step.type === 'orElse' && (card.step as { if?: unknown }).if !== undefined);
+  const keys = cards.filter(foldable).map(foldKey);
   const signature = keys.join('\n');
   const seen = useRef<{ name: string; keys: string[]; shapes: { key: string; shape: string }[] } | null>(null);
-  const shapes = cards.filter(card => card.kind !== 'flow').map(card => ({ key: foldKey(card), shape: JSON.stringify(card.step) }));
+  const shapes = cards.filter(foldable).map(card => ({ key: foldKey(card), shape: JSON.stringify(card.step) }));
   useEffect(() => {
     const now = signature ? signature.split('\n') : [];
     const before = seen.current;
@@ -237,7 +237,14 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
     return outcomeWords(system, tags);
   };
 
-  const flowTrial = column && !column.hidden ? '—' : undefined;
+  const headFold = (head: number) => {
+    const key = foldKey(cards[groupAt(head)]!);
+    return {
+      foldKey: key,
+      folded: only ? false : !opened[key],
+      onFold: only ? undefined : () => (opened[key] ? closeKey(key) : openOnly(key, stepPrefix(name))),
+    };
+  };
 
   const readersOf = (group: (typeof cards)[number]): number[] => {
     const key = group.step.id;
@@ -377,11 +384,13 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
         }}
         onMoveUp={g === 0
           ? (onEdgeUp && group.kind !== 'split' ? () => onEdgeUp(range) : undefined)
+          : whole && moveSpan(steps, whole, -1, true) === steps ? undefined
           : () => edit(draft => {
             draft.steps = whole ? moveSpan(draft.steps ?? [], whole, -1, true) : moveGroup(draft.steps ?? [], g, -1);
           })}
         onMoveDown={(whole ? whole[1] : group.indices[group.indices.length - 1]!) === steps.length - 1
           ? (onEdgeDown ? () => onEdgeDown(range) : undefined)
+          : whole && moveSpan(steps, whole, 1, true) === steps ? undefined
           : () => edit(draft => {
             draft.steps = whole ? moveSpan(draft.steps ?? [], whole, 1, true) : moveGroup(draft.steps ?? [], g, 1);
           })}
@@ -424,26 +433,23 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
     scope: namesAt(system, id, placeAt(index)),
   });
 
-  const armAdd = (head: number) => (
-    <Select<string>
-      value=""
-      title={t('chain.addArmTitle')}
-      options={[['', t('chain.addStep')],
-        ...callOptions(system, id),
-        ...[...BRICKS, ...(onRoll ? SEEN_BRICKS : [])].filter(b => !loopsAt({ type: b.key })).map(b => [b.key, b.label.replace(/^\+ /, '')] as const)]}
-      onChange={key => {
-        const called = key.startsWith(CALL_PREFIX) ? key.slice(CALL_PREFIX.length) : null;
-        const brick = [...BRICKS, ...SEEN_BRICKS].find(b => b.key === key);
-        if (!brick && !called) return;
-        edit(draft => {
-          const list = draft.steps ?? (draft.steps = []);
-          const taken = list.map(s => s.id).filter(Boolean) as string[];
-          const at = armEnd(list, head);
-          const made = called ? [callStep(system, draft, called, list.slice(0, at))] : brick!.make(system, taken, draft, sheetsAt(system, id, placeAt(at)));
-          list.splice(at, 0, ...made);
-        });
-      }}
-    />
+  const armAdd = (head: number) => {
+    const at = armEnd(steps, head);
+    return (
+      <>
+        <Button size="sm" variant="ghost" title={t('chain.addArmTitle')} onClick={() => setMenu({ at, stage: 'root', arm: true })}>{t('chain.addStep')}</Button>
+        {menuNode(at, true)}
+      </>
+    );
+  };
+
+  const armOps = (head: number): HeadOps => ({ onDelete: dropArm(head), deleteLabel: t('chain.dropArm'), noMove: true });
+
+  const armButtons = (open: number, bareElse: boolean): ReactNode => (
+    <>
+      <Button size="sm" variant="ghost" onClick={() => edit(draft => { draft.steps = addArm(draft.steps ?? [], open, true); })}>{t('chain.addElseIf')}</Button>
+      {bareElse ? null : <Button size="sm" variant="ghost" onClick={() => edit(draft => { draft.steps = addArm(draft.steps ?? [], open, false); })}>{t('chain.addElse')}</Button>}
+    </>
   );
 
   const dropArm = (head: number) => () => edit(draft => { const list = draft.steps ?? []; draft.steps = removeSteps(list, span(head, armEnd(list, head) - 1)).steps; });
@@ -459,8 +465,9 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
     return n ? `${startAt + n} «${base}»` : `«${base}»`;
   };
 
-  const subtitleAt = (at: number, stage: 'root' | 'call' | 'pay'): string => {
+  const subtitleAt = (at: number, stage: 'root' | 'call' | 'pay', arm = false): string => {
     if (stage === 'pay' || (lane === 'cost' && !steps.length)) return t('addMenu.pay');
+    if (arm) return t('addMenu.arm');
     if (!steps.length) return t('addMenu.only');
     if (at <= 0) return t('addMenu.first', { b: labelAt(0) });
     if (at >= steps.length) return t('addMenu.last', { a: labelAt(steps.length - 1) });
@@ -510,7 +517,7 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
     return [...grouped].map(([group, items]) => ({ key: group, title: group || t('addMenu.call.name'), items }));
   };
 
-  const rootGroups = (at: number): MenuGroup[] => {
+  const rootGroups = (at: number, arm = false): MenuGroup[] => {
     const item = (key: string, tone: string, run: () => void): MenuItem => ({ key, pill: t(`addMenu.${key}.name`), hint: t(`addMenu.${key}.hint`), tone, run });
     const depth = steps.slice(0, at).filter(one => one.type === 'branch').length - steps.slice(0, at).filter(one => one.type === 'end').length;
     const eachOk = depth <= 0 && !steps.some(one => loopsAt(one));
@@ -527,7 +534,7 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
         item('status', 'call', () => insertAt(at, () => [{ type: 'status' } as unknown as Step])),
       ] },
       { key: 'link', title: t('addMenu.group.link'), items: [
-        item('call', 'call', () => setMenu({ at, stage: 'call' })),
+        item('call', 'call', () => setMenu({ at, stage: 'call', ...(arm ? { arm } : {}) })),
         item('ask', 'plain', () => insertBrick(at, 'ask')),
         item('show', 'plain', () => insertBrick(at, 'show')),
       ] },
@@ -537,20 +544,20 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
         item('stop', 'plain', () => insertBrick(at, 'stop')),
       ] },
       ...(onRoll ? [{ key: 'seen', title: t('addMenu.group.seen'), items: SEEN_BRICKS.map((b): MenuItem => ({ key: b.key, pill: b.label.replace(/^\+ /, '').replace(/^./, c => c.toUpperCase()), hint: b.hint, tone: 'plain', run: () => insertBrick(at, b.key) })) }] : []),
-      ...(payFirst ? [{ key: 'pay', title: t('addMenu.group.pay'), items: [item('payName', 'call', () => setMenu({ at, stage: 'pay' }))] }] : []),
+      ...(payFirst ? [{ key: 'pay', title: t('addMenu.group.pay'), items: [item('payName', 'call', () => setMenu({ at, stage: 'pay', ...(arm ? { arm } : {}) }))] }] : []),
     ];
   };
 
-  const menuNode = (at: number) => {
-    if (menu?.at !== at) return null;
+  const menuNode = (at: number, arm = false) => {
+    if (menu?.at !== at || Boolean(menu.arm) !== arm) return null;
     const stage = lane === 'cost' ? 'pay' : menu.stage;
     return (
       <AddStepMenu
         label={t('addMenu.label')}
-        subtitle={subtitleAt(at, stage)}
-        groups={stage === 'pay' ? payGroups(at) : stage === 'call' ? callGroups(at) : rootGroups(at)}
+        subtitle={subtitleAt(at, stage, arm)}
+        groups={stage === 'pay' ? payGroups(at) : stage === 'call' ? callGroups(at) : rootGroups(at, arm)}
         onClose={() => setMenu(null)}
-        onBack={stage !== 'root' && lane !== 'cost' ? () => setMenu({ at, stage: 'root' }) : undefined}
+        onBack={stage !== 'root' && lane !== 'cost' ? () => setMenu({ at, stage: 'root', ...(arm ? { arm } : {}) }) : undefined}
       />
     );
   };
@@ -571,25 +578,24 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
     const heads = headsOf(open);
     const inside = cards.filter(card => card.indices[0]! > open && card.indices[0]! < end);
     const unwrap = heads.length === 1 && inside.length ? () => edit(draft => { draft.steps = unwrapBlock(draft.steps ?? [], open); }) : undefined;
-    const actions = (
-      <FlowActions
-        onUp={open === 0
-          ? (onEdgeUp ? () => onEdgeUp(span(open, end)) : undefined)
-          : () => edit(draft => { draft.steps = moveSpan(draft.steps ?? [], blockSpan(draft.steps ?? [], open), -1, true); })}
-        onDown={end === steps.length - 1
-          ? (onEdgeDown ? () => onEdgeDown(span(open, end)) : undefined)
-          : () => edit(draft => { draft.steps = moveSpan(draft.steps ?? [], blockSpan(draft.steps ?? [], open), 1, true); })}
-        upTitle={open === 0 && onEdgeUp ? ABOVE_PAY : undefined}
-        downTitle={end === steps.length - 1 && onEdgeDown ? BELOW_PAY : undefined}
-        onKeep={unwrap}
-        onDelete={() => edit(draft => { const list = draft.steps ?? []; draft.steps = removeSteps(list, span(open, endOf(list, open))).steps; })}
-      />
-    );
-    return { end, heads, inside, unwrap, actions };
+    const onUp = open === 0
+      ? (onEdgeUp ? () => onEdgeUp(span(open, end)) : undefined)
+      : moveSpan(steps, blockSpan(steps, open), -1, true) === steps ? undefined
+      : () => edit(draft => { draft.steps = moveSpan(draft.steps ?? [], blockSpan(draft.steps ?? [], open), -1, true); });
+    const onDown = end === steps.length - 1
+      ? (onEdgeDown ? () => onEdgeDown(span(open, end)) : undefined)
+      : moveSpan(steps, blockSpan(steps, open), 1, true) === steps ? undefined
+      : () => edit(draft => { draft.steps = moveSpan(draft.steps ?? [], blockSpan(draft.steps ?? [], open), 1, true); });
+    const upTitle = open === 0 && onEdgeUp ? ABOVE_PAY : undefined;
+    const downTitle = end === steps.length - 1 && onEdgeDown ? BELOW_PAY : undefined;
+    const onDelete = () => edit(draft => { const list = draft.steps ?? []; draft.steps = removeSteps(list, span(open, endOf(list, open))).steps; });
+    const actions = <FlowActions onUp={onUp} onDown={onDown} upTitle={upTitle} downTitle={downTitle} onKeep={unwrap} onDelete={onDelete} />;
+    const ops: HeadOps = { onUp, onDown, upTitle, downTitle, onDelete, keep: unwrap ? { label: ts('actions.keep'), run: unwrap } : undefined };
+    return { end, heads, inside, unwrap, actions, ops };
   };
 
   const block = (open: number, fused?: { group: (typeof cards)[number]; g: number; yes: string; no: string; negated: boolean }, cases?: Cases): { node: ReactNode; next: number } => {
-    const { end, heads, inside, unwrap, actions: headActions } = controlsOf(open);
+    const { end, heads, inside, unwrap, actions: headActions, ops: headOps } = controlsOf(open);
     const caseOf = (head: number): string => {
       const found = caseAt(steps[head]);
       return cases?.options.find(option => same(option.value, found?.value))?.label ?? String(found?.value ?? t('chain.else'));
@@ -643,9 +649,11 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
                 : cases ? <ArmLabel word={label} actions={armActions} />
                 : conditioned ? <FlowHead
                   word={k === 0 ? t('chain.if') : t('chain.elseIf')} step={steps[head]!} context={contextAt(head)} earlier={earlierOf(head)}
-                  required problem={problem(head)} trial={flowTrial} {...(guard && k === 0 ? { tail: t('chain.stop') } : {})}
+                  required problem={problem(head)} trial={trialText(column, lane, [head])} {...(guard && k === 0 ? { tail: t('chain.stop') } : {})}
                   edit={change => edit(draft => { change(draft.steps![head]!); })}
-                  actions={k === 0 ? headActions : armActions}
+                  {...headFold(head)}
+                  ops={k === 0 ? headOps : armOps(head)}
+                  {...(k === 0 ? { arms: armButtons(open, bareElse) } : {})}
                 /> : <ArmLabel word={label} actions={armActions} />}
               <div className="flow-block__arm">
                 {conditioned && !(cases && k > 0) ? <span className="flow-block__then">{label}</span> : null}
@@ -656,12 +664,14 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
           );
         })}
         <div className="flow-block__end">{t('chain.endIf')}</div>
-        <div className="flow-block__foot">
-          {cases ? cases.options.filter(option => !heads.some(head => same(caseAt(steps[head])?.value, option.value))).map(option => (
-            <Button key={String(option.value)} size="sm" variant="ghost" onClick={() => edit(draft => { draft.steps = addArm(draft.steps ?? [], open, true, `@${cases.ref} == ${literalOf(option.value)}`); })}>+ {option.label}</Button>
-          )) : <Button size="sm" variant="ghost" onClick={() => edit(draft => { draft.steps = addArm(draft.steps ?? [], open, true); })}>{t('chain.addElseIf')}</Button>}
-          {bareElse ? null : <Button size="sm" variant="ghost" onClick={() => edit(draft => { draft.steps = addArm(draft.steps ?? [], open, false); })}>{outcomes ? `+ ${outcomes.other}` : t('chain.addElse')}</Button>}
-        </div>
+        {fused || cases ? (
+          <div className="flow-block__foot">
+            {cases ? cases.options.filter(option => !heads.some(head => same(caseAt(steps[head])?.value, option.value))).map(option => (
+              <Button key={String(option.value)} size="sm" variant="ghost" onClick={() => edit(draft => { draft.steps = addArm(draft.steps ?? [], open, true, `@${cases.ref} == ${literalOf(option.value)}`); })}>+ {option.label}</Button>
+            )) : <Button size="sm" variant="ghost" onClick={() => edit(draft => { draft.steps = addArm(draft.steps ?? [], open, true); })}>{t('chain.addElseIf')}</Button>}
+            {bareElse ? null : <Button size="sm" variant="ghost" onClick={() => edit(draft => { draft.steps = addArm(draft.steps ?? [], open, false); })}>{outcomes ? `+ ${outcomes.other}` : t('chain.addElse')}</Button>}
+          </div>
+        ) : null}
       </div>
     );
     return { node, next: groupAt(end) + 1 };
@@ -712,7 +722,7 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
   const headOnly = (head: number): ReactNode => {
     const arm = steps[head]!;
     const open = arm.type === 'branch' ? head : arms[head]?.[arms[head]!.length - 1]?.open ?? head;
-    const { heads, inside, actions } = controlsOf(open);
+    const { heads, inside, ops } = controlsOf(open);
     const first = head === open;
     const conditioned = first || (arm as { if?: unknown }).if !== undefined;
     const bareElse = heads.slice(1).some(h => (steps[h] as { if?: unknown }).if === undefined);
@@ -724,15 +734,13 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
           {conditioned ? (
             <FlowHead
               word={first ? t('chain.if') : t('chain.elseIf')} step={arm} context={contextAt(head)} earlier={earlierOf(head)}
-              required problem={problems[head]?.text ?? null} trial={flowTrial} {...(guard && first ? { tail: t('chain.stop') } : {})}
+              required problem={problems[head]?.text ?? null} trial={trialText(column, lane, [head])} {...(guard && first ? { tail: t('chain.stop') } : {})}
               edit={change => edit(draft => { change(draft.steps![head]!); })}
-              actions={first ? actions : armActions}
+              {...headFold(head)}
+              ops={first ? ops : armOps(head)}
+              {...(first ? { arms: armButtons(open, bareElse) } : {})}
             />
           ) : <ArmLabel word={t('chain.elseColon')} actions={armActions} />}
-        </div>
-        <div className="flow-block__foot">
-          <Button size="sm" variant="ghost" onClick={() => edit(draft => { draft.steps = addArm(draft.steps ?? [], open, true); })}>{t('chain.addElseIf')}</Button>
-          {bareElse ? null : <Button size="sm" variant="ghost" onClick={() => edit(draft => { draft.steps = addArm(draft.steps ?? [], open, false); })}>{t('chain.addElse')}</Button>}
         </div>
       </div>
     );

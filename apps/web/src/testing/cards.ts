@@ -281,6 +281,7 @@ export function within(root: ParentNode = document) {
   const args = (): string[] => [...root.querySelectorAll<HTMLElement>('.pair .call-args__name')].map(textOf);
 
   const condBox = (): HTMLElement => {
+    openAll();
     const all = [...root.querySelectorAll<HTMLElement>('.cond')];
     const own = all.find(c => !c.closest('.flow-head') || c.closest('.flow-head') === root);
     if (!own) throw new Error('нет условия');
@@ -402,13 +403,18 @@ export const armLabel = (flow: HTMLElement, at = 0): string => {
 
 export const addToArm = (flow: HTMLElement, at: number, brick: string): void => {
   const slot = armOf(flow, at).querySelector<HTMLElement>(':scope > .flow-block__arm > .flow-block__add');
-  const el = slot?.querySelector<HTMLElement>('select, [role="combobox"]');
-  if (!el) throw new Error('в ветке нет «+ шаг»');
-  within(el.parentElement!).select(el, brick);
+  const opener = slot?.querySelector<HTMLElement>('button');
+  if (!opener) throw new Error('в ветке нет «+ шаг»');
+  act(() => { fireEvent.click(opener); });
+  const item = document.querySelector<HTMLElement>(`.step-menu__item[data-key="${brick}"]`);
+  if (!item) throw new Error(`в меню ветки нет «${brick}»; есть: ${[...document.querySelectorAll('.step-menu__item')].map(el => el.getAttribute('data-key')).join(' | ')}`);
+  act(() => { fireEvent.click(item); });
+  openAll();
 };
 
 export const addArm = (flow: HTMLElement, label: string): void => {
-  within(flow.querySelector<HTMLElement>(':scope > .flow-block__foot')!).click(label);
+  const foot = flow.querySelector<HTMLElement>(':scope > .flow-block__foot');
+  within(foot ?? headOf(flow, 0)).click(label);
 };
 
 export const isFused = (flow: HTMLElement): boolean => flow.classList.contains('flow-block--check');
@@ -474,10 +480,13 @@ export const wrapIf = (card: () => HTMLElement, fact: string, root: ParentNode =
   const nth = same().indexOf(card());
   const mine = () => same()[nth]!;
   const arm = card().closest<HTMLElement>('.flow-block__arm');
-  const armAdd = arm?.querySelector<HTMLElement>(':scope > .flow-block__add select, :scope > .flow-block__add [role="combobox"]');
-  if (armAdd) within(armAdd.parentElement!).select(armAdd, 'branch');
-  else within(scope).click('+ если');
-  const empty = () => blocks(scope).filter(flow => !flow.querySelector('.card, .flow-stop')).length;
+  const armAdd = arm?.querySelector<HTMLElement>(':scope > .flow-block__add button');
+  if (armAdd) {
+    act(() => { fireEvent.click(armAdd); });
+    act(() => { fireEvent.click(document.querySelector<HTMLElement>('.step-menu__item[data-key="branch"]')!); });
+    openAll();
+  } else within(scope).click('+ если');
+  const empty = () => blocks(scope).filter(flow => !flow.querySelector(':scope .flow-block__arm .card, :scope .flow-block__arm .flow-stop')).length;
   for (let k = 0; k < 40 && empty(); k++) within(mine()).click('↓ ниже');
   const flow = mine().closest<HTMLElement>('.flow-block');
   if (!flow) throw new Error('шаг не попал в «Если»');

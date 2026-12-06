@@ -120,6 +120,8 @@ function neighbour(steps: Step[], atoms: Atom[], here: Atom, delta: -1 | 1, whol
   const at = atoms.findIndex(atom => atom[0] === here[0]);
   const next = atoms[at + delta];
   if (!next || !whole) return next ?? null;
+  const edge = flowOf(steps[next[0]]!.type);
+  if (edge === 'alt' || (delta === 1 && edge === 'close') || (delta === -1 && edge === 'open')) return null;
   if (delta === -1 && flowOf(steps[next[0]]!.type) === 'close') {
     let depth = 0;
     for (let i = next[0]; i >= 0; i--) {

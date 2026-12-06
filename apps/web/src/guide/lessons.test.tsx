@@ -388,12 +388,15 @@ const SOLVE: Record<string, Record<string, (() => void) | (() => void)[]>> = {
       () => edit(d => { d.effects.uron!.returns = [{ key: 'ostalos', label: 'Осталось', kind: 'number', expr: { expr: '@deystvuyuschiy.hity' } }] as never; }),
     ],
     call: [
-      () => { within(document).select(findAnchor({ guide: 'arm-add' })!, 'call:uron'); },
+      () => { press(findAnchor({ guide: 'arm-add' })!); press(findAnchor({ guide: 'add-step-call' })!); press(findAnchor({ guide: 'add-step-uron' })!); },
       () => { openBar(''); typeBar('5'); },
       () => edit(d => setSteps(d, 'udar', steps('udar').map(step => (step.type === 'emit' ? { ...step, effect: 'uron', args: { deystvuyuschiy: { expr: '@cel' }, amount: { expr: '5' } } } : step)))),
     ],
     drop: [
-      () => press(findAnchor({ text: 'Удалить шаг', in: '4 · Изменить «Хиты»' })!),
+      () => {
+        if (!findAnchor({ text: 'Удалить шаг', in: '4 · Изменить «Хиты»' })) press(findAnchor({ text: '4 · Изменить «Хиты»' })!);
+        press(findAnchor({ text: 'Удалить шаг', in: '4 · Изменить «Хиты»' })!);
+      },
       () => edit(d => setSteps(d, 'udar', steps('udar').filter(step => step.type !== 'apply'))),
     ],
     name: [

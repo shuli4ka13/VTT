@@ -30,7 +30,7 @@
   "spend": {
     "say": "Inside the block make a change: “Actions left” minus 1.",
     "hint": "“Whose” should say “Who acts” and “How” should say “subtract”: that is how they already are.",
-    "addStep": "In the branch of the block choose “change” in the “+ step” list.",
+    "addStep": "In the branch of the block press “+ step” and choose the change step in the menu.",
     "field": "In “Which field” choose “Actions left”.",
     "amount": "Click “How much” and type 1.",
     "enter": "Press Enter or “done”.",

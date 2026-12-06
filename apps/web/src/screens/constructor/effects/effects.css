@@ -120,9 +120,9 @@ button.effects-table__row:hover { background: var(--accent-faint); }
 .effect-steps .steps__split > .spacer ~ * { opacity: 0; transition: opacity .1s; }
 .effect-steps .steps__split:hover > .spacer ~ *, .effect-steps .steps__split:focus-within > .spacer ~ * { opacity: 1; }
 .effect-steps .steps__each { gap: 0; margin-left: 0; padding-left: 0; border-left: 0; }
-.effect-steps :is(.flow-block__arm, .steps__each) :is(.step-fold__row > .step-fold, .flow-head__cond) { margin-left: 18px; }
-.effect-steps :is(.flow-block__arm, .steps__each) :is(.flow-block__arm, .steps__each) :is(.step-fold__row > .step-fold, .flow-head__cond) { margin-left: 36px; }
-.effect-steps :is(.flow-block__arm, .steps__each) :is(.flow-block__arm, .steps__each) :is(.flow-block__arm, .steps__each) :is(.step-fold__row > .step-fold, .flow-head__cond) { margin-left: 54px; }
+.effect-steps :is(.flow-block__arm, .steps__each) :is(.step-fold__row > .step-fold, .flow-head:not(.flow-head--card) .flow-head__cond) { margin-left: 18px; }
+.effect-steps :is(.flow-block__arm, .steps__each) :is(.flow-block__arm, .steps__each) :is(.step-fold__row > .step-fold, .flow-head:not(.flow-head--card) .flow-head__cond) { margin-left: 36px; }
+.effect-steps :is(.flow-block__arm, .steps__each) :is(.flow-block__arm, .steps__each) :is(.flow-block__arm, .steps__each) :is(.step-fold__row > .step-fold, .flow-head:not(.flow-head--card) .flow-head__cond) { margin-left: 54px; }
 .effect-steps .flow-block:not(:hover):not(:focus-within) :is(.flow-block__add, .flow-block__foot) { display: none; }
 .effect-steps .flow-block__add { padding: 2px 8px 2px 116px; }
 .effect-steps .flow-block > .flow-block__foot { padding: 2px 8px 6px 98px; }
@@ -237,3 +237,15 @@ button.effects-table__row:hover { background: var(--accent-faint); }
 .step-menu__none { margin: 0; }
 .effect-steps .flow-block__end { padding: 5px 8px 5px 106px; border-top: 1px solid var(--surface-sunken); color: var(--text-faint); font-size: var(--fs-2); }
 .effect-steps :is(.flow-block__arm, .steps__each) .step-row { padding-left: 26px; }
+.effect-steps .flow-head.flow-head--card { display: block; padding: 0; }
+.effect-steps .flow-head--card:hover { background: transparent; }
+.effect-steps .flow-head--card .step-frame { margin: var(--s-2) 0; }
+.effect-steps .flow-head--card .flow-head__cond { width: 100%; max-width: none; }
+.effect-steps .flow-stop, .effect-steps .steps__split { display: block; padding: 0; border: 0; border-radius: 0; background: transparent; }
+.effect-steps .flow-stop .step-frame, .effect-steps .steps__split .step-frame { margin: var(--s-2) 0; }
+.effect-steps .flow-stop__note { flex: none; min-width: 0; width: 100%; max-width: var(--value-w, 520px); }
+.effect-steps .flow-block__add { position: relative; }
+.body-row .seg-pick .segmented { flex-wrap: wrap; }
+.effect-steps .flow-block--guard .flow-block__arm { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 0; margin: 0; padding: 0; }
+.effect-steps .flow-block--guard .flow-stop { flex: none; }
+.effect-steps .flow-block--guard .flow-head { padding: 0; }

@@ -80,7 +80,7 @@
   "call": {
     "say": "Make “Strike” call “Damage” for 5 on a success.",
     "hint": "“Who acts” fills in by itself — it is the target. “how it works →” in the call step opens “Damage” itself.",
-    "add": "Open “Strike”. In the “success” branch choose “Damage” in the “+ step” list.",
+    "add": "Open “Strike”. In the “success” branch press “+ step” — the call “Damage”.",
     "five": "In the red “Quantity” click the field and type 5.",
     "enter": "Press Enter or “done”.",
     "result": "On a success “Strike” calls “Damage”: 5 to the target."
