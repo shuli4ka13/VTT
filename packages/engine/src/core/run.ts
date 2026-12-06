@@ -59,6 +59,7 @@ import { ITEM_NAME, asItem, entryByKey, itemColumn, itemStored, itemTag, mustHol
 import { findRecord, grownEntry, propsOf } from '../model/owned.ts';
 import type { ItemRef } from '../model/item-ref.ts';
 import { tr } from '../words/tongue.ts';
+import { bookView } from '../model/book-view.ts';
 
 export interface World {
   system: System;
@@ -290,7 +291,11 @@ export class Run {
   free = false;
   clock: Clock | null;
 
-  constructor(readonly world: World, readonly ext: External) {
+  readonly world: World;
+
+  constructor(given: World, readonly ext: External) {
+    const world = { ...given, system: bookView(given.system, given.compendium) };
+    this.world = world;
     this.clock = world.clock;
     for (const sheet of world.sheets) {
       const counts = new Map<string, number>();

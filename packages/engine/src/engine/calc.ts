@@ -11,6 +11,7 @@ import type { System, Sheet, Field, Compendium, Resolve } from '../model/types.t
 import { fieldsOf, fieldOf } from '../model/sheet-columns.ts';
 import { tr } from '../words/tongue.ts';
 import { columnsOf } from '../model/tables.ts';
+import { bookView } from '../model/book-view.ts';
 
 export interface Pass {
   system: System;
@@ -58,7 +59,8 @@ export function findField(system: System, tag: string): Field | null {
 const isSheetField = (system: System, key: string): boolean =>
   Object.values(system.tables ?? {}).some(table => table.shape === 'single' && columnsOf(system, table).some(column => column.key === key && column.kind === 'sheet'));
 
-export function newPass(system: System, sheet: Sheet, options: PassOptions = {}): Pass {
+export function newPass(raw: System, sheet: Sheet, options: PassOptions = {}): Pass {
+  const system = bookView(raw, options.compendium);
   const pass: Pass = {
     system,
     sheet,

@@ -71,12 +71,14 @@ describe('свои эффекты книги за столом', () => {
     const s = await stand();
     const spells = await s.book('Заклинания', { records: [glow()] });
     await spells.publish();
-    const shining = { ...hero, has: [], effects: [{ effectId: 'glowing' }] };
+    const shining = { ...hero, effects: [{ effectId: 'glowing' }] };
     const worldId = (await s.ok(s.http().post('/worlds').send({ title: 'Мир', systemId: s.systemId, compendiumIds: [spells.id], sheets: [shining] }))).id as string;
     await s.ok(s.http().patch(`/worlds/${worldId}`).send({ title: 'Мир', compendiumIds: [] }));
     const roomId = (await s.ok(s.http().post('/rooms').send({ worldId, title: 'Стол' }))).id as string;
     const state = await s.ok(s.http().get(`/rooms/${roomId}`));
-    expect(state.sheets.find((sheet: { id: string }) => sheet.id === 'arven').effects).toEqual([]);
+    const arven = state.sheets.find((sheet: { id: string }) => sheet.id === 'arven');
+    expect(arven.effects).toEqual([]);
+    expect(arven.has).toEqual([{ of: 'glow' }]);
     await s.close();
   });
 

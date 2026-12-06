@@ -10,6 +10,7 @@ import { subscribers, subscriberByKey } from './bus.ts';
 import type { Subscriber } from './bus.ts';
 import type { System, Sheet, Compendium, CompendiumRecord, Binding } from '../model/types.ts';
 import { tr } from '../words/tongue.ts';
+import { bookView } from '../model/book-view.ts';
 
 export interface Action {
   id: string;
@@ -54,8 +55,9 @@ const manualAction = (sub: Subscriber): Action => {
 const byButton = (sub: Subscriber): boolean => (sub.handler as { manual?: boolean }).manual === true;
 
 export function availableActions(
-  sheet: Sheet, { system, compendium }: { system: System; compendium: Compendium },
+  sheet: Sheet, { system: raw, compendium }: { system: System; compendium: Compendium },
 ): Action[] {
+  const system = bookView(raw, compendium);
   const own = heldBy(system, sheet, compendium).flatMap(({ record, entry }) => actionsOfRecord(record, system, isItem(system, record), entry.id)
     .filter(action => bindingHolds(system, record, action.binding)));
   if (isDesk(sheet)) return own;
@@ -67,8 +69,9 @@ export function availableActions(
 }
 
 export function actionOf(
-  actionId: string, { system, compendium }: { system: System; compendium: Compendium },
+  actionId: string, { system: raw, compendium }: { system: System; compendium: Compendium },
 ): Action {
+  const system = bookView(raw, compendium);
   if (String(actionId).startsWith(MANUAL_ACTION)) {
     const key = String(actionId).slice(MANUAL_ACTION.length);
     const sub = subscriberByKey(system, key);

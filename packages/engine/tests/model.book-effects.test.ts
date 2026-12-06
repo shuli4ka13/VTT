@@ -36,6 +36,14 @@ group('свой эффект записи: правила его не знают
     ok(wears(out.sheets.find(s => s.id === 'sil'), 'blessed'), 'Сил благословлён');
   });
 
+  test('сырая пара «правила + книга» — движок собирает мир сам, как в конструкторе', () => {
+    const out = exchange({
+      system: flattenSystem(raw.system), compendium: raw.compendium, die: sides => sides,
+      sheets: [sheetOf('doran'), sheetOf('sil')], actionId: 'bless_spell:0', fromId: 'doran', toIds: ['sil'], inputs: { slot: 1 },
+    });
+    ok(wears(out.sheets.find(s => s.id === 'sil'), 'blessed'), 'Сил благословлён');
+  });
+
   test('книга образца чиста', () => {
     deepEq(errors(raw.system, raw.compendium).map(p => p.text), []);
   });

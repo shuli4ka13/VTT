@@ -12,6 +12,7 @@ import type {
 } from '../model/types.ts';
 import { growthOf } from '../model/grow.ts';
 import { tr } from '../words/tongue.ts';
+import { bookView } from '../model/book-view.ts';
 
 const ACTIVATIONS = ['manual', 'passive'] as Activation[];
 const DURATION_KINDS = Object.keys(DURATIONS) as DurationKind[];
@@ -131,6 +132,7 @@ export function wornEffects(
   system: System, sheet: Sheet,
   { strict = true, compendium }: { strict?: boolean; compendium?: Compendium | null } = {},
 ): WornEntry[] {
+  system = bookView(system, compendium);
   const out: WornEntry[] = [];
   for (const entry of sheet.effects || []) {
     const effect = findEffect(system, entry.effectId);
