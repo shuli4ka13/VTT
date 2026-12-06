@@ -55,7 +55,7 @@ export function BookBar() {
 
     {note ? <span className={`worldbar__note ${note.bad ? 'field__error' : 'muted'}`}>{note.text}</span> : null}
     <span className="muted">{name}</span>
-    <GuideButton />
+    <GuideButton mode="compendium" />
     <NavLink className="btn btn--sm" to="/book/start">{t('bar.change')}</NavLink>
     <Button size="sm" variant="primary" onClick={() => void publish()}
       disabled={!origin.compendiumId}>{t('bar.publish')}</Button>

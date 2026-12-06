@@ -11,7 +11,7 @@ export default function BookApp() {
     <Routes>
       <Route index element={<Navigate to="start" replace />} />
       <Route path="start" element={<><RestoreNotice /><BookStart /></>} />
-      <Route path="edit" element={<><BookBar /><RestoreNotice /><CompendiumScreen /><RecordChainLayer linked={false} /><GuideLayer /></>} />
+      <Route path="edit" element={<><BookBar /><RestoreNotice /><CompendiumScreen /><RecordChainLayer linked={false} /><GuideLayer mode="compendium" /></>} />
       <Route path="*" element={<Navigate to="/book/start" replace />} />
     </Routes>
   );

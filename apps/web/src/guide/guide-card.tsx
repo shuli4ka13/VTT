@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useWorld } from '../store/world.ts';
-import type { ConstructorTab } from '../store/world.ts';
+import type { ConstructorTab, WorkMode } from '../store/world.ts';
 import { useGuide } from '../store/guide.ts';
 import { useFormulaBar } from '../store/formula-bar.ts';
 import { Button, Card, CardHead, Drawer, Fold, Verdict } from '../ui/primitives.tsx';
@@ -90,14 +90,16 @@ const safeDone = (step: Step | undefined, view: View): boolean => {
   try { return step.done(view); } catch { return false; }
 };
 
-export function GuideLayer() {
+export function GuideLayer({ mode = 'system' }: { mode?: WorkMode }) {
   const t = useT('guide');
   const id = useGuide(s => s.lesson);
   const note = useGuide(s => s.note);
   const dismiss = useGuide(s => s.dismiss);
   const run = useGuide(s => s.run);
   const finished = useGuide(s => s.finished);
-  const lesson = lessonOf(id);
+  const found = lessonOf(id);
+  const lesson = found && modeOf(found) === mode ? found : undefined;
+  if (id && !lesson) return null;
   if (lesson) return <LessonCard key={`${lesson.id}:${run}`} />;
   if (finished && lessonOf(finished)) return <FinishCard id={finished} />;
   if (!note) return null;
@@ -273,16 +275,16 @@ function LessonCard() {
   );
 }
 
-export function GuideButton() {
+export function GuideButton({ mode = 'system' }: { mode?: WorkMode }) {
   const t = useT('guide');
   const id = useGuide(s => s.lesson);
   const folded = useGuide(s => s.folded);
   const passed = useGuide(s => s.passed);
   const started = useGuide(s => s.started);
   const note = useGuide(s => s.note);
-  const mode = useWorld(s => s.origin.mode);
   const [open, setOpen] = useState(false);
-  const running = lessonOf(id);
+  const found = lessonOf(id);
+  const running = found && modeOf(found) === mode ? found : undefined;
 
   const begin = async (lesson: string, again: boolean) => {
     if (await useGuide.getState().start(lesson, again)) setOpen(false);

@@ -54,7 +54,7 @@ function Whole({ book }: { book: boolean }) {
   const [, setTick] = useState(0);
   redraw = () => setTick(tick => tick + 1);
   return book
-    ? <><BookBar /><CompendiumScreen /><GuideLayer /><Probe /></>
+    ? <><BookBar /><CompendiumScreen /><GuideLayer mode="compendium" /><Probe /></>
     : <><SystemBar /><ConstructorScreen /><GuideLayer /><Probe /></>;
 }
 
@@ -1130,7 +1130,10 @@ describe('уроки конструктора', () => {
     useWorld.getState().replaceWorld({ system: realWorld(), compendium: real, sheets: [] });
     useWorld.setState({ origin: { mode: 'compendium', compendiumTitle: 'Моя книга' } });
     mount(true);
+    await start('combat');
+    expect(screen.queryByRole('region', { name: 'Урок' })).toBeNull();
     await start('book-effects');
+    expect(card()).toBeTruthy();
     expect(useWorld.getState().origin).toMatchObject({ mode: 'compendium', lesson: 'book-effects' });
     expect(useWorld.getState().compendium.records?.map(one => one.label)).toEqual(['Кровавая клятва', 'Рывок', 'Прыжок']);
     act(() => { useGuide.getState().go(1); });
@@ -1141,6 +1144,13 @@ describe('уроки конструктора', () => {
     expect(useGuide.getState().lesson).toBeNull();
     expect(useWorld.getState().compendium).toEqual(real);
     expect(useWorld.getState().origin).toEqual({ mode: 'compendium', compendiumTitle: 'Моя книга' });
+    await start('book-effects');
+    act(() => { useGuide.getState().go(2); });
+    editBook(d => { recordIn(d, BOOK_RECORDS.oath).effects = { klyatva: { label: 'Клятва', steps: [] } as Effect }; });
+    await act(async () => { fireEvent.click(within(card()).button('Выйти из урока')); });
+    await start('book-effects');
+    expect(useGuide.getState().step).toBe(2);
+    expect(Object.keys(recordIn(useWorld.getState().compendium, BOOK_RECORDS.oath).effects ?? {})).toEqual(['klyatva']);
   });
 
   it('«Выйти из урока» возвращает настоящий мир и вкладку', async () => {
