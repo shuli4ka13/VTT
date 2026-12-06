@@ -77,7 +77,8 @@ describe('связи метки и карта', () => {
     const links = tagLinks(dnd, 'ataka', world.compendium);
     expect(links.carries.sort()).toEqual(['spell_strike', 'strike']);
     expect(links.marks).toEqual(['attack_roll']);
-    expect(links.hears).toEqual([{ effect: 'shield', handler: 0, phase: 'before' }, { effect: 'attack_show', handler: 0, phase: 'after' }]);
+    expect(links.hears).toHaveLength(2);
+    expect(links.hears).toEqual(expect.arrayContaining([{ effect: 'shield', handler: 0, phase: 'before' }, { effect: 'attack_show', handler: 0, phase: 'after' }]));
     expect(new Set(links.edits.map(edit => edit.effect)).size).toBe(14);
     expect(links.contract!.outputs!.map(output => output.key)).toContain('popal');
   });

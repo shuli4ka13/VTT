@@ -9,6 +9,7 @@ import { allowBigWorlds } from '../../src/common/body-limit.ts';
 import { AppModule } from '../../src/app.module.ts';
 import { openDatabase } from '../../src/db/db.ts';
 import { RoomsService } from '../../src/rooms/rooms.service.ts';
+import { sampleFile } from '../sample-file.ts';
 
 export type Answer = string[];
 
@@ -46,7 +47,7 @@ export interface Scenario {
 const samples = fileURLToPath(new URL('../../../../samples/', import.meta.url));
 
 function worldOf(scenario: Scenario): { system: System; compendium: unknown; sheets: Sheet[] } {
-  const world = JSON.parse(readFileSync(`${samples}${scenario.world}.world.json`, 'utf8'));
+  const world = sampleFile(scenario.world);
   const sheets = (world.sheets as Sheet[]).map(sheet => {
     const patch = scenario.sheets?.[sheet.id];
     if (!patch) return sheet;

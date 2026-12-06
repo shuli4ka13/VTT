@@ -67,5 +67,5 @@ export type { Lit, Meddle, MeddleAsk, MeddleEdit, Seam, Stand, Sun, SunBubble, S
 export { SUN_KINDS, SUN_STAGES } from '../words/sun.ts';
 export { chainOf, mapOf, tagLinks } from '../model/sun-map.ts';
 export type { ChainButton, ChainFill, ChainNode, ChainVia, MapEffect, MapLayer, MapLeak, MapLink, MapLinkKind, MapTag, RecordChain, SunMap, TagLinks } from '../model/sun-map.ts';
-export { bookView, withBook, bookEffects, bookOrigin, hasBookEffects } from '../model/book-view.ts';
+export { bookView, withBook, bookEffects, bookOrigin, hasBookEffects, joinBooks } from '../model/book-view.ts';
 export type { BookOrigin } from '../model/book-view.ts';

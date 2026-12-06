@@ -10,10 +10,11 @@ import { allowBigWorlds } from '../src/common/body-limit.ts';
 import { AppModule } from '../src/app.module.ts';
 import { openDatabase } from '../src/db/db.ts';
 import { RoomsService } from '../src/rooms/rooms.service.ts';
+import { sampleFile } from './sample-file.ts';
 
 type World = { system: any; compendium: any; sheets: any[] };
 
-const dnd = (): World => JSON.parse(readFileSync(fileURLToPath(new URL('../../../samples/dnd5e.world.json', import.meta.url)), 'utf8'));
+const dnd = (): World => sampleFile('dnd5e');
 
 async function stand(die: (sides: number) => number, world: World = dnd()) {
   const db = openDatabase(':memory:');
@@ -375,7 +376,7 @@ describe('облики листа', () => {
 
 describe('лист без стола: откуда берётся лист', () => {
   it('мир отдаёт готовые листы и типы; лист из группы приходит без группы; новый лист — по типу или без него; оба сразу — отказ', async () => {
-    const blades = (): World => JSON.parse(readFileSync(fileURLToPath(new URL('../../../samples/blades.world.json', import.meta.url)), 'utf8'));
+    const blades = (): World => sampleFile('blades');
     const world = blades();
     const grouped = world.sheets.find(sheet => sheet.group);
     expect(Boolean(grouped), 'в образце есть лист в группе').toBe(true);

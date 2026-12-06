@@ -9,9 +9,16 @@ const origins = new WeakMap<System, Map<string, BookOrigin>>();
 const tagOrigins = new WeakMap<System, Set<string>>();
 const made = new WeakMap<System, WeakMap<Compendium, System>>();
 const libraries = new WeakMap<System, WeakMap<Compendium, Compendium>>();
+const bare = new WeakMap<System, Compendium>();
 
 export function libraryOf(system: System, compendium: Compendium | null | undefined): Compendium {
-  if (!compendium) return withLibrary(system, compendium);
+  if (!compendium) {
+    const known = bare.get(system);
+    if (known) return known;
+    const made = withLibrary(system, compendium);
+    bare.set(system, made);
+    return made;
+  }
   let byBook = libraries.get(system);
   const known = byBook?.get(compendium);
   if (known) return known;
@@ -30,12 +37,24 @@ export function bookEffects(compendium: Compendium | null | undefined): [string,
   return out;
 }
 
+export function joinBooks(books: readonly Compendium[]): Compendium {
+  const out: Compendium = { records: [] };
+  for (const book of books) {
+    out.records!.push(...recordsOf(book));
+    if (book.effects) out.effects = { ...out.effects, ...book.effects };
+    if (book.tags) out.tags = { ...out.tags, ...book.tags };
+  }
+  return out;
+}
+
 export const hasBookEffects = (compendium: Compendium | null | undefined): boolean =>
   Object.keys(compendium?.effects ?? {}).length > 0 || Object.keys(compendium?.tags ?? {}).length > 0
   || recordsOf(compendium).some(record => Object.keys(record.effects ?? {}).length > 0);
 
-export function bookView(system: System, compendium: Compendium | null | undefined): System {
-  if (views.has(system) || !compendium || !hasBookEffects(compendium)) return system;
+export function bookView(system: System, given: Compendium | null | undefined): System {
+  if (views.has(system)) return system;
+  const compendium = system.library?.length ? libraryOf(system, given) : given;
+  if (!compendium || !hasBookEffects(compendium)) return system;
   let byBook = made.get(system);
   const known = byBook?.get(compendium);
   if (known) return known;

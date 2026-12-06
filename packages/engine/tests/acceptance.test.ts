@@ -4,7 +4,8 @@ import { calc, calcAll, newPass } from '../src/engine/calc.ts';
 import { CycleError } from '../src/engine/errors.ts';
 import { exchange } from './play.ts';
 import { system, arven, mirra, sheets, compendium } from './fixtures.ts';
-import { PLAYABLE_SYSTEMS as SAMPLE_SYSTEMS, PLAYABLE_WORLDS as SAMPLE_WORLDS } from '../src/model/systems.ts';
+import { PLAYABLE_SYSTEMS as SAMPLE_SYSTEMS, PLAYABLE_WORLDS as SAMPLE_WORLDS, LITE_WORLDS } from '../src/model/systems.ts';
+import { lintCompendium } from '../src/model/lint.ts';
 import type { System, Sheet, Compendium } from '../src/model/types.ts';
 import { withColumn, editColumn } from '../src/model/sheet-columns.ts';
 import { recordKinds } from '../src/model/owned.ts';
@@ -112,9 +113,11 @@ if (inNode) {
       }
     });
 
-    test('в образцовых компендиумах нет полки эффектов', () => {
-      for (const { system: sys, compendium: book } of SAMPLE_WORLDS) {
-        eq(book.effects, undefined, `${sys.name}: эффект — закон системы, не запись`);
+    test('каждая книга образца по отдельности проходит «Проблемы» — как её проверит сервер при публикации', () => {
+      for (const world of [...SAMPLE_WORLDS, ...LITE_WORLDS]) {
+        for (const { title, compendium: book } of [{ title: 'основная книга', compendium: world.main }, ...world.books]) {
+          deepEq(lintCompendium(world.system, book).filter(p => p.level === 'error').map(p => p.text), [], `${world.system.name}: ${title}`);
+        }
       }
     });
 

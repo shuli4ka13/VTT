@@ -1272,7 +1272,7 @@ export function lintSystem(system: System, compendium?: Compendium, lang?: strin
 }
 
 function lintSystemIn(raw: System, compendium?: Compendium): Problem[] {
-  const system = compendium ? bookView(raw, libraryOf(raw, compendium)) : raw;
+  const system = bookView(raw, compendium);
   const found = [...lintWorldIn(system, compendium), ...(compendium ? bookKeyProblems(system, compendium) : [])];
   return compendium ? found.map(problem => inBook(system, problem)) : found;
 }

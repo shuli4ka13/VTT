@@ -8,6 +8,7 @@ import { tidyPages } from './pages.ts';
 import type { SheetPart } from '@vtt/schema';
 import { basedOn } from './inherit.ts';
 import { cancels } from './cancels.ts';
+import { bookView, bookOrigin } from './book-view.ts';
 import { columnsOf, tableShell } from './tables.ts';
 
 export type PartKind = 'field' | 'group' | 'block' | 'effect' | 'table' | 'tableForm' | 'constant' | 'rollEdit' | 'recordKind' | 'record' | 'roll' | 'tag';
@@ -92,8 +93,15 @@ function rowTables(system: System): Map<string, string> {
 export function dependencies(donor: System): (part: Part) => Part[] {
   const byOwner = new Map<string, Part[]>();
   const rows = rowTables(donor);
-  for (const ref of referencesOf(donor)) {
-    const owner = ownerOf(ref.from);
+  const view = bookView(donor, undefined);
+  const homeOf = (part: Part | null): Part | null => {
+    if (part?.kind !== 'effect') return part;
+    const origin = bookOrigin(view, part.key);
+    if (!origin) return part;
+    return 'record' in origin ? { kind: 'record', key: origin.record } : null;
+  };
+  for (const ref of referencesOf(view)) {
+    const owner = homeOf(ownerOf(ref.from));
     if (!owner || ref.scope === LISTEN) continue;
     const has = (tag: string) => hasField(donor, tag);
     const head = ref.key.split('.')[0]!;
@@ -101,11 +109,12 @@ export function dependencies(donor: System): (part: Part) => Part[] {
     const pathed = ref.kind === 'field' && ref.key.includes('.') && !has(ref.key);
     const toTable = (pathed || (ref.kind === 'step' && !dotted)) && Boolean(donor.tables?.[head]);
     const toField = pathed && !toTable && has(head);
-    const counter = ref.kind === 'field' && !has(ref.key) && Boolean(donor.effects?.[ref.key]);
+    const counter = ref.kind === 'field' && !has(ref.key) && Boolean(view.effects?.[ref.key]);
     const word = ref.kind === 'tag' && !rows.has(ref.key) && Boolean(donor.tags?.[ref.key]);
     const kind = ref.kind === 'roll' || toTable ? 'table' : dotted || toField ? 'field' : counter ? 'effect' : word ? 'tag' : REF_PARTS[ref.kind];
     const key = ref.kind === 'roll' ? rows.get(ref.key) : toTable || toField ? head : ref.key;
     if (!kind || !key) continue;
+    if (kind === 'effect' && bookOrigin(view, key)) continue;
     const list = byOwner.get(partKey(owner)) ?? [];
     list.push({ kind, key });
     byOwner.set(partKey(owner), list);

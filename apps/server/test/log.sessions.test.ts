@@ -11,8 +11,9 @@ import { AppModule } from '../src/app.module.ts';
 import { openDatabase } from '../src/db/db.ts';
 import { RoomsService } from '../src/rooms/rooms.service.ts';
 import { sliceWorld } from './slice.ts';
+import { sampleFile } from './sample-file.ts';
 
-const dnd = () => JSON.parse(readFileSync(fileURLToPath(new URL('../../../samples/dnd5e.world.json', import.meta.url)), 'utf8')) as { system: any; compendium: any; sheets: any[] };
+const dnd = () => sampleFile('dnd5e') as { system: any; compendium: any; sheets: any[] };
 
 const HOUR = 3600000;
 const EVENING = Date.parse('2026-11-20T18:00:00.000Z');

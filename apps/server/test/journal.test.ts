@@ -11,8 +11,9 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { sliceWorld } from './slice.ts';
 import { inLang } from '../src/common/words.ts';
+import { sampleFile } from './sample-file.ts';
 
-const fabula = () => JSON.parse(readFileSync(fileURLToPath(new URL('../../../samples/fabula.lite.world.json', import.meta.url)), 'utf8'));
+const fabula = () => sampleFile('fabula.lite');
 
 async function stand(die: (sides: number) => number, world: { system: any; compendium: any; sheets: any[] } = sliceWorld()) {
   const db = openDatabase(':memory:');
@@ -114,7 +115,7 @@ describe('журнал стола: намерение + кости = тот же
   });
 
   it('вопросы мягкого отказа и действия без цели — часть журнала: повтор с теми же костями и ответами совпадает до байта', async () => {
-    const dnd = () => JSON.parse(readFileSync(fileURLToPath(new URL('../../../samples/dnd5e.world.json', import.meta.url)), 'utf8'));
+    const dnd = () => sampleFile('dnd5e');
     const first = await stand(lcg(20261124), dnd());
     const me = first.userId;
     const room = first.roomId;
@@ -167,7 +168,7 @@ describe('журнал стола: намерение + кости = тот же
 
   it('умолчание правил стола от системы — часть повтора: «строго» отказывает, своё «спросить» комнаты записано и переигрывается', async () => {
     const dnd = () => {
-      const world = JSON.parse(readFileSync(fileURLToPath(new URL('../../../samples/dnd5e.world.json', import.meta.url)), 'utf8'));
+      const world = sampleFile('dnd5e');
       world.system.tableRules = { payment: 'strict' };
       return world;
     };

@@ -18514,63 +18514,6 @@
           }
         ]
       },
-      "lockdown_attack": {
-        "label": "Локдаун",
-        "group": "matrica",
-        "activation": "passive",
-        "duration": {
-          "kind": "permanent"
-        },
-        "description": "Урон в Матрице вызывает залипание цели (стр. 185).",
-        "on": [
-          {
-            "on": "after:uron_matricy",
-            "if": {
-              "expr": "@istochnik == @holder"
-            },
-            "steps": [
-              {
-                "type": "status",
-                "effect": "link_lock",
-                "to": {
-                  "expr": "@list"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "biofeedback_attack": {
-        "label": "Биоотдача",
-        "group": "matrica",
-        "activation": "passive",
-        "duration": {
-          "kind": "permanent"
-        },
-        "description": "Урон в Матрице бьёт и по телу цели: сопротивление Волей (стр. 185).",
-        "on": [
-          {
-            "on": "after:uron_matricy",
-            "if": {
-              "expr": "@istochnik == @holder"
-            },
-            "steps": [
-              {
-                "type": "emit",
-                "effect": "bio_hurt",
-                "args": {
-                  "list": {
-                    "expr": "@list"
-                  },
-                  "amount": {
-                    "expr": "@amount"
-                  }
-                }
-              }
-            ]
-          }
-        ]
-      },
       "dumpshock": {
         "label": "Демпшок",
         "group": "matrica",
@@ -18757,38 +18700,6 @@
                 }
               }
             ]
-          }
-        ]
-      },
-      "matrix_drain": {
-        "label": "Смоляная яма: ВМ снижена",
-        "group": "matrica",
-        "activation": "passive",
-        "duration": {
-          "kind": "rounds",
-          "max": {
-            "expr": "@amount"
-          }
-        },
-        "reapply": "stack",
-        "description": "Вычислительная мощность снижена; по 1 за раунд возвращается (стр. 184).",
-        "params": [
-          {
-            "key": "amount",
-            "label": "На сколько",
-            "kind": "number",
-            "default": 1
-          }
-        ],
-        "modifiers": [
-          {
-            "kind": "value",
-            "target": "m_dp",
-            "op": "add",
-            "value": {
-              "expr": "0 - @amount"
-            },
-            "stage": "snizhenie"
           }
         ]
       },
@@ -20380,97 +20291,6 @@
           }
         ]
       },
-      "sp_increase_attribute": {
-        "label": "Улучшение характеристики",
-        "group": "zaklinaniya",
-        "tags": [
-          "visyaschee_zaklinanie"
-        ],
-        "activation": "passive",
-        "duration": {
-          "kind": "permanent"
-        },
-        "reapply": "refresh",
-        "description": "Проверка Колдовство + Магия (5 − Сущность). Заклинатель выбирает характеристику до сотворения; 1 уровень повышения за 1 чистый успех (максимальный бонус +4). За каждый применённый успех сверх первого СИ +1. Не действует на Преимущество, Сущность, Магию, Резонанс. (стр. 137)",
-        "params": [
-          {
-            "key": "amount",
-            "label": "Величина",
-            "kind": "number",
-            "default": 1
-          },
-          {
-            "key": "attr",
-            "label": "Характеристика",
-            "kind": "choice",
-            "from": "attributes",
-            "optional": true
-          },
-          {
-            "key": "net",
-            "label": "Чистые успехи",
-            "kind": "number",
-            "default": 0
-          }
-        ],
-        "modifiers": [
-          {
-            "kind": "value",
-            "target": "{@attr}",
-            "op": "add",
-            "stage": "augmentaciya",
-            "value": {
-              "expr": "@amount"
-            },
-            "if": {
-              "expr": "@attr != \"edge\" and @attr != \"magic\" and @attr != \"resonance\""
-            }
-          }
-        ]
-      },
-      "sp_armor": {
-        "label": "Броня",
-        "group": "zaklinaniya",
-        "tags": [
-          "visyaschee_zaklinanie"
-        ],
-        "activation": "passive",
-        "duration": {
-          "kind": "permanent"
-        },
-        "reapply": "refresh",
-        "description": "Проверка Колдовство + Магия; чистые успехи добавляются к значению защиты цели. (стр. 139)",
-        "params": [
-          {
-            "key": "amount",
-            "label": "Величина",
-            "kind": "number",
-            "default": 1
-          },
-          {
-            "key": "attr",
-            "label": "Характеристика",
-            "kind": "text",
-            "default": ""
-          },
-          {
-            "key": "net",
-            "label": "Чистые успехи",
-            "kind": "number",
-            "default": 0
-          }
-        ],
-        "modifiers": [
-          {
-            "kind": "value",
-            "target": "armor_extra",
-            "op": "add",
-            "value": {
-              "expr": "@amount"
-            }
-          }
-        ]
-      },
       "summon_spirit": {
         "label": "Призвать духа",
         "group": "magiya",
@@ -21449,54 +21269,6 @@
           }
         ]
       },
-      "sprite_trap": {
-        "label": "Ловушка",
-        "group": "matrica",
-        "activation": "passive",
-        "duration": {
-          "kind": "permanent"
-        },
-        "reapply": "refresh",
-        "description": "Цель не действует, пока спрайт держит ловушку; ловушка спадает, когда спрайт применяет любую способность (стр. 194).",
-        "params": [
-          {
-            "key": "sprayt",
-            "label": "Спрайт",
-            "kind": "sheet"
-          }
-        ],
-        "modifiers": [
-          {
-            "kind": "value",
-            "target": "action_lock",
-            "op": "add",
-            "value": {
-              "expr": "1"
-            }
-          }
-        ],
-        "on": [
-          {
-            "on": "before:sposobnost_sprayta",
-            "if": {
-              "expr": "@deystvuyuschiy == @sprayt"
-            },
-            "steps": [
-              {
-                "type": "status",
-                "mode": "remove",
-                "effect": "sprite_trap",
-                "to": {
-                  "expr": "@holder"
-                },
-                "where": {
-                  "expr": "@sprayt == @deystvuyuschiy"
-                }
-              }
-            ]
-          }
-        ]
-      },
       "sprite_storm": {
         "label": "Электрошторм",
         "group": "matrica",
@@ -22224,89 +21996,6 @@
           }
         ]
       },
-      "dg_alcohol": {
-        "label": "Алкоголь",
-        "group": "himiya",
-        "activation": "passive",
-        "reapply": "refresh",
-        "description": "Синтетический алкоголь, от пива до самогона. Сила 6; через минуту после приёма принявший получает Реакцию −1, Логику −1 и Устойчивость к боли (штраф за раны меньше на 1). Время действия (8 − Тело) часов, не меньше часа. Доступности нет, цена от 5 до 500 ¥ (в клетке 5) (стр. 124)",
-        "duration": {
-          "kind": "minutes",
-          "max": {
-            "expr": "@dur"
-          }
-        },
-        "params": [
-          {
-            "key": "dur",
-            "label": "Минут",
-            "kind": "number",
-            "default": 60
-          }
-        ],
-        "modifiers": [
-          {
-            "kind": "value",
-            "target": "reaction",
-            "op": "add",
-            "stage": "augmentaciya",
-            "value": {
-              "expr": "-1"
-            }
-          },
-          {
-            "kind": "value",
-            "target": "logic",
-            "op": "add",
-            "value": {
-              "expr": "-1"
-            },
-            "stage": "augmentaciya"
-          },
-          {
-            "kind": "value",
-            "target": "pain_relief",
-            "op": "add",
-            "value": {
-              "expr": "1"
-            }
-          }
-        ]
-      },
-      "dg_alcohol_take": {
-        "label": "Принять: Алкоголь",
-        "group": "himiya",
-        "description": "Срок: (8 − Тело) часов, минимум 1 час (стр. 124).",
-        "params": [
-          {
-            "key": "deystvuyuschiy",
-            "label": "Кто",
-            "kind": "sheet"
-          }
-        ],
-        "steps": [
-          {
-            "id": "srok",
-            "label": "срок",
-            "type": "roll",
-            "fixed": {
-              "expr": "max(60, (8 - @deystvuyuschiy.body) * 60)"
-            }
-          },
-          {
-            "type": "status",
-            "effect": "dg_alcohol",
-            "to": {
-              "expr": "@deystvuyuschiy"
-            },
-            "args": {
-              "dur": {
-                "expr": "@srok"
-              }
-            }
-          }
-        ]
-      },
       "dg_jazz": {
         "label": "«Джаз»",
         "group": "himiya",
@@ -22343,48 +22032,6 @@
             "op": "add",
             "value": {
               "expr": "2"
-            }
-          }
-        ]
-      },
-      "dg_jazz_take": {
-        "label": "Принять: «Джаз»",
-        "group": "himiya",
-        "description": "Срок: 10 × 1к6 минут (стр. 124).",
-        "params": [
-          {
-            "key": "deystvuyuschiy",
-            "label": "Кто",
-            "kind": "sheet"
-          }
-        ],
-        "steps": [
-          {
-            "id": "kost_sroka",
-            "label": "кость срока",
-            "type": "roll",
-            "die": {
-              "expr": "1d6"
-            }
-          },
-          {
-            "id": "srok",
-            "label": "срок",
-            "type": "roll",
-            "fixed": {
-              "expr": "10 * @kost_sroka.total"
-            }
-          },
-          {
-            "type": "status",
-            "effect": "dg_jazz",
-            "to": {
-              "expr": "@deystvuyuschiy"
-            },
-            "args": {
-              "dur": {
-                "expr": "@srok"
-              }
             }
           }
         ]
@@ -22588,82 +22235,6 @@
             "value": {
               "expr": "2"
             }
-          }
-        ]
-      },
-      "insecurity_shaken": {
-        "label": "Неуверенность: сорвалось",
-        "group": "kachestva",
-        "activation": "passive",
-        "duration": {
-          "kind": "combat"
-        },
-        "description": "Провал проверки — до конца столкновения Преимущество не получать и не тратить (стр. 77).",
-        "modifiers": [
-          {
-            "kind": "value",
-            "target": "edge_no_gain",
-            "op": "add",
-            "value": {
-              "expr": "1"
-            }
-          },
-          {
-            "kind": "value",
-            "target": "edge_no_spend",
-            "op": "add",
-            "value": {
-              "expr": "1"
-            }
-          }
-        ]
-      },
-      "insecurity_check": {
-        "label": "Неуверенность",
-        "group": "kachestva",
-        "activation": "passive",
-        "duration": {
-          "kind": "permanent"
-        },
-        "description": "В начале столкновения проверка (Воля, порог 2) (стр. 77).",
-        "on": [
-          {
-            "on": "moment:combat-start",
-            "steps": [
-              {
-                "id": "vyderzhka",
-                "label": "выдержка",
-                "type": "emit",
-                "effect": "attr_test",
-                "args": {
-                  "list": {
-                    "expr": "@holder"
-                  },
-                  "nabor": {
-                    "expr": "@holder.willpower"
-                  },
-                  "porog": {
-                    "expr": "2"
-                  }
-                }
-              },
-              {
-                "type": "branch",
-                "if": {
-                  "expr": "not @vyderzhka.uspeh"
-                }
-              },
-              {
-                "type": "status",
-                "effect": "insecurity_shaken",
-                "to": {
-                  "expr": "@holder"
-                }
-              },
-              {
-                "type": "end"
-              }
-            ]
           }
         ]
       },
@@ -26281,157 +25852,6 @@
         }
       },
       {
-        "id": "spirit_guide_q",
-        "table": "quality",
-        "label": "Дух-наставник",
-        "description": "Бонусы, указанные в описании вашего духа-наставника (стр. 162); при несоблюдении заветов теряете веру, связь с наставником и все бонусы (стр. 72)",
-        "cells": {
-          "kind": "polozhitelnoe",
-          "karma": 10,
-          "choice_note": "какой дух-наставник"
-        }
-      },
-      {
-        "id": "toughness",
-        "table": "quality",
-        "label": "Живучесть",
-        "description": "Дополнительные ячейки счётчика здоровья, равные уровню качества (стр. 72)",
-        "cells": {
-          "kind": "polozhitelnoe",
-          "karma": {
-            "expr": "4 * @level"
-          },
-          "level_max": 4
-        },
-        "modifiers": [
-          {
-            "kind": "value",
-            "target": "physical_max",
-            "op": "add",
-            "value": {
-              "expr": "@row.level"
-            }
-          }
-        ]
-      },
-      {
-        "id": "focus",
-        "table": "quality",
-        "label": "Сосредоточенность",
-        "description": "За каждый уровень 1 дополнительное заклинание или сложная форма без штрафа поддержки. Заклинание не может иметь изменённое значение силы истощения 7 или выше (стр. 73)",
-        "cells": {
-          "kind": "polozhitelnoe",
-          "karma": {
-            "expr": "12 * @level"
-          },
-          "level_max": 3
-        }
-      },
-      {
-        "id": "burned_out",
-        "table": "quality",
-        "label": "Выжженный",
-        "description": "Нельзя тратить Преимущество, пока подключены к Матрице (включая коммуникаторы, смартлинки и прочие источники данных из сети) (стр. 76)",
-        "cells": {
-          "kind": "otricatelnoe",
-          "karma": 6
-        },
-        "modifiers": [
-          {
-            "kind": "value",
-            "target": "edge_no_spend",
-            "op": "add",
-            "value": {
-              "expr": "if(@matrix_mode.online, 1, 0)"
-            }
-          }
-        ]
-      },
-      {
-        "id": "insecurity",
-        "table": "quality",
-        "label": "Неуверенность",
-        "description": "В начале столкновения — проверка Воли с порогом 2; провал — до конца столкновения Преимущество не получать и не тратить (стр. 77)",
-        "cells": {
-          "kind": "otricatelnoe",
-          "karma": 6
-        },
-        "grants": [
-          "insecurity_check"
-        ]
-      },
-      {
-        "id": "shaky_hands",
-        "table": "quality",
-        "label": "Дрожь в руках",
-        "description": "Нельзя тратить Преимущество во всех проверках Проворства, требующих рук (скрытность для вытаскивания из кармана, Атака любым оружием, которое держат в руках; Атлетика для бега не затрагивается) (стр. 76)",
-        "cells": {
-          "kind": "otricatelnoe",
-          "karma": 4
-        },
-        "modifiers": [
-          {
-            "kind": "edit",
-            "call": "roll",
-            "param": "tags",
-            "value": {
-              "expr": "\"bez_preimuschestva\""
-            },
-            "anyTags": [
-              "ataka",
-              "strelba",
-              "blizhniy_boy",
-              "ekzoticheskoe_oruzhie",
-              "vzlom_zamkov"
-            ],
-            "if": {
-              "expr": "@roller == @holder"
-            },
-            "notTags": [
-              "zaschita"
-            ]
-          },
-          {
-            "kind": "value",
-            "target": "edge_ban_hands",
-            "op": "add",
-            "value": {
-              "expr": "1"
-            }
-          }
-        ]
-      },
-      {
-        "id": "sensitive_system",
-        "table": "quality",
-        "label": "Чувствительная система",
-        "description": "Стоимость Сущности удваивается для всех киберимплантов, биоимплантов и наноимплантов (генные модификации не затрагиваются). Нельзя иметь с уровнями Магии или Резонанса (стр. 79)",
-        "cells": {
-          "kind": "otricatelnoe",
-          "karma": 8
-        },
-        "modifiers": [
-          {
-            "kind": "value",
-            "target": "essence_mul",
-            "op": "add",
-            "value": {
-              "expr": "1"
-            }
-          }
-        ]
-      },
-      {
-        "id": "code_white_hat",
-        "table": "quality",
-        "label": "Кодекс: Белая шляпа",
-        "description": "Кодекс для качества «Связан честью»: Нельзя допускать, чтобы чья-либо смерть была прямым последствием ваших действий (стр. 79)",
-        "cells": {
-          "kind": "otricatelnoe",
-          "excl": "кодекс"
-        }
-      },
-      {
         "id": "adept_critical_strike",
         "table": "adept_power",
         "label": "Критический удар",
@@ -26613,89 +26033,6 @@
           "rating": 1,
           "rating_max": 6
         }
-      },
-      {
-        "id": "prog_toolkit",
-        "table": "program",
-        "label": "Инструментарий",
-        "description": "+1 к Вычислительной мощности (стр. 185)",
-        "cells": {
-          "avail": 1,
-          "cost": 60,
-          "category": "bazovaya"
-        },
-        "modifiers": [
-          {
-            "kind": "value",
-            "target": "m_dp",
-            "op": "add",
-            "value": {
-              "expr": "1"
-            }
-          }
-        ]
-      },
-      {
-        "id": "prog_biofeedback",
-        "table": "program",
-        "label": "Биоотдача",
-        "description": "Наносит оглушающий (цель в холодном симе) или физический (цель в горячем симе) урон атакой в Матрице. Связана с характеристикой Проникновения (стр. 185)",
-        "cells": {
-          "avail": 4,
-          "legal": "zaprescheno",
-          "cost": 250,
-          "category": "vzlom"
-        },
-        "modifiers": [
-          {
-            "kind": "value",
-            "target": "m_bio",
-            "op": "add",
-            "value": {
-              "expr": "1"
-            }
-          }
-        ],
-        "grants": [
-          "biofeedback_attack"
-        ]
-      },
-      {
-        "id": "prog_lockdown",
-        "table": "program",
-        "label": "Локдаун",
-        "description": "Вызывает залипание, когда вы наносите урон в Матрице (стр. 185)",
-        "cells": {
-          "avail": 4,
-          "legal": "zaprescheno",
-          "cost": 250,
-          "category": "vzlom"
-        },
-        "grants": [
-          "lockdown_attack"
-        ]
-      },
-      {
-        "id": "prog_fork",
-        "table": "program",
-        "label": "Разветвление",
-        "description": "Позволяет использовать одно действие в Матрице на двух целях без разделения набора кубиков (стр. 185)",
-        "cells": {
-          "avail": 4,
-          "legal": "zaprescheno",
-          "cost": 250,
-          "category": "vzlom"
-        },
-        "modifiers": [
-          {
-            "kind": "value",
-            "target": "m_fork",
-            "op": "add",
-            "value": {
-              "expr": "1"
-            }
-          }
-        ]
       },
       {
         "id": "doc_credstick_standard",
@@ -26980,179 +26317,6 @@
         }
       },
       {
-        "id": "mx_spike",
-        "table": "matrix_action",
-        "label": "Инфошип",
-        "description": "(стр. 181).",
-        "cells": {
-          "zaschita": "vm_se",
-          "illegal": true,
-          "link": "proniknovenie",
-          "action": "infoship"
-        },
-        "bindings": [
-          {
-            "effect": "matrix_check",
-            "args": {
-              "uron": {
-                "expr": "ceil(@deystvuyuschiy.matrix_ar / 2) + @otpor_itog.chistye"
-              }
-            }
-          }
-        ]
-      },
-      {
-        "id": "mx_tarpit",
-        "table": "matrix_action",
-        "label": "Смоляная яма",
-        "description": "(стр. 184).",
-        "cells": {
-          "zaschita": "vm_se",
-          "illegal": true,
-          "link": "proniknovenie",
-          "action": "smolyanaya_yama",
-          "nakladyvaet": "matrix_drain"
-        },
-        "bindings": [
-          {
-            "effect": "matrix_check",
-            "args": {
-              "uron": {
-                "expr": "1 + @otpor_itog.chistye"
-              }
-            }
-          }
-        ]
-      },
-      {
-        "id": "mx_hide",
-        "table": "matrix_action",
-        "label": "Спрятаться",
-        "description": "(стр. 184).",
-        "cells": {
-          "zaschita": "intuiciya_vm",
-          "illegal": true,
-          "action": "spryatatsya"
-        },
-        "bindings": [
-          {
-            "effect": "matrix_check",
-            "args": {
-              "pool": {
-                "expr": "@deystvuyuschiy.skills.vzlom.pool - @deystvuyuschiy.logic + @deystvuyuschiy.intuition"
-              }
-            }
-          }
-        ]
-      },
-      {
-        "id": "spell_fireball",
-        "table": "spell",
-        "label": "Огненный шар",
-        "description": "Как Огненный удар, по области. (стр. 133)",
-        "cells": {
-          "category": "boevoe",
-          "range": "v_o",
-          "stype": "f",
-          "duration": "m",
-          "drain": 6,
-          "area": true,
-          "combat": "kosvennoe",
-          "damage": "fizicheskiy",
-          "element": "ogon",
-          "defense": "reakciya_volya",
-          "outcome": "uron"
-        }
-      },
-      {
-        "id": "spell_mana_bolt",
-        "table": "spell",
-        "label": "Разряд маны",
-        "description": "Чистая энергия, физический урон. Одна цель. (стр. 133)",
-        "cells": {
-          "category": "boevoe",
-          "range": "v",
-          "stype": "a",
-          "duration": "m",
-          "drain": 4,
-          "area": false,
-          "combat": "pryamoe",
-          "damage": "fizicheskiy",
-          "element": "net",
-          "defense": "volya_intuiciya",
-          "outcome": "uron"
-        }
-      },
-      {
-        "id": "spell_heal",
-        "table": "spell",
-        "label": "Исцеление",
-        "description": "Проверка Колдовство + Магия с порогом (5 − Сущность). Восстанавливает 1 ячейку оглушающего, физического или критического урона за каждый чистый успех. На каждую травму можно воздействовать только одним исцеляющим заклинанием (включая Охлаждающее, Очищающее, Согревающее исцеление). (стр. 135)",
-        "cells": {
-          "category": "iscelenie",
-          "range": "k",
-          "stype": "f",
-          "duration": "p",
-          "drain": 5,
-          "area": false,
-          "defense": "iscelenie",
-          "outcome": "lechenie"
-        }
-      },
-      {
-        "id": "spell_stabilize",
-        "table": "spell",
-        "label": "Стабилизация",
-        "description": "Для цели с критическим уроном или продолжительным уроном (состояние). Проверка Колдовство + Магия с порогом = числу ячеек критического урона. При преодолении порога цель стабилизирована и весь критический урон убирается. Чистые успехи влияют только на критический урон, не исцеляют обычный. (стр. 136)",
-        "cells": {
-          "category": "iscelenie",
-          "range": "k",
-          "stype": "a",
-          "duration": "p",
-          "drain": 3,
-          "area": false,
-          "defense": "kriticheskie",
-          "outcome": "stabilizaciya"
-        }
-      },
-      {
-        "id": "spell_increase_attribute",
-        "table": "spell",
-        "label": "Улучшение характеристики",
-        "description": "Проверка Колдовство + Магия (5 − Сущность). Заклинатель выбирает характеристику до сотворения; 1 уровень повышения за 1 чистый успех (максимальный бонус +4). За каждый применённый успех сверх первого СИ +1. Не действует на Преимущество, Сущность, Магию, Резонанс. (стр. 137)",
-        "cells": {
-          "category": "iscelenie",
-          "range": "k",
-          "stype": "f",
-          "duration": "d",
-          "drain": 3,
-          "area": false,
-          "defense": "iscelenie",
-          "outcome": "usilenie_polya",
-          "spell_effect": "sp_increase_attribute",
-          "choose_hits": true,
-          "pick_attr": true
-        }
-      },
-      {
-        "id": "spell_armor",
-        "table": "spell",
-        "label": "Броня",
-        "description": "Проверка Колдовство + Магия; чистые успехи добавляются к значению защиты цели. (стр. 139)",
-        "cells": {
-          "category": "upravlenie",
-          "range": "k",
-          "stype": "f",
-          "duration": "d",
-          "drain": 4,
-          "area": false,
-          "defense": "net",
-          "outcome": "usilenie_polya",
-          "boost_field": "armor_extra",
-          "spell_effect": "sp_armor"
-        }
-      },
-      {
         "id": "ritual_roving_spell",
         "table": "ritual",
         "label": "Блуждающее заклинание",
@@ -27281,58 +26445,6 @@
         ]
       },
       {
-        "id": "cf_infusion",
-        "table": "complex_form",
-        "label": "Инфузия (характеристика в Матрице)",
-        "description": "Простая проверка Электроники + Резонанса с порогом 4: за каждый чистый успех выбранная характеристика в Матрице +1, но не выше базового значения × 2. Можно приобрести несколько раз, каждый раз для новой характеристики. Угасание 4, длительная (стр. 190)",
-        "cells": {
-          "fading": 4,
-          "duration": "d",
-          "skill": "elektronika",
-          "defense": "porog",
-          "outcome": "harakteristika",
-          "threshold": 4
-        }
-      },
-      {
-        "id": "cf_res_spike",
-        "table": "complex_form",
-        "label": "Резонансный шип",
-        "description": "Проверка Взлома + Резонанса против Воли + Сетевого экрана. Каждый чистый успех наносит 1 урон Матрицы без сопротивления. Угасание 4, мгновенная (стр. 191)",
-        "cells": {
-          "fading": 4,
-          "duration": "m",
-          "skill": "vzlom",
-          "illegal": true,
-          "defense": "volya_se",
-          "outcome": "uron_matricy"
-        }
-      },
-      {
-        "id": "spw_trap",
-        "table": "sprite_power",
-        "label": "Ловушка",
-        "description": "Сложное действие. Атака Взлом + Уровень против Воли + Сетевой экран. При успехе цель не может действовать, пока способность поддерживается; нужно полное внимание спрайта, любое другое действие спрайта освобождает цель (стр. 194)",
-        "cells": {
-          "action": "slozhnoe",
-          "skill": "vzlom",
-          "defense": "volya_se",
-          "status": "sprite_trap"
-        }
-      },
-      {
-        "id": "spw_hash",
-        "table": "sprite_power",
-        "label": "Хеш",
-        "description": "Простое действие. Временно защищает файл уникальным резонансным алгоритмом; снять защиту может только сам спрайт. Если спрайт перестаёт нести файл, защита исчезает; если спрайт уничтожен с файлом, файл навсегда повреждён. Срок - (Уровень × 10) боевых раундов (стр. 195)",
-        "cells": {
-          "action": "prostoe",
-          "skill": "elektronika",
-          "defense": "net",
-          "duration_rounds": "Уровень × 10"
-        }
-      },
-      {
         "id": "echo_living_net",
         "table": "echo",
         "label": "Живая сеть",
@@ -27455,61 +26567,6 @@
         }
       },
       {
-        "id": "drug_alcohol",
-        "table": "drug",
-        "label": "Алкоголь",
-        "description": "Синтетический алкоголь, от пива до самогона. Сила 6; через минуту после приёма принявший получает Реакцию −1, Логику −1 и Устойчивость к боли (штраф за раны меньше на 1). Время действия (8 − Тело) часов, не меньше часа. Доступности нет, цена от 5 до 500 ¥ (в клетке 5) (стр. 124)",
-        "cells": {
-          "vector": "pogloschaemyy",
-          "speed": "1 минута",
-          "duration": "(8 − Тело) часов, минимум 1 час",
-          "power": 6,
-          "effect": "−1 к Реакции, −1 к Логике, Устойчивость к боли",
-          "cost": 5,
-          "avail": 0,
-          "legal": "svobodno"
-        },
-        "bindings": [
-          {
-            "label": "Принять",
-            "effect": "dg_alcohol_take",
-            "args": {
-              "deystvuyuschiy": {
-                "expr": "@deystvuyuschiy"
-              }
-            }
-          }
-        ]
-      },
-      {
-        "id": "drug_jazz",
-        "table": "drug",
-        "label": "«Джаз»",
-        "description": "Стимулятор для дежурных офицеров, обычно в одноразовых ингаляторах. Сила 9; Реакция +1, к инициативе +2 кубика (в книге «+2D6 куб. ин.»). Длительность 10 × 1к6 минут. После окончания — ломка: Ошеломление на столько же, сколько длился эффект. Доступность 2 (Л), цена 75 ¥ (стр. 124)",
-        "cells": {
-          "vector": "vdyhaemyy",
-          "speed": "немедленно",
-          "duration": "10 × 1к6 минут",
-          "power": 9,
-          "effect": "+1 к Реакции, +2к6 кубиков инициативы",
-          "crash": "мощная ломка: Ошеломление на время, равное длительности основного эффекта",
-          "cost": 75,
-          "avail": 2,
-          "legal": "licenziya"
-        },
-        "bindings": [
-          {
-            "label": "Принять",
-            "effect": "dg_jazz_take",
-            "args": {
-              "deystvuyuschiy": {
-                "expr": "@deystvuyuschiy"
-              }
-            }
-          }
-        ]
-      },
-      {
         "id": "cpower_bronya",
         "table": "creature_power",
         "label": "Броня",
@@ -27540,6 +26597,997 @@
       }
     ]
   },
+  "books": [
+    {
+      "title": "Матрица и резонанс",
+      "compendium": {
+        "records": [
+          {
+            "id": "prog_toolkit",
+            "table": "program",
+            "label": "Инструментарий",
+            "description": "+1 к Вычислительной мощности (стр. 185)",
+            "cells": {
+              "avail": 1,
+              "cost": 60,
+              "category": "bazovaya"
+            },
+            "modifiers": [
+              {
+                "kind": "value",
+                "target": "m_dp",
+                "op": "add",
+                "value": {
+                  "expr": "1"
+                }
+              }
+            ]
+          },
+          {
+            "id": "prog_biofeedback",
+            "table": "program",
+            "label": "Биоотдача",
+            "description": "Наносит оглушающий (цель в холодном симе) или физический (цель в горячем симе) урон атакой в Матрице. Связана с характеристикой Проникновения (стр. 185)",
+            "cells": {
+              "avail": 4,
+              "legal": "zaprescheno",
+              "cost": 250,
+              "category": "vzlom"
+            },
+            "modifiers": [
+              {
+                "kind": "value",
+                "target": "m_bio",
+                "op": "add",
+                "value": {
+                  "expr": "1"
+                }
+              }
+            ],
+            "grants": [
+              "biofeedback_attack"
+            ],
+            "effects": {
+              "biofeedback_attack": {
+                "label": "Биоотдача",
+                "group": "matrica",
+                "activation": "passive",
+                "duration": {
+                  "kind": "permanent"
+                },
+                "description": "Урон в Матрице бьёт и по телу цели: сопротивление Волей (стр. 185).",
+                "on": [
+                  {
+                    "on": "after:uron_matricy",
+                    "if": {
+                      "expr": "@istochnik == @holder"
+                    },
+                    "steps": [
+                      {
+                        "type": "emit",
+                        "effect": "bio_hurt",
+                        "args": {
+                          "list": {
+                            "expr": "@list"
+                          },
+                          "amount": {
+                            "expr": "@amount"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "id": "prog_lockdown",
+            "table": "program",
+            "label": "Локдаун",
+            "description": "Вызывает залипание, когда вы наносите урон в Матрице (стр. 185)",
+            "cells": {
+              "avail": 4,
+              "legal": "zaprescheno",
+              "cost": 250,
+              "category": "vzlom"
+            },
+            "grants": [
+              "lockdown_attack"
+            ],
+            "effects": {
+              "lockdown_attack": {
+                "label": "Локдаун",
+                "group": "matrica",
+                "activation": "passive",
+                "duration": {
+                  "kind": "permanent"
+                },
+                "description": "Урон в Матрице вызывает залипание цели (стр. 185).",
+                "on": [
+                  {
+                    "on": "after:uron_matricy",
+                    "if": {
+                      "expr": "@istochnik == @holder"
+                    },
+                    "steps": [
+                      {
+                        "type": "status",
+                        "effect": "link_lock",
+                        "to": {
+                          "expr": "@list"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "id": "prog_fork",
+            "table": "program",
+            "label": "Разветвление",
+            "description": "Позволяет использовать одно действие в Матрице на двух целях без разделения набора кубиков (стр. 185)",
+            "cells": {
+              "avail": 4,
+              "legal": "zaprescheno",
+              "cost": 250,
+              "category": "vzlom"
+            },
+            "modifiers": [
+              {
+                "kind": "value",
+                "target": "m_fork",
+                "op": "add",
+                "value": {
+                  "expr": "1"
+                }
+              }
+            ]
+          },
+          {
+            "id": "mx_spike",
+            "table": "matrix_action",
+            "label": "Инфошип",
+            "description": "(стр. 181).",
+            "cells": {
+              "zaschita": "vm_se",
+              "illegal": true,
+              "link": "proniknovenie",
+              "action": "infoship"
+            },
+            "bindings": [
+              {
+                "effect": "matrix_check",
+                "args": {
+                  "uron": {
+                    "expr": "ceil(@deystvuyuschiy.matrix_ar / 2) + @otpor_itog.chistye"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "id": "mx_tarpit",
+            "table": "matrix_action",
+            "label": "Смоляная яма",
+            "description": "(стр. 184).",
+            "cells": {
+              "zaschita": "vm_se",
+              "illegal": true,
+              "link": "proniknovenie",
+              "action": "smolyanaya_yama",
+              "nakladyvaet": "matrix_drain"
+            },
+            "bindings": [
+              {
+                "effect": "matrix_check",
+                "args": {
+                  "uron": {
+                    "expr": "1 + @otpor_itog.chistye"
+                  }
+                }
+              }
+            ],
+            "effects": {
+              "matrix_drain": {
+                "label": "Смоляная яма: ВМ снижена",
+                "group": "matrica",
+                "activation": "passive",
+                "duration": {
+                  "kind": "rounds",
+                  "max": {
+                    "expr": "@amount"
+                  }
+                },
+                "reapply": "stack",
+                "description": "Вычислительная мощность снижена; по 1 за раунд возвращается (стр. 184).",
+                "params": [
+                  {
+                    "key": "amount",
+                    "label": "На сколько",
+                    "kind": "number",
+                    "default": 1
+                  }
+                ],
+                "modifiers": [
+                  {
+                    "kind": "value",
+                    "target": "m_dp",
+                    "op": "add",
+                    "value": {
+                      "expr": "0 - @amount"
+                    },
+                    "stage": "snizhenie"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "id": "mx_hide",
+            "table": "matrix_action",
+            "label": "Спрятаться",
+            "description": "(стр. 184).",
+            "cells": {
+              "zaschita": "intuiciya_vm",
+              "illegal": true,
+              "action": "spryatatsya"
+            },
+            "bindings": [
+              {
+                "effect": "matrix_check",
+                "args": {
+                  "pool": {
+                    "expr": "@deystvuyuschiy.skills.vzlom.pool - @deystvuyuschiy.logic + @deystvuyuschiy.intuition"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "id": "cf_infusion",
+            "table": "complex_form",
+            "label": "Инфузия (характеристика в Матрице)",
+            "description": "Простая проверка Электроники + Резонанса с порогом 4: за каждый чистый успех выбранная характеристика в Матрице +1, но не выше базового значения × 2. Можно приобрести несколько раз, каждый раз для новой характеристики. Угасание 4, длительная (стр. 190)",
+            "cells": {
+              "fading": 4,
+              "duration": "d",
+              "skill": "elektronika",
+              "defense": "porog",
+              "outcome": "harakteristika",
+              "threshold": 4
+            }
+          },
+          {
+            "id": "cf_res_spike",
+            "table": "complex_form",
+            "label": "Резонансный шип",
+            "description": "Проверка Взлома + Резонанса против Воли + Сетевого экрана. Каждый чистый успех наносит 1 урон Матрицы без сопротивления. Угасание 4, мгновенная (стр. 191)",
+            "cells": {
+              "fading": 4,
+              "duration": "m",
+              "skill": "vzlom",
+              "illegal": true,
+              "defense": "volya_se",
+              "outcome": "uron_matricy"
+            }
+          },
+          {
+            "id": "spw_trap",
+            "table": "sprite_power",
+            "label": "Ловушка",
+            "description": "Сложное действие. Атака Взлом + Уровень против Воли + Сетевой экран. При успехе цель не может действовать, пока способность поддерживается; нужно полное внимание спрайта, любое другое действие спрайта освобождает цель (стр. 194)",
+            "cells": {
+              "action": "slozhnoe",
+              "skill": "vzlom",
+              "defense": "volya_se",
+              "status": "sprite_trap"
+            },
+            "effects": {
+              "sprite_trap": {
+                "label": "Ловушка",
+                "group": "matrica",
+                "activation": "passive",
+                "duration": {
+                  "kind": "permanent"
+                },
+                "reapply": "refresh",
+                "description": "Цель не действует, пока спрайт держит ловушку; ловушка спадает, когда спрайт применяет любую способность (стр. 194).",
+                "params": [
+                  {
+                    "key": "sprayt",
+                    "label": "Спрайт",
+                    "kind": "sheet"
+                  }
+                ],
+                "modifiers": [
+                  {
+                    "kind": "value",
+                    "target": "action_lock",
+                    "op": "add",
+                    "value": {
+                      "expr": "1"
+                    }
+                  }
+                ],
+                "on": [
+                  {
+                    "on": "before:sposobnost_sprayta",
+                    "if": {
+                      "expr": "@deystvuyuschiy == @sprayt"
+                    },
+                    "steps": [
+                      {
+                        "type": "status",
+                        "mode": "remove",
+                        "effect": "sprite_trap",
+                        "to": {
+                          "expr": "@holder"
+                        },
+                        "where": {
+                          "expr": "@sprayt == @deystvuyuschiy"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "id": "spw_hash",
+            "table": "sprite_power",
+            "label": "Хеш",
+            "description": "Простое действие. Временно защищает файл уникальным резонансным алгоритмом; снять защиту может только сам спрайт. Если спрайт перестаёт нести файл, защита исчезает; если спрайт уничтожен с файлом, файл навсегда повреждён. Срок - (Уровень × 10) боевых раундов (стр. 195)",
+            "cells": {
+              "action": "prostoe",
+              "skill": "elektronika",
+              "defense": "net",
+              "duration_rounds": "Уровень × 10"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "title": "Заклинания",
+      "compendium": {
+        "records": [
+          {
+            "id": "spell_fireball",
+            "table": "spell",
+            "label": "Огненный шар",
+            "description": "Как Огненный удар, по области. (стр. 133)",
+            "cells": {
+              "category": "boevoe",
+              "range": "v_o",
+              "stype": "f",
+              "duration": "m",
+              "drain": 6,
+              "area": true,
+              "combat": "kosvennoe",
+              "damage": "fizicheskiy",
+              "element": "ogon",
+              "defense": "reakciya_volya",
+              "outcome": "uron"
+            }
+          },
+          {
+            "id": "spell_mana_bolt",
+            "table": "spell",
+            "label": "Разряд маны",
+            "description": "Чистая энергия, физический урон. Одна цель. (стр. 133)",
+            "cells": {
+              "category": "boevoe",
+              "range": "v",
+              "stype": "a",
+              "duration": "m",
+              "drain": 4,
+              "area": false,
+              "combat": "pryamoe",
+              "damage": "fizicheskiy",
+              "element": "net",
+              "defense": "volya_intuiciya",
+              "outcome": "uron"
+            }
+          },
+          {
+            "id": "spell_heal",
+            "table": "spell",
+            "label": "Исцеление",
+            "description": "Проверка Колдовство + Магия с порогом (5 − Сущность). Восстанавливает 1 ячейку оглушающего, физического или критического урона за каждый чистый успех. На каждую травму можно воздействовать только одним исцеляющим заклинанием (включая Охлаждающее, Очищающее, Согревающее исцеление). (стр. 135)",
+            "cells": {
+              "category": "iscelenie",
+              "range": "k",
+              "stype": "f",
+              "duration": "p",
+              "drain": 5,
+              "area": false,
+              "defense": "iscelenie",
+              "outcome": "lechenie"
+            }
+          },
+          {
+            "id": "spell_stabilize",
+            "table": "spell",
+            "label": "Стабилизация",
+            "description": "Для цели с критическим уроном или продолжительным уроном (состояние). Проверка Колдовство + Магия с порогом = числу ячеек критического урона. При преодолении порога цель стабилизирована и весь критический урон убирается. Чистые успехи влияют только на критический урон, не исцеляют обычный. (стр. 136)",
+            "cells": {
+              "category": "iscelenie",
+              "range": "k",
+              "stype": "a",
+              "duration": "p",
+              "drain": 3,
+              "area": false,
+              "defense": "kriticheskie",
+              "outcome": "stabilizaciya"
+            }
+          },
+          {
+            "id": "spell_increase_attribute",
+            "table": "spell",
+            "label": "Улучшение характеристики",
+            "description": "Проверка Колдовство + Магия (5 − Сущность). Заклинатель выбирает характеристику до сотворения; 1 уровень повышения за 1 чистый успех (максимальный бонус +4). За каждый применённый успех сверх первого СИ +1. Не действует на Преимущество, Сущность, Магию, Резонанс. (стр. 137)",
+            "cells": {
+              "category": "iscelenie",
+              "range": "k",
+              "stype": "f",
+              "duration": "d",
+              "drain": 3,
+              "area": false,
+              "defense": "iscelenie",
+              "outcome": "usilenie_polya",
+              "spell_effect": "sp_increase_attribute",
+              "choose_hits": true,
+              "pick_attr": true
+            },
+            "effects": {
+              "sp_increase_attribute": {
+                "label": "Улучшение характеристики",
+                "group": "zaklinaniya",
+                "tags": [
+                  "visyaschee_zaklinanie"
+                ],
+                "activation": "passive",
+                "duration": {
+                  "kind": "permanent"
+                },
+                "reapply": "refresh",
+                "description": "Проверка Колдовство + Магия (5 − Сущность). Заклинатель выбирает характеристику до сотворения; 1 уровень повышения за 1 чистый успех (максимальный бонус +4). За каждый применённый успех сверх первого СИ +1. Не действует на Преимущество, Сущность, Магию, Резонанс. (стр. 137)",
+                "params": [
+                  {
+                    "key": "amount",
+                    "label": "Величина",
+                    "kind": "number",
+                    "default": 1
+                  },
+                  {
+                    "key": "attr",
+                    "label": "Характеристика",
+                    "kind": "choice",
+                    "from": "attributes",
+                    "optional": true
+                  },
+                  {
+                    "key": "net",
+                    "label": "Чистые успехи",
+                    "kind": "number",
+                    "default": 0
+                  }
+                ],
+                "modifiers": [
+                  {
+                    "kind": "value",
+                    "target": "{@attr}",
+                    "op": "add",
+                    "stage": "augmentaciya",
+                    "value": {
+                      "expr": "@amount"
+                    },
+                    "if": {
+                      "expr": "@attr != \"edge\" and @attr != \"magic\" and @attr != \"resonance\""
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "id": "spell_armor",
+            "table": "spell",
+            "label": "Броня",
+            "description": "Проверка Колдовство + Магия; чистые успехи добавляются к значению защиты цели. (стр. 139)",
+            "cells": {
+              "category": "upravlenie",
+              "range": "k",
+              "stype": "f",
+              "duration": "d",
+              "drain": 4,
+              "area": false,
+              "defense": "net",
+              "outcome": "usilenie_polya",
+              "boost_field": "armor_extra",
+              "spell_effect": "sp_armor"
+            },
+            "effects": {
+              "sp_armor": {
+                "label": "Броня",
+                "group": "zaklinaniya",
+                "tags": [
+                  "visyaschee_zaklinanie"
+                ],
+                "activation": "passive",
+                "duration": {
+                  "kind": "permanent"
+                },
+                "reapply": "refresh",
+                "description": "Проверка Колдовство + Магия; чистые успехи добавляются к значению защиты цели. (стр. 139)",
+                "params": [
+                  {
+                    "key": "amount",
+                    "label": "Величина",
+                    "kind": "number",
+                    "default": 1
+                  },
+                  {
+                    "key": "attr",
+                    "label": "Характеристика",
+                    "kind": "text",
+                    "default": ""
+                  },
+                  {
+                    "key": "net",
+                    "label": "Чистые успехи",
+                    "kind": "number",
+                    "default": 0
+                  }
+                ],
+                "modifiers": [
+                  {
+                    "kind": "value",
+                    "target": "armor_extra",
+                    "op": "add",
+                    "value": {
+                      "expr": "@amount"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "title": "Препараты",
+      "compendium": {
+        "records": [
+          {
+            "id": "drug_alcohol",
+            "table": "drug",
+            "label": "Алкоголь",
+            "description": "Синтетический алкоголь, от пива до самогона. Сила 6; через минуту после приёма принявший получает Реакцию −1, Логику −1 и Устойчивость к боли (штраф за раны меньше на 1). Время действия (8 − Тело) часов, не меньше часа. Доступности нет, цена от 5 до 500 ¥ (в клетке 5) (стр. 124)",
+            "cells": {
+              "vector": "pogloschaemyy",
+              "speed": "1 минута",
+              "duration": "(8 − Тело) часов, минимум 1 час",
+              "power": 6,
+              "effect": "−1 к Реакции, −1 к Логике, Устойчивость к боли",
+              "cost": 5,
+              "avail": 0,
+              "legal": "svobodno"
+            },
+            "bindings": [
+              {
+                "label": "Принять",
+                "effect": "dg_alcohol_take",
+                "args": {
+                  "deystvuyuschiy": {
+                    "expr": "@deystvuyuschiy"
+                  }
+                }
+              }
+            ],
+            "effects": {
+              "dg_alcohol": {
+                "label": "Алкоголь",
+                "group": "himiya",
+                "activation": "passive",
+                "reapply": "refresh",
+                "description": "Синтетический алкоголь, от пива до самогона. Сила 6; через минуту после приёма принявший получает Реакцию −1, Логику −1 и Устойчивость к боли (штраф за раны меньше на 1). Время действия (8 − Тело) часов, не меньше часа. Доступности нет, цена от 5 до 500 ¥ (в клетке 5) (стр. 124)",
+                "duration": {
+                  "kind": "minutes",
+                  "max": {
+                    "expr": "@dur"
+                  }
+                },
+                "params": [
+                  {
+                    "key": "dur",
+                    "label": "Минут",
+                    "kind": "number",
+                    "default": 60
+                  }
+                ],
+                "modifiers": [
+                  {
+                    "kind": "value",
+                    "target": "reaction",
+                    "op": "add",
+                    "stage": "augmentaciya",
+                    "value": {
+                      "expr": "-1"
+                    }
+                  },
+                  {
+                    "kind": "value",
+                    "target": "logic",
+                    "op": "add",
+                    "value": {
+                      "expr": "-1"
+                    },
+                    "stage": "augmentaciya"
+                  },
+                  {
+                    "kind": "value",
+                    "target": "pain_relief",
+                    "op": "add",
+                    "value": {
+                      "expr": "1"
+                    }
+                  }
+                ]
+              },
+              "dg_alcohol_take": {
+                "label": "Принять: Алкоголь",
+                "group": "himiya",
+                "description": "Срок: (8 − Тело) часов, минимум 1 час (стр. 124).",
+                "params": [
+                  {
+                    "key": "deystvuyuschiy",
+                    "label": "Кто",
+                    "kind": "sheet"
+                  }
+                ],
+                "steps": [
+                  {
+                    "id": "srok",
+                    "label": "срок",
+                    "type": "roll",
+                    "fixed": {
+                      "expr": "max(60, (8 - @deystvuyuschiy.body) * 60)"
+                    }
+                  },
+                  {
+                    "type": "status",
+                    "effect": "dg_alcohol",
+                    "to": {
+                      "expr": "@deystvuyuschiy"
+                    },
+                    "args": {
+                      "dur": {
+                        "expr": "@srok"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "id": "drug_jazz",
+            "table": "drug",
+            "label": "«Джаз»",
+            "description": "Стимулятор для дежурных офицеров, обычно в одноразовых ингаляторах. Сила 9; Реакция +1, к инициативе +2 кубика (в книге «+2D6 куб. ин.»). Длительность 10 × 1к6 минут. После окончания — ломка: Ошеломление на столько же, сколько длился эффект. Доступность 2 (Л), цена 75 ¥ (стр. 124)",
+            "cells": {
+              "vector": "vdyhaemyy",
+              "speed": "немедленно",
+              "duration": "10 × 1к6 минут",
+              "power": 9,
+              "effect": "+1 к Реакции, +2к6 кубиков инициативы",
+              "crash": "мощная ломка: Ошеломление на время, равное длительности основного эффекта",
+              "cost": 75,
+              "avail": 2,
+              "legal": "licenziya"
+            },
+            "bindings": [
+              {
+                "label": "Принять",
+                "effect": "dg_jazz_take",
+                "args": {
+                  "deystvuyuschiy": {
+                    "expr": "@deystvuyuschiy"
+                  }
+                }
+              }
+            ],
+            "effects": {
+              "dg_jazz_take": {
+                "label": "Принять: «Джаз»",
+                "group": "himiya",
+                "description": "Срок: 10 × 1к6 минут (стр. 124).",
+                "params": [
+                  {
+                    "key": "deystvuyuschiy",
+                    "label": "Кто",
+                    "kind": "sheet"
+                  }
+                ],
+                "steps": [
+                  {
+                    "id": "kost_sroka",
+                    "label": "кость срока",
+                    "type": "roll",
+                    "die": {
+                      "expr": "1d6"
+                    }
+                  },
+                  {
+                    "id": "srok",
+                    "label": "срок",
+                    "type": "roll",
+                    "fixed": {
+                      "expr": "10 * @kost_sroka.total"
+                    }
+                  },
+                  {
+                    "type": "status",
+                    "effect": "dg_jazz",
+                    "to": {
+                      "expr": "@deystvuyuschiy"
+                    },
+                    "args": {
+                      "dur": {
+                        "expr": "@srok"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "title": "Качества",
+      "compendium": {
+        "records": [
+          {
+            "id": "spirit_guide_q",
+            "table": "quality",
+            "label": "Дух-наставник",
+            "description": "Бонусы, указанные в описании вашего духа-наставника (стр. 162); при несоблюдении заветов теряете веру, связь с наставником и все бонусы (стр. 72)",
+            "cells": {
+              "kind": "polozhitelnoe",
+              "karma": 10,
+              "choice_note": "какой дух-наставник"
+            }
+          },
+          {
+            "id": "toughness",
+            "table": "quality",
+            "label": "Живучесть",
+            "description": "Дополнительные ячейки счётчика здоровья, равные уровню качества (стр. 72)",
+            "cells": {
+              "kind": "polozhitelnoe",
+              "karma": {
+                "expr": "4 * @level"
+              },
+              "level_max": 4
+            },
+            "modifiers": [
+              {
+                "kind": "value",
+                "target": "physical_max",
+                "op": "add",
+                "value": {
+                  "expr": "@row.level"
+                }
+              }
+            ]
+          },
+          {
+            "id": "focus",
+            "table": "quality",
+            "label": "Сосредоточенность",
+            "description": "За каждый уровень 1 дополнительное заклинание или сложная форма без штрафа поддержки. Заклинание не может иметь изменённое значение силы истощения 7 или выше (стр. 73)",
+            "cells": {
+              "kind": "polozhitelnoe",
+              "karma": {
+                "expr": "12 * @level"
+              },
+              "level_max": 3
+            }
+          },
+          {
+            "id": "burned_out",
+            "table": "quality",
+            "label": "Выжженный",
+            "description": "Нельзя тратить Преимущество, пока подключены к Матрице (включая коммуникаторы, смартлинки и прочие источники данных из сети) (стр. 76)",
+            "cells": {
+              "kind": "otricatelnoe",
+              "karma": 6
+            },
+            "modifiers": [
+              {
+                "kind": "value",
+                "target": "edge_no_spend",
+                "op": "add",
+                "value": {
+                  "expr": "if(@matrix_mode.online, 1, 0)"
+                }
+              }
+            ]
+          },
+          {
+            "id": "insecurity",
+            "table": "quality",
+            "label": "Неуверенность",
+            "description": "В начале столкновения — проверка Воли с порогом 2; провал — до конца столкновения Преимущество не получать и не тратить (стр. 77)",
+            "cells": {
+              "kind": "otricatelnoe",
+              "karma": 6
+            },
+            "grants": [
+              "insecurity_check"
+            ],
+            "effects": {
+              "insecurity_shaken": {
+                "label": "Неуверенность: сорвалось",
+                "group": "kachestva",
+                "activation": "passive",
+                "duration": {
+                  "kind": "combat"
+                },
+                "description": "Провал проверки — до конца столкновения Преимущество не получать и не тратить (стр. 77).",
+                "modifiers": [
+                  {
+                    "kind": "value",
+                    "target": "edge_no_gain",
+                    "op": "add",
+                    "value": {
+                      "expr": "1"
+                    }
+                  },
+                  {
+                    "kind": "value",
+                    "target": "edge_no_spend",
+                    "op": "add",
+                    "value": {
+                      "expr": "1"
+                    }
+                  }
+                ]
+              },
+              "insecurity_check": {
+                "label": "Неуверенность",
+                "group": "kachestva",
+                "activation": "passive",
+                "duration": {
+                  "kind": "permanent"
+                },
+                "description": "В начале столкновения проверка (Воля, порог 2) (стр. 77).",
+                "on": [
+                  {
+                    "on": "moment:combat-start",
+                    "steps": [
+                      {
+                        "id": "vyderzhka",
+                        "label": "выдержка",
+                        "type": "emit",
+                        "effect": "attr_test",
+                        "args": {
+                          "list": {
+                            "expr": "@holder"
+                          },
+                          "nabor": {
+                            "expr": "@holder.willpower"
+                          },
+                          "porog": {
+                            "expr": "2"
+                          }
+                        }
+                      },
+                      {
+                        "type": "branch",
+                        "if": {
+                          "expr": "not @vyderzhka.uspeh"
+                        }
+                      },
+                      {
+                        "type": "status",
+                        "effect": "insecurity_shaken",
+                        "to": {
+                          "expr": "@holder"
+                        }
+                      },
+                      {
+                        "type": "end"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "id": "shaky_hands",
+            "table": "quality",
+            "label": "Дрожь в руках",
+            "description": "Нельзя тратить Преимущество во всех проверках Проворства, требующих рук (скрытность для вытаскивания из кармана, Атака любым оружием, которое держат в руках; Атлетика для бега не затрагивается) (стр. 76)",
+            "cells": {
+              "kind": "otricatelnoe",
+              "karma": 4
+            },
+            "modifiers": [
+              {
+                "kind": "edit",
+                "call": "roll",
+                "param": "tags",
+                "value": {
+                  "expr": "\"bez_preimuschestva\""
+                },
+                "anyTags": [
+                  "ataka",
+                  "strelba",
+                  "blizhniy_boy",
+                  "ekzoticheskoe_oruzhie",
+                  "vzlom_zamkov"
+                ],
+                "if": {
+                  "expr": "@roller == @holder"
+                },
+                "notTags": [
+                  "zaschita"
+                ]
+              },
+              {
+                "kind": "value",
+                "target": "edge_ban_hands",
+                "op": "add",
+                "value": {
+                  "expr": "1"
+                }
+              }
+            ]
+          },
+          {
+            "id": "sensitive_system",
+            "table": "quality",
+            "label": "Чувствительная система",
+            "description": "Стоимость Сущности удваивается для всех киберимплантов, биоимплантов и наноимплантов (генные модификации не затрагиваются). Нельзя иметь с уровнями Магии или Резонанса (стр. 79)",
+            "cells": {
+              "kind": "otricatelnoe",
+              "karma": 8
+            },
+            "modifiers": [
+              {
+                "kind": "value",
+                "target": "essence_mul",
+                "op": "add",
+                "value": {
+                  "expr": "1"
+                }
+              }
+            ]
+          },
+          {
+            "id": "code_white_hat",
+            "table": "quality",
+            "label": "Кодекс: Белая шляпа",
+            "description": "Кодекс для качества «Связан честью»: Нельзя допускать, чтобы чья-либо смерть была прямым последствием ваших действий (стр. 79)",
+            "cells": {
+              "kind": "otricatelnoe",
+              "excl": "кодекс"
+            }
+          }
+        ]
+      }
+    }
+  ],
   "sheets": [
     {
       "id": "razor",

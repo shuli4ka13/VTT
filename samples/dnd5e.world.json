@@ -4301,149 +4301,6 @@
           }
         ]
       },
-      "sneak_attack": {
-        "label": "Скрытая атака",
-        "group": "umeniya_klassa",
-        "description": "Раз за ход, после попадания фехтовальным или дальнобойным оружием: дополнительные кости урона — половина уровня плута, округляя вверх; тип урона — как у оружия. Нужно преимущество на броске атаки — либо дееспособный союзник в пяти футах от цели и нет помехи: про союзника стол спрашивает. На крите кости удваиваются.",
-        "activation": "passive",
-        "duration": {
-          "kind": "permanent"
-        },
-        "on": [
-          {
-            "on": "after:ataka_oruzhiem",
-            "if": {
-              "expr": "@deystvuyuschiy == @holder and @popal and @holder.sneak_dice > 0 and (not empty(@svoystva) and has(@svoystva, \"fehtovalnoe\") or @dalnost == \"dalniy\") and @preimuschestvo and (not @desk.combat or @holder.turn.raz_za_hod.left >= 1)"
-            },
-            "confirm": {
-              "question": "Скрытая атака?"
-            },
-            "cost": [
-              {
-                "type": "emit",
-                "effect": "cost_once",
-                "args": {
-                  "list": {
-                    "expr": "@holder"
-                  },
-                  "istochnik": {
-                    "expr": "@holder"
-                  }
-                }
-              }
-            ],
-            "steps": [
-              {
-                "id": "uron",
-                "label": "урон",
-                "type": "roll",
-                "die": {
-                  "expr": "'1d6'"
-                },
-                "times": {
-                  "expr": "@holder.sneak_dice"
-                },
-                "by": {
-                  "expr": "@holder"
-                },
-                "tags": [
-                  "uron",
-                  {
-                    "expr": "if(@krit, \"krit\", \"\")"
-                  }
-                ]
-              },
-              {
-                "type": "emit",
-                "effect": "damage",
-                "args": {
-                  "amount": {
-                    "expr": "@uron.total"
-                  },
-                  "list": {
-                    "expr": "@cel"
-                  },
-                  "istochnik": {
-                    "expr": "@holder"
-                  },
-                  "damage_type": {
-                    "expr": "@damage_type"
-                  },
-                  "ot_krita": {
-                    "expr": "@krit"
-                  }
-                }
-              }
-            ]
-          },
-          {
-            "on": "after:ataka_oruzhiem",
-            "if": {
-              "expr": "@deystvuyuschiy == @holder and @popal and @holder.sneak_dice > 0 and (not empty(@svoystva) and has(@svoystva, \"fehtovalnoe\") or @dalnost == \"dalniy\") and not @preimuschestvo and not @pomeha and (not @desk.combat or @holder.turn.raz_za_hod.left >= 1)"
-            },
-            "confirm": {
-              "question": "Союзник рядом с целью — скрытая атака?"
-            },
-            "cost": [
-              {
-                "type": "emit",
-                "effect": "cost_once",
-                "args": {
-                  "list": {
-                    "expr": "@holder"
-                  },
-                  "istochnik": {
-                    "expr": "@holder"
-                  }
-                }
-              }
-            ],
-            "steps": [
-              {
-                "id": "uron",
-                "label": "урон",
-                "type": "roll",
-                "die": {
-                  "expr": "'1d6'"
-                },
-                "times": {
-                  "expr": "@holder.sneak_dice"
-                },
-                "by": {
-                  "expr": "@holder"
-                },
-                "tags": [
-                  "uron",
-                  {
-                    "expr": "if(@krit, \"krit\", \"\")"
-                  }
-                ]
-              },
-              {
-                "type": "emit",
-                "effect": "damage",
-                "args": {
-                  "amount": {
-                    "expr": "@uron.total"
-                  },
-                  "list": {
-                    "expr": "@cel"
-                  },
-                  "istochnik": {
-                    "expr": "@holder"
-                  },
-                  "damage_type": {
-                    "expr": "@damage_type"
-                  },
-                  "ot_krita": {
-                    "expr": "@krit"
-                  }
-                }
-              }
-            ]
-          }
-        ]
-      },
       "cantrip_save": {
         "label": "Заговор: спасбросок",
         "group": "zaklinaniya",
@@ -5330,490 +5187,6 @@
             "type": "emit",
             "effect": "cost_action",
             "args": {
-              "list": {
-                "expr": "@deystvuyuschiy"
-              },
-              "istochnik": {
-                "expr": "@deystvuyuschiy"
-              }
-            }
-          }
-        ]
-      },
-      "second_wind": {
-        "label": "Второе дыхание",
-        "group": "umeniya_klassa",
-        "description": "Бонусным действием восполняешь 1к10 + уровень хитов. Раз до короткого отдыха.",
-        "params": [
-          {
-            "key": "deystvuyuschiy",
-            "label": "Кто действует",
-            "kind": "sheet"
-          }
-        ],
-        "steps": [
-          {
-            "id": "skolko",
-            "label": "сколько",
-            "type": "roll",
-            "die": {
-              "expr": "'1d10'"
-            },
-            "bonus": {
-              "expr": "@deystvuyuschiy.level"
-            },
-            "by": {
-              "expr": "@deystvuyuschiy"
-            },
-            "tags": [
-              "lechenie"
-            ]
-          },
-          {
-            "type": "emit",
-            "effect": "heal",
-            "args": {
-              "list": {
-                "expr": "@deystvuyuschiy"
-              },
-              "amount": {
-                "expr": "@skolko.total"
-              },
-              "istochnik": {
-                "expr": "@deystvuyuschiy"
-              }
-            }
-          }
-        ],
-        "cost": [
-          {
-            "type": "emit",
-            "effect": "cost_bonus",
-            "args": {
-              "list": {
-                "expr": "@deystvuyuschiy"
-              },
-              "istochnik": {
-                "expr": "@deystvuyuschiy"
-              }
-            }
-          },
-          {
-            "type": "emit",
-            "effect": "spend",
-            "args": {
-              "what": {
-                "expr": "@deystvuyuschiy.resources.second_wind.left"
-              },
-              "amount": {
-                "expr": "1"
-              },
-              "note": {
-                "expr": "\"второе дыхание уже потрачено\""
-              },
-              "list": {
-                "expr": "@deystvuyuschiy"
-              },
-              "istochnik": {
-                "expr": "@deystvuyuschiy"
-              }
-            }
-          }
-        ]
-      },
-      "action_surge": {
-        "label": "Всплеск действий",
-        "group": "umeniya_klassa",
-        "description": "Ещё одно действие в этом ходу.",
-        "params": [
-          {
-            "key": "deystvuyuschiy",
-            "label": "Кто действует",
-            "kind": "sheet"
-          }
-        ],
-        "steps": [
-          {
-            "type": "branch",
-            "if": {
-              "expr": "@desk.combat"
-            }
-          },
-          {
-            "type": "apply",
-            "target": {
-              "expr": "@deystvuyuschiy.turn.deystvie.left"
-            },
-            "direction": "add",
-            "value": {
-              "expr": "1"
-            }
-          },
-          {
-            "type": "end"
-          }
-        ],
-        "cost": [
-          {
-            "type": "emit",
-            "effect": "spend",
-            "args": {
-              "what": {
-                "expr": "@deystvuyuschiy.resources.action_surge.left"
-              },
-              "amount": {
-                "expr": "1"
-              },
-              "note": {
-                "expr": "\"всплеск действий уже потрачен\""
-              },
-              "list": {
-                "expr": "@deystvuyuschiy"
-              },
-              "istochnik": {
-                "expr": "@deystvuyuschiy"
-              }
-            }
-          }
-        ]
-      },
-      "rage": {
-        "label": "Ярость",
-        "group": "umeniya_klassa",
-        "description": "Бонусным действием впадаешь в ярость на минуту: урон рукопашным оружием выше, сопротивление рубящему, колющему и дробящему, преимущество на проверки и спасброски Силы.",
-        "params": [
-          {
-            "key": "deystvuyuschiy",
-            "label": "Кто действует",
-            "kind": "sheet"
-          }
-        ],
-        "steps": [
-          {
-            "type": "status",
-            "effect": "raging",
-            "to": {
-              "expr": "@deystvuyuschiy"
-            }
-          }
-        ],
-        "cost": [
-          {
-            "type": "emit",
-            "effect": "cost_bonus",
-            "args": {
-              "list": {
-                "expr": "@deystvuyuschiy"
-              },
-              "istochnik": {
-                "expr": "@deystvuyuschiy"
-              }
-            }
-          },
-          {
-            "type": "emit",
-            "effect": "spend",
-            "args": {
-              "what": {
-                "expr": "@deystvuyuschiy.resources.rages.left"
-              },
-              "amount": {
-                "expr": "1"
-              },
-              "note": {
-                "expr": "\"ярости на сегодня кончились\""
-              },
-              "list": {
-                "expr": "@deystvuyuschiy"
-              },
-              "istochnik": {
-                "expr": "@deystvuyuschiy"
-              }
-            }
-          }
-        ]
-      },
-      "bardic_inspiration": {
-        "label": "Бардовское вдохновение",
-        "group": "umeniya_klassa",
-        "description": "Бонусным действием даёшь одному союзнику, не себе, кость вдохновения: увидев свой бросок, он может прибавить её один раз. Кость растёт с уровнем барда.",
-        "params": [
-          {
-            "key": "deystvuyuschiy",
-            "label": "Кто действует",
-            "kind": "sheet"
-          },
-          {
-            "key": "celi",
-            "label": "Цели",
-            "kind": "sheet",
-            "many": true,
-            "item": {
-              "key": "cel",
-              "label": "Цель"
-            }
-          }
-        ],
-        "steps": [
-          {
-            "type": "branch",
-            "if": {
-              "expr": "count(@celi) != 1 or has(@celi, @deystvuyuschiy)"
-            }
-          },
-          {
-            "type": "stop",
-            "note": {
-              "expr": "\"вдохновение даётся одному союзнику, не себе\""
-            }
-          },
-          {
-            "type": "end"
-          },
-          {
-            "type": "branch",
-            "if": {
-              "expr": "sum(@celi.bardic_ready) > 0"
-            }
-          },
-          {
-            "type": "stop",
-            "note": {
-              "expr": "\"у союзника уже есть кость вдохновения\""
-            }
-          },
-          {
-            "type": "end"
-          },
-          {
-            "type": "each",
-            "of": "celi"
-          },
-          {
-            "type": "status",
-            "effect": "bardic_ready",
-            "to": {
-              "expr": "@cel"
-            },
-            "args": {
-              "kost": {
-                "expr": "@deystvuyuschiy.level.bardic_die"
-              }
-            }
-          }
-        ],
-        "cost": [
-          {
-            "type": "emit",
-            "effect": "cost_bonus",
-            "args": {
-              "list": {
-                "expr": "@deystvuyuschiy"
-              },
-              "istochnik": {
-                "expr": "@deystvuyuschiy"
-              }
-            }
-          },
-          {
-            "type": "emit",
-            "effect": "spend",
-            "args": {
-              "what": {
-                "expr": "@deystvuyuschiy.resources.bardic.left"
-              },
-              "amount": {
-                "expr": "1"
-              },
-              "note": {
-                "expr": "\"вдохновение на сегодня кончилось\""
-              },
-              "list": {
-                "expr": "@deystvuyuschiy"
-              },
-              "istochnik": {
-                "expr": "@deystvuyuschiy"
-              }
-            }
-          }
-        ],
-        "note": "«Источник вдохновения» (возврат на коротком отдыхе с 5-го уровня) не ведётся."
-      },
-      "lay_on_hands": {
-        "label": "Наложение рук",
-        "group": "umeniya_klassa",
-        "description": "Бонусным действием лечишь из запаса ровно столько хитов, сколько назовёшь. Запас — пять на уровень, до долгого отдыха.",
-        "params": [
-          {
-            "key": "deystvuyuschiy",
-            "label": "Кто действует",
-            "kind": "sheet"
-          },
-          {
-            "key": "celi",
-            "label": "Цели",
-            "kind": "sheet",
-            "many": true,
-            "item": {
-              "key": "cel",
-              "label": "Цель"
-            }
-          },
-          {
-            "key": "amount",
-            "label": "Сколько хитов",
-            "kind": "number",
-            "ask": {
-              "by": "actor",
-              "hint": "Не больше, чем осталось в запасе."
-            },
-            "min": 1,
-            "max": 100
-          }
-        ],
-        "steps": [
-          {
-            "type": "each",
-            "of": "celi"
-          },
-          {
-            "type": "emit",
-            "effect": "heal",
-            "args": {
-              "list": {
-                "expr": "@cel"
-              },
-              "istochnik": {
-                "expr": "@deystvuyuschiy"
-              },
-              "amount": {
-                "expr": "@amount"
-              }
-            }
-          }
-        ],
-        "cost": [
-          {
-            "type": "emit",
-            "effect": "cost_bonus",
-            "args": {
-              "list": {
-                "expr": "@deystvuyuschiy"
-              },
-              "istochnik": {
-                "expr": "@deystvuyuschiy"
-              }
-            }
-          },
-          {
-            "type": "emit",
-            "effect": "spend",
-            "args": {
-              "what": {
-                "expr": "@deystvuyuschiy.resources.lay_on_hands.left"
-              },
-              "note": {
-                "expr": "\"в запасе наложения рук столько нет\""
-              },
-              "list": {
-                "expr": "@deystvuyuschiy"
-              },
-              "istochnik": {
-                "expr": "@deystvuyuschiy"
-              },
-              "amount": {
-                "expr": "@amount"
-              }
-            }
-          }
-        ]
-      },
-      "turn_undead": {
-        "label": "Изгнание нежити",
-        "group": "umeniya_klassa",
-        "description": "Божественный канал: нежить спасается Мудростью против твоей сложности, иначе бежит в страхе.",
-        "params": [
-          {
-            "key": "deystvuyuschiy",
-            "label": "Кто действует",
-            "kind": "sheet"
-          },
-          {
-            "key": "celi",
-            "label": "Цели",
-            "kind": "sheet",
-            "many": true,
-            "item": {
-              "key": "cel",
-              "label": "Цель"
-            }
-          }
-        ],
-        "steps": [
-          {
-            "type": "each",
-            "of": "celi"
-          },
-          {
-            "id": "spas",
-            "label": "спас",
-            "type": "emit",
-            "effect": "saving_throw",
-            "args": {
-              "harakteristika": {
-                "expr": "\"mudrost\""
-              },
-              "slozhnost": {
-                "expr": "@deystvuyuschiy.spell_dc"
-              },
-              "kto": {
-                "expr": "@cel"
-              }
-            }
-          },
-          {
-            "type": "branch",
-            "if": {
-              "expr": "not @spas.proshel"
-            }
-          },
-          {
-            "type": "status",
-            "effect": "frightened",
-            "to": {
-              "expr": "@cel"
-            }
-          },
-          {
-            "type": "end"
-          }
-        ],
-        "cost": [
-          {
-            "type": "emit",
-            "effect": "cost_action",
-            "args": {
-              "list": {
-                "expr": "@deystvuyuschiy"
-              },
-              "istochnik": {
-                "expr": "@deystvuyuschiy"
-              }
-            }
-          },
-          {
-            "type": "emit",
-            "effect": "spend",
-            "args": {
-              "what": {
-                "expr": "@deystvuyuschiy.resources.channel.left"
-              },
-              "amount": {
-                "expr": "1"
-              },
-              "note": {
-                "expr": "\"божественный канал уже потрачен\""
-              },
               "list": {
                 "expr": "@deystvuyuschiy"
               },
@@ -7325,67 +6698,6 @@
           }
         ]
       },
-      "flame_blade": {
-        "label": "Пламя клинка",
-        "group": "umeniya_klassa",
-        "description": "Пока клинок горит, каждый удар им добавляет 2к6 огнём — отдельной частью, со своей меткой.",
-        "activation": "passive",
-        "duration": {
-          "kind": "permanent"
-        },
-        "on": [
-          {
-            "on": "after:ataka_oruzhiem",
-            "if": {
-              "expr": "@deystvuyuschiy == @holder and not empty(@cel) and @popal"
-            },
-            "steps": [
-              {
-                "id": "zhar",
-                "label": "жар",
-                "type": "roll",
-                "die": {
-                  "expr": "'2d6'"
-                },
-                "by": {
-                  "expr": "@holder"
-                },
-                "tags": [
-                  "uron",
-                  "zaklinanie",
-                  {
-                    "expr": "if(@krit, \"krit\", \"\")"
-                  }
-                ]
-              },
-              {
-                "type": "emit",
-                "effect": "damage",
-                "args": {
-                  "amount": {
-                    "expr": "@zhar.total"
-                  },
-                  "damage_type": {
-                    "expr": "\"ogon\""
-                  },
-                  "damage_source": {
-                    "expr": "\"magicheskiy\""
-                  },
-                  "list": {
-                    "expr": "@cel"
-                  },
-                  "istochnik": {
-                    "expr": "@holder"
-                  },
-                  "ot_krita": {
-                    "expr": "@krit"
-                  }
-                }
-              }
-            ]
-          }
-        ]
-      },
       "taken_rule": {
         "label": "Что доходит до меня",
         "group": "obschie_pravila",
@@ -7540,225 +6852,6 @@
           }
         ]
       },
-      "shield": {
-        "label": "Щит",
-        "group": "reakcii",
-        "description": "По тебе попали или в тебя летит волшебная стрела — тратишь ячейку 1-го круга, +5 к классу брони до начала твоего хода. Атака пересчитывается, стрелы урона не наносят.",
-        "activation": "passive",
-        "duration": {
-          "kind": "permanent"
-        },
-        "on": [
-          {
-            "on": "before:ataka",
-            "if": {
-              "expr": "@cel == @holder and @popal and @holder.shield_up == 0"
-            },
-            "confirm": {
-              "question": "По тебе попали. Щит?"
-            },
-            "manual": true,
-            "cost": [
-              {
-                "type": "emit",
-                "effect": "cost_reaction",
-                "args": {
-                  "list": {
-                    "expr": "@holder"
-                  },
-                  "istochnik": {
-                    "expr": "@holder"
-                  }
-                }
-              },
-              {
-                "type": "emit",
-                "effect": "spell_slot",
-                "args": {
-                  "circle": {
-                    "expr": "1"
-                  },
-                  "list": {
-                    "expr": "@holder"
-                  },
-                  "istochnik": {
-                    "expr": "@holder"
-                  }
-                }
-              }
-            ],
-            "steps": [
-              {
-                "type": "status",
-                "effect": "shield_up",
-                "to": {
-                  "expr": "@holder"
-                }
-              }
-            ]
-          },
-          {
-            "on": "before:volshebnaya_strela",
-            "if": {
-              "expr": "@cel == @holder and @holder.shield_up == 0"
-            },
-            "confirm": {
-              "question": "В тебя летит волшебная стрела. Щит?"
-            },
-            "cost": [
-              {
-                "type": "emit",
-                "effect": "cost_reaction",
-                "args": {
-                  "list": {
-                    "expr": "@holder"
-                  },
-                  "istochnik": {
-                    "expr": "@holder"
-                  }
-                }
-              },
-              {
-                "type": "emit",
-                "effect": "spell_slot",
-                "args": {
-                  "circle": {
-                    "expr": "1"
-                  },
-                  "list": {
-                    "expr": "@holder"
-                  },
-                  "istochnik": {
-                    "expr": "@holder"
-                  }
-                }
-              }
-            ],
-            "steps": [
-              {
-                "type": "status",
-                "effect": "shield_up",
-                "to": {
-                  "expr": "@holder"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "hellish_rebuke": {
-        "label": "Адское возмездие",
-        "group": "reakcii",
-        "description": "Тебя ранили — тратишь ячейку 1-го круга: обидчик спасается Ловкостью, провал — 2к10 огнём, успех — половина.",
-        "activation": "passive",
-        "duration": {
-          "kind": "permanent"
-        },
-        "on": [
-          {
-            "on": "after:uron",
-            "if": {
-              "expr": "@list == @holder and @naneseno > 0 and not empty(@istochnik) and @istochnik != @holder"
-            },
-            "confirm": {
-              "question": "Тебя ранили. Адское возмездие?"
-            },
-            "manual": true,
-            "cost": [
-              {
-                "type": "emit",
-                "effect": "cost_reaction",
-                "args": {
-                  "list": {
-                    "expr": "@holder"
-                  },
-                  "istochnik": {
-                    "expr": "@holder"
-                  }
-                }
-              },
-              {
-                "type": "emit",
-                "effect": "spell_slot",
-                "args": {
-                  "circle": {
-                    "expr": "1"
-                  },
-                  "list": {
-                    "expr": "@holder"
-                  },
-                  "istochnik": {
-                    "expr": "@holder"
-                  }
-                }
-              }
-            ],
-            "steps": [
-              {
-                "id": "spas",
-                "label": "спас",
-                "type": "emit",
-                "effect": "saving_throw",
-                "args": {
-                  "kto": {
-                    "expr": "@istochnik"
-                  },
-                  "harakteristika": {
-                    "expr": "\"lovkost\""
-                  },
-                  "slozhnost": {
-                    "expr": "@holder.spell_dc"
-                  }
-                }
-              },
-              {
-                "id": "uron_vsego",
-                "label": "урон всего",
-                "type": "roll",
-                "die": {
-                  "expr": "'2d10'"
-                },
-                "by": {
-                  "expr": "@holder"
-                },
-                "tags": [
-                  "uron",
-                  "zaklinanie"
-                ]
-              },
-              {
-                "id": "uron",
-                "label": "урон",
-                "type": "roll",
-                "fixed": {
-                  "expr": "if(@spas.proshel, floor((@uron_vsego.total) * (0.5)), @uron_vsego.total)"
-                }
-              },
-              {
-                "type": "emit",
-                "effect": "damage",
-                "args": {
-                  "amount": {
-                    "expr": "@uron"
-                  },
-                  "damage_type": {
-                    "expr": "\"ogon\""
-                  },
-                  "damage_source": {
-                    "expr": "\"magicheskiy\""
-                  },
-                  "list": {
-                    "expr": "@istochnik"
-                  },
-                  "istochnik": {
-                    "expr": "@holder"
-                  }
-                }
-              }
-            ]
-          }
-        ]
-      },
       "inspire": {
         "label": "Героическое вдохновение",
         "icon": "⭐",
@@ -7810,154 +6903,6 @@
             ]
           }
         ]
-      },
-      "lucky_point": {
-        "label": "Везунчик: очко удачи",
-        "group": "reakcii",
-        "description": "Увидел свой бросок — тратишь очко удачи, кидаешь ещё одну кость и берёшь лучшую.",
-        "activation": "passive",
-        "duration": {
-          "kind": "permanent"
-        },
-        "on": [
-          {
-            "on": "seen",
-            "if": {
-              "expr": "@roller == @holder and (has(@roll.tags, \"ataka\") or has(@roll.tags, \"spasbrosok\") or has(@roll.tags, \"proverka\"))"
-            },
-            "confirm": {
-              "show": [
-                "roll"
-              ]
-            },
-            "cost": [
-              {
-                "type": "emit",
-                "effect": "spend",
-                "args": {
-                  "what": {
-                    "expr": "@holder.resources.luck.left"
-                  },
-                  "amount": {
-                    "expr": "1"
-                  },
-                  "note": {
-                    "expr": "\"очки удачи кончились\""
-                  },
-                  "list": {
-                    "expr": "@holder"
-                  },
-                  "istochnik": {
-                    "expr": "@holder"
-                  }
-                }
-              }
-            ],
-            "steps": [
-              {
-                "type": "roll-add",
-                "count": {
-                  "expr": "1"
-                },
-                "keep": "best"
-              }
-            ]
-          }
-        ]
-      },
-      "bardic_ready": {
-        "label": "Кость вдохновения наготове",
-        "group": "reakcii",
-        "description": "Один раз: увидев свой бросок, прибавляешь кость вдохновения — к6, с 5-го уровня барда к8, с 10-го к10, с 15-го к12.",
-        "activation": "passive",
-        "duration": {
-          "kind": "uses",
-          "max": 1
-        },
-        "params": [
-          {
-            "key": "kost",
-            "label": "Кость вдохновения",
-            "kind": "dice",
-            "default": "1d6"
-          }
-        ],
-        "on": [
-          {
-            "on": "seen",
-            "if": {
-              "expr": "@roller == @holder and (has(@roll.tags, \"ataka\") or has(@roll.tags, \"spasbrosok\") or has(@roll.tags, \"proverka\"))"
-            },
-            "confirm": {
-              "show": [
-                "roll"
-              ]
-            },
-            "steps": [
-              {
-                "type": "roll-plus",
-                "die": {
-                  "expr": "@kost"
-                }
-              }
-            ]
-          }
-        ],
-        "note": "Срок 10 минут не ведётся."
-      },
-      "precision_attack": {
-        "label": "Точная атака",
-        "group": "reakcii",
-        "description": "Приём мастера боевых искусств (Книга игрока, не SRD): увидев свой бросок атаки, тратишь кость превосходства и прибавляешь её к броску.",
-        "activation": "passive",
-        "duration": {
-          "kind": "permanent"
-        },
-        "on": [
-          {
-            "on": "seen",
-            "if": {
-              "expr": "@roller == @holder and has(@roll.tags, \"ataka\")"
-            },
-            "confirm": {
-              "show": [
-                "roll"
-              ]
-            },
-            "cost": [
-              {
-                "type": "emit",
-                "effect": "spend",
-                "args": {
-                  "what": {
-                    "expr": "@holder.resources.superiority.left"
-                  },
-                  "amount": {
-                    "expr": "1"
-                  },
-                  "note": {
-                    "expr": "\"кости превосходства кончились\""
-                  },
-                  "list": {
-                    "expr": "@holder"
-                  },
-                  "istochnik": {
-                    "expr": "@holder"
-                  }
-                }
-              }
-            ],
-            "steps": [
-              {
-                "type": "roll-plus",
-                "die": {
-                  "expr": "@holder.superiority_die"
-                }
-              }
-            ]
-          }
-        ],
-        "note": "Атака оружием не отличается от атаки заклинанием; число костей по уровню не ведётся."
       },
       "charmed": {
         "label": "Очарован",
@@ -8489,97 +7434,6 @@
         ],
         "reapply": "refresh"
       },
-      "raging": {
-        "label": "В ярости",
-        "icon": "😡",
-        "group": "sostoyaniya",
-        "description": "Урон рукопашным оружием выше, сопротивление рубящему, колющему и дробящему, преимущество на Силу.",
-        "activation": "passive",
-        "duration": {
-          "kind": "rounds",
-          "max": 10
-        },
-        "modifiers": [
-          {
-            "kind": "value",
-            "target": "cell:wield.blizhniy_boy_sila.damage",
-            "op": "add",
-            "value": {
-              "expr": "@rage_damage"
-            }
-          },
-          {
-            "op": "mul",
-            "value": {
-              "expr": "0.5"
-            },
-            "where": {
-              "table": "damage_types",
-              "column": "nature",
-              "is": "fizicheskiy"
-            },
-            "kind": "edit",
-            "call": "damage",
-            "param": "amount",
-            "if": {
-              "expr": "@list == @holder"
-            },
-            "stage": "soprotivlenie"
-          },
-          {
-            "tags": [
-              "sila"
-            ],
-            "kind": "edit",
-            "call": "roll",
-            "param": "edits",
-            "edit": "advantage",
-            "if": {
-              "expr": "@roller == @holder"
-            }
-          }
-        ],
-        "reapply": "refresh"
-      },
-      "shield_up": {
-        "label": "Под щитом",
-        "icon": "🛡",
-        "group": "sostoyaniya",
-        "description": "+5 к классу брони; волшебная стрела урона не наносит.",
-        "activation": "passive",
-        "duration": {
-          "kind": "turns",
-          "max": 1,
-          "ends": "turn-start"
-        },
-        "modifiers": [
-          {
-            "kind": "value",
-            "target": "ac",
-            "op": "add",
-            "value": {
-              "expr": "5"
-            }
-          },
-          {
-            "kind": "edit",
-            "call": "damage",
-            "param": "amount",
-            "op": "mul",
-            "value": {
-              "expr": "0"
-            },
-            "stage": "soprotivlenie",
-            "tags": [
-              "volshebnaya_strela"
-            ],
-            "if": {
-              "expr": "@list == @holder"
-            }
-          }
-        ],
-        "reapply": "refresh"
-      },
       "uncanny_up": {
         "label": "Невероятное уклонение",
         "icon": "🌀",
@@ -8624,84 +7478,6 @@
         ],
         "reapply": "refresh"
       },
-      "baned": {
-        "label": "Под порчей",
-        "icon": "🌑",
-        "group": "sostoyaniya",
-        "description": "−к4 к броскам атаки и спасброскам: кость вычитается из итога.",
-        "activation": "passive",
-        "duration": {
-          "kind": "permanent"
-        },
-        "modifiers": [
-          {
-            "tags": [
-              "ataka"
-            ],
-            "kind": "edit",
-            "call": "roll",
-            "param": "bonus",
-            "op": "add",
-            "die": {
-              "expr": "1d4"
-            },
-            "minus": true,
-            "if": {
-              "expr": "@roller == @holder"
-            }
-          },
-          {
-            "tags": [
-              "spasbrosok"
-            ],
-            "kind": "edit",
-            "call": "roll",
-            "param": "bonus",
-            "op": "add",
-            "die": {
-              "expr": "1d4"
-            },
-            "minus": true,
-            "if": {
-              "expr": "@roller == @holder"
-            }
-          }
-        ],
-        "reapply": "refresh"
-      },
-      "guided": {
-        "label": "Указание",
-        "icon": "🧭",
-        "group": "sostoyaniya",
-        "description": "Один раз: увидев свою проверку характеристики, прибавляешь к4. Заговор на этом оканчивается — концентрация заклинателя спадает.",
-        "activation": "passive",
-        "duration": {
-          "kind": "uses",
-          "max": 1
-        },
-        "on": [
-          {
-            "on": "seen",
-            "if": {
-              "expr": "@roller == @holder and has(@roll.tags, \"proverka\")"
-            },
-            "confirm": {
-              "show": [
-                "roll"
-              ]
-            },
-            "steps": [
-              {
-                "type": "roll-plus",
-                "die": {
-                  "expr": "1d4"
-                }
-              }
-            ]
-          }
-        ],
-        "reapply": "refresh"
-      },
       "hasted": {
         "label": "Ускорен",
         "icon": "⏩",
@@ -8739,56 +7515,6 @@
             "edit": "advantage",
             "if": {
               "expr": "@roller == @holder"
-            }
-          }
-        ],
-        "reapply": "refresh"
-      },
-      "lit": {
-        "label": "Подсвечен",
-        "icon": "🔆",
-        "group": "sostoyaniya",
-        "description": "Атаки по тебе идут с преимуществом, невидимость не помогает.",
-        "activation": "passive",
-        "duration": {
-          "kind": "permanent"
-        },
-        "modifiers": [
-          {
-            "tags": [
-              "ataka"
-            ],
-            "kind": "edit",
-            "call": "roll",
-            "param": "edits",
-            "edit": "advantage",
-            "if": {
-              "expr": "@against == @holder"
-            }
-          }
-        ],
-        "reapply": "refresh"
-      },
-      "blurred": {
-        "label": "Размыт",
-        "icon": "🌫",
-        "group": "sostoyaniya",
-        "description": "Атаки по тебе идут с помехой.",
-        "activation": "passive",
-        "duration": {
-          "kind": "permanent"
-        },
-        "modifiers": [
-          {
-            "tags": [
-              "ataka"
-            ],
-            "kind": "edit",
-            "call": "roll",
-            "param": "edits",
-            "edit": "disadvantage",
-            "if": {
-              "expr": "@against == @holder"
             }
           }
         ],
@@ -8879,27 +7605,6 @@
         },
         "reapply": "refresh"
       },
-      "mage_armored": {
-        "label": "Доспех мага",
-        "icon": "🔮",
-        "group": "sostoyaniya",
-        "description": "База доспеха 13, если не носишь настоящего.",
-        "activation": "passive",
-        "duration": {
-          "kind": "scene"
-        },
-        "modifiers": [
-          {
-            "kind": "value",
-            "target": "ac_base",
-            "op": "set",
-            "value": {
-              "expr": "13"
-            }
-          }
-        ],
-        "reapply": "refresh"
-      },
       "fire_resistance": {
         "label": "Сопротивление огню",
         "icon": "🧯",
@@ -8921,40 +7626,6 @@
             "anyTags": [
               "ogon"
             ],
-            "if": {
-              "expr": "@list == @holder"
-            },
-            "stage": "soprotivlenie"
-          }
-        ],
-        "reapply": "refresh"
-      },
-      "stoneskin": {
-        "label": "Каменная кожа",
-        "icon": "🗿",
-        "group": "sostoyaniya",
-        "description": "Немагический рубящий, колющий и дробящий урон вдвое меньше.",
-        "activation": "passive",
-        "duration": {
-          "kind": "permanent"
-        },
-        "modifiers": [
-          {
-            "op": "mul",
-            "value": {
-              "expr": "0.5"
-            },
-            "where": {
-              "table": "damage_types",
-              "column": "nature",
-              "is": "fizicheskiy"
-            },
-            "notTags": [
-              "magicheskiy"
-            ],
-            "kind": "edit",
-            "call": "damage",
-            "param": "amount",
             "if": {
               "expr": "@list == @holder"
             },
@@ -8991,141 +7662,6 @@
           }
         ],
         "reapply": "refresh"
-      },
-      "extra_attack": {
-        "label": "Дополнительная атака",
-        "group": "cherty",
-        "description": "Действием «Атака» бьёшь дважды.",
-        "activation": "passive",
-        "duration": {
-          "kind": "permanent"
-        },
-        "modifiers": [
-          {
-            "kind": "value",
-            "target": "attacks_per_action",
-            "op": "add",
-            "value": {
-              "expr": "1"
-            }
-          }
-        ],
-        "reapply": "refresh"
-      },
-      "improved_critical": {
-        "label": "Улучшенный критический удар",
-        "group": "cherty",
-        "description": "Крит на 19 и 20.",
-        "activation": "passive",
-        "duration": {
-          "kind": "permanent"
-        },
-        "modifiers": [
-          {
-            "kind": "value",
-            "target": "crit_from",
-            "op": "set",
-            "value": {
-              "expr": "19"
-            }
-          }
-        ],
-        "reapply": "refresh"
-      },
-      "style_defense": {
-        "label": "Боевой стиль: оборона",
-        "group": "cherty",
-        "description": "+1 к классу брони в доспехе.",
-        "activation": "passive",
-        "duration": {
-          "kind": "permanent"
-        },
-        "modifiers": [
-          {
-            "kind": "value",
-            "target": "ac",
-            "op": "add",
-            "value": {
-              "expr": "1"
-            }
-          }
-        ],
-        "reapply": "refresh"
-      },
-      "style_great_weapon": {
-        "label": "Боевой стиль: бой большим оружием",
-        "group": "cherty",
-        "description": "Рукопашная атака оружием, которое держишь двумя руками: 1 или 2 на кости урона считаются за 3. Оружие должно быть двуручным.",
-        "activation": "passive",
-        "duration": {
-          "kind": "permanent"
-        },
-        "modifiers": [
-          {
-            "kind": "edit",
-            "call": "roll",
-            "param": "edits",
-            "edit": "great_weapon",
-            "tags": [
-              "uron",
-              "oruzhie",
-              "blizhniy",
-              "dvuruchnoe"
-            ],
-            "if": {
-              "expr": "@roller == @holder"
-            }
-          }
-        ],
-        "reapply": "refresh",
-        "note": "Универсальное оружие не берётся — хват таблица оружия не знает."
-      },
-      "savage_attacker": {
-        "label": "Свирепый атакующий",
-        "group": "cherty",
-        "description": "Раз за ход, попав оружием, бросаешь кости урона оружия дважды и берёшь любой из бросков.",
-        "activation": "passive",
-        "duration": {
-          "kind": "permanent"
-        },
-        "on": [
-          {
-            "on": "seen",
-            "if": {
-              "expr": "@roller == @holder and has(@roll.tags, \"uron\") and has(@roll.tags, \"oruzhie\")"
-            },
-            "confirm": {
-              "show": [
-                "roll"
-              ]
-            },
-            "cost": [
-              {
-                "type": "emit",
-                "effect": "turn_spend",
-                "args": {
-                  "chto": {
-                    "expr": "\"svirepyy\""
-                  },
-                  "list": {
-                    "expr": "@holder"
-                  },
-                  "istochnik": {
-                    "expr": "@holder"
-                  }
-                }
-              }
-            ],
-            "steps": [
-              {
-                "type": "roll-reroll",
-                "which": "all"
-              }
-            ]
-          }
-        ],
-        "reapply": "refresh",
-        "note": "Вопрос задаётся, когда кости урона уже видны; по книге решать надо до броска."
       },
       "unarmored_monk": {
         "label": "Защита без доспехов: монах",
@@ -11571,23 +10107,6 @@
         }
       },
       {
-        "id": "flame_tongue",
-        "label": "Огненный язык",
-        "description": "Длинный меч: пока горит, каждый удар добавляет 2к6 огнём.",
-        "grants": [
-          "flame_blade"
-        ],
-        "table": "weapon",
-        "cells": {
-          "damage_dice": "1d8",
-          "damage_type": "rubyaschiy",
-          "damage_source": "magicheskiy",
-          "wield": "blizhniy_boy_sila",
-          "properties": [],
-          "weight": 3
-        }
-      },
-      {
         "id": "magic_sword_1",
         "label": "Длинный меч +1",
         "description": "Оружие с бонусом к атаке и урону.",
@@ -11671,75 +10190,6 @@
         }
       },
       {
-        "id": "amulet_health",
-        "label": "Амулет здоровья",
-        "description": "Телосложение становится 19.",
-        "modifiers": [
-          {
-            "kind": "value",
-            "target": "abilities.teloslozhenie.score",
-            "op": "floor",
-            "value": {
-              "expr": "19"
-            }
-          }
-        ],
-        "table": "wondrous",
-        "cells": {
-          "attunement": true
-        }
-      },
-      {
-        "id": "boots_speed",
-        "label": "Сапоги скорости",
-        "description": "Скорость вдвое больше.",
-        "modifiers": [
-          {
-            "kind": "value",
-            "target": "speed",
-            "op": "mul",
-            "value": {
-              "expr": "2"
-            }
-          }
-        ],
-        "table": "wondrous",
-        "cells": {
-          "attunement": true
-        }
-      },
-      {
-        "id": "goggles_night",
-        "label": "Очки ночи",
-        "description": "Тёмное зрение на 60 футов.",
-        "modifiers": [
-          {
-            "kind": "value",
-            "target": "darkvision",
-            "op": "set",
-            "value": {
-              "expr": "60"
-            }
-          }
-        ],
-        "table": "wondrous",
-        "cells": {
-          "attunement": false
-        }
-      },
-      {
-        "id": "potion_healing",
-        "label": "Зелье лечения",
-        "description": "Восполняет 2к4 + 2 хитов.",
-        "table": "potion",
-        "cells": {
-          "heal_die": "2d4",
-          "heal_bonus": 2,
-          "weight": 0.5,
-          "cost": 50
-        }
-      },
-      {
         "id": "arcane_focus",
         "label": "Магическая фокусировка",
         "description": "Посох, жезл или хрустальный шар.",
@@ -11747,552 +10197,6 @@
         "cells": {
           "weight": 3,
           "cost": 10
-        }
-      },
-      {
-        "id": "fire_bolt",
-        "label": "Огненный снаряд",
-        "description": "Заговор. Бросок атаки заклинанием, 1к10 огнём; кости растут с уровнем.",
-        "table": "cantrip_attack",
-        "cells": {
-          "damage_die": "1d10",
-          "damage_type": "ogon"
-        }
-      },
-      {
-        "id": "sacred_flame",
-        "label": "Священное пламя",
-        "description": "Заговор. Цель спасается Ловкостью, провал — 1к8 излучением.",
-        "table": "cantrip_save",
-        "cells": {
-          "damage_die": "1d8",
-          "damage_type": "izluchenie",
-          "save_by": "lovkost"
-        }
-      },
-      {
-        "id": "light",
-        "label": "Свет",
-        "description": "Заговор. Предмет светит на 20 футов.",
-        "table": "cantrip_note",
-        "cells": {}
-      },
-      {
-        "id": "guidance_cantrip",
-        "label": "Указание",
-        "description": "Заговор, концентрация. Цель один раз прибавляет к4 к проверке характеристики — увидев бросок.",
-        "table": "cantrip_buff",
-        "cells": {
-          "status": "guided",
-          "holds": true
-        }
-      },
-      {
-        "id": "magic_missile",
-        "label": "Волшебная стрела",
-        "description": "Три стрелы по 1к4+1 силовым уроном, попадают всегда; у каждой своя цель, можно все в одну. Круг выше — ещё стрела.",
-        "table": "spell_auto",
-        "cells": {
-          "spell_level": 1,
-          "damage_die": "1d4",
-          "dice_count": 3,
-          "dice_up": 1,
-          "per_die": 1,
-          "damage_type": "silovoy"
-        }
-      },
-      {
-        "id": "guiding_bolt",
-        "label": "Направляющий снаряд",
-        "description": "Бросок атаки заклинанием, 4к6 излучением; следующая атака по цели с преимуществом.",
-        "table": "spell_attack",
-        "cells": {
-          "spell_level": 1,
-          "damage_die": "1d6",
-          "dice_count": 4,
-          "dice_up": 1,
-          "damage_type": "izluchenie",
-          "status": "lit"
-        }
-      },
-      {
-        "id": "fireball",
-        "label": "Огненный шар",
-        "description": "Шар в 20 футов: спасбросок Ловкости, 8к6 огнём, при успехе половина. Круг выше — ещё 1к6.",
-        "table": "spell_save",
-        "cells": {
-          "spell_level": 3,
-          "save_by": "lovkost",
-          "damage_die": "1d6",
-          "dice_count": 8,
-          "dice_up": 1,
-          "damage_type": "ogon",
-          "half": true,
-          "holds": false
-        }
-      },
-      {
-        "id": "hold_person",
-        "label": "Удержание личности",
-        "description": "Спасбросок Мудрости: провал — паралич. В конце своего хода цель пробует снова.",
-        "table": "spell_save",
-        "cells": {
-          "spell_level": 2,
-          "save_by": "mudrost",
-          "status": "paralyzed",
-          "holds": true,
-          "half": false
-        }
-      },
-      {
-        "id": "bless_spell",
-        "label": "Благословение",
-        "description": "До трёх целей прибавляют 1к4 к атакам и спасброскам, пока держишь концентрацию.",
-        "table": "spell_buff",
-        "cells": {
-          "spell_level": 1,
-          "status": "blessed",
-          "holds": true
-        },
-        "effects": {
-          "blessed": {
-            "label": "Благословлён",
-            "icon": "✨",
-            "description": "+к4 к броскам атаки и спасброскам: кость прибавляется к итогу, преимущество её не отбрасывает.",
-            "activation": "passive",
-            "duration": {
-              "kind": "permanent"
-            },
-            "modifiers": [
-              {
-                "tags": [
-                  "ataka"
-                ],
-                "kind": "edit",
-                "call": "roll",
-                "param": "bonus",
-                "op": "add",
-                "die": {
-                  "expr": "1d4"
-                },
-                "if": {
-                  "expr": "@roller == @holder"
-                }
-              },
-              {
-                "tags": [
-                  "spasbrosok"
-                ],
-                "kind": "edit",
-                "call": "roll",
-                "param": "bonus",
-                "op": "add",
-                "die": {
-                  "expr": "1d4"
-                },
-                "if": {
-                  "expr": "@roller == @holder"
-                }
-              }
-            ],
-            "reapply": "refresh"
-          }
-        }
-      },
-      {
-        "id": "bane_spell",
-        "label": "Порча",
-        "description": "До трёх целей спасаются Харизмой; провалившие вычитают к4 из атак и спасбросков, пока держишь концентрацию.",
-        "table": "spell_save",
-        "cells": {
-          "spell_level": 1,
-          "save_by": "harizma",
-          "status": "baned",
-          "holds": true,
-          "half": false
-        }
-      },
-      {
-        "id": "haste",
-        "label": "Ускорение",
-        "description": "+2 к классу брони, двойная скорость, преимущество на Ловкость. Концентрация.",
-        "table": "spell_buff",
-        "cells": {
-          "spell_level": 3,
-          "status": "hasted",
-          "holds": true
-        }
-      },
-      {
-        "id": "blur",
-        "label": "Размытый образ",
-        "description": "Атаки по тебе идут с помехой, пока держишь концентрацию.",
-        "table": "spell_buff",
-        "cells": {
-          "spell_level": 2,
-          "status": "blurred",
-          "holds": true
-        }
-      },
-      {
-        "id": "stoneskin_spell",
-        "label": "Каменная кожа",
-        "description": "Сопротивление немагическому рубящему, колющему и дробящему урону. Концентрация.",
-        "table": "spell_buff",
-        "cells": {
-          "spell_level": 4,
-          "status": "stoneskin",
-          "holds": true
-        }
-      },
-      {
-        "id": "mage_armor",
-        "label": "Доспех мага",
-        "description": "База класса брони 13, пока не носишь доспехов. Восемь часов.",
-        "table": "spell_buff",
-        "cells": {
-          "spell_level": 1,
-          "status": "mage_armored",
-          "holds": false
-        }
-      },
-      {
-        "id": "cure_wounds",
-        "label": "Лечение ран",
-        "description": "Касание: 1к8 + заклинательный модификатор хитов. Круг выше — ещё 1к8.",
-        "table": "spell_heal",
-        "cells": {
-          "spell_level": 1,
-          "heal_die": "1d8",
-          "dice_count": 1,
-          "dice_up": 1
-        }
-      },
-      {
-        "id": "lesser_restoration",
-        "label": "Малое восстановление",
-        "description": "Снимает с цели одно состояние: отравление, слепоту, паралич.",
-        "table": "spell_cleanse",
-        "cells": {
-          "spell_level": 2,
-          "cure": "poisoned"
-        }
-      },
-      {
-        "id": "misty_step",
-        "label": "Туманный шаг",
-        "description": "Бонусным действием переносишься на 30 футов.",
-        "table": "spell_note",
-        "cells": {
-          "spell_level": 2
-        }
-      },
-      {
-        "id": "feature_second_wind",
-        "label": "Второе дыхание",
-        "description": "Бонусным действием восполняешь 1к10 + уровень хитов. Раз до короткого отдыха.",
-        "bindings": [
-          {
-            "label": "Второе дыхание",
-            "effect": "second_wind"
-          }
-        ],
-        "table": "feature",
-        "cells": {
-          "source": "Воин, 1 уровень"
-        }
-      },
-      {
-        "id": "feature_action_surge",
-        "label": "Всплеск действий",
-        "description": "Ещё одно действие в этом ходу. Раз до короткого отдыха.",
-        "bindings": [
-          {
-            "label": "Всплеск действий",
-            "effect": "action_surge"
-          }
-        ],
-        "table": "feature",
-        "cells": {
-          "source": "Воин, 2 уровень"
-        }
-      },
-      {
-        "id": "feature_rage",
-        "label": "Ярость",
-        "description": "Бонусным действием впадаешь в ярость: урон выше, сопротивление физическому.",
-        "bindings": [
-          {
-            "label": "Ярость",
-            "effect": "rage"
-          }
-        ],
-        "table": "feature",
-        "cells": {
-          "source": "Варвар, 1 уровень"
-        }
-      },
-      {
-        "id": "feature_sneak",
-        "label": "Скрытая атака",
-        "description": "Раз за ход после попадания: дополнительные кости урона, половина уровня округляя вверх. Стол предлагает сам.",
-        "table": "feature",
-        "cells": {
-          "source": "Плут, 1 уровень"
-        },
-        "grants": [
-          "sneak_attack"
-        ]
-      },
-      {
-        "id": "feature_cunning",
-        "label": "Хитрое действие",
-        "description": "В свой ход бонусным действием — Рывок, Отход или Засада: три кнопки с платой бонусным действием.",
-        "table": "feature",
-        "cells": {
-          "source": "Плут, 2 уровень"
-        },
-        "bindings": [
-          {
-            "label": "Рывок",
-            "effect": "dash",
-            "args": {
-              "cena": {
-                "expr": "\"cost_bonus\""
-              }
-            }
-          },
-          {
-            "label": "Отход",
-            "effect": "disengage",
-            "args": {
-              "cena": {
-                "expr": "\"cost_bonus\""
-              }
-            }
-          },
-          {
-            "label": "Засада",
-            "effect": "hide",
-            "args": {
-              "cena": {
-                "expr": "\"cost_bonus\""
-              }
-            }
-          }
-        ]
-      },
-      {
-        "id": "feature_lay_hands",
-        "label": "Наложение рук",
-        "description": "Бонусным действием лечишь из запаса, сколько назовёшь. Запас — пять на уровень.",
-        "bindings": [
-          {
-            "label": "Наложение рук",
-            "effect": "lay_on_hands"
-          }
-        ],
-        "table": "feature",
-        "cells": {
-          "source": "Паладин, 1 уровень"
-        }
-      },
-      {
-        "id": "feature_bardic",
-        "label": "Бардовское вдохновение",
-        "description": "Даёшь союзнику кость, которую он прибавит к своему броску.",
-        "bindings": [
-          {
-            "label": "Бардовское вдохновение",
-            "effect": "bardic_inspiration"
-          }
-        ],
-        "table": "feature",
-        "cells": {
-          "source": "Бард, 1 уровень"
-        }
-      },
-      {
-        "id": "feature_turn_undead",
-        "label": "Изгнание нежити",
-        "description": "Божественный канал: нежить спасается Мудростью или бежит.",
-        "bindings": [
-          {
-            "label": "Изгнание нежити",
-            "effect": "turn_undead"
-          }
-        ],
-        "table": "feature",
-        "cells": {
-          "source": "Жрец, 2 уровень"
-        }
-      },
-      {
-        "id": "feature_hit_die",
-        "label": "Потратить кость хитов",
-        "description": "На коротком отдыхе: кость хитов плюс Телосложение.",
-        "bindings": [
-          {
-            "label": "Потратить кость хитов",
-            "effect": "spend_hit_die"
-          }
-        ],
-        "table": "feature",
-        "cells": {
-          "source": "Правила отдыха"
-        }
-      },
-      {
-        "id": "trait_extra_attack",
-        "label": "Дополнительная атака",
-        "description": "Действием «Атака» бьёшь дважды.",
-        "grants": [
-          "extra_attack"
-        ],
-        "table": "trait",
-        "cells": {
-          "source": "Воин, Варвар, Паладин, 5 уровень",
-          "kind": "osobennost_klassa"
-        }
-      },
-      {
-        "id": "trait_improved_crit",
-        "label": "Улучшенный критический удар",
-        "description": "Крит на 19 и 20.",
-        "grants": [
-          "improved_critical"
-        ],
-        "table": "trait",
-        "cells": {
-          "source": "Чемпион, 3 уровень",
-          "kind": "osobennost_klassa"
-        }
-      },
-      {
-        "id": "subclass_champion",
-        "label": "Чемпион",
-        "description": "Подкласс воина: крит на 19 и 20 (улучшенный критический удар) и «Выдающийся атлет».",
-        "grants": [
-          "improved_critical"
-        ],
-        "table": "trait",
-        "cells": {
-          "source": "Воин, 3 уровень",
-          "kind": "osobennost_klassa"
-        }
-      },
-      {
-        "id": "subclass_thief",
-        "label": "Вор",
-        "description": "Подкласс плута: «Быстрые руки» и «Работа на высоте».",
-        "table": "trait",
-        "cells": {
-          "source": "Плут, 3 уровень",
-          "kind": "osobennost_klassa"
-        }
-      },
-      {
-        "id": "trait_style_defense",
-        "label": "Боевой стиль: оборона",
-        "description": "+1 к классу брони в доспехе.",
-        "grants": [
-          "style_defense"
-        ],
-        "table": "trait",
-        "cells": {
-          "source": "Боевой стиль",
-          "kind": "boevoy_stil"
-        }
-      },
-      {
-        "id": "trait_style_great_weapon",
-        "label": "Боевой стиль: бой большим оружием",
-        "description": "Рукопашная атака двуручным оружием: 1 или 2 на кости урона считаются за 3.",
-        "grants": [
-          "style_great_weapon"
-        ],
-        "table": "trait",
-        "cells": {
-          "source": "Черта боевого стиля",
-          "kind": "boevoy_stil"
-        }
-      },
-      {
-        "id": "feat_savage",
-        "label": "Черта: свирепый атакующий",
-        "description": "Раз за ход, попав оружием, бросаешь кости урона оружия дважды и берёшь любой из бросков.",
-        "grants": [
-          "savage_attacker"
-        ],
-        "table": "trait",
-        "cells": {
-          "source": "Черта",
-          "kind": "cherta_proishozhdeniya"
-        }
-      },
-      {
-        "id": "feat_lucky",
-        "label": "Черта: везунчик",
-        "description": "Три очка удачи до долгого отдыха: перебрасываешь свой бросок.",
-        "grants": [
-          "lucky_point"
-        ],
-        "table": "trait",
-        "cells": {
-          "source": "Черта",
-          "kind": "cherta_proishozhdeniya"
-        }
-      },
-      {
-        "id": "trait_precision",
-        "label": "Приём: точная атака",
-        "description": "Мастер боевых искусств: увидев свой бросок атаки, тратишь кость превосходства и прибавляешь её к броску.",
-        "grants": [
-          "precision_attack"
-        ],
-        "table": "trait",
-        "cells": {
-          "source": "Воин, мастер боевых искусств, 3 уровень (Книга игрока)",
-          "kind": "osobennost_klassa"
-        }
-      },
-      {
-        "id": "trait_shield_spell",
-        "label": "Заклинание «Щит»",
-        "description": "Реакцией тратишь ячейку 1-го круга: +5 к классу брони.",
-        "grants": [
-          "shield"
-        ],
-        "table": "trait",
-        "cells": {
-          "source": "Волшебник, чародей",
-          "kind": "zaklinanie"
-        }
-      },
-      {
-        "id": "trait_rebuke",
-        "label": "Адское возмездие",
-        "description": "Реакцией тратишь ячейку: обидчик получает 2к10 огнём.",
-        "grants": [
-          "hellish_rebuke"
-        ],
-        "table": "trait",
-        "cells": {
-          "source": "Тифлинг, колдун",
-          "kind": "osobennost_vida"
-        }
-      },
-      {
-        "id": "trait_inspiration",
-        "label": "Героическое вдохновение",
-        "description": "Сразу после своего броска тратишь героическое вдохновение и перебрасываешь кость; засчитывается новая.",
-        "grants": [
-          "inspire"
-        ],
-        "table": "trait",
-        "cells": {
-          "source": "Правила вдохновения",
-          "kind": "pravilo"
         }
       },
       {
@@ -12333,6 +10237,2171 @@
       }
     ]
   },
+  "books": [
+    {
+      "title": "Заклинания",
+      "compendium": {
+        "records": [
+          {
+            "id": "fire_bolt",
+            "label": "Огненный снаряд",
+            "description": "Заговор. Бросок атаки заклинанием, 1к10 огнём; кости растут с уровнем.",
+            "table": "cantrip_attack",
+            "cells": {
+              "damage_die": "1d10",
+              "damage_type": "ogon"
+            }
+          },
+          {
+            "id": "sacred_flame",
+            "label": "Священное пламя",
+            "description": "Заговор. Цель спасается Ловкостью, провал — 1к8 излучением.",
+            "table": "cantrip_save",
+            "cells": {
+              "damage_die": "1d8",
+              "damage_type": "izluchenie",
+              "save_by": "lovkost"
+            }
+          },
+          {
+            "id": "light",
+            "label": "Свет",
+            "description": "Заговор. Предмет светит на 20 футов.",
+            "table": "cantrip_note",
+            "cells": {}
+          },
+          {
+            "id": "guidance_cantrip",
+            "label": "Указание",
+            "description": "Заговор, концентрация. Цель один раз прибавляет к4 к проверке характеристики — увидев бросок.",
+            "table": "cantrip_buff",
+            "cells": {
+              "status": "guided",
+              "holds": true
+            },
+            "effects": {
+              "guided": {
+                "label": "Указание",
+                "icon": "🧭",
+                "group": "sostoyaniya",
+                "description": "Один раз: увидев свою проверку характеристики, прибавляешь к4. Заговор на этом оканчивается — концентрация заклинателя спадает.",
+                "activation": "passive",
+                "duration": {
+                  "kind": "uses",
+                  "max": 1
+                },
+                "on": [
+                  {
+                    "on": "seen",
+                    "if": {
+                      "expr": "@roller == @holder and has(@roll.tags, \"proverka\")"
+                    },
+                    "confirm": {
+                      "show": [
+                        "roll"
+                      ]
+                    },
+                    "steps": [
+                      {
+                        "type": "roll-plus",
+                        "die": {
+                          "expr": "1d4"
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "reapply": "refresh"
+              }
+            }
+          },
+          {
+            "id": "magic_missile",
+            "label": "Волшебная стрела",
+            "description": "Три стрелы по 1к4+1 силовым уроном, попадают всегда; у каждой своя цель, можно все в одну. Круг выше — ещё стрела.",
+            "table": "spell_auto",
+            "cells": {
+              "spell_level": 1,
+              "damage_die": "1d4",
+              "dice_count": 3,
+              "dice_up": 1,
+              "per_die": 1,
+              "damage_type": "silovoy"
+            }
+          },
+          {
+            "id": "guiding_bolt",
+            "label": "Направляющий снаряд",
+            "description": "Бросок атаки заклинанием, 4к6 излучением; следующая атака по цели с преимуществом.",
+            "table": "spell_attack",
+            "cells": {
+              "spell_level": 1,
+              "damage_die": "1d6",
+              "dice_count": 4,
+              "dice_up": 1,
+              "damage_type": "izluchenie",
+              "status": "lit"
+            },
+            "effects": {
+              "lit": {
+                "label": "Подсвечен",
+                "icon": "🔆",
+                "group": "sostoyaniya",
+                "description": "Атаки по тебе идут с преимуществом, невидимость не помогает.",
+                "activation": "passive",
+                "duration": {
+                  "kind": "permanent"
+                },
+                "modifiers": [
+                  {
+                    "tags": [
+                      "ataka"
+                    ],
+                    "kind": "edit",
+                    "call": "roll",
+                    "param": "edits",
+                    "edit": "advantage",
+                    "if": {
+                      "expr": "@against == @holder"
+                    }
+                  }
+                ],
+                "reapply": "refresh"
+              }
+            }
+          },
+          {
+            "id": "fireball",
+            "label": "Огненный шар",
+            "description": "Шар в 20 футов: спасбросок Ловкости, 8к6 огнём, при успехе половина. Круг выше — ещё 1к6.",
+            "table": "spell_save",
+            "cells": {
+              "spell_level": 3,
+              "save_by": "lovkost",
+              "damage_die": "1d6",
+              "dice_count": 8,
+              "dice_up": 1,
+              "damage_type": "ogon",
+              "half": true,
+              "holds": false
+            }
+          },
+          {
+            "id": "hold_person",
+            "label": "Удержание личности",
+            "description": "Спасбросок Мудрости: провал — паралич. В конце своего хода цель пробует снова.",
+            "table": "spell_save",
+            "cells": {
+              "spell_level": 2,
+              "save_by": "mudrost",
+              "status": "paralyzed",
+              "holds": true,
+              "half": false
+            }
+          },
+          {
+            "id": "bless_spell",
+            "label": "Благословение",
+            "description": "До трёх целей прибавляют 1к4 к атакам и спасброскам, пока держишь концентрацию.",
+            "table": "spell_buff",
+            "cells": {
+              "spell_level": 1,
+              "status": "blessed",
+              "holds": true
+            },
+            "effects": {
+              "blessed": {
+                "label": "Благословлён",
+                "icon": "✨",
+                "description": "+к4 к броскам атаки и спасброскам: кость прибавляется к итогу, преимущество её не отбрасывает.",
+                "activation": "passive",
+                "duration": {
+                  "kind": "permanent"
+                },
+                "modifiers": [
+                  {
+                    "tags": [
+                      "ataka"
+                    ],
+                    "kind": "edit",
+                    "call": "roll",
+                    "param": "bonus",
+                    "op": "add",
+                    "die": {
+                      "expr": "1d4"
+                    },
+                    "if": {
+                      "expr": "@roller == @holder"
+                    }
+                  },
+                  {
+                    "tags": [
+                      "spasbrosok"
+                    ],
+                    "kind": "edit",
+                    "call": "roll",
+                    "param": "bonus",
+                    "op": "add",
+                    "die": {
+                      "expr": "1d4"
+                    },
+                    "if": {
+                      "expr": "@roller == @holder"
+                    }
+                  }
+                ],
+                "reapply": "refresh"
+              }
+            }
+          },
+          {
+            "id": "bane_spell",
+            "label": "Порча",
+            "description": "До трёх целей спасаются Харизмой; провалившие вычитают к4 из атак и спасбросков, пока держишь концентрацию.",
+            "table": "spell_save",
+            "cells": {
+              "spell_level": 1,
+              "save_by": "harizma",
+              "status": "baned",
+              "holds": true,
+              "half": false
+            },
+            "effects": {
+              "baned": {
+                "label": "Под порчей",
+                "icon": "🌑",
+                "group": "sostoyaniya",
+                "description": "−к4 к броскам атаки и спасброскам: кость вычитается из итога.",
+                "activation": "passive",
+                "duration": {
+                  "kind": "permanent"
+                },
+                "modifiers": [
+                  {
+                    "tags": [
+                      "ataka"
+                    ],
+                    "kind": "edit",
+                    "call": "roll",
+                    "param": "bonus",
+                    "op": "add",
+                    "die": {
+                      "expr": "1d4"
+                    },
+                    "minus": true,
+                    "if": {
+                      "expr": "@roller == @holder"
+                    }
+                  },
+                  {
+                    "tags": [
+                      "spasbrosok"
+                    ],
+                    "kind": "edit",
+                    "call": "roll",
+                    "param": "bonus",
+                    "op": "add",
+                    "die": {
+                      "expr": "1d4"
+                    },
+                    "minus": true,
+                    "if": {
+                      "expr": "@roller == @holder"
+                    }
+                  }
+                ],
+                "reapply": "refresh"
+              }
+            }
+          },
+          {
+            "id": "haste",
+            "label": "Ускорение",
+            "description": "+2 к классу брони, двойная скорость, преимущество на Ловкость. Концентрация.",
+            "table": "spell_buff",
+            "cells": {
+              "spell_level": 3,
+              "status": "hasted",
+              "holds": true
+            }
+          },
+          {
+            "id": "blur",
+            "label": "Размытый образ",
+            "description": "Атаки по тебе идут с помехой, пока держишь концентрацию.",
+            "table": "spell_buff",
+            "cells": {
+              "spell_level": 2,
+              "status": "blurred",
+              "holds": true
+            },
+            "effects": {
+              "blurred": {
+                "label": "Размыт",
+                "icon": "🌫",
+                "group": "sostoyaniya",
+                "description": "Атаки по тебе идут с помехой.",
+                "activation": "passive",
+                "duration": {
+                  "kind": "permanent"
+                },
+                "modifiers": [
+                  {
+                    "tags": [
+                      "ataka"
+                    ],
+                    "kind": "edit",
+                    "call": "roll",
+                    "param": "edits",
+                    "edit": "disadvantage",
+                    "if": {
+                      "expr": "@against == @holder"
+                    }
+                  }
+                ],
+                "reapply": "refresh"
+              }
+            }
+          },
+          {
+            "id": "stoneskin_spell",
+            "label": "Каменная кожа",
+            "description": "Сопротивление немагическому рубящему, колющему и дробящему урону. Концентрация.",
+            "table": "spell_buff",
+            "cells": {
+              "spell_level": 4,
+              "status": "stoneskin",
+              "holds": true
+            },
+            "effects": {
+              "stoneskin": {
+                "label": "Каменная кожа",
+                "icon": "🗿",
+                "group": "sostoyaniya",
+                "description": "Немагический рубящий, колющий и дробящий урон вдвое меньше.",
+                "activation": "passive",
+                "duration": {
+                  "kind": "permanent"
+                },
+                "modifiers": [
+                  {
+                    "op": "mul",
+                    "value": {
+                      "expr": "0.5"
+                    },
+                    "where": {
+                      "table": "damage_types",
+                      "column": "nature",
+                      "is": "fizicheskiy"
+                    },
+                    "notTags": [
+                      "magicheskiy"
+                    ],
+                    "kind": "edit",
+                    "call": "damage",
+                    "param": "amount",
+                    "if": {
+                      "expr": "@list == @holder"
+                    },
+                    "stage": "soprotivlenie"
+                  }
+                ],
+                "reapply": "refresh"
+              }
+            }
+          },
+          {
+            "id": "mage_armor",
+            "label": "Доспех мага",
+            "description": "База класса брони 13, пока не носишь доспехов. Восемь часов.",
+            "table": "spell_buff",
+            "cells": {
+              "spell_level": 1,
+              "status": "mage_armored",
+              "holds": false
+            },
+            "effects": {
+              "mage_armored": {
+                "label": "Доспех мага",
+                "icon": "🔮",
+                "group": "sostoyaniya",
+                "description": "База доспеха 13, если не носишь настоящего.",
+                "activation": "passive",
+                "duration": {
+                  "kind": "scene"
+                },
+                "modifiers": [
+                  {
+                    "kind": "value",
+                    "target": "ac_base",
+                    "op": "set",
+                    "value": {
+                      "expr": "13"
+                    }
+                  }
+                ],
+                "reapply": "refresh"
+              }
+            }
+          },
+          {
+            "id": "cure_wounds",
+            "label": "Лечение ран",
+            "description": "Касание: 1к8 + заклинательный модификатор хитов. Круг выше — ещё 1к8.",
+            "table": "spell_heal",
+            "cells": {
+              "spell_level": 1,
+              "heal_die": "1d8",
+              "dice_count": 1,
+              "dice_up": 1
+            }
+          },
+          {
+            "id": "lesser_restoration",
+            "label": "Малое восстановление",
+            "description": "Снимает с цели одно состояние: отравление, слепоту, паралич.",
+            "table": "spell_cleanse",
+            "cells": {
+              "spell_level": 2,
+              "cure": "poisoned"
+            }
+          },
+          {
+            "id": "misty_step",
+            "label": "Туманный шаг",
+            "description": "Бонусным действием переносишься на 30 футов.",
+            "table": "spell_note",
+            "cells": {
+              "spell_level": 2
+            }
+          }
+        ]
+      }
+    },
+    {
+      "title": "Умения и черты",
+      "compendium": {
+        "effects": {
+          "improved_critical": {
+            "label": "Улучшенный критический удар",
+            "group": "cherty",
+            "description": "Крит на 19 и 20.",
+            "activation": "passive",
+            "duration": {
+              "kind": "permanent"
+            },
+            "modifiers": [
+              {
+                "kind": "value",
+                "target": "crit_from",
+                "op": "set",
+                "value": {
+                  "expr": "19"
+                }
+              }
+            ],
+            "reapply": "refresh"
+          }
+        },
+        "records": [
+          {
+            "id": "feature_second_wind",
+            "label": "Второе дыхание",
+            "description": "Бонусным действием восполняешь 1к10 + уровень хитов. Раз до короткого отдыха.",
+            "bindings": [
+              {
+                "label": "Второе дыхание",
+                "effect": "second_wind"
+              }
+            ],
+            "table": "feature",
+            "cells": {
+              "source": "Воин, 1 уровень"
+            },
+            "effects": {
+              "second_wind": {
+                "label": "Второе дыхание",
+                "group": "umeniya_klassa",
+                "description": "Бонусным действием восполняешь 1к10 + уровень хитов. Раз до короткого отдыха.",
+                "params": [
+                  {
+                    "key": "deystvuyuschiy",
+                    "label": "Кто действует",
+                    "kind": "sheet"
+                  }
+                ],
+                "steps": [
+                  {
+                    "id": "skolko",
+                    "label": "сколько",
+                    "type": "roll",
+                    "die": {
+                      "expr": "'1d10'"
+                    },
+                    "bonus": {
+                      "expr": "@deystvuyuschiy.level"
+                    },
+                    "by": {
+                      "expr": "@deystvuyuschiy"
+                    },
+                    "tags": [
+                      "lechenie"
+                    ]
+                  },
+                  {
+                    "type": "emit",
+                    "effect": "heal",
+                    "args": {
+                      "list": {
+                        "expr": "@deystvuyuschiy"
+                      },
+                      "amount": {
+                        "expr": "@skolko.total"
+                      },
+                      "istochnik": {
+                        "expr": "@deystvuyuschiy"
+                      }
+                    }
+                  }
+                ],
+                "cost": [
+                  {
+                    "type": "emit",
+                    "effect": "cost_bonus",
+                    "args": {
+                      "list": {
+                        "expr": "@deystvuyuschiy"
+                      },
+                      "istochnik": {
+                        "expr": "@deystvuyuschiy"
+                      }
+                    }
+                  },
+                  {
+                    "type": "emit",
+                    "effect": "spend",
+                    "args": {
+                      "what": {
+                        "expr": "@deystvuyuschiy.resources.second_wind.left"
+                      },
+                      "amount": {
+                        "expr": "1"
+                      },
+                      "note": {
+                        "expr": "\"второе дыхание уже потрачено\""
+                      },
+                      "list": {
+                        "expr": "@deystvuyuschiy"
+                      },
+                      "istochnik": {
+                        "expr": "@deystvuyuschiy"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "id": "feature_action_surge",
+            "label": "Всплеск действий",
+            "description": "Ещё одно действие в этом ходу. Раз до короткого отдыха.",
+            "bindings": [
+              {
+                "label": "Всплеск действий",
+                "effect": "action_surge"
+              }
+            ],
+            "table": "feature",
+            "cells": {
+              "source": "Воин, 2 уровень"
+            },
+            "effects": {
+              "action_surge": {
+                "label": "Всплеск действий",
+                "group": "umeniya_klassa",
+                "description": "Ещё одно действие в этом ходу.",
+                "params": [
+                  {
+                    "key": "deystvuyuschiy",
+                    "label": "Кто действует",
+                    "kind": "sheet"
+                  }
+                ],
+                "steps": [
+                  {
+                    "type": "branch",
+                    "if": {
+                      "expr": "@desk.combat"
+                    }
+                  },
+                  {
+                    "type": "apply",
+                    "target": {
+                      "expr": "@deystvuyuschiy.turn.deystvie.left"
+                    },
+                    "direction": "add",
+                    "value": {
+                      "expr": "1"
+                    }
+                  },
+                  {
+                    "type": "end"
+                  }
+                ],
+                "cost": [
+                  {
+                    "type": "emit",
+                    "effect": "spend",
+                    "args": {
+                      "what": {
+                        "expr": "@deystvuyuschiy.resources.action_surge.left"
+                      },
+                      "amount": {
+                        "expr": "1"
+                      },
+                      "note": {
+                        "expr": "\"всплеск действий уже потрачен\""
+                      },
+                      "list": {
+                        "expr": "@deystvuyuschiy"
+                      },
+                      "istochnik": {
+                        "expr": "@deystvuyuschiy"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "id": "feature_rage",
+            "label": "Ярость",
+            "description": "Бонусным действием впадаешь в ярость: урон выше, сопротивление физическому.",
+            "bindings": [
+              {
+                "label": "Ярость",
+                "effect": "rage"
+              }
+            ],
+            "table": "feature",
+            "cells": {
+              "source": "Варвар, 1 уровень"
+            },
+            "effects": {
+              "rage": {
+                "label": "Ярость",
+                "group": "umeniya_klassa",
+                "description": "Бонусным действием впадаешь в ярость на минуту: урон рукопашным оружием выше, сопротивление рубящему, колющему и дробящему, преимущество на проверки и спасброски Силы.",
+                "params": [
+                  {
+                    "key": "deystvuyuschiy",
+                    "label": "Кто действует",
+                    "kind": "sheet"
+                  }
+                ],
+                "steps": [
+                  {
+                    "type": "status",
+                    "effect": "raging",
+                    "to": {
+                      "expr": "@deystvuyuschiy"
+                    }
+                  }
+                ],
+                "cost": [
+                  {
+                    "type": "emit",
+                    "effect": "cost_bonus",
+                    "args": {
+                      "list": {
+                        "expr": "@deystvuyuschiy"
+                      },
+                      "istochnik": {
+                        "expr": "@deystvuyuschiy"
+                      }
+                    }
+                  },
+                  {
+                    "type": "emit",
+                    "effect": "spend",
+                    "args": {
+                      "what": {
+                        "expr": "@deystvuyuschiy.resources.rages.left"
+                      },
+                      "amount": {
+                        "expr": "1"
+                      },
+                      "note": {
+                        "expr": "\"ярости на сегодня кончились\""
+                      },
+                      "list": {
+                        "expr": "@deystvuyuschiy"
+                      },
+                      "istochnik": {
+                        "expr": "@deystvuyuschiy"
+                      }
+                    }
+                  }
+                ]
+              },
+              "raging": {
+                "label": "В ярости",
+                "icon": "😡",
+                "group": "sostoyaniya",
+                "description": "Урон рукопашным оружием выше, сопротивление рубящему, колющему и дробящему, преимущество на Силу.",
+                "activation": "passive",
+                "duration": {
+                  "kind": "rounds",
+                  "max": 10
+                },
+                "modifiers": [
+                  {
+                    "kind": "value",
+                    "target": "cell:wield.blizhniy_boy_sila.damage",
+                    "op": "add",
+                    "value": {
+                      "expr": "@rage_damage"
+                    }
+                  },
+                  {
+                    "op": "mul",
+                    "value": {
+                      "expr": "0.5"
+                    },
+                    "where": {
+                      "table": "damage_types",
+                      "column": "nature",
+                      "is": "fizicheskiy"
+                    },
+                    "kind": "edit",
+                    "call": "damage",
+                    "param": "amount",
+                    "if": {
+                      "expr": "@list == @holder"
+                    },
+                    "stage": "soprotivlenie"
+                  },
+                  {
+                    "tags": [
+                      "sila"
+                    ],
+                    "kind": "edit",
+                    "call": "roll",
+                    "param": "edits",
+                    "edit": "advantage",
+                    "if": {
+                      "expr": "@roller == @holder"
+                    }
+                  }
+                ],
+                "reapply": "refresh"
+              }
+            }
+          },
+          {
+            "id": "feature_sneak",
+            "label": "Скрытая атака",
+            "description": "Раз за ход после попадания: дополнительные кости урона, половина уровня округляя вверх. Стол предлагает сам.",
+            "table": "feature",
+            "cells": {
+              "source": "Плут, 1 уровень"
+            },
+            "grants": [
+              "sneak_attack"
+            ],
+            "effects": {
+              "sneak_attack": {
+                "label": "Скрытая атака",
+                "group": "umeniya_klassa",
+                "description": "Раз за ход, после попадания фехтовальным или дальнобойным оружием: дополнительные кости урона — половина уровня плута, округляя вверх; тип урона — как у оружия. Нужно преимущество на броске атаки — либо дееспособный союзник в пяти футах от цели и нет помехи: про союзника стол спрашивает. На крите кости удваиваются.",
+                "activation": "passive",
+                "duration": {
+                  "kind": "permanent"
+                },
+                "on": [
+                  {
+                    "on": "after:ataka_oruzhiem",
+                    "if": {
+                      "expr": "@deystvuyuschiy == @holder and @popal and @holder.sneak_dice > 0 and (not empty(@svoystva) and has(@svoystva, \"fehtovalnoe\") or @dalnost == \"dalniy\") and @preimuschestvo and (not @desk.combat or @holder.turn.raz_za_hod.left >= 1)"
+                    },
+                    "confirm": {
+                      "question": "Скрытая атака?"
+                    },
+                    "cost": [
+                      {
+                        "type": "emit",
+                        "effect": "cost_once",
+                        "args": {
+                          "list": {
+                            "expr": "@holder"
+                          },
+                          "istochnik": {
+                            "expr": "@holder"
+                          }
+                        }
+                      }
+                    ],
+                    "steps": [
+                      {
+                        "id": "uron",
+                        "label": "урон",
+                        "type": "roll",
+                        "die": {
+                          "expr": "'1d6'"
+                        },
+                        "times": {
+                          "expr": "@holder.sneak_dice"
+                        },
+                        "by": {
+                          "expr": "@holder"
+                        },
+                        "tags": [
+                          "uron",
+                          {
+                            "expr": "if(@krit, \"krit\", \"\")"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "emit",
+                        "effect": "damage",
+                        "args": {
+                          "amount": {
+                            "expr": "@uron.total"
+                          },
+                          "list": {
+                            "expr": "@cel"
+                          },
+                          "istochnik": {
+                            "expr": "@holder"
+                          },
+                          "damage_type": {
+                            "expr": "@damage_type"
+                          },
+                          "ot_krita": {
+                            "expr": "@krit"
+                          }
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "on": "after:ataka_oruzhiem",
+                    "if": {
+                      "expr": "@deystvuyuschiy == @holder and @popal and @holder.sneak_dice > 0 and (not empty(@svoystva) and has(@svoystva, \"fehtovalnoe\") or @dalnost == \"dalniy\") and not @preimuschestvo and not @pomeha and (not @desk.combat or @holder.turn.raz_za_hod.left >= 1)"
+                    },
+                    "confirm": {
+                      "question": "Союзник рядом с целью — скрытая атака?"
+                    },
+                    "cost": [
+                      {
+                        "type": "emit",
+                        "effect": "cost_once",
+                        "args": {
+                          "list": {
+                            "expr": "@holder"
+                          },
+                          "istochnik": {
+                            "expr": "@holder"
+                          }
+                        }
+                      }
+                    ],
+                    "steps": [
+                      {
+                        "id": "uron",
+                        "label": "урон",
+                        "type": "roll",
+                        "die": {
+                          "expr": "'1d6'"
+                        },
+                        "times": {
+                          "expr": "@holder.sneak_dice"
+                        },
+                        "by": {
+                          "expr": "@holder"
+                        },
+                        "tags": [
+                          "uron",
+                          {
+                            "expr": "if(@krit, \"krit\", \"\")"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "emit",
+                        "effect": "damage",
+                        "args": {
+                          "amount": {
+                            "expr": "@uron.total"
+                          },
+                          "list": {
+                            "expr": "@cel"
+                          },
+                          "istochnik": {
+                            "expr": "@holder"
+                          },
+                          "damage_type": {
+                            "expr": "@damage_type"
+                          },
+                          "ot_krita": {
+                            "expr": "@krit"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "id": "feature_cunning",
+            "label": "Хитрое действие",
+            "description": "В свой ход бонусным действием — Рывок, Отход или Засада: три кнопки с платой бонусным действием.",
+            "table": "feature",
+            "cells": {
+              "source": "Плут, 2 уровень"
+            },
+            "bindings": [
+              {
+                "label": "Рывок",
+                "effect": "dash",
+                "args": {
+                  "cena": {
+                    "expr": "\"cost_bonus\""
+                  }
+                }
+              },
+              {
+                "label": "Отход",
+                "effect": "disengage",
+                "args": {
+                  "cena": {
+                    "expr": "\"cost_bonus\""
+                  }
+                }
+              },
+              {
+                "label": "Засада",
+                "effect": "hide",
+                "args": {
+                  "cena": {
+                    "expr": "\"cost_bonus\""
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "id": "feature_lay_hands",
+            "label": "Наложение рук",
+            "description": "Бонусным действием лечишь из запаса, сколько назовёшь. Запас — пять на уровень.",
+            "bindings": [
+              {
+                "label": "Наложение рук",
+                "effect": "lay_on_hands"
+              }
+            ],
+            "table": "feature",
+            "cells": {
+              "source": "Паладин, 1 уровень"
+            },
+            "effects": {
+              "lay_on_hands": {
+                "label": "Наложение рук",
+                "group": "umeniya_klassa",
+                "description": "Бонусным действием лечишь из запаса ровно столько хитов, сколько назовёшь. Запас — пять на уровень, до долгого отдыха.",
+                "params": [
+                  {
+                    "key": "deystvuyuschiy",
+                    "label": "Кто действует",
+                    "kind": "sheet"
+                  },
+                  {
+                    "key": "celi",
+                    "label": "Цели",
+                    "kind": "sheet",
+                    "many": true,
+                    "item": {
+                      "key": "cel",
+                      "label": "Цель"
+                    }
+                  },
+                  {
+                    "key": "amount",
+                    "label": "Сколько хитов",
+                    "kind": "number",
+                    "ask": {
+                      "by": "actor",
+                      "hint": "Не больше, чем осталось в запасе."
+                    },
+                    "min": 1,
+                    "max": 100
+                  }
+                ],
+                "steps": [
+                  {
+                    "type": "each",
+                    "of": "celi"
+                  },
+                  {
+                    "type": "emit",
+                    "effect": "heal",
+                    "args": {
+                      "list": {
+                        "expr": "@cel"
+                      },
+                      "istochnik": {
+                        "expr": "@deystvuyuschiy"
+                      },
+                      "amount": {
+                        "expr": "@amount"
+                      }
+                    }
+                  }
+                ],
+                "cost": [
+                  {
+                    "type": "emit",
+                    "effect": "cost_bonus",
+                    "args": {
+                      "list": {
+                        "expr": "@deystvuyuschiy"
+                      },
+                      "istochnik": {
+                        "expr": "@deystvuyuschiy"
+                      }
+                    }
+                  },
+                  {
+                    "type": "emit",
+                    "effect": "spend",
+                    "args": {
+                      "what": {
+                        "expr": "@deystvuyuschiy.resources.lay_on_hands.left"
+                      },
+                      "note": {
+                        "expr": "\"в запасе наложения рук столько нет\""
+                      },
+                      "list": {
+                        "expr": "@deystvuyuschiy"
+                      },
+                      "istochnik": {
+                        "expr": "@deystvuyuschiy"
+                      },
+                      "amount": {
+                        "expr": "@amount"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "id": "feature_bardic",
+            "label": "Бардовское вдохновение",
+            "description": "Даёшь союзнику кость, которую он прибавит к своему броску.",
+            "bindings": [
+              {
+                "label": "Бардовское вдохновение",
+                "effect": "bardic_inspiration"
+              }
+            ],
+            "table": "feature",
+            "cells": {
+              "source": "Бард, 1 уровень"
+            },
+            "effects": {
+              "bardic_inspiration": {
+                "label": "Бардовское вдохновение",
+                "group": "umeniya_klassa",
+                "description": "Бонусным действием даёшь одному союзнику, не себе, кость вдохновения: увидев свой бросок, он может прибавить её один раз. Кость растёт с уровнем барда.",
+                "params": [
+                  {
+                    "key": "deystvuyuschiy",
+                    "label": "Кто действует",
+                    "kind": "sheet"
+                  },
+                  {
+                    "key": "celi",
+                    "label": "Цели",
+                    "kind": "sheet",
+                    "many": true,
+                    "item": {
+                      "key": "cel",
+                      "label": "Цель"
+                    }
+                  }
+                ],
+                "steps": [
+                  {
+                    "type": "branch",
+                    "if": {
+                      "expr": "count(@celi) != 1 or has(@celi, @deystvuyuschiy)"
+                    }
+                  },
+                  {
+                    "type": "stop",
+                    "note": {
+                      "expr": "\"вдохновение даётся одному союзнику, не себе\""
+                    }
+                  },
+                  {
+                    "type": "end"
+                  },
+                  {
+                    "type": "branch",
+                    "if": {
+                      "expr": "sum(@celi.bardic_ready) > 0"
+                    }
+                  },
+                  {
+                    "type": "stop",
+                    "note": {
+                      "expr": "\"у союзника уже есть кость вдохновения\""
+                    }
+                  },
+                  {
+                    "type": "end"
+                  },
+                  {
+                    "type": "each",
+                    "of": "celi"
+                  },
+                  {
+                    "type": "status",
+                    "effect": "bardic_ready",
+                    "to": {
+                      "expr": "@cel"
+                    },
+                    "args": {
+                      "kost": {
+                        "expr": "@deystvuyuschiy.level.bardic_die"
+                      }
+                    }
+                  }
+                ],
+                "cost": [
+                  {
+                    "type": "emit",
+                    "effect": "cost_bonus",
+                    "args": {
+                      "list": {
+                        "expr": "@deystvuyuschiy"
+                      },
+                      "istochnik": {
+                        "expr": "@deystvuyuschiy"
+                      }
+                    }
+                  },
+                  {
+                    "type": "emit",
+                    "effect": "spend",
+                    "args": {
+                      "what": {
+                        "expr": "@deystvuyuschiy.resources.bardic.left"
+                      },
+                      "amount": {
+                        "expr": "1"
+                      },
+                      "note": {
+                        "expr": "\"вдохновение на сегодня кончилось\""
+                      },
+                      "list": {
+                        "expr": "@deystvuyuschiy"
+                      },
+                      "istochnik": {
+                        "expr": "@deystvuyuschiy"
+                      }
+                    }
+                  }
+                ],
+                "note": "«Источник вдохновения» (возврат на коротком отдыхе с 5-го уровня) не ведётся."
+              },
+              "bardic_ready": {
+                "label": "Кость вдохновения наготове",
+                "group": "reakcii",
+                "description": "Один раз: увидев свой бросок, прибавляешь кость вдохновения — к6, с 5-го уровня барда к8, с 10-го к10, с 15-го к12.",
+                "activation": "passive",
+                "duration": {
+                  "kind": "uses",
+                  "max": 1
+                },
+                "params": [
+                  {
+                    "key": "kost",
+                    "label": "Кость вдохновения",
+                    "kind": "dice",
+                    "default": "1d6"
+                  }
+                ],
+                "on": [
+                  {
+                    "on": "seen",
+                    "if": {
+                      "expr": "@roller == @holder and (has(@roll.tags, \"ataka\") or has(@roll.tags, \"spasbrosok\") or has(@roll.tags, \"proverka\"))"
+                    },
+                    "confirm": {
+                      "show": [
+                        "roll"
+                      ]
+                    },
+                    "steps": [
+                      {
+                        "type": "roll-plus",
+                        "die": {
+                          "expr": "@kost"
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "note": "Срок 10 минут не ведётся."
+              }
+            }
+          },
+          {
+            "id": "feature_turn_undead",
+            "label": "Изгнание нежити",
+            "description": "Божественный канал: нежить спасается Мудростью или бежит.",
+            "bindings": [
+              {
+                "label": "Изгнание нежити",
+                "effect": "turn_undead"
+              }
+            ],
+            "table": "feature",
+            "cells": {
+              "source": "Жрец, 2 уровень"
+            },
+            "effects": {
+              "turn_undead": {
+                "label": "Изгнание нежити",
+                "group": "umeniya_klassa",
+                "description": "Божественный канал: нежить спасается Мудростью против твоей сложности, иначе бежит в страхе.",
+                "params": [
+                  {
+                    "key": "deystvuyuschiy",
+                    "label": "Кто действует",
+                    "kind": "sheet"
+                  },
+                  {
+                    "key": "celi",
+                    "label": "Цели",
+                    "kind": "sheet",
+                    "many": true,
+                    "item": {
+                      "key": "cel",
+                      "label": "Цель"
+                    }
+                  }
+                ],
+                "steps": [
+                  {
+                    "type": "each",
+                    "of": "celi"
+                  },
+                  {
+                    "id": "spas",
+                    "label": "спас",
+                    "type": "emit",
+                    "effect": "saving_throw",
+                    "args": {
+                      "harakteristika": {
+                        "expr": "\"mudrost\""
+                      },
+                      "slozhnost": {
+                        "expr": "@deystvuyuschiy.spell_dc"
+                      },
+                      "kto": {
+                        "expr": "@cel"
+                      }
+                    }
+                  },
+                  {
+                    "type": "branch",
+                    "if": {
+                      "expr": "not @spas.proshel"
+                    }
+                  },
+                  {
+                    "type": "status",
+                    "effect": "frightened",
+                    "to": {
+                      "expr": "@cel"
+                    }
+                  },
+                  {
+                    "type": "end"
+                  }
+                ],
+                "cost": [
+                  {
+                    "type": "emit",
+                    "effect": "cost_action",
+                    "args": {
+                      "list": {
+                        "expr": "@deystvuyuschiy"
+                      },
+                      "istochnik": {
+                        "expr": "@deystvuyuschiy"
+                      }
+                    }
+                  },
+                  {
+                    "type": "emit",
+                    "effect": "spend",
+                    "args": {
+                      "what": {
+                        "expr": "@deystvuyuschiy.resources.channel.left"
+                      },
+                      "amount": {
+                        "expr": "1"
+                      },
+                      "note": {
+                        "expr": "\"божественный канал уже потрачен\""
+                      },
+                      "list": {
+                        "expr": "@deystvuyuschiy"
+                      },
+                      "istochnik": {
+                        "expr": "@deystvuyuschiy"
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "id": "feature_hit_die",
+            "label": "Потратить кость хитов",
+            "description": "На коротком отдыхе: кость хитов плюс Телосложение.",
+            "bindings": [
+              {
+                "label": "Потратить кость хитов",
+                "effect": "spend_hit_die"
+              }
+            ],
+            "table": "feature",
+            "cells": {
+              "source": "Правила отдыха"
+            }
+          },
+          {
+            "id": "trait_extra_attack",
+            "label": "Дополнительная атака",
+            "description": "Действием «Атака» бьёшь дважды.",
+            "grants": [
+              "extra_attack"
+            ],
+            "table": "trait",
+            "cells": {
+              "source": "Воин, Варвар, Паладин, 5 уровень",
+              "kind": "osobennost_klassa"
+            },
+            "effects": {
+              "extra_attack": {
+                "label": "Дополнительная атака",
+                "group": "cherty",
+                "description": "Действием «Атака» бьёшь дважды.",
+                "activation": "passive",
+                "duration": {
+                  "kind": "permanent"
+                },
+                "modifiers": [
+                  {
+                    "kind": "value",
+                    "target": "attacks_per_action",
+                    "op": "add",
+                    "value": {
+                      "expr": "1"
+                    }
+                  }
+                ],
+                "reapply": "refresh"
+              }
+            }
+          },
+          {
+            "id": "trait_improved_crit",
+            "label": "Улучшенный критический удар",
+            "description": "Крит на 19 и 20.",
+            "grants": [
+              "improved_critical"
+            ],
+            "table": "trait",
+            "cells": {
+              "source": "Чемпион, 3 уровень",
+              "kind": "osobennost_klassa"
+            }
+          },
+          {
+            "id": "subclass_champion",
+            "label": "Чемпион",
+            "description": "Подкласс воина: крит на 19 и 20 (улучшенный критический удар) и «Выдающийся атлет».",
+            "grants": [
+              "improved_critical"
+            ],
+            "table": "trait",
+            "cells": {
+              "source": "Воин, 3 уровень",
+              "kind": "osobennost_klassa"
+            }
+          },
+          {
+            "id": "subclass_thief",
+            "label": "Вор",
+            "description": "Подкласс плута: «Быстрые руки» и «Работа на высоте».",
+            "table": "trait",
+            "cells": {
+              "source": "Плут, 3 уровень",
+              "kind": "osobennost_klassa"
+            }
+          },
+          {
+            "id": "trait_style_defense",
+            "label": "Боевой стиль: оборона",
+            "description": "+1 к классу брони в доспехе.",
+            "grants": [
+              "style_defense"
+            ],
+            "table": "trait",
+            "cells": {
+              "source": "Боевой стиль",
+              "kind": "boevoy_stil"
+            },
+            "effects": {
+              "style_defense": {
+                "label": "Боевой стиль: оборона",
+                "group": "cherty",
+                "description": "+1 к классу брони в доспехе.",
+                "activation": "passive",
+                "duration": {
+                  "kind": "permanent"
+                },
+                "modifiers": [
+                  {
+                    "kind": "value",
+                    "target": "ac",
+                    "op": "add",
+                    "value": {
+                      "expr": "1"
+                    }
+                  }
+                ],
+                "reapply": "refresh"
+              }
+            }
+          },
+          {
+            "id": "trait_style_great_weapon",
+            "label": "Боевой стиль: бой большим оружием",
+            "description": "Рукопашная атака двуручным оружием: 1 или 2 на кости урона считаются за 3.",
+            "grants": [
+              "style_great_weapon"
+            ],
+            "table": "trait",
+            "cells": {
+              "source": "Черта боевого стиля",
+              "kind": "boevoy_stil"
+            },
+            "effects": {
+              "style_great_weapon": {
+                "label": "Боевой стиль: бой большим оружием",
+                "group": "cherty",
+                "description": "Рукопашная атака оружием, которое держишь двумя руками: 1 или 2 на кости урона считаются за 3. Оружие должно быть двуручным.",
+                "activation": "passive",
+                "duration": {
+                  "kind": "permanent"
+                },
+                "modifiers": [
+                  {
+                    "kind": "edit",
+                    "call": "roll",
+                    "param": "edits",
+                    "edit": "great_weapon",
+                    "tags": [
+                      "uron",
+                      "oruzhie",
+                      "blizhniy",
+                      "dvuruchnoe"
+                    ],
+                    "if": {
+                      "expr": "@roller == @holder"
+                    }
+                  }
+                ],
+                "reapply": "refresh",
+                "note": "Универсальное оружие не берётся — хват таблица оружия не знает."
+              }
+            }
+          },
+          {
+            "id": "feat_savage",
+            "label": "Черта: свирепый атакующий",
+            "description": "Раз за ход, попав оружием, бросаешь кости урона оружия дважды и берёшь любой из бросков.",
+            "grants": [
+              "savage_attacker"
+            ],
+            "table": "trait",
+            "cells": {
+              "source": "Черта",
+              "kind": "cherta_proishozhdeniya"
+            },
+            "effects": {
+              "savage_attacker": {
+                "label": "Свирепый атакующий",
+                "group": "cherty",
+                "description": "Раз за ход, попав оружием, бросаешь кости урона оружия дважды и берёшь любой из бросков.",
+                "activation": "passive",
+                "duration": {
+                  "kind": "permanent"
+                },
+                "on": [
+                  {
+                    "on": "seen",
+                    "if": {
+                      "expr": "@roller == @holder and has(@roll.tags, \"uron\") and has(@roll.tags, \"oruzhie\")"
+                    },
+                    "confirm": {
+                      "show": [
+                        "roll"
+                      ]
+                    },
+                    "cost": [
+                      {
+                        "type": "emit",
+                        "effect": "turn_spend",
+                        "args": {
+                          "chto": {
+                            "expr": "\"svirepyy\""
+                          },
+                          "list": {
+                            "expr": "@holder"
+                          },
+                          "istochnik": {
+                            "expr": "@holder"
+                          }
+                        }
+                      }
+                    ],
+                    "steps": [
+                      {
+                        "type": "roll-reroll",
+                        "which": "all"
+                      }
+                    ]
+                  }
+                ],
+                "reapply": "refresh",
+                "note": "Вопрос задаётся, когда кости урона уже видны; по книге решать надо до броска."
+              }
+            }
+          },
+          {
+            "id": "feat_lucky",
+            "label": "Черта: везунчик",
+            "description": "Три очка удачи до долгого отдыха: перебрасываешь свой бросок.",
+            "grants": [
+              "lucky_point"
+            ],
+            "table": "trait",
+            "cells": {
+              "source": "Черта",
+              "kind": "cherta_proishozhdeniya"
+            },
+            "effects": {
+              "lucky_point": {
+                "label": "Везунчик: очко удачи",
+                "group": "reakcii",
+                "description": "Увидел свой бросок — тратишь очко удачи, кидаешь ещё одну кость и берёшь лучшую.",
+                "activation": "passive",
+                "duration": {
+                  "kind": "permanent"
+                },
+                "on": [
+                  {
+                    "on": "seen",
+                    "if": {
+                      "expr": "@roller == @holder and (has(@roll.tags, \"ataka\") or has(@roll.tags, \"spasbrosok\") or has(@roll.tags, \"proverka\"))"
+                    },
+                    "confirm": {
+                      "show": [
+                        "roll"
+                      ]
+                    },
+                    "cost": [
+                      {
+                        "type": "emit",
+                        "effect": "spend",
+                        "args": {
+                          "what": {
+                            "expr": "@holder.resources.luck.left"
+                          },
+                          "amount": {
+                            "expr": "1"
+                          },
+                          "note": {
+                            "expr": "\"очки удачи кончились\""
+                          },
+                          "list": {
+                            "expr": "@holder"
+                          },
+                          "istochnik": {
+                            "expr": "@holder"
+                          }
+                        }
+                      }
+                    ],
+                    "steps": [
+                      {
+                        "type": "roll-add",
+                        "count": {
+                          "expr": "1"
+                        },
+                        "keep": "best"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "id": "trait_precision",
+            "label": "Приём: точная атака",
+            "description": "Мастер боевых искусств: увидев свой бросок атаки, тратишь кость превосходства и прибавляешь её к броску.",
+            "grants": [
+              "precision_attack"
+            ],
+            "table": "trait",
+            "cells": {
+              "source": "Воин, мастер боевых искусств, 3 уровень (Книга игрока)",
+              "kind": "osobennost_klassa"
+            },
+            "effects": {
+              "precision_attack": {
+                "label": "Точная атака",
+                "group": "reakcii",
+                "description": "Приём мастера боевых искусств (Книга игрока, не SRD): увидев свой бросок атаки, тратишь кость превосходства и прибавляешь её к броску.",
+                "activation": "passive",
+                "duration": {
+                  "kind": "permanent"
+                },
+                "on": [
+                  {
+                    "on": "seen",
+                    "if": {
+                      "expr": "@roller == @holder and has(@roll.tags, \"ataka\")"
+                    },
+                    "confirm": {
+                      "show": [
+                        "roll"
+                      ]
+                    },
+                    "cost": [
+                      {
+                        "type": "emit",
+                        "effect": "spend",
+                        "args": {
+                          "what": {
+                            "expr": "@holder.resources.superiority.left"
+                          },
+                          "amount": {
+                            "expr": "1"
+                          },
+                          "note": {
+                            "expr": "\"кости превосходства кончились\""
+                          },
+                          "list": {
+                            "expr": "@holder"
+                          },
+                          "istochnik": {
+                            "expr": "@holder"
+                          }
+                        }
+                      }
+                    ],
+                    "steps": [
+                      {
+                        "type": "roll-plus",
+                        "die": {
+                          "expr": "@holder.superiority_die"
+                        }
+                      }
+                    ]
+                  }
+                ],
+                "note": "Атака оружием не отличается от атаки заклинанием; число костей по уровню не ведётся."
+              }
+            }
+          },
+          {
+            "id": "trait_shield_spell",
+            "label": "Заклинание «Щит»",
+            "description": "Реакцией тратишь ячейку 1-го круга: +5 к классу брони.",
+            "grants": [
+              "shield"
+            ],
+            "table": "trait",
+            "cells": {
+              "source": "Волшебник, чародей",
+              "kind": "zaklinanie"
+            },
+            "effects": {
+              "shield": {
+                "label": "Щит",
+                "group": "reakcii",
+                "description": "По тебе попали или в тебя летит волшебная стрела — тратишь ячейку 1-го круга, +5 к классу брони до начала твоего хода. Атака пересчитывается, стрелы урона не наносят.",
+                "activation": "passive",
+                "duration": {
+                  "kind": "permanent"
+                },
+                "on": [
+                  {
+                    "on": "before:ataka",
+                    "if": {
+                      "expr": "@cel == @holder and @popal and @holder.shield_up == 0"
+                    },
+                    "confirm": {
+                      "question": "По тебе попали. Щит?"
+                    },
+                    "manual": true,
+                    "cost": [
+                      {
+                        "type": "emit",
+                        "effect": "cost_reaction",
+                        "args": {
+                          "list": {
+                            "expr": "@holder"
+                          },
+                          "istochnik": {
+                            "expr": "@holder"
+                          }
+                        }
+                      },
+                      {
+                        "type": "emit",
+                        "effect": "spell_slot",
+                        "args": {
+                          "circle": {
+                            "expr": "1"
+                          },
+                          "list": {
+                            "expr": "@holder"
+                          },
+                          "istochnik": {
+                            "expr": "@holder"
+                          }
+                        }
+                      }
+                    ],
+                    "steps": [
+                      {
+                        "type": "status",
+                        "effect": "shield_up",
+                        "to": {
+                          "expr": "@holder"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "on": "before:volshebnaya_strela",
+                    "if": {
+                      "expr": "@cel == @holder and @holder.shield_up == 0"
+                    },
+                    "confirm": {
+                      "question": "В тебя летит волшебная стрела. Щит?"
+                    },
+                    "cost": [
+                      {
+                        "type": "emit",
+                        "effect": "cost_reaction",
+                        "args": {
+                          "list": {
+                            "expr": "@holder"
+                          },
+                          "istochnik": {
+                            "expr": "@holder"
+                          }
+                        }
+                      },
+                      {
+                        "type": "emit",
+                        "effect": "spell_slot",
+                        "args": {
+                          "circle": {
+                            "expr": "1"
+                          },
+                          "list": {
+                            "expr": "@holder"
+                          },
+                          "istochnik": {
+                            "expr": "@holder"
+                          }
+                        }
+                      }
+                    ],
+                    "steps": [
+                      {
+                        "type": "status",
+                        "effect": "shield_up",
+                        "to": {
+                          "expr": "@holder"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              "shield_up": {
+                "label": "Под щитом",
+                "icon": "🛡",
+                "group": "sostoyaniya",
+                "description": "+5 к классу брони; волшебная стрела урона не наносит.",
+                "activation": "passive",
+                "duration": {
+                  "kind": "turns",
+                  "max": 1,
+                  "ends": "turn-start"
+                },
+                "modifiers": [
+                  {
+                    "kind": "value",
+                    "target": "ac",
+                    "op": "add",
+                    "value": {
+                      "expr": "5"
+                    }
+                  },
+                  {
+                    "kind": "edit",
+                    "call": "damage",
+                    "param": "amount",
+                    "op": "mul",
+                    "value": {
+                      "expr": "0"
+                    },
+                    "stage": "soprotivlenie",
+                    "tags": [
+                      "volshebnaya_strela"
+                    ],
+                    "if": {
+                      "expr": "@list == @holder"
+                    }
+                  }
+                ],
+                "reapply": "refresh"
+              }
+            }
+          },
+          {
+            "id": "trait_rebuke",
+            "label": "Адское возмездие",
+            "description": "Реакцией тратишь ячейку: обидчик получает 2к10 огнём.",
+            "grants": [
+              "hellish_rebuke"
+            ],
+            "table": "trait",
+            "cells": {
+              "source": "Тифлинг, колдун",
+              "kind": "osobennost_vida"
+            },
+            "effects": {
+              "hellish_rebuke": {
+                "label": "Адское возмездие",
+                "group": "reakcii",
+                "description": "Тебя ранили — тратишь ячейку 1-го круга: обидчик спасается Ловкостью, провал — 2к10 огнём, успех — половина.",
+                "activation": "passive",
+                "duration": {
+                  "kind": "permanent"
+                },
+                "on": [
+                  {
+                    "on": "after:uron",
+                    "if": {
+                      "expr": "@list == @holder and @naneseno > 0 and not empty(@istochnik) and @istochnik != @holder"
+                    },
+                    "confirm": {
+                      "question": "Тебя ранили. Адское возмездие?"
+                    },
+                    "manual": true,
+                    "cost": [
+                      {
+                        "type": "emit",
+                        "effect": "cost_reaction",
+                        "args": {
+                          "list": {
+                            "expr": "@holder"
+                          },
+                          "istochnik": {
+                            "expr": "@holder"
+                          }
+                        }
+                      },
+                      {
+                        "type": "emit",
+                        "effect": "spell_slot",
+                        "args": {
+                          "circle": {
+                            "expr": "1"
+                          },
+                          "list": {
+                            "expr": "@holder"
+                          },
+                          "istochnik": {
+                            "expr": "@holder"
+                          }
+                        }
+                      }
+                    ],
+                    "steps": [
+                      {
+                        "id": "spas",
+                        "label": "спас",
+                        "type": "emit",
+                        "effect": "saving_throw",
+                        "args": {
+                          "kto": {
+                            "expr": "@istochnik"
+                          },
+                          "harakteristika": {
+                            "expr": "\"lovkost\""
+                          },
+                          "slozhnost": {
+                            "expr": "@holder.spell_dc"
+                          }
+                        }
+                      },
+                      {
+                        "id": "uron_vsego",
+                        "label": "урон всего",
+                        "type": "roll",
+                        "die": {
+                          "expr": "'2d10'"
+                        },
+                        "by": {
+                          "expr": "@holder"
+                        },
+                        "tags": [
+                          "uron",
+                          "zaklinanie"
+                        ]
+                      },
+                      {
+                        "id": "uron",
+                        "label": "урон",
+                        "type": "roll",
+                        "fixed": {
+                          "expr": "if(@spas.proshel, floor((@uron_vsego.total) * (0.5)), @uron_vsego.total)"
+                        }
+                      },
+                      {
+                        "type": "emit",
+                        "effect": "damage",
+                        "args": {
+                          "amount": {
+                            "expr": "@uron"
+                          },
+                          "damage_type": {
+                            "expr": "\"ogon\""
+                          },
+                          "damage_source": {
+                            "expr": "\"magicheskiy\""
+                          },
+                          "list": {
+                            "expr": "@istochnik"
+                          },
+                          "istochnik": {
+                            "expr": "@holder"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "id": "trait_inspiration",
+            "label": "Героическое вдохновение",
+            "description": "Сразу после своего броска тратишь героическое вдохновение и перебрасываешь кость; засчитывается новая.",
+            "grants": [
+              "inspire"
+            ],
+            "table": "trait",
+            "cells": {
+              "source": "Правила вдохновения",
+              "kind": "pravilo"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "title": "Чудесные вещи",
+      "compendium": {
+        "records": [
+          {
+            "id": "flame_tongue",
+            "label": "Огненный язык",
+            "description": "Длинный меч: пока горит, каждый удар добавляет 2к6 огнём.",
+            "grants": [
+              "flame_blade"
+            ],
+            "table": "weapon",
+            "cells": {
+              "damage_dice": "1d8",
+              "damage_type": "rubyaschiy",
+              "damage_source": "magicheskiy",
+              "wield": "blizhniy_boy_sila",
+              "properties": [],
+              "weight": 3
+            },
+            "effects": {
+              "flame_blade": {
+                "label": "Пламя клинка",
+                "group": "umeniya_klassa",
+                "description": "Пока клинок горит, каждый удар им добавляет 2к6 огнём — отдельной частью, со своей меткой.",
+                "activation": "passive",
+                "duration": {
+                  "kind": "permanent"
+                },
+                "on": [
+                  {
+                    "on": "after:ataka_oruzhiem",
+                    "if": {
+                      "expr": "@deystvuyuschiy == @holder and not empty(@cel) and @popal"
+                    },
+                    "steps": [
+                      {
+                        "id": "zhar",
+                        "label": "жар",
+                        "type": "roll",
+                        "die": {
+                          "expr": "'2d6'"
+                        },
+                        "by": {
+                          "expr": "@holder"
+                        },
+                        "tags": [
+                          "uron",
+                          "zaklinanie",
+                          {
+                            "expr": "if(@krit, \"krit\", \"\")"
+                          }
+                        ]
+                      },
+                      {
+                        "type": "emit",
+                        "effect": "damage",
+                        "args": {
+                          "amount": {
+                            "expr": "@zhar.total"
+                          },
+                          "damage_type": {
+                            "expr": "\"ogon\""
+                          },
+                          "damage_source": {
+                            "expr": "\"magicheskiy\""
+                          },
+                          "list": {
+                            "expr": "@cel"
+                          },
+                          "istochnik": {
+                            "expr": "@holder"
+                          },
+                          "ot_krita": {
+                            "expr": "@krit"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "id": "amulet_health",
+            "label": "Амулет здоровья",
+            "description": "Телосложение становится 19.",
+            "modifiers": [
+              {
+                "kind": "value",
+                "target": "abilities.teloslozhenie.score",
+                "op": "floor",
+                "value": {
+                  "expr": "19"
+                }
+              }
+            ],
+            "table": "wondrous",
+            "cells": {
+              "attunement": true
+            }
+          },
+          {
+            "id": "boots_speed",
+            "label": "Сапоги скорости",
+            "description": "Скорость вдвое больше.",
+            "modifiers": [
+              {
+                "kind": "value",
+                "target": "speed",
+                "op": "mul",
+                "value": {
+                  "expr": "2"
+                }
+              }
+            ],
+            "table": "wondrous",
+            "cells": {
+              "attunement": true
+            }
+          },
+          {
+            "id": "goggles_night",
+            "label": "Очки ночи",
+            "description": "Тёмное зрение на 60 футов.",
+            "modifiers": [
+              {
+                "kind": "value",
+                "target": "darkvision",
+                "op": "set",
+                "value": {
+                  "expr": "60"
+                }
+              }
+            ],
+            "table": "wondrous",
+            "cells": {
+              "attunement": false
+            }
+          },
+          {
+            "id": "potion_healing",
+            "label": "Зелье лечения",
+            "description": "Восполняет 2к4 + 2 хитов.",
+            "table": "potion",
+            "cells": {
+              "heal_die": "2d4",
+              "heal_bonus": 2,
+              "weight": 0.5,
+              "cost": 50
+            }
+          }
+        ]
+      }
+    }
+  ],
   "sheets": [
     {
       "id": "arven",

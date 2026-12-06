@@ -8,9 +8,10 @@ import { allowBigWorlds } from '../src/common/body-limit.ts';
 import { AppModule } from '../src/app.module.ts';
 import { openDatabase } from '../src/db/db.ts';
 import { RoomsService } from '../src/rooms/rooms.service.ts';
+import { sampleFile } from './sample-file.ts';
 
 const world = () => {
-  const raw = JSON.parse(readFileSync(fileURLToPath(new URL('../../../samples/warhammer.lite.world.json', import.meta.url)), 'utf8'));
+  const raw = sampleFile('warhammer.lite');
   return { ...raw, sheets: raw.sheets.map((s: any) => s.id === 'kultist' ? { ...s, values: { ...s.values, 'harakteristiki.blizhniy_boy.znachenie': 45 } } : s) };
 };
 

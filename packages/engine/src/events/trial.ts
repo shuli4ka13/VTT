@@ -21,6 +21,7 @@ import { inSystemTongue } from '../model/localize.ts';
 import { HOOK_WORDS } from './lifecycle.ts';
 import type { Turn } from './lifecycle.ts';
 import { columnsOf } from '../model/tables.ts';
+import { bookView } from '../model/book-view.ts';
 
 export type DiceMode = 'min' | 'avg' | 'max' | 'random';
 
@@ -101,7 +102,8 @@ export function trial(given: TrialArgs): TrialResult {
   return inSystemTongue(given.system, () => trialIn(given));
 }
 
-function trialIn({ system, compendium, effectId, from, to, args, dice = 'avg', random, handler, heard, hook }: TrialArgs): TrialResult {
+function trialIn({ system: raw, compendium, effectId, from, to, args, dice = 'avg', random, handler, heard, hook }: TrialArgs): TrialResult {
+  const system = bookView(raw, compendium);
   const effect: Effect | undefined = system.effects[effectId];
   if (!effect) throw new EngineError(tr`пробный прогон: система не объявляет эффекта «${effectId}»`);
   const turn: Turn | undefined = hook ?? (isPipeline(effect) || handler !== undefined || effect.on?.length

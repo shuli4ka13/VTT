@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { rollMeddle, seamsOf, standsOf, sunOf } from '../src/model/sun.ts';
-import { SAMPLE_SYSTEMS, SAMPLE_WORLDS } from '../src/model/systems.ts';
+import { PLAYABLE_SYSTEMS, SAMPLE_SYSTEMS } from '../src/model/systems.ts';
+import { flattenSystem } from '../src/model/inherit.ts';
 import { inTongue } from '../src/words/tongue.ts';
 import type { Effect, System } from '../src/model/types.ts';
 
-const dnd = SAMPLE_SYSTEMS[0] as System;
+const dnd = PLAYABLE_SYSTEMS[0] as System;
 
 const withEffect = (id: string, effect: Record<string, unknown>): System => {
   const copy = structuredClone(dnd);
@@ -18,27 +19,29 @@ const rayAt = (system: System, id: string, step: number): string =>
 const BROSOK = dnd.effects.strike!.steps!.findIndex(step => step.id === 'brosok');
 
 describe('пузыри: счётчик у броска', () => {
-  it('бросок атаки D&D правят 13 источников правил, вмешаются четыре подписки «кости выпали»', () => {
+  it('бросок атаки D&D правят 14 источников мира, вмешаются четыре подписки «кости выпали»', () => {
     const meddle = rollMeddle(dnd, 'attack_roll', { part: 'steps', index: 0 })!;
     expect([...meddle.sources].sort()).toEqual([
-      'baned', 'blurred', 'dodging', 'exhaustion_rule', 'frightened', 'helped', 'helpless', 'hidden', 'lit', 'poisoned', 'prone', 'ranged_close_rule', 'reckless',
+      'baned', 'blessed', 'blurred', 'dodging', 'exhaustion_rule', 'frightened', 'helped', 'helpless', 'hidden', 'lit', 'poisoned', 'prone', 'ranged_close_rule', 'reckless',
     ]);
     expect(meddle.asks.map(ask => ask.effect).sort()).toEqual(['bardic_ready', 'inspire', 'lucky_point', 'precision_attack']);
     expect(meddle.sure).toEqual(['ataka']);
     expect(meddle.open).toBe(false);
   });
 
-  it('с книгой бросок правит и свой эффект записи: «Благословлён» у «Благословения»', () => {
-    const meddle = rollMeddle(dnd, 'attack_roll', { part: 'steps', index: 0 }, SAMPLE_WORLDS[0]!.compendium)!;
-    expect(meddle.sources).toHaveLength(14);
-    expect(meddle.sources).toContain('blessed');
+  it('без книг бросок правят только правила: эффектов заклинаний и черт в них нет', () => {
+    const meddle = rollMeddle(flattenSystem(SAMPLE_SYSTEMS[0]!), 'attack_roll', { part: 'steps', index: 0 })!;
+    expect([...meddle.sources].sort()).toEqual([
+      'dodging', 'exhaustion_rule', 'frightened', 'helped', 'helpless', 'hidden', 'poisoned', 'prone', 'ranged_close_rule', 'reckless',
+    ]);
+    expect(meddle.asks.map(ask => ask.effect)).toEqual(['inspire']);
   });
 
   it('у шага-вызова счётчик берётся из броска внутри вызванного — одинаково у обеих атак', () => {
     for (const id of ['strike', 'spell_strike']) {
       const at = dnd.effects[id]!.steps!.findIndex(step => step.id === 'brosok');
       const meddle = rollMeddle(dnd, id, { part: 'steps', index: at })!;
-      expect(meddle.sources).toHaveLength(13);
+      expect(meddle.sources).toHaveLength(14);
       expect(meddle.asks).toHaveLength(4);
     }
   });
@@ -136,7 +139,7 @@ describe('пузыри: лучи', () => {
     const roll = sun.rays.find(ray => ray.key === rayAt(dnd, 'strike', BROSOK))!;
     expect(roll.stage).toBe('roll');
     expect(roll.bubbles.map(bubble => bubble.role)).toEqual(expect.arrayContaining(['reads', 'calls', 'meddle', 'gives', 'seam']));
-    expect(roll.bubbles.find(bubble => bubble.role === 'meddle')!.label).toBe('13 · 4');
+    expect(roll.bubbles.find(bubble => bubble.role === 'meddle')!.label).toBe('14 · 4');
     const hit = sun.rays.find(ray => ray.label === 'попал?')!;
     expect(sun.rays.filter(ray => ray.under === hit.key).length).toBeGreaterThan(1);
   });
@@ -231,8 +234,8 @@ describe('пузыри: края расчёта', () => {
     system.effects.t_b = { label: 'Б', steps: [call('t_d')] } as Effect;
     system.effects.t_c = { label: 'В', steps: [call('t_d')] } as Effect;
     system.effects.t_a = { label: 'А', steps: [call('t_b'), call('t_c')] } as Effect;
-    expect(rollMeddle(system, 't_a', { part: 'steps', index: 0 })!.sources).toHaveLength(12);
-    expect(rollMeddle(system, 't_a', { part: 'steps', index: 1 })!.sources).toHaveLength(12);
+    expect(rollMeddle(system, 't_a', { part: 'steps', index: 0 })!.sources).toHaveLength(13);
+    expect(rollMeddle(system, 't_a', { part: 'steps', index: 1 })!.sources).toHaveLength(13);
   });
 
   it('у эффекта кнопкой с правками «пока висит» и своей подпиской лучи есть и от шагов, и от подписки', () => {

@@ -7,8 +7,9 @@ import { fileURLToPath } from 'node:url';
 import { allowBigWorlds } from '../src/common/body-limit.ts';
 import { AppModule } from '../src/app.module.ts';
 import { openDatabase } from '../src/db/db.ts';
+import { sampleFile } from './sample-file.ts';
 
-const dnd = () => JSON.parse(readFileSync(fileURLToPath(new URL('../../../samples/dnd5e.lite.world.json', import.meta.url)), 'utf8')) as { system: any; compendium: any };
+const dnd = () => sampleFile('dnd5e.lite') as { system: any; compendium: any };
 
 describe('чужую опубликованную систему и книгу можно прочитать, сохранить — нельзя', () => {
   it('читает другой пользователь; правка отказывает', async () => {

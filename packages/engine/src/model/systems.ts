@@ -13,20 +13,40 @@ import daggerheartLite from '../../../../samples/daggerheart.lite.world.json' wi
 import warhammerLite from '../../../../samples/warhammer.lite.world.json' with { type: 'json' };
 import fabulaLite from '../../../../samples/fabula.lite.world.json' with { type: 'json' };
 import { flattenSystem } from './inherit.ts';
-import { bookView } from './book-view.ts';
+import { bookView, joinBooks } from './book-view.ts';
 import { withLibrary } from './owned.ts';
 import type { System, Compendium, Sheet } from './types.ts';
+
+export interface SampleBook {
+  title: string;
+  compendium: Compendium;
+}
 
 export interface SampleWorld {
   title: string;
   system: System;
   compendium: Compendium;
+  main: Compendium;
+  books: SampleBook[];
   sheets: Sheet[];
 }
 
-export const SAMPLE_WORLDS: SampleWorld[] = [dnd5eWorld, cyberpunkWorld, age13World, bladesWorld, shadowrunWorld, daggerheartWorld] as unknown as SampleWorld[];
+interface SampleFile {
+  title: string;
+  system: System;
+  compendium: Compendium;
+  books?: SampleBook[];
+  sheets: Sheet[];
+}
 
-export const LITE_WORLDS: SampleWorld[] = [dnd5eLite, cyberpunkLite, age13Lite, bladesLite, shadowrunLite, daggerheartLite, warhammerLite, fabulaLite] as unknown as SampleWorld[];
+const loaded = (file: SampleFile): SampleWorld => {
+  const { books = [], ...rest } = file;
+  return { ...rest, compendium: books.length ? joinBooks([file.compendium, ...books.map(book => book.compendium)]) : file.compendium, main: file.compendium, books };
+};
+
+export const SAMPLE_WORLDS: SampleWorld[] = ([dnd5eWorld, cyberpunkWorld, age13World, bladesWorld, shadowrunWorld, daggerheartWorld] as unknown as SampleFile[]).map(loaded);
+
+export const LITE_WORLDS: SampleWorld[] = ([dnd5eLite, cyberpunkLite, age13Lite, bladesLite, shadowrunLite, daggerheartLite, warhammerLite, fabulaLite] as unknown as SampleFile[]).map(loaded);
 
 export const SAMPLE_SYSTEMS: System[] = SAMPLE_WORLDS.map(w => w.system);
 

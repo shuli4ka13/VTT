@@ -7,15 +7,17 @@ import { withLibrary } from '../src/model/owned.ts';
 import type { System, Sheet } from '../src/model/types.ts';
 import { fieldOf } from '../src/model/sheet-columns.ts';
 import { recordKinds } from '../src/model/owned.ts';
+import { bookView } from '../src/model/book-view.ts';
 
 const unreachable = (system: System): string[] => {
-  const reach = new Set<string>([...system.grants ?? [], ...calledOf(system).map(([key]) => key)]);
+  const view = bookView(system, undefined);
+  const reach = new Set<string>([...system.grants ?? [], ...calledOf(view).map(([key]) => key)]);
   for (const [, kind] of recordKinds(system)) {
     for (const b of kind.bindings ?? []) reach.add(b.effect);
     for (const id of kind.grants ?? []) reach.add(id);
   }
   for (const record of system.library ?? []) for (const b of record.bindings ?? []) reach.add(b.effect);
-  for (const effect of Object.values(system.effects)) for (const id of effect.grants ?? []) reach.add(id);
+  for (const effect of Object.values(view.effects)) for (const id of effect.grants ?? []) reach.add(id);
   return Object.entries(system.effects).filter(([id, e]) => isPipeline(e) && !reach.has(id)).map(([id]) => id);
 };
 

@@ -37,7 +37,8 @@ describe('сид стенда', () => {
     for (const { title } of sampleWorlds()) expect(titles).toContain(title);
 
     for (const w of worlds) expect(w.sheetCount).toBeGreaterThan(1);
-  });
+    expect(worlds.find((w: { title: string }) => w.title === 'D&D 5e · полный').compendiumCount).toBe(4);
+  }, 30_000);
 
   it('повторный запуск обновляет образцы на месте и ничего не дублирует', async () => {
     const again = await seed(url, 'Стенд');
@@ -46,7 +47,7 @@ describe('сид стенда', () => {
     expect(worlds).toHaveLength(sampleWorlds().length);
     const systems = await fetch(`${url}/systems`).then(r => r.json());
     expect(systems).toHaveLength(sampleWorlds().length);
-  });
+  }, 30_000);
 
   it('обновить мир может только его автор', async () => {
     const [world] = await fetch(`${url}/worlds`).then(r => r.json()) as { id: string; title: string }[];

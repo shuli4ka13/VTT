@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { trial, sampleHeard, mannequin } from '../src/events/trial.ts';
 import { litOf, sunOf } from '../src/model/sun.ts';
 import { SAMPLE_WORLDS } from '../src/model/systems.ts';
+import { bookView } from '../src/model/book-view.ts';
 import type { Compendium, Sheet, System } from '../src/model/types.ts';
 
 const world = SAMPLE_WORLDS[0] as { system: System; compendium: Compendium; sheets: Sheet[] };
-const { system, compendium } = world;
+const { compendium } = world;
+const system = bookView(world.system, compendium);
 const who = (id: string): Sheet => world.sheets.find(sheet => sheet.id === id)!;
 const reportsOf = (out: ReturnType<typeof trial>) => out.reports.map(entry => entry.report);
 
