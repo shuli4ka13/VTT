@@ -549,17 +549,14 @@ const SOLVE: Record<string, Record<string, (() => void) | (() => void)[]>> = {
   'book-effects': {
     open: () => press(findAnchor({ text: 'Кровавая клятва' })!),
     effect: [
-      () => press(findAnchor({ text: '+ эффект кнопкой' })!),
+      () => press(findAnchor({ text: '+ кнопка' })!),
+      () => pickCombo([...document.querySelectorAll<HTMLElement>('[role="combobox"]')].find(el => comboOptions(el).some(option => option.value === '+'))!, '+'),
       () => editBook(d => { ownIn(d, BOOK_RECORDS.oath)[1].label = 'Клятва'; }),
     ],
     step: [
       () => press(findAnchor({ text: '+ изменение' })!),
       () => editBook(d => { aimHp(ownIn(d, BOOK_RECORDS.oath)[1]); }),
       () => editBook(d => { aimHp(ownIn(d, BOOK_RECORDS.oath)[1], '2'); }),
-    ],
-    button: [
-      () => press(findAnchor({ text: '+ своя кнопка у этой записи' })!),
-      () => editBook(d => { recordIn(d, BOOK_RECORDS.oath).bindings![0]!.effect = ownIn(d, BOOK_RECORDS.oath)[0]; }),
     ],
     shelf: [
       () => press(findAnchor({ text: 'Общие эффекты книги' })!),
@@ -573,7 +570,7 @@ const SOLVE: Record<string, Record<string, (() => void) | (() => void)[]>> = {
     ],
     use: [
       () => press(findAnchor({ text: 'Рывок' })!),
-      () => press(findAnchor({ text: '+ своя кнопка у этой записи' })!),
+      () => press(findAnchor({ text: '+ кнопка' })!),
       () => editBook(d => { recordIn(d, BOOK_RECORDS.dash).bindings![0]!.effect = shelfIn(d)[0]; }),
     ],
     leap: () => editBook(d => { recordIn(d, BOOK_RECORDS.leap).bindings = [{ effect: shelfIn(d)[0] }]; }),
@@ -774,12 +771,12 @@ const BAD: Record<string, Record<string, Wrong[]>> = {
     effect: [
       (_, b) => { ownIn(b, BOOK_RECORDS.oath)[1].label = 'Клятва2'; },
       (_, b) => { ownIn(b, BOOK_RECORDS.oath)[1].activation = 'passive'; },
+      (_, b) => { recordIn(b, BOOK_RECORDS.oath).bindings![0]!.effect = 'net'; },
     ],
     step: [
       (_, b) => { applyIn(ownIn(b, BOOK_RECORDS.oath)[1]).value = formula('3'); },
       (_, b) => { applyIn(ownIn(b, BOOK_RECORDS.oath)[1]).direction = 'add'; },
     ],
-    button: [(_, b) => { recordIn(b, BOOK_RECORDS.oath).bindings![0]!.effect = 'net'; }],
     shelf: [
       (_, b) => { shelfIn(b)[1].label = 'Усталость2'; },
       (_, b) => { const [key, effect] = shelfIn(b); delete b.effects![key]; recordIn(b, BOOK_RECORDS.dash).effects = { [key]: effect }; },

@@ -98,11 +98,12 @@ export const bookEffects: Lesson = lazyLesson('book-effects', words => {
         say: t('lessonBookEffects:effect.say'),
         hint: t('lessonBookEffects:effect.hint'),
         at: [
-          { at: { text: ADD_EFFECT }, say: t('lessonBookEffects:effect.add'), done: view => Object.keys(recordOf(view, OATH_RECORD)?.effects ?? {}).length > 0 },
+          { at: { text: ADD_BUTTON }, say: t('lessonBookEffects:effect.add'), done: view => (recordOf(view, OATH_RECORD)?.bindings ?? []).length > 0 },
+          { at: { text: CALLS }, say: t('lessonBookEffects:effect.pick'), done: view => Object.keys(recordOf(view, OATH_RECORD)?.effects ?? {}).length > 0 },
           { at: { input: NAME }, say: t('lessonBookEffects:effect.name') },
         ],
         via: { text: OATH_RECORD },
-        done: view => Boolean(oath(view)) && (oath(view)?.[1].activation ?? 'manual') !== 'passive',
+        done: view => calls(view, OATH_RECORD, oath(view)) && (oath(view)?.[1].activation ?? 'manual') !== 'passive',
         traps: [{
           when: view => Boolean(shelfOf(view, OATH)),
           say: t('lessonBookEffects:effect.trap'),
@@ -118,19 +119,6 @@ export const bookEffects: Lesson = lazyLesson('book-effects', words => {
         via: [{ text: OATH }, { text: OATH_RECORD }],
         done: view => takes(view, oath(view), 2),
         result: () => t('lessonBookEffects:step.result'),
-      },
-      {
-        id: 'button',
-        chapter: OWN,
-        say: t('lessonBookEffects:button.say'),
-        hint: t('lessonBookEffects:button.hint'),
-        at: [
-          { at: { text: ADD_BUTTON }, say: t('lessonBookEffects:button.add'), done: view => (recordOf(view, OATH_RECORD)?.bindings ?? []).length > 0 },
-          { at: { text: CALLS }, say: t('lessonBookEffects:button.effect') },
-        ],
-        via: { text: OATH_RECORD },
-        done: view => calls(view, OATH_RECORD, oath(view)),
-        result: () => t('lessonBookEffects:button.result'),
       },
       {
         id: 'shelf',

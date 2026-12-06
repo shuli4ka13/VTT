@@ -13,7 +13,7 @@
   "chapter": {
     "own": {
       "title": "A record's own effect",
-      "sum": "“Blood Oath” has its own effect “Oath”: it takes 2 “Hit points”, and the record gives a button that calls it."
+      "sum": "“Blood Oath” has a button with its own effect “Oath”: it takes 2 “Hit points”, and the system rules don't know it."
     },
     "shelf": {
       "title": "A book-wide effect",
@@ -27,15 +27,16 @@
   "open": {
     "lead": "A book author can write an effect right inside a record: the system rules don't know it, and the record gives it to its owner as a button.",
     "say": "In the list on the left open “Blood Oath”.",
-    "result": "The record is open: on the right — how the player sees it."
+    "result": "The record is open; below it, “What the player sees” shows it on the sheet."
   },
   "effect": {
-    "say": "Give the record its own effect “Oath”.",
-    "hint": "The “Own effects” part is at the bottom of the record.",
-    "add": "In “Own effects” press “+ button effect”.",
+    "say": "Give the record a button with its own effect “Oath”.",
+    "hint": "An own effect is made right in the button: only this record knows it. Once made, it shows below in “Own effects”.",
+    "add": "In “Owner buttons” press “+ button”.",
+    "pick": "In “Calls the effect” choose “new — only on this record”.",
     "name": "Name the effect “Oath”.",
-    "trap": "“Oath” is in “Book-wide effects”, but it belongs to the record itself. Delete it there and make it in “Blood Oath”.",
-    "result": "“Blood Oath” has its own effect “Oath”."
+    "trap": "“Oath” is in “Book-wide effects”, but it belongs to the record itself. Delete it there and make it from the “Blood Oath” button.",
+    "result": "The “Blood Oath” button calls the record's own effect “Oath”."
   },
   "step": {
     "say": "Build a step in “Oath”: “Hit points” minus 2.",
@@ -43,14 +44,7 @@
     "addStep": "In the “Step” palette press “+ change”.",
     "field": "In “Which field” choose “Hit points”.",
     "amount": "Click “How much” and type 2 — Enter keeps it.",
-    "result": "“Oath” takes 2 “Hit points”."
-  },
-  "button": {
-    "say": "Give the record a button that calls “Oath”.",
-    "hint": "A record's own effect shows in the “Calls the effect” list only on that record's own button.",
-    "add": "Press “+ own button on this record”.",
-    "effect": "In “Calls the effect” choose “Oath”.",
-    "result": "“Blood Oath” has an “Oath” button — see it on the right."
+    "result": "“Oath” takes 2 “Hit points”; in “What the player sees” the record now has a button."
   },
   "shelf": {
     "lead": "An effect several records need goes to “Book-wide effects”: every record of this book sees it.",
@@ -70,9 +64,9 @@
   },
   "use": {
     "say": "Give the record “Dash” a button that calls “Fatigue”.",
-    "hint": "A shared effect shows in “Calls the effect” on the button of any record of the book.",
+    "hint": "A shared effect shows in “Calls the effect” on the button of any record of the book — no need to make a new one.",
     "open": "In the list on the left open “Dash”.",
-    "add": "Press “+ own button on this record”.",
+    "add": "Press “+ button”.",
     "effect": "In “Calls the effect” choose “Fatigue”.",
     "result": "“Dash” calls the shared “Fatigue”."
   },
