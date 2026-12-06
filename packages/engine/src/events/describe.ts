@@ -4,6 +4,7 @@ import { veiled, turnWord } from '../words/veil.ts';
 import { translateFormula, NEUTRAL_WORDS, RU_WORDS } from '../formula/words.ts';
 import { loopOf } from '../engine/steps/each.ts';
 import { effectLabelOf } from './actions.ts';
+import { bookView } from '../model/book-view.ts';
 import { breakReasonWord, registry as stepRegistry, splitsTargets } from '../engine/steps/index.ts';
 import { cellSaid, outcomeWords, partSaid, rollTitle as titleOf, tagSaid } from '../engine/roll-tags.ts';
 import type { System, Sheet, Compendium } from '../model/types.ts';
@@ -98,8 +99,9 @@ export function rollLine(row: CardRoll): string {
 
 export function describeParts(
   entry: { fromId: string; toId: string; report: any },
-  system: System, sheets: Sheet[], compendium?: Compendium | null,
+  raw: System, sheets: Sheet[], compendium?: Compendium | null,
 ): { head: string; lines: string[]; card: Card | null; ahead: Ahead | null } {
+  const system = bookView(raw, compendium);
   const nameOf = (id: string) => sheets.find(s => s.id === id)?.name ?? id;
   const label = String(entry.report.label ?? '') || effectLabelOf(system, entry.report.effect);
   const head = isNobody(entry.toId)

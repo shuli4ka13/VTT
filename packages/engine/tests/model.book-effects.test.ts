@@ -5,6 +5,7 @@ import { bookView, withBook } from '../src/model/book-view.ts';
 import { lintCompendium, lintSystem, describeWhere } from '../src/model/lint.ts';
 import { migrateSheets } from '../src/model/versions.ts';
 import { flattenSystem } from '../src/model/inherit.ts';
+import { describeParts } from '../src/events/describe.ts';
 import type { Compendium, Effect, Sheet, System } from '../src/model/types.ts';
 
 const raw = SAMPLE_WORLDS.find(w => w.system.id === 'dnd5e')!;
@@ -42,6 +43,11 @@ group('свой эффект записи: правила его не знают
       sheets: [sheetOf('doran'), sheetOf('sil')], actionId: 'bless_spell:0', fromId: 'doran', toIds: ['sil'], inputs: { slot: 1 },
     });
     ok(wears(out.sheets.find(s => s.id === 'sil'), 'blessed'), 'Сил благословлён');
+  });
+
+  test('журнал по сырой паре называет свой эффект записи подписью, а не ключом', () => {
+    const { head } = describeParts({ fromId: 'doran', toId: 'doran', report: { effect: 'blessed' } }, flattenSystem(raw.system), [sheetOf('doran')], raw.compendium);
+    ok(head.includes('Благословлён') && !head.includes('blessed'), head);
   });
 
   test('книга образца чиста', () => {
