@@ -294,5 +294,19 @@
     "cols_few": "{{count}} колонки",
     "cols_many": "{{count}} колонок",
     "cols_other": "{{count}} колонки"
+  },
+  "reading": {
+    "title": "Как набор читают",
+    "sub": "Эффект «{{effect}}», шаг «{{step}}»",
+    "subBare": "Эффект «{{effect}}»",
+    "record": "вещь в руке",
+    "recordText": "{{label}} → {{prop}}: {{row}}",
+    "via": "справочник «{{table}}»",
+    "viaText": "{{row}} → таблица «{{member}}»",
+    "input": "вход эффекта «{{label}}»",
+    "inputText": "{{value}} → строка {{row}}",
+    "result": "итог шага",
+    "resultText": "{{label}} {{value}}",
+    "note": "Пример: {{from}} — {{label}} {{value}}. Подсвечена строка, которую возьмёт шаг."
   }
 }

@@ -4,8 +4,8 @@ import { WidgetFields } from './widget-fields.tsx';
 import { IconPick } from '../../../ui/icon-pick.tsx';
 import type { CellValue } from '@vtt/schema';
 import { rowNames } from '../row-names.ts';
-import { blockLabel, familyColumnKeys, renameLayoutColumn, renameLayoutTable, retagFields, kindsFor, kindWord, isFormulaCell, onSheet, isSingle, holderOf, fieldsOf, withColumn, forgetFields, rowPieces, listUsers, isRange, tableKeyOf as keyOf, choiceTables, rowTables, numberTables, rowUsers, renameRow, renameRowInBook, asDice, toDice, tableColumnsOf, formTables, makeForm, formFit, moveIntoForm, takeOutOfForm, addFormTable, dropForm, renameFormColumn, renameColumnReadsInBook, takenKeys, isPlainRows } from '@vtt/engine';
-import type { RowPiece, TableColumn, Holder } from '@vtt/engine';
+import { blockLabel, familyColumnKeys, renameLayoutColumn, renameLayoutTable, retagFields, kindsFor, kindWord, isFormulaCell, onSheet, isSingle, holderOf, fieldsOf, withColumn, forgetFields, rowPieces, listUsers, isRange, tableKeyOf as keyOf, choiceTables, rowTables, numberTables, rowUsers, renameRow, renameRowInBook, asDice, toDice, tableColumnsOf, formTables, makeForm, formFit, moveIntoForm, takeOutOfForm, addFormTable, dropForm, renameFormColumn, renameColumnReadsInBook, takenKeys, isPlainRows, formReading } from '@vtt/engine';
+import type { RowPiece, TableColumn, Holder, FormReading } from '@vtt/engine';
 export { rowNames } from '../row-names.ts';
 import { Card, CardHead, Input, LabelInput, NumInput, Button, DangerButton, Fold, Select, Verdict, Empty, Field, Chip, TextArea } from '../../../ui/primitives.tsx';
 import { formulaAsLabels } from '../../../ui/formula-labels.ts';
@@ -26,7 +26,7 @@ import { usersOf, useUsage, insideTable } from '../usage.ts';
 import type { UsageIndex } from '../usage.ts';
 import { freeId, slugOf, useBook } from '../../../store/world.ts';
 import { useWorld } from '../../../store/world.ts';
-import { useState, useRef, useEffect, useId, useLayoutEffect } from 'react';
+import { useState, useRef, useEffect, useId, useLayoutEffect, useMemo } from 'react';
 import type { ReactNode } from 'react';
 import type { System, Table, TableRow, TableKey } from '@vtt/schema';
 import { StagesEditor } from '../stages-editor.tsx';
@@ -332,6 +332,8 @@ function FormView({ id, form, members, current, system, editSystem, onChoose }: 
   };
   const column = form.columns.find(c => c.key === picked);
   const [key, table] = current ?? [];
+  const compendium = useBook();
+  const reading = useMemo(() => (key ? formReading(system, compendium, id, key) : null), [system, compendium, id, key]);
   const editTable = (change: (draft: Table) => void) => editSystem(draft => {
     const target = key ? draft.tables?.[key] : undefined;
     if (target) change(target);
@@ -375,7 +377,7 @@ function FormView({ id, form, members, current, system, editSystem, onChoose }: 
                 <Button size="sm" variant="danger" onClick={() => editSystem(draft => takeOutOfForm(draft, key))}>{t('form.leave')}</Button>
               </span>
             </div>
-            <Rows id={key} table={table} system={system} edit={editTable} editSystem={editSystem} picked={null} onPick={() => {}} />
+            <Rows id={key} table={table} system={system} edit={editTable} editSystem={editSystem} picked={null} onPick={() => {}} {...(reading?.at !== undefined ? { mark: reading.at } : {})} />
           </div>
         ) : <span className="faint">{t('form.noTables')}</span>}
       </div>
@@ -423,7 +425,36 @@ function FormView({ id, form, members, current, system, editSystem, onChoose }: 
           )}
         </div>
       </aside>
+      {reading ? <FormReadingPanel reading={reading} /> : null}
     </div>
+  );
+}
+
+const READING_TONES = ['record', 'via', 'input', 'result'] as const;
+
+function FormReadingPanel({ reading }: { reading: FormReading }) {
+  const t = useT('tables');
+  const points: { tone: (typeof READING_TONES)[number]; cap: string; text: string }[] = [
+    ...(reading.record ? [{ tone: 'record' as const, cap: t('reading.record'), text: t('reading.recordText', { label: reading.record.label, prop: reading.record.prop, row: reading.record.row }) }] : []),
+    ...(reading.via ? [{ tone: 'via' as const, cap: t('reading.via', { table: reading.via.table }), text: t('reading.viaText', { row: reading.via.row, member: reading.via.member }) }] : []),
+    ...(reading.input ? [{ tone: 'input' as const, cap: t('reading.input', { label: reading.input.label }), text: t('reading.inputText', { value: String(reading.input.value), row: reading.input.row }) }] : []),
+    ...(reading.result ? [{ tone: 'result' as const, cap: t('reading.result'), text: t('reading.resultText', { label: reading.result.label, value: String(reading.result.value) }) }] : []),
+  ];
+  const from = reading.record?.label ?? reading.effect;
+  return (
+    <section className="form-reading">
+      <CardHead title={t('reading.title')} />
+      <span className="faint">{reading.step ? t('reading.sub', { effect: reading.effect, step: reading.step }) : t('reading.subBare', { effect: reading.effect })}</span>
+      <ol className="form-reading__chain">
+        {points.map(point => (
+          <li key={point.tone} className={`form-reading__point form-reading__point--${point.tone}`}>
+            <span className="faint">{point.cap}</span>
+            <strong>{point.text}</strong>
+          </li>
+        ))}
+      </ol>
+      {reading.input ? <span className="faint form-reading__note">{t('reading.note', { from, label: reading.input.label, value: String(reading.input.value) })}</span> : null}
+    </section>
   );
 }
 
@@ -850,7 +881,8 @@ function applyPatch(c: TableColumn, patch: ColumnPatch): void {
 const defaultWidth = (column?: TableColumn): number =>
   (!column ? 200 : column.expr !== undefined ? 360 : column.kind === 'choice' && column.many ? 220 : 150);
 
-function Rows({ id, table, system, edit, editSystem, picked, onPick }: {
+function Rows({ id, table, system, edit, editSystem, picked, onPick, mark }: {
+  mark?: number;
   picked: string | null;
   onPick: (key: string | null, toGeneral?: boolean) => void;
   id: string;
@@ -936,8 +968,9 @@ function Rows({ id, table, system, edit, editSystem, picked, onPick }: {
 
       <SheetGrid id={`table.${id}`} columns={[...gridColumns, ...ownColumns]} tailHead={shared ? null : <span data-guide="add-column"><Button size="sm" variant="ghost" title={t('rows.addColumn')} onClick={addColumn}>+</Button></span>}>
           {rows.map((row, i) => (
+            <div key={i} className={`row-line${mark === i ? ' row-line--marked' : ''}`}>
             <RowCells
-              key={i} tableId={id} row={row} at={i} rowKey={key} columns={columns} system={system} placed={placed}
+              tableId={id} row={row} at={i} rowKey={key} columns={columns} system={system} placed={placed}
               users={key === 'range' ? [] : rowUsers(system, id, row.value, compendium).map(u => u.text)}
               onRename={to => (row.value === undefined || row.value === ''
                 ? edit(draft => { const target = draft.rows?.[i]; if (target) target.value = to as never; })
@@ -958,6 +991,7 @@ function Rows({ id, table, system, edit, editSystem, picked, onPick }: {
               ))) : undefined}
               where={column => `${table.label || id} · «${String(row.value ?? `${row.from}–${row.to}`)}» · ${column.label || column.key}`}
             />
+            </div>
           ))}
       </SheetGrid>
 

@@ -286,5 +286,19 @@
     "rows_other": "{{count}} rows",
     "cols_one": "{{count}} column",
     "cols_other": "{{count}} columns"
+  },
+  "reading": {
+    "title": "How the set is read",
+    "sub": "Effect “{{effect}}”, step “{{step}}”",
+    "subBare": "Effect “{{effect}}”",
+    "record": "item in hand",
+    "recordText": "{{label}} → {{prop}}: {{row}}",
+    "via": "reference “{{table}}”",
+    "viaText": "{{row}} → table “{{member}}”",
+    "input": "effect input “{{label}}”",
+    "inputText": "{{value}} → row {{row}}",
+    "result": "step result",
+    "resultText": "{{label}} {{value}}",
+    "note": "Example: {{from}} — {{label}} {{value}}. The row the step will take is highlighted."
   }
 }
