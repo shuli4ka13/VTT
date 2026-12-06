@@ -140,7 +140,7 @@ export function SheetTab() {
           <div className="sheet-add"><AddDashed onClick={() => setAdding('empty')}>{t('tab.addBlock')}</AddDashed></div>
         </>
       ) : null}
-      <Dialog open={adding !== null} title={t('add.title')} label={t('tab.lookup')} onClose={() => setAdding(null)} wide>
+      <Dialog open={adding !== null} title={t('add.title')} sub={t('add.sub')} label={t('tab.lookup')} onClose={() => setAdding(null)} wide>
         <div className="under-tabs" role="tablist">
           {(['empty', 'ready'] as const).map(key => (
             <button key={key} type="button" role="tab" aria-selected={adding === key}

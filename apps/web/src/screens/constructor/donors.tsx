@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useWorld } from '../../store/world.ts';
 import { bring, undoFresh, useCurrentFresh } from '../../store/fresh.ts';
-import { Select, Empty, Fold, Button } from '../../ui/primitives.tsx';
+import { Select, Empty, Fold, Button, SettingRow } from '../../ui/primitives.tsx';
 import type { System, Effect } from '@vtt/schema';
 import { SAMPLE_SYSTEMS, PIECES, bringPiece, donorOf, takePiece } from '@vtt/engine/samples';
 import { bringIn, blockParts, closure, blockLine, launchOf, LAUNCHES, fieldsOf, fieldOf, NO_BLOCK, blockLabel } from '@vtt/engine';
@@ -24,21 +24,26 @@ export function DonorPalette({ kind }: { kind: 'blocks' | 'effects' }) {
   return (
     <div className="stack">
       <FreshNote />
-      <CoreSetButton />
-      <Select
-        value={donorId}
-        options={[['*', t('donors.all')], ...DONORS.map(d => [d.id ?? '', d.name ?? ''] as const)] as never}
-        onChange={setDonorId}
-      />
+      <div className="donor-from">
+        <SettingRow label={t('donors.from')}>
+          <Select
+            value={donorId}
+            options={[['*', t('donors.all')], ...DONORS.map(d => [d.id ?? '', d.name ?? ''] as const)] as never}
+            onChange={setDonorId}
+          />
+        </SettingRow>
+        <CoreSetButton />
+      </div>
       {donors.map(donor => (
         <div key={donor.id} className="stack stack--tight">
-          <span className="field__label">{donor.name}</span>
+          {donorId === '*' ? <span className="field__label">{donor.name}</span> : null}
           <Pieces donor={donor} />
           <Fold title={kind === 'blocks' ? t('donors.blocks') : t('donors.effects')}>
             {kind === 'blocks' ? <Blocks donor={donor} /> : <Effects donor={donor} />}
           </Fold>
         </div>
       ))}
+      {kind === 'blocks' ? <p className="faint">{t('donors.blocksNote')}</p> : null}
     </div>
   );
 }
@@ -111,7 +116,9 @@ function Pieces({ donor }: { donor: System }) {
   if (!pieces.length) return null;
 
   return (
-    <div className="palette">
+    <div className="stack stack--tight">
+    <span className="field__label">{t('donors.sets')}</span>
+    <div className="palette palette--rows">
       {pieces.map(({ piece, added, standing, own }) => (
         <button
           key={piece.id}
@@ -126,8 +133,10 @@ function Pieces({ donor }: { donor: System }) {
           <span className="card__sub card__sub--clamp">
             {standing === 'new' ? piece.hint : standing === 'own' && own ? ownWords(partLabel(system, own)) : t('donors.already')}
           </span>
+          {added.length ? <span className="donor-take">{t('donors.take')}</span> : null}
         </button>
       ))}
+    </div>
     </div>
   );
 }
@@ -146,7 +155,7 @@ function Blocks({ donor }: { donor: System }) {
   }, [donor]);
 
   return (
-    <div className="palette">
+    <div className="palette palette--rows">
       {blocks.map(([group, count]) => {
         const fields = fieldsOf(donor).filter(f => (f.placements ?? []).some(place => blockLine(donor, place.group).includes(group)));
         const standing = fieldsStanding(system, donor, fields);
@@ -171,6 +180,7 @@ function Blocks({ donor }: { donor: System }) {
               {standing === 'same' ? t('donors.already') : standing === 'own' ? ownWords(blockLabel(donor, group)) : t('donors.fields', { n: count })}
               {!already && brings.length > 1 ? ` · ${t('donors.moreBlocks', { count: brings.length - 1 })}` : ''}
             </span>
+            {already ? null : <span className="donor-take">{t('donors.take')}</span>}
           </button>
         );
       })}
@@ -192,7 +202,7 @@ function Effects({ donor }: { donor: System }) {
   };
 
   return (
-    <div className="palette">
+    <div className="palette palette--rows">
       {list.map(([id, effect]) => {
         const standing = effectStanding(system, donor, id);
         const already = standing !== 'new';
@@ -209,6 +219,7 @@ function Effects({ donor }: { donor: System }) {
             <span className="card__sub">
               {standing === 'same' ? t('donors.already') : standing === 'own' ? ownWords(effect.label ?? id) : `${effect.group ? blockLabel(donor, effect.group) : t('donors.mechanics')} · ${activationWord(effect)}`}
             </span>
+            {already ? null : <span className="donor-take">{t('donors.take')}</span>}
           </button>
         );
       })}

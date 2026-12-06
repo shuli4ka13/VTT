@@ -216,7 +216,8 @@
     "fields": "Fields",
     "fieldsHint": "One value each: hit points, level, name",
     "table": "From a table",
-    "tableHint": "Table rows on the sheet: skills, attributes"
+    "tableHint": "Table rows on the sheet: skills, attributes",
+    "sub": "«Empty» — your own fields or a table. «From samples» — a ready piece of another system with everything it reads."
   },
   "hint": {
     "idle": "Click a block to set it up. Click an empty spot to clear the selection.",

@@ -198,7 +198,11 @@
     "moreBlocks_other": "and {{count}} more blocks",
     "noEffects": "This donor has no effects",
     "mechanics": "Mechanics",
-    "own": "the system already has its own \"{{name}}\" — the ready-made one will not replace it"
+    "own": "the system already has its own \"{{name}}\" — the ready-made one will not replace it",
+    "from": "Take from",
+    "sets": "Sets",
+    "take": "Take",
+    "blocksNote": "The piece goes to the end of the sheet; you can drag it later."
   },
   "effectPick": {
     "empty": "— which effect —",
