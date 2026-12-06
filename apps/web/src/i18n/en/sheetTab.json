@@ -155,7 +155,15 @@
     },
     "later": "{{views}} appear once the field has {{what}}.",
     "needs": "needs: {{what}}",
-    "miniDie": "d6"
+    "miniDie": "d6",
+    "looks": "How it looks",
+    "inBlock": "in the block “{{block}}”",
+    "keeps": "What it keeps",
+    "keepsSingle": "a field · each hero has their own",
+    "keepsColumn_one": "a table column — shared by {{count}} row",
+    "keepsColumn_other": "a table column — shared by {{count}} rows",
+    "savedNow": "Saved at once",
+    "done": "Done"
   },
   "row": {
     "title": "Row “{{name}}”",

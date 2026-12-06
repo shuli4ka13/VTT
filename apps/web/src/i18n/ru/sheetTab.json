@@ -155,7 +155,17 @@
     },
     "later": "{{views}} появятся, когда у поля будет {{what}}.",
     "needs": "нужно: {{what}}",
-    "miniDie": "к6"
+    "miniDie": "к6",
+    "looks": "Как выглядит",
+    "inBlock": "в блоке «{{block}}»",
+    "keeps": "Что хранит",
+    "keepsSingle": "поле · у каждого героя своё",
+    "keepsColumn_one": "колонка таблицы — общая для {{count}} строки",
+    "keepsColumn_few": "колонка таблицы — общая для {{count}} строк",
+    "keepsColumn_many": "колонка таблицы — общая для {{count}} строк",
+    "keepsColumn_other": "колонка таблицы — общая для {{count}} строки",
+    "savedNow": "Сохраняется сразу",
+    "done": "Готово"
   },
   "row": {
     "title": "Строка «{{name}}»",

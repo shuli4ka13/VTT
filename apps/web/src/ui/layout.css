@@ -903,3 +903,13 @@ button.origin:hover { border-color: var(--accent); color: var(--text); }
 .call-row__head > .field { flex: 1 1 auto; min-width: 0; }
 .call-row__links { display: inline-flex; gap: var(--s-1); margin-left: auto; }
 .call-row__links .btn { color: var(--accent-strong); }
+
+.field-props { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-6); align-items: start; }
+.field-props__col { display: flex; flex-direction: column; gap: var(--s-3); min-width: 0; }
+.field-props__head { display: flex; align-items: baseline; gap: var(--s-3); flex-wrap: wrap; margin: 0; font-family: var(--font-head); font-size: var(--fs-4); }
+.field-props__note { font-family: var(--font); font-size: var(--fs-2); font-weight: 400; color: var(--text-muted); }
+.field-props__col > .card { padding: 0; border: 0; box-shadow: none; background: transparent; }
+.field-props__foot { display: flex; align-items: center; gap: var(--s-3); padding-top: var(--s-4); margin-top: var(--s-2); border-top: 1px solid var(--hairline); }
+@media (max-width: 900px) { .field-props { grid-template-columns: minmax(0, 1fr); } }
+.field-props__col--one > .field > .field__label { display: none; }
+.field-props .card__sub { display: none; }

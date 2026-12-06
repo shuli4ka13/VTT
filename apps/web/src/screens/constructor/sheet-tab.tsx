@@ -240,35 +240,47 @@ function ViewPanel({ field, system }: { field: FieldModel; system: System }) {
   const block = activeIn && homes.includes(activeIn) ? activeIn : homes[0];
   const view = (field.placements ?? []).find(place => place.group === block)?.control;
 
+  const rows = (table.rows ?? []).length;
   return (
     <>
-      {block ? (
-        <Card>
-          <BlockViewField tableId={field.home} column={column} system={system} block={block} {...(field.cell ? { cell: field.cell.row } : {})} />
-          {field.cell ? <BlockViewField tableId={field.home} column={column} system={system} block={block} row={field.cell.row} /> : null}
-          {homes.length > 1 ? <span className="faint">{t('view.alsoIn', { blocks: homes.filter(h => h !== block).join(', ') })}</span> : null}
-        </Card>
-      ) : <span className="faint">{t('view.nowhere')}</span>}
-      <TableColumnCard id={field.home} table={table} column={column} system={system}
-        bounds={!(view && takesBounds(view.kind, column))}
-        edit={change => editSystem(draft => { const target = draft.tables?.[field.home]; if (target) change(target); })}
-        onClose={() => pick({ activeFieldTag: null })} />
-      <div className="inline inline--tight">
+      <div className="field-props">
+        <section className={field.cell ? 'field-props__col' : 'field-props__col field-props__col--one'} aria-label={t('view.looks')}>
+          <h3 className="field-props__head">{t('view.looks')}{block ? <span className="field-props__note">{t('view.inBlock', { block: blockLabel(system, block) })}</span> : null}</h3>
+          {block ? (
+            <>
+              <BlockViewField tableId={field.home} column={column} system={system} block={block} {...(field.cell ? { cell: field.cell.row } : {})} />
+              {field.cell ? <BlockViewField tableId={field.home} column={column} system={system} block={block} row={field.cell.row} /> : null}
+              {homes.length > 1 ? <span className="faint">{t('view.alsoIn', { blocks: homes.filter(h => h !== block).map(h => blockLabel(system, h)).join(', ') })}</span> : null}
+            </>
+          ) : <span className="faint">{t('view.nowhere')}</span>}
+        </section>
+        <section className="field-props__col" aria-label={t('view.keeps')}>
+          <h3 className="field-props__head">{t('view.keeps')}<span className="field-props__note">{isSingle(table) ? t('view.keepsSingle') : t('view.keepsColumn', { count: rows })}</span></h3>
+          <TableColumnCard id={field.home} table={table} column={column} system={system}
+            bounds={!(view && takesBounds(view.kind, column))}
+            edit={change => editSystem(draft => { const target = draft.tables?.[field.home]; if (target) change(target); })}
+            onClose={() => pick({ activeFieldTag: null })} />
+        </section>
+      </div>
+      <div className="field-props__foot">
         {field.cell ? (
-          <>
-            <Button size="sm" onClick={() => pick({ activeSheetTable: field.home, activeFieldTag: null })}>
-              {t('view.openTable', { name: table.label || field.home })}
-            </Button>
-            <DangerButton size="sm" onConfirm={() => {
-              editSystem(draft => { const target = draft.tables?.[field.home]; if (target) delete target.owner; });
-              pick({ activeFieldTag: null });
-            }}>{t('view.removeTable')}</DangerButton>
-          </>
+          <DangerButton size="sm" onConfirm={() => {
+            editSystem(draft => { const target = draft.tables?.[field.home]; if (target) delete target.owner; });
+            pick({ activeFieldTag: null });
+          }}>{t('view.removeTable')}</DangerButton>
+        ) : null}
+        <span className="spacer" />
+        {field.cell ? (
+          <Button size="sm" onClick={() => pick({ activeSheetTable: field.home, activeFieldTag: null })}>
+            {t('view.openTable', { name: table.label || field.home })}
+          </Button>
         ) : (
           <Button size="sm" onClick={() => pick({ activeTab: 'dictionaries', activeFieldTag: field.tag })}>
             {t(isSingle(table) ? 'view.rulesField' : 'view.rulesColumn', { name: field.label })}
           </Button>
         )}
+        <span className="faint">{t('view.savedNow')}</span>
+        <Button size="sm" variant="primary" onClick={() => pick({ activeFieldTag: null })}>{t('view.done')}</Button>
       </div>
     </>
   );
