@@ -342,6 +342,7 @@ describe('CompendiumScreen: свои эффекты записи', () => {
         ],
       },
       activeRecordId: 'sword',
+      origin: { mode: 'compendium' },
     }));
   });
 
@@ -382,5 +383,12 @@ describe('CompendiumScreen: свои эффекты записи', () => {
     const labels = Object.values(state.compendium.records!.find(r => r.id === 'sword')!.effects ?? {}).map(e => e.label);
     expect(labels).toContain('Сияние');
     expect(Object.keys(state.system.effects)).toHaveLength(0);
+  });
+  it('редактор своего эффекта не заводит новую плату в правилах — автор книги систему не правит', () => {
+    renderOpen(<CompendiumScreen />);
+    fireEvent.click(screen.getByText('+ эффект кнопкой'));
+    const labels = [...document.querySelectorAll<HTMLElement>('.combo input')].flatMap(box => comboOptions(box).map(item => item.label));
+    expect(labels).toContain('+ плата');
+    expect(labels).not.toContain('+ новая плата…');
   });
 });

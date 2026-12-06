@@ -240,9 +240,10 @@ export function WhileWhen({ id, effect, system, edit, only }: {
 }) {
   const t = useT('effects');
   const editSystem = useWorld(s => s.editSystem);
+  const ownSystem = useWorld(s => s.origin.mode) !== 'compendium';
   const modifiers = effect.modifiers ?? [];
   const list = useModifierRows({
-    system, editSystem, modifiers, named: true,
+    system, ...(ownSystem ? { editSystem } : {}), modifiers, named: true,
     onEdit: change => edit(draft => { change(draft.modifiers ??= []); if (!draft.modifiers.length) delete draft.modifiers; }),
   });
   const absent = HOOKS.filter(({ turn }) => effect[turn] === undefined);
