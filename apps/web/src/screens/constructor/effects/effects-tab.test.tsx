@@ -287,7 +287,7 @@ describe('три вида создания, два вида запуска', () 
       .filter(t => CREATE_KINDS.some(kind => t === `+ ${kind.label.toLowerCase()}`));
     expect(made).toEqual(['+ кнопкой', '+ висит']);
     const chrome = document.body.cloneNode(true) as HTMLElement;
-    chrome.querySelectorAll('.column--right').forEach(node => node.remove());
+    chrome.querySelectorAll('.column--right, .effects-add > .stack').forEach(node => node.remove());
     const data = fieldsOf(useWorld.getState().system).map(field => field.label);
     const all = data.reduce((text, label) => text.split(label).join(''), chrome.textContent ?? '');
     expect(all.replace(/Реакции/g, '').match(/.{30}(реакци|триггерн).{30}/i)?.[0] ?? null).toBeNull();

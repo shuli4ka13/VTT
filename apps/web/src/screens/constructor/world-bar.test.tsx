@@ -168,10 +168,10 @@ describe('шапка на узком экране', () => {
     Reflect.deleteProperty(window, 'matchMedia');
   });
 
-  it('на виду «Проблемы» и «Опубликовать», остальное — в меню «⋯»; Esc и касание вне закрывают, выбор пункта тоже', () => {
+  it('на виду «Опубликовать», «Проблемы» и остальное — в меню «⋯»; Esc и касание вне закрывают, выбор пункта тоже', () => {
     bar();
     expect(screen.getByRole('button', { name: 'Опубликовать' })).toBeTruthy();
-    expect(document.querySelector('.appbar__row > [data-guide="problems"] button')).toBeTruthy();
+    expect(document.querySelector('.appbar__row > [data-guide="problems"] button')).toBeNull();
     expect(screen.queryByText('сменить систему')).toBeNull();
     expect(screen.queryByText(/язык:/)).toBeNull();
     const more = screen.getByRole('button', { name: 'ещё' });
@@ -182,6 +182,7 @@ describe('шапка на узком экране', () => {
     expect(more.getAttribute('aria-expanded')).toBe('true');
     expect(screen.getByText('сменить систему')).toBeTruthy();
     expect(screen.getByText(/язык:/)).toBeTruthy();
+    expect(document.querySelector('.bar-menu__list [data-guide="problems"] button')).toBeTruthy();
 
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByText('сменить систему')).toBeNull();
