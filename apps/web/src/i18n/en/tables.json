@@ -48,11 +48,11 @@
     "add": "+ table set",
     "newName": "New set",
     "valueColumn": "Value",
-    "columns": "Set columns",
+    "columns": "Columns",
     "name": "Set name",
     "rowKind": "Row kind",
     "namePlaceholder": "what the set is called",
-    "addTable": "+ table in the set",
+    "addTable": "+ table",
     "shared": "Columns are shared by the set “{{name}}”",
     "open": "open the set",
     "make": "Make a set from this table",
@@ -62,7 +62,14 @@
     "takeOut": "Take out of the set",
     "takeAll": "Take all out",
     "takeAllTitle": "The tables become ordinary, each with its own copy of the columns",
-    "deleteTitle": "delete the empty set"
+    "deleteTitle": "delete the empty set",
+    "common": "Shared by the whole set",
+    "rename": "Rename",
+    "leave": "Take out of the set",
+    "noTables": "No tables in the set yet",
+    "addColumn": "+ column in all tables",
+    "count_one": "set · {{count}} table",
+    "count_other": "set · {{count}} tables"
   },
   "list": {
     "title": "Tables",
@@ -279,5 +286,19 @@
     "rows_other": "{{count}} rows",
     "cols_one": "{{count}} column",
     "cols_other": "{{count}} columns"
+  },
+  "reading": {
+    "title": "How the set is read",
+    "sub": "Effect “{{effect}}”, step “{{step}}”",
+    "subBare": "Effect “{{effect}}”",
+    "record": "item in hand",
+    "recordText": "{{label}} → {{prop}}: {{row}}",
+    "via": "reference “{{table}}”",
+    "viaText": "{{row}} → table “{{member}}”",
+    "input": "effect input “{{label}}”",
+    "inputText": "{{value}} → row {{row}}",
+    "result": "step result",
+    "resultText": "{{label}} {{value}}",
+    "note": "Example: {{from}} — {{label}} {{value}}. The row the step will take is highlighted."
   }
 }

@@ -263,4 +263,16 @@ describe('«Насколько хорошо вышло»: проба на обр
     expect(caught.some(one => one === 'не ловит')).toBe(true);
     expect(caught.filter(one => one !== 'не ловит').every(one => / из 7$/.test(one ?? ''))).toBe(true);
   });
+  it('Warhammer: «Что отдаёт эффектам» — пройден словом, степени числом, ступень названием, а не одна сводка в трёх строках', () => {
+    const world = LITE_WORLDS.find(one => one.system.rolls?.proverka?.degrees)!;
+    const system = structuredClone(world.system) as System;
+    render(<RollsSection system={system} editSystem={change => change(system as never)} />);
+    openRows();
+    fireEvent.click([...document.body.querySelectorAll('button')].find(b => b.textContent?.includes('Проверка'))!);
+    const out = document.body.querySelector<HTMLElement>('.roll-trial__out')!;
+    const cell = (label: string) => [...out.querySelectorAll('tr')].find(tr => tr.querySelector('td')?.textContent === label)!.querySelectorAll('td')[1]!.textContent;
+    expect(cell('пройден')).toMatch(/^(да|нет)$/);
+    expect(cell('степени')).toMatch(/^-?\d+$/);
+    expect(cell('ступень')).not.toMatch(/степеней|·/);
+  });
 });

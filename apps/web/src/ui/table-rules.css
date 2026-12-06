@@ -13,3 +13,35 @@
 .form-head__name, .form-head__kind { display: flex; flex-direction: column; gap: var(--s-2); min-width: 0; }
 .form-head__name { flex: 1 1 280px; }
 .form-head__kind { flex: 0 1 220px; min-width: 160px; }
+
+.form-view { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: var(--s-4); align-items: start; }
+.form-view__main, .form-view__side { background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--r-3); padding: var(--s-4); display: flex; flex-direction: column; gap: var(--s-3); min-width: 0; }
+.form-view__tabs { flex-wrap: wrap; align-items: center; }
+.form-view__link { border: 0; background: transparent; color: var(--accent); font: inherit; cursor: pointer; padding: 0 var(--s-3); text-align: left; }
+.form-view__link:hover { color: var(--accent-strong); text-decoration: underline; }
+.form-view__tabs .form-view__link { height: 36px; }
+.form-view__table { display: flex; flex-direction: column; gap: var(--s-3); min-width: 0; }
+.form-view__head { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; }
+.form-view__name { font-weight: 600; }
+.form-view__acts { margin-left: auto; display: inline-flex; gap: var(--s-2); }
+.form-view__cols { display: flex; flex-direction: column; border-top: 1px solid var(--hairline); }
+.form-view__col { display: flex; justify-content: space-between; gap: var(--s-3); border: 0; border-bottom: 1px solid var(--hairline); background: transparent; font: inherit; color: var(--text); padding: var(--s-2) 0; cursor: pointer; text-align: left; }
+.form-view__col:hover, .form-view__col--on { color: var(--accent); }
+.form-view__foot { border-top: 1px solid var(--hairline); padding-top: var(--s-3); }
+@media (max-width: 900px) { .form-view { grid-template-columns: minmax(0, 1fr); } }
+
+.form-view .form-reading { grid-column: 2; background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--r-3); padding: var(--s-4); display: flex; flex-direction: column; gap: var(--s-3); min-width: 0; }
+.form-view__main { grid-column: 1; grid-row: 1 / span 2; }
+.form-reading__chain { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.form-reading__point { position: relative; display: flex; flex-direction: column; padding: 0 0 var(--s-3) var(--s-5); }
+.form-reading__point::before { content: ''; position: absolute; left: 3px; top: 6px; width: 9px; height: 9px; border-radius: 50%; background: var(--dot, var(--text-faint)); }
+.form-reading__point::after { content: ''; position: absolute; left: 7px; top: 16px; bottom: 0; width: 1px; background: var(--hairline); }
+.form-reading__point:last-child::after { display: none; }
+.form-reading__point--record { --dot: var(--ok); }
+.form-reading__point--via { --dot: var(--warn); }
+.form-reading__point--input { --dot: var(--accent); }
+.form-reading__point--result { --dot: var(--ink); }
+.form-reading__note { font-size: var(--fs-1); }
+.row-line { display: contents; }
+.row-line--marked :is(.input, input, .select) { background: var(--accent-soft); border-color: var(--accent-line); }
+@media (max-width: 900px) { .form-view .form-reading, .form-view__main { grid-column: 1; grid-row: auto; } }

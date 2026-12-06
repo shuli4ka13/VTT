@@ -13,7 +13,7 @@ import { useWorld, freeId, randomTag } from '../../store/world.ts';
 import { Columns } from '../../ui/layout.tsx';
 import { blockTree, type BlockNode } from '../constructor/block-tree.tsx';
 import {
-  Field, Empty, Verdict, DangerButton, LabelInput, Button, Select, AddDashed, Fold,
+  Field, Empty, Verdict, DangerButton, LabelInput, Button, Select, Fold,
 } from '../../ui/primitives.tsx';
 import { ModifiersEditor } from '../constructor/modifiers.tsx';
 import { RecordView, recordDetails } from '../../sheet/record-view.tsx';
@@ -89,7 +89,7 @@ export function CompendiumScreen() {
           ))}
         </div>
       ) : null}
-      <AddDashed onClick={() => { if (kinds.length === 1) add(kinds[0]![0], kinds[0]![1]); else setChoosing(open => !open); }}>{t('add.button')}</AddDashed>
+      <button type="button" className="book-list__new" onClick={() => { if (kinds.length === 1) add(kinds[0]![0], kinds[0]![1]); else setChoosing(open => !open); }}>{t('add.button')}</button>
     </div>
   );
 
@@ -170,7 +170,7 @@ export function CompendiumScreen() {
 }
 
 function BookEffects({ effects, system, compendium, none, onAdd }: {
-  effects: [string, Effect][]; system: System; compendium: Compendium; none: string; onAdd: (launch: LaunchKind) => void;
+  effects: [string, Effect][]; system: System; compendium: Compendium; none: string; onAdd?: (launch: LaunchKind) => void;
 }) {
   const t = useT('book');
   const pick = useWorld(s => s.pick);
@@ -194,10 +194,12 @@ function BookEffects({ effects, system, compendium, none, onAdd }: {
           })}
         </div>
       ) : <span className="faint">{none}</span>}
-      <div className="book-effects__add">
-        <button type="button" className="book-record__more" onClick={() => onAdd('manual')}>{t('record.effects.addButton')}</button>
-        <button type="button" className="book-record__more" onClick={() => onAdd('passive')}>{t('record.effects.addWorn')}</button>
-      </div>
+      {onAdd ? (
+        <div className="book-effects__add">
+          <button type="button" className="book-record__more" onClick={() => onAdd('manual')}>{t('record.effects.addButton')}</button>
+          <button type="button" className="book-record__more" onClick={() => onAdd('passive')}>{t('record.effects.addWorn')}</button>
+        </div>
+      ) : null}
     </>
   );
 }
@@ -239,10 +241,11 @@ function RecordEditor({ record, system: rules, compendium }: { record: Compendiu
   const kind = recordKindOf(system, record.table);
   const ownEffects = Object.entries(record.effects ?? {});
 
-  const addEffect = (launch: LaunchKind) => {
+  const newOwn = (launch: LaunchKind): string => {
     const made = newEffect(bookView(rules, compendium), launch);
     edit(draft => { (draft.effects ??= {})[made.key] = made.value; });
     setOpenEffect(made.key);
+    return made.key;
   };
 
   const edit = (change: (draft: CompendiumRecord) => void) => {
@@ -351,6 +354,7 @@ function RecordEditor({ record, system: rules, compendium }: { record: Compendiu
               system={system}
               recordKind={kind}
               {...(record.table ? { kindId: record.table } : {})}
+              onNewEffect={() => newOwn('manual')}
               onEdit={change => edit(draft => { const mine = draft.bindings?.[index]; if (mine) change(mine); })}
               onDelete={() => edit(draft => {
                 draft.bindings = (draft.bindings ?? []).filter((_, at) => at !== index);
@@ -366,6 +370,8 @@ function RecordEditor({ record, system: rules, compendium }: { record: Compendiu
               <b>{t('record.grants.title')}</b>
               <span className="faint">{t('record.grants.sub')}</span>
               <GrantsEditor system={system} value={record.grants} withArgs kindId={record.table}
+                createLabel={t('record.grants.newOwn')}
+                onCreate={() => { const key = newOwn('passive'); edit(draft => { draft.grants = [...(draft.grants ?? []), key]; }); }}
                 onChange={next => edit(draft => { if (next) draft.grants = next; else delete draft.grants; })} />
             </div>
             <div className="book-box">
@@ -383,8 +389,12 @@ function RecordEditor({ record, system: rules, compendium }: { record: Compendiu
             </div>
           </div>
 
-          <div className="book-record__part">{t('record.effects.title')} <span className="book-record__lead">{t('record.effects.sub')}</span></div>
-          <BookEffects effects={ownEffects} system={system} compendium={compendium} none={t('record.effects.none')} onAdd={addEffect} />
+          {ownEffects.length ? (
+            <>
+              <div className="book-record__part">{t('record.effects.title')} <span className="book-record__lead">{t('record.effects.sub')}</span></div>
+              <BookEffects effects={ownEffects} system={system} compendium={compendium} none={t('record.effects.none')} />
+            </>
+          ) : null}
         </>
       ) : null}
 

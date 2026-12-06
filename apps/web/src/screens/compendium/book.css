@@ -5,7 +5,8 @@
 .book-list__item.book-list__item--on { background: var(--ok-soft); box-shadow: inset 3px 0 0 var(--ok-strong); }
 .book-list__meta { font-size: var(--fs-1); color: var(--text-muted); }
 .book-list__add { display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-3) var(--s-4); }
-.book-list__add .add-dashed { width: 100%; }
+.book-list__new { align-self: flex-start; padding: 0; border: 0; background: transparent; color: var(--accent); font-weight: 500; cursor: pointer; }
+.book-list__new:hover { text-decoration: underline; }
 .book-list__kinds { display: flex; flex-direction: column; border: 1px solid var(--hairline); border-radius: var(--r-3); overflow: hidden; }
 .book-list__kind { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: var(--s-2) var(--s-3); border: 0; border-bottom: 1px solid var(--hairline); background: var(--surface); text-align: left; cursor: pointer; }
 .book-list__kind:last-child { border-bottom: 0; }

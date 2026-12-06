@@ -227,13 +227,14 @@ function RollTrial({ system, roll }: { system: System; roll: SystemRoll }) {
   const graded = roll.number === 'under' || roll.number === 'over' || Boolean(roll.success);
   const byEffect = <span className="faint">{t('trial.byEffect')}</span>;
   const kept = tried ? tried.card.kept ?? tried.card.hits ?? tried.card.dice.reduce((sum, die) => sum + die.value, 0) : 0;
+  const judged = tried?.card.judged;
   const rows: [string, React.ReactNode][] = tried ? [
     [t('trial.total'), tried.card.total],
     [t('trial.rolled'), kept],
     [t('trial.dice'), tried.card.dice.length],
-    [t('flow.passed'), self && graded ? (tried.card.verdict ?? '—') : byEffect],
-    [t('flow.margin'), self && (graded || roll.margin) ? (tried.card.verdict ?? '—') : byEffect],
-    [t('flow.degree'), self && degreesOf(roll) ? (tried.card.verdict ?? '—') : byEffect],
+    [t('flow.passed'), self && graded ? (judged?.success === undefined ? '—' : judged.success ? t('trial.yes') : t('trial.no')) : byEffect],
+    [t('flow.margin'), self && (graded || roll.margin) ? (judged?.margin ?? '—') : byEffect],
+    [t('flow.degree'), self && degreesOf(roll) ? (judged?.degree || '—') : byEffect],
     [t('trial.edited'), tried.card.edits.length ? t('trial.yes') : t('trial.no')],
   ] : [];
   const sign = (value: unknown) => (typeof value === 'number' && roll.number !== 'count' && roll.number !== 'sides' ? (value >= 0 ? `+${value}` : String(value)) : String(value ?? ''));
