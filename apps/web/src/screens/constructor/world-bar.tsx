@@ -154,7 +154,7 @@ export function SystemBar() {
   >{t(`publication.${origin.publication ?? 'draft'}`)}</span> : null;
   const versionView = !viewing && version !== null && origin.systemId && !origin.lesson ? <span className="muted">{t('publication.version', { n: version })}</span> : null;
   const noteView = note ? <span className={`worldbar__note ${note.bad ? 'field__error' : 'muted'}`} title={note.text}>{note.text}</span> : null;
-  const tabs = <Tabs value={tab} options={TAB_LIST} onChange={next => { useFormulaBar.getState().commit(); pick({ activeTab: next }); }} />;
+  const tabs = <Tabs value={tab} options={narrow ? TAB_LIST.map(one => (one.key === 'records' ? { key: one.key, label: t('bar.recordsShort') } : one)) : TAB_LIST} onChange={next => { useFormulaBar.getState().commit(); pick({ activeTab: next }); }} />;
   const misfitText = misfits.map(book => (book.mine
     ? t('misfit.mine', { title: book.title, problem: book.problems[0] ? `${book.problems[0].where}: ${book.problems[0].text}` : '' })
     : t('misfit.other', { title: book.title, author: book.authorName }))).join('; ');
@@ -182,11 +182,14 @@ export function SystemBar() {
   if (narrow) {
     return <><header className="appbar appbar--narrow">
       <div className="appbar__row">
-        {nameInput}
-        <span data-guide="problems"><ProblemsButton /></span>
+        <div className="appbar__id appbar__id--narrow">
+          {nameInput}
+          {viewing ? null : <span className={`appbar__sub worldbar__state${saving.kind === 'failed' ? ' field__error' : ''}`} title={details}>{saved}</span>}
+        </div>
         {publishButton}
         <PhoneMenu>
           {viewing ? null : <div className="bar-menu__item" data-keep-menu><UndoButtons /></div>}
+          <div className="bar-menu__item" data-keep-menu data-guide="problems"><ProblemsButton /></div>
           <NavLink className="bar-menu__item" role="menuitem" to="/" title={t('bar.brandTitle')}><Trans i18nKey="constructor:bar.brand" components={{ em: <em /> }} /></NavLink>
           <NavLink className="bar-menu__item" role="menuitem" to="/author/start">{t('bar.switch')}</NavLink>
           <button type="button" className="bar-menu__item" role="menuitem" title={t('bar.langTitle')} onClick={switchLang}>{t('bar.langButton', { name: langName(lang) })}</button>
