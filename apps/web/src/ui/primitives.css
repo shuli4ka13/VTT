@@ -789,14 +789,13 @@
 .flow-head { display: flex; align-items: flex-start; flex-wrap: wrap; gap: var(--s-2) var(--s-3); padding: var(--s-2) var(--s-3); min-width: 0; }
 .flow-head--bad { box-shadow: inset 3px 0 0 var(--danger); }
 .flow-head__word { font-family: var(--font-head); font-size: var(--fs-5); font-weight: 700; color: var(--cyan); white-space: nowrap; line-height: 32px; min-width: 7.5em; }
-.flow-block__foot, .flow-block__add { opacity: 0.55; transition: opacity 0.15s; }
-.flow-block:hover > .flow-block__foot, .flow-block__arm:hover > .flow-block__add, .flow-block__foot:focus-within, .flow-block__add:focus-within { opacity: 1; }
+.flow-block__add { opacity: 0.55; transition: opacity 0.15s; }
+.flow-block__arm:hover > .flow-block__add, .flow-block__add:focus-within { opacity: 1; }
 .flow-head .cond { flex: 1 1 320px; }
 .flow-block__arm { display: flex; flex-direction: column; gap: var(--s-3); margin: 0 var(--s-3) var(--s-3) var(--s-5); padding-left: var(--s-4); border-left: 2px solid color-mix(in srgb, var(--cyan) 35%, var(--border)); }
 .flow-block__arm > .card { border-top: 1px solid var(--border); border-left: 3px solid var(--dot, var(--border)); padding-top: var(--s-3); }
 .flow-block__add { display: flex; }
 .flow-block__add .select { width: auto; min-width: 120px; color: var(--text-muted); }
-.flow-block__foot { display: flex; gap: var(--s-2); padding: 0 var(--s-3) var(--s-2); }
 .flow-stop { display: flex; align-items: center; gap: var(--s-2) var(--s-3); flex-wrap: wrap; padding: var(--s-2) var(--s-3); border: 1px solid color-mix(in srgb, var(--danger) 40%, var(--border)); border-radius: 10px; background: color-mix(in srgb, var(--danger) 6%, transparent); }
 .flow-stop--bad { border-color: var(--danger); }
 .flow-stop__mark { color: var(--danger); font-size: 0.8em; }
@@ -812,9 +811,8 @@
 .flow-block--guard .flow-block__arm { flex-direction: row; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin: 0 var(--s-3) var(--s-2) var(--s-5); padding: var(--s-1) 0 var(--s-1) var(--s-4); }
 .flow-block--guard .flow-stop { flex: 1 1 320px; border: 0; background: transparent; padding: 0; }
 .flow-block--guard .flow-stop > .button, .flow-block--guard .flow-stop > button, .flow-block--guard .flow-stop > .spacer { display: none; }
-.flow-block--guard .flow-block__add, .flow-block--guard > .flow-block__foot { opacity: 0; }
-.flow-block--guard > .flow-block__foot { padding-top: 0; padding-bottom: var(--s-1); }
-.flow-block--guard:hover .flow-block__add, .flow-block--guard:hover > .flow-block__foot, .flow-block--guard:focus-within .flow-block__add, .flow-block--guard:focus-within > .flow-block__foot { opacity: 1; }
+.flow-block--guard .flow-block__add { opacity: 0; }
+.flow-block--guard:hover .flow-block__add, .flow-block--guard:focus-within .flow-block__add { opacity: 1; }
 .cond { display: flex; flex-direction: column; gap: var(--s-2); min-width: 0; }
 .cond--bare { flex-direction: row; flex-wrap: wrap; align-items: center; }
 .row > .cond { align-self: start; }

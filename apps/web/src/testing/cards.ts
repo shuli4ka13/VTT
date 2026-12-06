@@ -413,25 +413,20 @@ export const addToArm = (flow: HTMLElement, at: number, brick: string): void => 
 };
 
 export const addArm = (flow: HTMLElement, label: string): void => {
-  const foot = flow.querySelector<HTMLElement>(':scope > .flow-block__foot');
-  within(foot ?? headOf(flow, 0)).click(label);
+  within(headOf(flow, 0)).click(label);
 };
 
-export const isFused = (flow: HTMLElement): boolean => flow.classList.contains('flow-block--check');
-
-export const outcomeIf = (check: number, passed: boolean, root: ParentNode = document): number => {
+export const outcomeIf = (_check: number, passed: boolean, root: ParentNode = document): number => {
   within(root).click('+ если');
   const at = blocks(root).length - 1;
   within(headOf(block(at, root))).when(`Проверка — ${passed ? 'пройдена' : 'не пройдена'}`);
-  if (!isFused(block(at, root))) throw new Error(`блок по исходу шага ${check} не склеился с проверкой`);
   return at;
 };
 
-export const callIf = (step: number, called: string, outcome: string, root: ParentNode = document): number => {
+export const callIf = (_step: number, called: string, outcome: string, root: ParentNode = document): number => {
   within(root).click('+ если');
   const at = blocks(root).length - 1;
   within(headOf(block(at, root))).when(`${called} — ${outcome}`);
-  if (!isFused(block(at, root))) throw new Error(`блок по исходу шага ${step} не склеился с вызовом`);
   return at;
 };
 

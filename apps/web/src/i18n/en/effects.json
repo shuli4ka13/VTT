@@ -4,7 +4,6 @@
     "empty": "no steps yet — the effect does nothing",
     "abovePay": "above the “Cost” line: runs first, once",
     "belowPay": "below the “Cost” line: into the steps",
-    "degreesOf": "degrees of “{{name}}”",
     "degreesList": "degrees: {{list}}",
     "takeBlock": "take block “{{block}}” from “{{from}}”",
     "removed": "Removed {{step}}: {{name}}",
@@ -14,7 +13,6 @@
     "elseColon": "else:",
     "then": "then:",
     "dropArm": "remove branch",
-    "by": "By",
     "if": "If",
     "elseIf": "Else if",
     "stop": "stop",
@@ -31,7 +29,6 @@
     "gotIt": "got it",
     "addStep": "+ step",
     "addArmTitle": "Add a step to this branch",
-    "not": "not {{name}}",
     "payTitle": "Cost: the steps above run first. Not enough — the action does not happen, nothing changes.",
     "payWord": "Cost",
     "payHint": "not enough — the action does not happen"

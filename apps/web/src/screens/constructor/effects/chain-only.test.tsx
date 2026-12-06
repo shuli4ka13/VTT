@@ -81,7 +81,7 @@ describe('Chain: режим only', () => {
   it('на всём блоке рисует его целиком, как в форме', () => {
     render(<Only id="strike" only={{ from: 10, to: 17 }} />);
     const block = document.querySelector('.flow-block')!;
-    expect(block.classList.contains('flow-block--check')).toBe(true);
+    expect(block.querySelector(':scope > .flow-block__part > .flow-head')).not.toBeNull();
     expect(block.querySelector('.flow-block__arm')).not.toBeNull();
     expect(cards().length).toBeGreaterThan(2);
     expect(document.querySelectorAll('.flow-block').length).toBeGreaterThan(1);

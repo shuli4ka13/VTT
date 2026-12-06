@@ -106,20 +106,13 @@
   },
   "group": {
     "byOutcome": {
-      "hint": "Put a «By …» fork right after the step, by its result",
+      "hint": "Put an «If» right after the step, by its result",
       "add": "+ by result",
       "label": "by result"
     },
     "up": "up",
     "down": "down",
     "unknownType": "{{n}} · the engine does not know the type «{{type}}»",
-    "asIf": {
-      "by": "by result of {{by}}",
-      "named": "by result of «{{name}}»: {{outcome}}",
-      "plain": "by result: {{outcome}}",
-      "leadNamed": "by result of «{{name}}»:",
-      "leadPlain": "by result:"
-    },
     "card": {
       "label": "step «{{name}}»"
     },
@@ -176,13 +169,7 @@
     "cond": "Condition",
     "else": "Else",
     "blank": "no condition yet",
-    "hide": "collapse the step fields",
-    "show": "show the step fields",
-    "step": "step"
-  },
-  "outcome": {
-    "blank": "— what we check —",
-    "formula": "by formula…"
+    "byResult": "by result {{words}}"
   },
   "actions": {
     "keep": "only the fork — the steps stay"

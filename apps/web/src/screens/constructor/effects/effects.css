@@ -35,7 +35,7 @@ button.effects-table__row:hover { background: var(--accent-faint); }
 .effect-head--page .effect-head__more { background: var(--surface); border: 0; border-radius: var(--r-4); box-shadow: var(--shadow-1); padding: var(--s-4) var(--s-5); }
 .effect-head--page .effect-head__top .effect-head__name input { field-sizing: content; min-width: 6ch; max-width: 520px; }
 
-.step-plate { flex: none; width: 88px; text-align: center; font-size: var(--fs-1); font-weight: 600; padding: 3px 0; border-radius: var(--r-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: var(--surface-sunken); color: var(--text-2); }
+.step-plate { flex: none; width: 112px; text-align: center; font-size: var(--fs-1); font-weight: 600; padding: 3px 4px; box-sizing: border-box; border-radius: var(--r-1); white-space: nowrap; background: var(--surface-sunken); color: var(--text-2); }
 .step-plate--roll { background: var(--accent-soft); color: var(--accent-strong); }
 .step-plate--table { background: var(--warn-soft); color: var(--warn-strong); }
 .step-plate--check { background: var(--ask-soft); color: var(--ask); }
@@ -110,8 +110,8 @@ button.effects-table__row:hover { background: var(--accent-faint); }
 .effect-steps .flow-head:hover > .flow-head__actions, .effect-steps .flow-head:focus-within > .flow-head__actions { opacity: 1; }
 .effect-steps .flow-head:hover { background: var(--surface-sunken); }
 .effect-steps .flow-block__then { display: none; }
-.effect-steps .flow-block__add, .effect-steps .flow-block > .flow-block__foot { opacity: 0; }
-.effect-steps .flow-block:hover > .flow-block__foot, .effect-steps .flow-block__arm:hover > .flow-block__add, .effect-steps .flow-block__foot:focus-within, .effect-steps .flow-block__add:focus-within { opacity: 1; }
+.effect-steps .flow-block__add { opacity: 0; }
+.effect-steps .flow-block__arm:hover > .flow-block__add, .effect-steps .flow-block__add:focus-within { opacity: 1; }
 .effect-steps .flow-block__arm { margin: 0; padding-left: 0; border-left: 0; }
 .effect-steps .steps__split { padding: 5px 8px; gap: 10px; border-bottom: 1px solid var(--surface-sunken); }
 .effect-steps .steps__split-title { min-width: 88px; flex: none; text-align: center; padding-inline: 8px; font-size: var(--fs-1); font-weight: 600; padding-block: 3px; border-radius: var(--r-1); background: var(--surface-sunken); color: var(--text-2); white-space: nowrap; }
@@ -123,9 +123,8 @@ button.effects-table__row:hover { background: var(--accent-faint); }
 .effect-steps :is(.flow-block__arm, .steps__each) :is(.step-fold__row > .step-fold, .flow-head:not(.flow-head--card) .flow-head__cond) { margin-left: 18px; }
 .effect-steps :is(.flow-block__arm, .steps__each) :is(.flow-block__arm, .steps__each) :is(.step-fold__row > .step-fold, .flow-head:not(.flow-head--card) .flow-head__cond) { margin-left: 36px; }
 .effect-steps :is(.flow-block__arm, .steps__each) :is(.flow-block__arm, .steps__each) :is(.flow-block__arm, .steps__each) :is(.step-fold__row > .step-fold, .flow-head:not(.flow-head--card) .flow-head__cond) { margin-left: 54px; }
-.effect-steps .flow-block:not(:hover):not(:focus-within) :is(.flow-block__add, .flow-block__foot) { display: none; }
+.effect-steps .flow-block:not(:hover):not(:focus-within) .flow-block__add { display: none; }
 .effect-steps .flow-block__add { padding: 2px 8px 2px 116px; }
-.effect-steps .flow-block > .flow-block__foot { padding: 2px 8px 6px 98px; }
 .effects-add { width: 420px; max-height: 70vh; overflow-y: auto; padding: var(--s-4); gap: var(--s-2); }
 .effects-add__title { font-family: var(--font-head); font-size: var(--fs-5); font-weight: 700; }
 .effects-add__sub { font-size: var(--fs-2); color: var(--text-muted); margin-bottom: var(--s-1); }

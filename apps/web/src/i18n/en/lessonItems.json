@@ -38,7 +38,7 @@
     "more": "Open “Strike” and in “What comes in” press “+ input”.",
     "moreHint": "Can’t see “Strike”? It is in the “No block” group — expand it.",
     "name": "In “Name” type “Weapon damage” and press Enter.",
-    "expand": "In the “success” branch click the collapsed fourth step, “Change”: it expands.",
+    "expand": "In the “If” click the collapsed fourth step, “Change”: it expands.",
     "number": "In the expanded step click the number in “How much”: it opens as a bar at the top and is selected.",
     "pick": "Start typing “damage” — the number will be replaced — and in the “from the record” group choose “Weapon damage”.",
     "enter": "Press Enter or “done”.",

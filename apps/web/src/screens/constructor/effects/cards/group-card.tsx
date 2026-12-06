@@ -21,7 +21,6 @@ import { SeenBody } from './seen-body.tsx';
 import { TableBody } from './table-body.tsx';
 import { AskBody } from './ask-body.tsx';
 import { ShowBody } from './show-body.tsx';
-import { StepHead, FlowActions } from './flow-parts.tsx';
 import { StopCard } from './stop-card.tsx';
 import { SplitCard } from './split-card.tsx';
 import { ResultChips } from './result-chips.tsx';
@@ -51,7 +50,7 @@ export function Readback({ segments }: { segments: Segment[] }) {
 
 export function GroupCard({
   group, position, system, effect, earlier, steps, problem, problemAction,
-  edit: editStep, withNumber, onDelete, onMoveUp, onMoveDown, onAddParam, onOpenEffect, lane, upTitle, downTitle, folded = false, onFold, sheets, names, tables, scope, takenNames, ifBy, byOutput, activeOutput, onUnwrap, asIf = false, outcome = '', headCond, headBy, foldKey = '', trial, readers = [],
+  edit: editStep, withNumber, onDelete, onMoveUp, onMoveDown, onAddParam, onOpenEffect, lane, upTitle, downTitle, folded = false, onFold, sheets, names, tables, scope, takenNames, ifBy, byOutput, activeOutput, foldKey = '', trial, readers = [],
 }: {
   group: CardGroup;
   position: number;
@@ -84,11 +83,6 @@ export function GroupCard({
   ifBy?: { label: string; run: () => void }[];
   byOutput?: Record<string, () => void>;
   activeOutput?: string;
-  headBy?: string;
-  headCond?: ReactNode;
-  onUnwrap?: () => void;
-  asIf?: boolean;
-  outcome?: string;
   takenNames?: readonly string[];
   foldKey?: string;
   trial?: string | undefined;
@@ -150,7 +144,7 @@ export function GroupCard({
   const body = (
     <>
       {problem ? <Verdict tone="bad" action={problemAction}>{problem.text}</Verdict> : null}
-      {group.kind === 'check' ? <CheckBody step={step} context={context} edit={edit} system={system} asIf={asIf} takenNames={takenNames} /> : null}
+      {group.kind === 'check' ? <CheckBody step={step} context={context} edit={edit} system={system} takenNames={takenNames} /> : null}
       {group.kind === 'roll' ? <RollBody step={step} context={context} edit={edit} {...(takenNames ? { takenNames } : {})} /> : null}
       {group.kind === 'seen' ? <SeenBody step={step} context={context} edit={edit} /> : null}
       {group.kind === 'change' ? <ChangeBody group={group} context={context} edit={edit} withNumber={withNumber} system={system} onAddParam={onAddParam} onOpenEffect={onOpenEffect} lane={lane} /> : null}
@@ -166,26 +160,11 @@ export function GroupCard({
 
   const nameNode = <StepName group={group} effect={effect} system={system} steps={steps} edit={edit} branches={byOutput} active={activeOutput} readers={readers} />;
 
-  if (asIf) {
-    return (
-      <>
-        <StepHead
-          foldKey={foldKey}
-          trial={trial}
-          position={position} word={called.replace(/^.*«(.+)».*$/, '$1')} words={headBy ? t('group.asIf.by', { by: headBy }) : step.id ? t('group.asIf.named', { name: stepSaid(step), outcome }) : t('group.asIf.plain', { outcome })} open={!folded} onToggle={onFold} problem={problem?.text ?? null}
-          {...(headCond ? { cond: <><span className="flow-head__by">{step.id ? t('group.asIf.leadNamed', { name: stepSaid(step) }) : t('group.asIf.leadPlain')}</span>{headCond}</> } : {})}
-          actions={<FlowActions onUp={onMoveUp} onDown={onMoveDown} upTitle={upTitle} downTitle={downTitle} onDelete={onDelete} onKeep={onUnwrap} />}
-        />
-        {folded ? null : <div className={`step-card flow-block__source flow-block__source--${group.kind}`} data-fold-key={foldKey}>{body}{nameNode}</div>}
-      </>
-    );
-  }
-
   const plate = stepPlate(group.kind, step);
   const pill: Plate = plate ?? { word: (STEP_WORDS as Record<string, { label: string }>)[String(step.type)]?.label ?? called, tone: 'plain' };
   const rest = plate && called.startsWith(plate.word) ? called.slice(plate.word.length) : null;
   const shown = rest !== null ? (rest.trim() ? `${position} ·${rest}` : String(position)) : title;
-  const said = summaryOf(group, system, effect, namesOf(context));
+  const said = step.type === 'emit' ? '' : summaryOf(group, system, effect, namesOf(context));
   const tone = problem ? 'bad' : toneOf(group.kind);
 
   if (folded) {

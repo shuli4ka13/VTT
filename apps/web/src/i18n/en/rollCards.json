@@ -221,7 +221,6 @@
     }
   },
   "field": {
-    "if": "Condition",
     "check": "Check"
   },
   "inside": "the roll “{{name}}” stands inside a formula: “success on the die”, threshold shift and recalculation of “against” edits for each target do not apply to such a comparison",

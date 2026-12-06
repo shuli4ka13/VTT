@@ -6,8 +6,9 @@ import { EffectEditor } from './effect-editor.tsx';
 import { useWorld, emptySystem } from '../../../store/world.ts';
 import type { Effect, System, Step } from '@vtt/schema';
 import { blockLabel } from '@vtt/engine';
-import { within, stepCard, block, headOf, armOf, armWord, armLabel, addToArm, addArm, stopNote, stopStrip, isFused, addStep } from '../../../testing/cards.ts';
+import { within, stepCard, block, headOf, armOf, armWord, armLabel, addToArm, addArm, stopNote, stopStrip, addStep } from '../../../testing/cards.ts';
 import { openAll } from '../../../testing/render-open.tsx';
+import { stepNumbers } from './numbering.ts';
 
 const withCost = (): System => ({
   ...emptySystem(),
@@ -97,6 +98,32 @@ describe('имя одного из списка видно шагам после
   });
 });
 
+describe('«Выстрел» Cyberpunk: проверка и «Если» после неё — две строки', () => {
+  it('у «Если» номера нет, условие словами по итогу проверки, нумерация совпадает с stepNumbers', async () => {
+    const { SAMPLE_WORLDS } = await import('@vtt/engine/samples');
+    const world = structuredClone(SAMPLE_WORLDS.find(one => one.system.id === 'cp-slice')!);
+    useWorld.setState(state => ({ ...state, system: world.system as System, compendium: world.compendium }));
+    const system = useWorld.getState().system;
+    const effect = system.effects.shoot!;
+    const numbers = stepNumbers(effect);
+    const paid = Math.max(0, ...numbers.cost.filter((n): n is number => n !== null));
+    render(<Chain id="shoot" placeAt={index => ({ part: 'steps', index })} effect={effect} system={system} lane="steps" startAt={paid} edit={() => {}} />);
+    const rows = [...document.querySelectorAll<HTMLElement>('.steps .step-row')];
+    const plateOf = (row: HTMLElement) => row.querySelector('.step-plate')?.textContent ?? '';
+    const checkAt = rows.findIndex(row => plateOf(row) === 'Проверка');
+    expect(checkAt).toBeGreaterThan(-1);
+    const check = rows[checkAt]!;
+    const after = rows[checkAt + 1]!;
+    expect(check.closest('.flow-block')).toBeNull();
+    expect(plateOf(after)).toBe('Если');
+    expect(after.closest('.flow-block')).not.toBeNull();
+    expect(after.querySelector('.step-row__title')!.textContent).toBe('по итогу «попадание»: успех');
+    const shown = [...document.querySelectorAll('.steps .step-row__title')].map(title => /^(\d+)/.exec(title.textContent ?? '')?.[1]).filter(Boolean).map(Number);
+    const expected = [...new Set(numbers.steps.filter((n): n is number => n !== null))];
+    expect(shown).toEqual(expected);
+  });
+});
+
 describe('блок «Если»: условие строкой, руки, «Стоп»', () => {
   const start = (steps: unknown[], extra: Record<string, unknown> = {}) => {
     useWorld.setState(state => ({
@@ -123,89 +150,74 @@ describe('блок «Если»: условие строкой, руки, «Ст
 
   beforeEach(() => { cleanup(); try { localStorage.clear(); } catch { return; } });
 
-  it('«+ если» кладёт блок с обязательным условием; исход проверки выше — двумя пунктами «пройдена / не пройдена», выбранный склеивает блок с проверкой', () => {
+  it('«+ если» кладёт блок с обязательным условием; исход проверки выше — двумя пунктами «пройдена / не пройдена», выбранный пишется словами в той же строке «Если»', () => {
     start(checked);
     within().click('+ если');
     expect(steps().slice(2)).toEqual([{ type: 'branch' }, { type: 'end' }]);
     expect(armWord(block(0))).toBe('Если');
-    expect(isFused(block(0))).toBe(false);
     const head = within(headOf(block(0)));
     expect(head.whenOptions()).toContain('Проверка — пройдена');
     expect(head.whenOptions()).toContain('Проверка — не пройдена');
     head.when('Проверка — не пройдена');
     expect(steps()[2]).toEqual({ type: 'branch', if: { expr: 'not @hit.success' } });
-    expect(isFused(block(0))).toBe(true);
-    expect(armWord(block(0))).toBe('2 · Проверка');
-    expect(headOf(block(0)).querySelector('.flow-head__words')!.textContent).toBe('по итогу «hit»: провал / успех');
-    expect(armLabel(block(0))).toBe('провал:');
-    expect(within(block(0).querySelector<HTMLElement>(':scope > .flow-block__foot')!).has('+ успех')).toBe(true);
+    expect(armWord(block(0))).toBe('Если');
+    expect(document.querySelectorAll('.flow-block')).toHaveLength(1);
+    expect(block(0).querySelector(':scope > .card')).toBeNull();
   });
 
-  it('проверка и «Если» по её исходу — одна рамка: рука подписана словом исхода, «+ провал» — рука без условия, «Удалить» на проверке сносит и блок, бросок остаётся', () => {
+  it('проверка и «Если» после неё — две отдельные строки: у «Если» руки «тогда:» и «иначе:», «Удалить» на «Если» проверку не трогает', () => {
     start(checked);
     within().click('+ если');
     within(headOf(block(0))).when('Проверка — пройдена');
     expect(steps().slice(2)).toEqual([{ type: 'branch', if: { expr: '@hit.success' } }, { type: 'end' }]);
     expect(document.querySelectorAll('.flow-block')).toHaveLength(1);
     const frame = block(0);
-    expect(isFused(frame)).toBe(true);
-    expect(frame.querySelector(':scope > .card')).toBeNull();
-    expect(armWord(frame)).toBe('2 · Проверка');
-    expect(headOf(frame).classList.contains('flow-head--label')).toBe(false);
-    expect(armLabel(frame)).toBe('успех:');
-    expect(headOf(frame).querySelector('.cond')).toBeNull();
-    expect(within(frame.querySelector<HTMLElement>(':scope > .flow-block__foot')!).has('+ иначе')).toBe(false);
+    expect(frame.querySelector('.step-plate--check')).toBeNull();
+    expect(armWord(frame)).toBe('Если');
+    expect(armLabel(frame)).toBe('тогда:');
 
     addToArm(block(0), 0, 'change');
     expect(steps().map(step => step.type)).toEqual(['roll', 'check', 'branch', 'apply', 'end']);
-    addArm(block(0), '+ провал');
+    addArm(block(0), '+ иначе');
     expect(steps().map(step => step.type)).toEqual(['roll', 'check', 'branch', 'apply', 'orElse', 'end']);
     expect(steps()[4]).toEqual({ type: 'orElse' });
-    expect([0, 1].map(k => armLabel(block(0), k))).toEqual(['успех:', 'провал:']);
+    expect([0, 1].map(k => armLabel(block(0), k))).toEqual(['тогда:', 'иначе:']);
     expect(headOf(block(0), 1).classList.contains('flow-head--label')).toBe(true);
-    expect(within(block(0).querySelector<HTMLElement>(':scope > .flow-block__foot')!).has('+ провал')).toBe(false);
 
     within(headOf(block(0))).click('Удалить');
     within(headOf(block(0))).click('точно убрать');
-    expect(steps().map(step => step.type)).toEqual(['roll']);
+    expect(steps().map(step => step.type)).toEqual(['roll', 'check']);
     expect(document.querySelectorAll('.flow-block')).toHaveLength(0);
   });
 
-  it('слитый блок — шапка «N · шаг», слова «по итогу «имя»: исход / другой исход», те же действия; поля шага раскрывает нажатие на слова', () => {
+  it('строка «Если» по исходу проверки: слово «Если», условие словами по итогу, поля раскрывает нажатие на слова', () => {
     start([...checked, { type: 'branch', if: { expr: '@hit.success' } }, { type: 'stop' }, { type: 'end' }]);
     const frame = block(0);
     const head = headOf(frame);
-    expect(head.classList.contains('flow-head')).toBe(true);
     expect(frame.querySelector(':scope > .card')).toBeNull();
-    expect(armWord(frame)).toBe('2 · Проверка');
-    const words = head.querySelector<HTMLButtonElement>('.flow-head__words')!;
-    expect(words.textContent).toBe('по итогу «hit»: успех / провал');
-    expect(words.getAttribute('aria-expanded')).toBe('true');
-    expect([...head.querySelectorAll('.flow-head__actions button')].map(el => el.textContent)).toEqual(['↑', '↓', 'Удалить']);
-    expect(frame.querySelector(':scope > .flow-block__part > .flow-block__source')?.textContent).toContain('Условие');
-
-    fireEvent.click(words);
-    expect(words.getAttribute('aria-expanded')).toBe('false');
-    expect(frame.querySelector('.flow-block__source')).toBeNull();
-    fireEvent.click(words);
-    expect(frame.querySelector('.flow-block__source')?.textContent).toContain('Условие');
+    expect(armWord(frame)).toBe('Если');
+    const words = head.querySelector<HTMLElement>('.flow-head__words')!;
+    expect(words.textContent).toBe('по итогу «hit»: успех — стоп');
+    expect(head.textContent).toContain('Условие');
   });
 
-  it('у простого «Если» номера нет, у слитого он стоит перед словом; подписи веток — бледные, строчные, с двоеточием', () => {
+  it('у «Если» номера нет, у проверки перед ним он есть; подписи веток — бледные, строчные, с двоеточием', () => {
     start([...checked, { type: 'branch', if: { expr: '@hit.success' } }, { type: 'end' }, { type: 'branch', if: { expr: '1 > 0' } }, { type: 'end' }]);
-    expect([0, 1].map(k => armWord(block(k)))).toEqual(['2 · Проверка', 'Если']);
-    addArm(block(0), '+ провал');
+    expect([0, 1].map(k => armWord(block(k)))).toEqual(['Если', 'Если']);
+    addArm(block(0), '+ иначе');
     addArm(block(1), '+ иначе');
-    expect([0, 1].map(k => armLabel(block(0), k))).toEqual(['успех:', 'провал:']);
+    expect([0, 1].map(k => armLabel(block(0), k))).toEqual(['тогда:', 'иначе:']);
     expect([0, 1].map(k => armLabel(block(1), k))).toEqual(['тогда:', 'иначе:']);
     expect(document.querySelectorAll('.flow-head--outcome')).toHaveLength(0);
     for (const label of document.querySelectorAll('.flow-block__then, .flow-head--label .flow-head__word')) expect(label.textContent).toMatch(/^[а-яё ]+:$/);
   });
 
-  it('«Удалить» у слитого спрашивает: «только развилку — шаги останутся» убирает блок, проверка и шаги ветки остаются; при второй ветке такого выбора нет', () => {
+  it('«Удалить» у «Если» с одной рукой спрашивает «только развилку — шаги останутся»; при второй ветке такого выбора нет', () => {
     start([...checked, { type: 'branch', if: { expr: '@hit.success' } }, { type: 'stop' }, { type: 'end' }]);
-    expect(within(headOf(block(0))).has('в «Если»')).toBe(false);
-    addArm(block(0), '+ провал');
+    within(headOf(block(0))).click('Удалить');
+    expect(within(headOf(block(0))).has('только развилку — шаги останутся')).toBe(true);
+    within(headOf(block(0))).click('отмена');
+    addArm(block(0), '+ иначе');
     within(headOf(block(0))).click('Удалить');
     expect(within(headOf(block(0))).has('только развилку — шаги останутся')).toBe(false);
     within(headOf(block(0))).click('отмена');
@@ -217,33 +229,26 @@ describe('блок «Если»: условие строкой, руки, «Ст
     expect(document.querySelectorAll('.flow-block')).toHaveLength(0);
   });
 
-  it('«Удалить» в шапке слитого «Если» сносит проверку и блок вместе (бросок остаётся), плашка называет шаг, а не номер', () => {
+  it('«Удалить» на «Если» сносит блок, а проверка и бросок остаются', () => {
     start([...checked, { type: 'branch', if: { expr: '@hit.success' } }, { type: 'end' }]);
     within(headOf(block(0))).click('Удалить');
     within(headOf(block(0))).click('точно убрать');
-    expect(steps().map(step => step.type)).toEqual(['roll']);
-    expect([...document.querySelectorAll('.verdict')].map(el => el.textContent).join('|')).toMatch(/Убран шаг: Проверка/);
-    expect(document.body.textContent).not.toMatch(/шаг \d+ ·/);
+    expect(steps().map(step => step.type)).toEqual(['roll', 'check']);
+    expect(document.querySelectorAll('.flow-block')).toHaveLength(0);
   });
 
-  it('ошибка слитого шага видна в шапке, пока поля свёрнуты, и в самих полях, когда раскрыты', () => {
+  it('ошибка проверки видна на её собственной строке, а у «Если» своего упрёка нет', () => {
     start([{ id: 'hit', type: 'check', value: { expr: '@нет_такого' }, versus: { expr: '10' } }, { type: 'branch', if: { expr: '@hit.success' } }, { type: 'end' }]);
-    const words = () => headOf(block(0)).querySelector<HTMLElement>('.flow-head__words')!;
-    expect(headOf(block(0)).classList.contains('flow-head--bad')).toBe(true);
-    expect(headOf(block(0)).querySelector('.field__error')).toBeNull();
-    expect(block(0).querySelector('.flow-block__source .verdict')?.textContent).toContain('нет_такого');
-    fireEvent.click(words());
-    expect(block(0).querySelector('.flow-block__source')).toBeNull();
-    expect(headOf(block(0)).querySelector('.field__error')?.textContent).toContain('нет_такого');
+    expect(headOf(block(0)).classList.contains('flow-head--bad')).toBe(false);
+    expect(document.body.textContent).toContain('нет_такого');
   });
 
-  it('слово исхода берётся из метки броска: «атака» — «попадание: / промах:»', () => {
+  it('«Если» по провалу броска с меткой читается по итогу той же проверки', () => {
     const tables = { метки: { label: 'Метки', columns: [{ key: 'uspeh', label: 'успех' }, { key: 'proval', label: 'провал' }], rows: [{ value: 'атака', cells: { uspeh: 'попадание', proval: 'промах' } }] } };
     start([{ ...checked[0], tags: ['атака'] }, checked[1], { type: 'branch', if: { expr: 'not @hit.success' } }, { type: 'end' }], { tables });
-    expect(isFused(block(0))).toBe(true);
-    expect(armLabel(block(0))).toBe('промах:');
-    expect(headOf(block(0)).querySelector('.flow-head__words')!.textContent).toBe('по итогу «hit»: промах / попадание');
-    expect(within(block(0).querySelector<HTMLElement>(':scope > .flow-block__foot')!).has('+ попадание')).toBe(true);
+    expect(document.querySelectorAll('.flow-block')).toHaveLength(1);
+    expect(armWord(block(0))).toBe('Если');
+    expect(headOf(block(0)).querySelector('.flow-head__words')!.textContent).toMatch(/^по итогу /);
   });
 
   it('без проверок выше условие — одно поле формулы, готового нет; «и» пишется в той же формуле', () => {

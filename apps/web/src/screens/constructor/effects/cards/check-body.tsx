@@ -17,13 +17,12 @@ const loose = (draft: unknown): Record<string, any> => draft as Record<string, a
 
 const successSigns = () => [['atLeast', tg('rollCards:success.atLeast')], ['over', tg('rollCards:success.over')], ['notOver', tg('rollCards:success.notOver')], ['under', tg('rollCards:success.under')], ['equals', tg('rollCards:success.equals')]] as const;
 
-export function CheckBody({ step, context, edit, system, asIf = false, takenNames }: {
+export function CheckBody({ step, context, edit, system, takenNames }: {
   takenNames?: readonly string[] | undefined;
   step: any;
   context: SlotContext;
   edit: EditFn;
   system: System;
-  asIf?: boolean;
 }) {
   const t = useT('rollCards');
   const at = 0;
@@ -80,7 +79,7 @@ export function CheckBody({ step, context, edit, system, asIf = false, takenName
   const rareOn = Boolean((rolled && (step.succeedOn || step.failOn)) || step.failIf || step.passWith);
   return (
     <>
-      <BodyRow label={asIf ? t('field.if') : t('body.check.value')}>{side('value')}</BodyRow>
+      <BodyRow label={t('body.check.value')}>{side('value')}</BodyRow>
       <BodyRow label={t('body.check.sign')}>
         <span data-field={t('sign.label')} className="check-line__sign">
           <SegPick<string> label={t('sign.label')} value={String(step.successWhen ?? 'atLeast')} options={signs().map(([key, label]) => ({ key, label }))}

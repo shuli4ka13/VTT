@@ -1,4 +1,4 @@
-import { compile, printFormula, operandText, NOT, degreeWords as tableWords, listOf, choiceTableOf, fieldOf, activationOf, loopOf, loopParam, loopsAt, splitsTargets, armsOf, sees, endOf, outcomeWords, namesAt, resultsOf, blockLabel, stepSaid, labelBlock, COST_BLOCK, costBlockLabel, tableColumnsOf } from '@vtt/engine';
+import { degreeWords as tableWords, listOf, activationOf, loopOf, loopParam, loopsAt, splitsTargets, armsOf, sees, endOf, outcomeWords, namesAt, resultsOf, blockLabel, stepSaid, labelBlock, COST_BLOCK, costBlockLabel, tableColumnsOf } from '@vtt/engine';
 import type { NamePlace as Place } from '@vtt/engine';
 import { withRole } from './roles.ts';
 import type { ReactNode } from 'react';
@@ -10,10 +10,10 @@ import { cardTitle, titleOf } from './words.ts';
 import { Button, CardHead, Verdict } from '../../../ui/primitives.tsx';
 import { problemOf } from '../step-card.tsx';
 import type { StepOutput } from '../slots.tsx';
-import { outcomeRefs, factsOf } from '../slots.tsx';
+import { factsOf } from '../slots.tsx';
 import { groupSteps, moveGroup, moveSpan, blockSpan, removeSteps, armEnd, addArm, unwrapBlock, BRICKS, SEEN_BRICKS } from '../cards.ts';
 import type { Removal } from '../cards.ts';
-import { FlowHead, FlowActions, ArmLabel, OutcomePick, HeadFrame } from './cards/flow-parts.tsx';
+import { FlowHead, FlowActions, ArmLabel } from './cards/flow-parts.tsx';
 import type { HeadOps } from './cards/flow-parts.tsx';
 import { newCost, saidId, namedStep, payStep } from '../factory.ts';
 import { GroupCard } from './cards/group-card.tsx';
@@ -39,13 +39,6 @@ export const callableOf = (system: System, except: string): [string, Effect, str
 
 const callStep = (system: System, caller: Effect, key: string, earlier: readonly Step[]): Step =>
   filledStep(system, caller, { type: 'emit', effect: key }, earlier) as unknown as Step;
-
-function negationOf(text: string): { negated: boolean; inner: string } {
-  try {
-    const ast = compile(text).ast;
-    return ast.kind === 'Unary' && ast.op === NOT ? { negated: true, inner: printFormula(ast.operand) } : { negated: false, inner: printFormula(ast) };
-  } catch { return { negated: false, inner: text.trim() }; }
-}
 
 export function Chain({ id, placeAt, effect, system, edit, title: titleProp, empty: emptyProp, lane = 'steps', foldName, onEdgeUp, onEdgeDown, bare = false, lined = false, startAt = 0, lead, onAddCost, onRoll = false, only, numberAs }: {
   id: string;
@@ -166,71 +159,16 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
   });
 
   type Option = { value: unknown; label: string };
-  type Cases = { ref: string; options: Option[]; title: string; group?: (typeof cards)[number]; g?: number };
-  const caseAt = (head: Step | undefined): { ref: string; value: unknown } | null => {
-    try {
-      const ast = compile(String((head as { if?: { expr?: unknown } } | undefined)?.if?.expr ?? '')).ast;
-      return ast.kind === 'Binary' && ast.op === '==' && ast.left.kind === 'Ref' && (ast.right.kind === 'Text' || ast.right.kind === 'Number')
-        ? { ref: ast.left.tag, value: ast.right.value } : null;
-    } catch { return null; }
-  };
   const literalOf = (value: unknown): string => (typeof value === 'number' ? String(value) : JSON.stringify(String(value)));
-  const same = (a: unknown, b: unknown): boolean => String(a) === String(b);
   const tableOptions = (table: string | undefined): Option[] => (listOf(system, table) ?? []).map(row => ({ value: row.value, label: row.label }));
-  const choiceReturnOf = (step: Step | undefined, key?: string) => {
-    const called = step?.type === 'emit' ? (step as { effect?: unknown }).effect : undefined;
-    return typeof called === 'string'
-      ? (system.effects?.[called]?.returns ?? []).find(one => one.kind === 'choice' && one.from && !one.many && (key === undefined || one.key === key))
-      : undefined;
-  };
   const degreeWords = (sys: typeof system, degrees: unknown): string[] =>
     (Array.isArray(degrees) ? [...new Set(degrees.map(one => String((one as { label?: unknown }).label ?? '')).filter(Boolean))] : tableWords(sys, (degrees as { table?: string } | undefined)?.table));
-  const saidOf = (key: string): string => stepSaid(steps.find(step => step.id === key) ?? { id: key });
-  const sourceOf = (ref: string, open: number): { options: Option[]; title: string } | null => {
-    if (ref.endsWith('.degree')) {
-      const id = ref.slice(0, -'.degree'.length);
-      const check = steps.find(step => step.type === 'check' && step.id === id);
-      const words = check ? degreeWords(system, (check as { degrees?: unknown }).degrees) : [];
-      return words.length ? { options: words.map(value => ({ value, label: value })), title: t('chain.degreesOf', { name: saidOf(id) }) } : null;
-    }
-    const param = (effect.params ?? []).find(one => one.key === ref && one.kind === 'choice' && one.from && !one.many);
-    if (param) {
-      const options = tableOptions(param.from);
-      return options.length ? { options, title: `«${param.label ?? param.key}»` } : null;
-    }
-    const dot = ref.indexOf('.');
-    const choice = dot > 0 ? choiceReturnOf(steps.find(step => step.type === 'emit' && step.id === ref.slice(0, dot)), ref.slice(dot + 1)) : undefined;
-    if (choice) {
-      const options = tableOptions(choice.from);
-      return options.length ? { options, title: `«${choice.label ?? choice.key}» (${saidOf(ref.slice(0, dot))})` } : null;
-    }
-    const sheets = sheetsAt(system, id, placeAt(open));
-    if (dot > 0 && sheets.has(ref.slice(0, dot))) {
-      const field = fieldOf(system, ref.slice(dot + 1));
-      const options = tableOptions(choiceTableOf(field));
-      return field && options.length ? { options, title: `«${field.label}» (${sheets.get(ref.slice(0, dot))})` } : null;
-    }
-    return null;
-  };
   const headsOf = (open: number): number[] => {
     const end = endOf(steps, open);
     return [open, ...steps.flatMap((step, index) => (index > open && index < end && step.type === 'orElse' && arms[index]?.length === (arms[open]?.length ?? 0) + 1 && arms[index]?.[arms[index]!.length - 1]?.open === open ? [index] : []))];
   };
-  const casesAt = (open: number): Cases | null => {
-    const conditioned = headsOf(open).filter(head => (steps[head] as { if?: unknown }).if !== undefined);
-    const first = caseAt(steps[conditioned[0]!]);
-    if (!first || !conditioned.every(head => caseAt(steps[head])?.ref === first.ref)) return null;
-    const source = sourceOf(first.ref, open);
-    return source ? { ref: first.ref, ...source } : null;
-  };
   const degreesOf = (group: (typeof cards)[number]): string[] =>
     (group.kind === 'check' ? degreeWords(system, (group.step as { degrees?: unknown }).degrees) : []);
-  const casesOf = (group: (typeof cards)[number], open: number): Cases | null => {
-    const found = group.step.id && (degreesOf(group).length || choiceReturnOf(group.step)) ? casesAt(open) : null;
-    const own = `${String(group.step.id)}.`;
-    return found && (found.ref === `${own}degree` || (found.ref.startsWith(own) && choiceReturnOf(group.step, found.ref.slice(own.length)))) ? found : null;
-  };
-
   const checkWords = (group: (typeof cards)[number]) => {
     const roll = steps.find(one => one.id && `@${one.id}` === String((group.step as { value?: { expr?: unknown } }).value?.expr ?? '').trim());
     const tags = (((roll as { tags?: unknown[] } | undefined)?.tags) ?? []).filter((tag): tag is string => typeof tag === 'string');
@@ -258,10 +196,9 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
     return [...out];
   };
 
-  const cardOf = (group: (typeof cards)[number], g: number, whole?: [number, number], fused?: { outcome: string; unwrap?: () => void; cond?: ReactNode; by?: string }) => {
-    const asIf = Boolean(fused);
+  const cardOf = (group: (typeof cards)[number], g: number) => {
     const at = numberOf(g) - 1;
-    const range = whole ? span(whole[0], whole[1]) : group.indices;
+    const range = group.indices;
     const problem = group.indices.map(i => problems[i]).find(Boolean) ?? null;
 
     const donorFix = problem?.missingField ? findDonorBlock(problem.missingField) : null;
@@ -283,14 +220,14 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
     const arms = (ref: string, values: readonly unknown[]): Step[] =>
       values.map((value, k) => ({ type: k ? 'orElse' : 'branch', if: { expr: `@${ref} == ${literalOf(value)}` } }) as unknown as Step);
     const returns = typeof calledKey === 'string' ? system.effects?.[calledKey]?.returns ?? [] : [];
-    const degrees = asIf ? [] : degreesOf(group);
-    const words = group.kind === 'check' && !asIf ? checkWords(group) : null;
-    const ifBy: { label: string; run: () => void }[] = fused ? [] : [
+    const degrees = degreesOf(group);
+    const words = group.kind === 'check' ? checkWords(group) : null;
+    const ifBy: { label: string; run: () => void }[] = [
       ...(words ? [{ label: `${words.success} / ${words.fail}`, run: after(null, id => [branch(`@${id}.success`)]) }] : []),
       ...(degrees.length ? [{ label: t('chain.degreesList', { list: degrees.join(' · ') }), run: after(null, id => arms(`${id}.degree`, degrees)) }] : []),
     ];
-    const flags = fused ? [] : resultsOf(system, effect.params ?? [], group.step, steps).filter(one => one.path && one.kind === 'boolean');
-    const byOutput: Record<string, () => void> = fused ? {} : Object.fromEntries([...flags.map((one): [string, () => void] => [one.path, after(null, id => [branch(`@${id}${one.path}`)])]), ...returns.flatMap((one): [string, () => void][] => {
+    const flags = resultsOf(system, effect.params ?? [], group.step, steps).filter(one => one.path && one.kind === 'boolean');
+    const byOutput: Record<string, () => void> = Object.fromEntries([...flags.map((one): [string, () => void] => [one.path, after(null, id => [branch(`@${id}${one.path}`)])]), ...returns.flatMap((one): [string, () => void][] => {
       if (one.kind === 'boolean') return [[one.key, after(String(calledKey), id => [branch(`@${id}.${one.key}`)])]];
       const options = one.kind === 'choice' && one.from && !one.many ? tableOptions(one.from) : [];
       const columns = options.length ? tableColumnsOf(system, system.tables?.[one.from!]).filter(column => column.kind === 'boolean') : [];
@@ -299,18 +236,13 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
         ...columns.map(column => [`${one.key}.${column.key}`, after(String(calledKey), id => [branch(`@${id}.${one.key}.${column.key}`)])] as [string, () => void]),
       ];
     })]);
-    const glued = fused && group.step.id ? steps[group.indices[group.indices.length - 1]! + 1] : undefined;
-    const activeOutput = glued ? new RegExp(`@${String(group.step.id)}\\.([\\p{L}\\p{N}_]+(?:\\.[\\p{L}\\p{N}_]+)?)`, 'u').exec(String((glued as { if?: { expr?: unknown } }).if?.expr ?? ''))?.[1] : undefined;
+    const glued = group.step.id ? steps[group.indices[group.indices.length - 1]! + 1] : undefined;
+    const activeOutput = glued?.type === 'branch' ? new RegExp(`@${String(group.step.id)}\\.([\\p{L}\\p{N}_]+(?:\\.[\\p{L}\\p{N}_]+)?)`, 'u').exec(String((glued as { if?: { expr?: unknown } }).if?.expr ?? ''))?.[1] : undefined;
 
     return (
       <GroupCard
         key={group.indices[0]}
         group={group}
-        asIf={asIf}
-        {...(fused ? { outcome: fused.outcome } : {})}
-        {...(fused?.unwrap ? { onUnwrap: fused.unwrap } : {})}
-        {...(fused?.cond ? { headCond: fused.cond } : {})}
-        {...(fused?.by ? { headBy: fused.by } : {})}
         {...(ifBy.length ? { ifBy } : {})}
         {...(Object.keys(byOutput).length ? { byOutput } : {})}
         {...(activeOutput ? { activeOutput } : {})}
@@ -384,43 +316,14 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
         }}
         onMoveUp={g === 0
           ? (onEdgeUp && group.kind !== 'split' ? () => onEdgeUp(range) : undefined)
-          : whole && moveSpan(steps, whole, -1, true) === steps ? undefined
-          : () => edit(draft => {
-            draft.steps = whole ? moveSpan(draft.steps ?? [], whole, -1, true) : moveGroup(draft.steps ?? [], g, -1);
-          })}
-        onMoveDown={(whole ? whole[1] : group.indices[group.indices.length - 1]!) === steps.length - 1
+          : () => edit(draft => { draft.steps = moveGroup(draft.steps ?? [], g, -1); })}
+        onMoveDown={group.indices[group.indices.length - 1]! === steps.length - 1
           ? (onEdgeDown ? () => onEdgeDown(range) : undefined)
-          : whole && moveSpan(steps, whole, 1, true) === steps ? undefined
-          : () => edit(draft => {
-            draft.steps = whole ? moveSpan(draft.steps ?? [], whole, 1, true) : moveGroup(draft.steps ?? [], g, 1);
-          })}
+          : () => edit(draft => { draft.steps = moveGroup(draft.steps ?? [], g, 1); })}
         upTitle={g === 0 && onEdgeUp ? ABOVE_PAY : undefined}
-        downTitle={onEdgeDown && (whole ? whole[1] : group.indices[group.indices.length - 1]!) === steps.length - 1 ? BELOW_PAY : undefined}
+        downTitle={onEdgeDown && group.indices[group.indices.length - 1]! === steps.length - 1 ? BELOW_PAY : undefined}
       />
     );
-  };
-
-  const outcomeOf = (group: (typeof cards)[number], head: Step): { yes: string; no: string; negated: boolean } | null => {
-    const { negated, inner: ref } = negationOf(String((head as { if?: { expr?: unknown } }).if?.expr ?? ''));
-    const id = String(group.step.id);
-    if (group.kind === 'check' && ref === `@${id}.success`) {
-      const words = checkWords(group);
-      return { yes: words.success, no: words.fail, negated };
-    }
-    const called = (group.step as { effect?: unknown }).effect;
-    if (group.step.type === 'emit' && typeof called === 'string' && ref.startsWith(`@${id}.`)) {
-      const key = ref.slice(id.length + 2);
-      const column = (system.effects?.[called]?.returns ?? []).find(one => one.key === key && one.kind === 'boolean') as { label?: string; no?: string } | undefined;
-      if (column) return { yes: column.label ?? key, no: column.no ?? t('chain.not', { name: column.label ?? key }), negated };
-      const [head, flag] = key.split('.');
-      const choice = flag ? (system.effects?.[called]?.returns ?? []).find(one => one.key === head && one.kind === 'choice' && one.from && !one.many) : undefined;
-      const table = choice?.from ? system.tables?.[choice.from] : undefined;
-      if (table && tableColumnsOf(system, table).some(one => one.key === flag && one.kind === 'boolean')) {
-        const side = (wanted: boolean) => (table.rows ?? []).filter(row => Boolean((row.cells as Record<string, unknown> | undefined)?.[flag!]) === wanted).map(row => row.label || String(row.value)).join(' · ');
-        return { yes: side(true), no: side(false), negated };
-      }
-    }
-    return null;
   };
 
   const groupAt = (index: number) => cards.findIndex(card => card.indices[0] === index);
@@ -589,74 +492,35 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
     const upTitle = open === 0 && onEdgeUp ? ABOVE_PAY : undefined;
     const downTitle = end === steps.length - 1 && onEdgeDown ? BELOW_PAY : undefined;
     const onDelete = () => edit(draft => { const list = draft.steps ?? []; draft.steps = removeSteps(list, span(open, endOf(list, open))).steps; });
-    const actions = <FlowActions onUp={onUp} onDown={onDown} upTitle={upTitle} downTitle={downTitle} onKeep={unwrap} onDelete={onDelete} />;
     const ops: HeadOps = { onUp, onDown, upTitle, downTitle, onDelete, keep: unwrap ? { label: ts('actions.keep'), run: unwrap } : undefined };
-    return { end, heads, inside, unwrap, actions, ops };
+    return { end, heads, inside, ops };
   };
 
-  const block = (open: number, fused?: { group: (typeof cards)[number]; g: number; yes: string; no: string; negated: boolean }, cases?: Cases): { node: ReactNode; next: number } => {
-    const { end, heads, inside, unwrap, actions: headActions, ops: headOps } = controlsOf(open);
-    const caseOf = (head: number): string => {
-      const found = caseAt(steps[head]);
-      return cases?.options.find(option => same(option.value, found?.value))?.label ?? String(found?.value ?? t('chain.else'));
-    };
+  const block = (open: number): { node: ReactNode; next: number } => {
+    const { end, heads, inside, ops: headOps } = controlsOf(open);
     const bareElse = heads.slice(1).some(head => (steps[head] as { if?: unknown }).if === undefined);
     const problem = (index: number) => problems[index]?.text ?? null;
-    const guard = !fused && heads.length === 1 && inside.length === 1 && inside[0]!.kind === 'stop';
-    const outcomes = fused ? { first: fused.negated ? fused.no : fused.yes, other: fused.negated ? fused.yes : fused.no } : null;
-    const callPick = fused && fused.group.step.type === 'emit' ? (() => {
-      const called = String((fused.group.step as { effect?: unknown }).effect ?? '');
-      const callee = system.effects?.[called];
-      const quick = outcomeRefs([{ id: String(fused.group.step.id), ...(fused.group.step.label ? { label: fused.group.step.label } : {}), type: 'emit', ...(callee?.label ? { title: callee.label } : {}), outputs: returnsOf(system, fused.group.step) }])
-        .filter(one => one.kind === 'boolean')
-        .map(one => {
-          const bare = (text: string) => text.slice(text.indexOf(' — ') + 3);
-          return { ref: one.ref, label: bare(one.label), kind: 'boolean' as const, ...(one.no ? { no: bare(one.no) } : {}) };
-        });
-      if (!quick.length) return undefined;
-      const written = String((steps[open] as { if?: { expr?: unknown } }).if?.expr ?? '');
-      const refId = `@${fused.group.step.id}.`;
-      return (
-        <OutcomePick
-          quick={quick} value={written}
-          onPick={expr => edit(draft => { (draft.steps![open] as { if?: { expr: string } }).if = { expr }; })}
-          onFormula={() => edit(draft => {
-            const head = draft.steps![open] as { if?: { expr: string } };
-            const text = String(head.if?.expr ?? '').trim();
-            const { negated, inner } = negationOf(text);
-            head.if = { expr: `${operandText(inner.startsWith(refId) ? inner : text, '==')} == ${negated ? 'false' : 'true'}` };
-          })}
-        />
-      );
-    })() : undefined;
+    const guard = heads.length === 1 && inside.length === 1 && inside[0]!.kind === 'stop';
     const node = (
-      <div className={`flow-block${guard ? ' flow-block--guard' : ''}${fused ? ' flow-block--check' : ''}`} key={`block:${open}`}>
+      <div className={`flow-block${guard ? ' flow-block--guard' : ''}`} key={`block:${open}`}>
         {heads.map((head, k) => {
           const stop = k + 1 < heads.length ? heads[k + 1]! : end;
           const first = groupAt(head + 1);
           const last = groupAt(stop);
           const conditioned = k === 0 || (steps[head] as { if?: unknown }).if !== undefined;
-          const label = cases ? (conditioned ? `${caseOf(head)}:` : t('chain.elseColon'))
-            : conditioned ? (k === 0 && outcomes ? `${outcomes.first}:` : t('chain.then')) : outcomes ? `${outcomes.other}:` : t('chain.elseColon');
           const armActions = <FlowActions onDelete={dropArm(head)} deleteLabel={t('chain.dropArm')} />;
           return (
             <div className="flow-block__part" key={head}>
-              {k === 0 && fused && outcomes
-                ? cardOf(fused.group, fused.g, [fused.group.indices[0]!, end], { outcome: `${outcomes.first} / ${outcomes.other}`, ...(unwrap ? { unwrap } : {}), ...(callPick ? { cond: callPick } : {}) })
-                : k === 0 && cases ? (cases.group && cases.g !== undefined
-                  ? cardOf(cases.group, cases.g, [cases.group.indices[0]!, end], { outcome: caseOf(open), by: cases.title })
-                  : <HeadFrame word={t('chain.by')} actions={headActions}><span className="flow-head__words">{cases.title}</span></HeadFrame>)
-                : cases ? <ArmLabel word={label} actions={armActions} />
-                : conditioned ? <FlowHead
-                  word={k === 0 ? t('chain.if') : t('chain.elseIf')} step={steps[head]!} context={contextAt(head)} earlier={earlierOf(head)}
-                  required problem={problem(head)} trial={trialText(column, lane, [head])} {...(guard && k === 0 ? { tail: t('chain.stop') } : {})}
-                  edit={change => edit(draft => { change(draft.steps![head]!); })}
-                  {...headFold(head)}
-                  ops={k === 0 ? headOps : armOps(head)}
-                  {...(k === 0 ? { arms: armButtons(open, bareElse) } : {})}
-                /> : <ArmLabel word={label} actions={armActions} />}
+              {conditioned ? <FlowHead
+                word={k === 0 ? t('chain.if') : t('chain.elseIf')} step={steps[head]!} context={contextAt(head)} earlier={earlierOf(head)}
+                required problem={problem(head)} trial={trialText(column, lane, [head])} {...(guard && k === 0 ? { tail: t('chain.stop') } : {})}
+                edit={change => edit(draft => { change(draft.steps![head]!); })}
+                {...headFold(head)}
+                ops={k === 0 ? headOps : armOps(head)}
+                {...(k === 0 ? { arms: armButtons(open, bareElse) } : {})}
+              /> : <ArmLabel word={t('chain.elseColon')} actions={armActions} />}
               <div className="flow-block__arm">
-                {conditioned && !(cases && k > 0) ? <span className="flow-block__then">{label}</span> : null}
+                {conditioned ? <span className="flow-block__then">{t('chain.then')}</span> : null}
                 {first >= 0 && last > first ? render(first, last) : <span className="faint">{t('chain.emptyArm')}</span>}
                 <div className="flow-block__add" data-guide="arm-add">{armAdd(head)}</div>
               </div>
@@ -664,14 +528,6 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
           );
         })}
         <div className="flow-block__end">{t('chain.endIf')}</div>
-        {fused || cases ? (
-          <div className="flow-block__foot">
-            {cases ? cases.options.filter(option => !heads.some(head => same(caseAt(steps[head])?.value, option.value))).map(option => (
-              <Button key={String(option.value)} size="sm" variant="ghost" onClick={() => edit(draft => { draft.steps = addArm(draft.steps ?? [], open, true, `@${cases.ref} == ${literalOf(option.value)}`); })}>+ {option.label}</Button>
-            )) : <Button size="sm" variant="ghost" onClick={() => edit(draft => { draft.steps = addArm(draft.steps ?? [], open, true); })}>{t('chain.addElseIf')}</Button>}
-            {bareElse ? null : <Button size="sm" variant="ghost" onClick={() => edit(draft => { draft.steps = addArm(draft.steps ?? [], open, false); })}>{outcomes ? `+ ${outcomes.other}` : t('chain.addElse')}</Button>}
-          </div>
-        ) : null}
       </div>
     );
     return { node, next: groupAt(end) + 1 };
@@ -686,25 +542,9 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
     for (let g = from; g < to;) {
       const group = cards[g]!;
       if (group.kind === 'flow' && group.step.type === 'branch') {
-        const loose = casesAt(group.indices[0]!);
-        const made = block(group.indices[0]!, undefined, loose ?? undefined);
+        const made = block(group.indices[0]!);
         put(made.node, group.indices[0]!);
         g = made.next > g ? made.next : g + 1;
-        continue;
-      }
-      const next = cards[g + 1];
-      const cases = group.step.id && next?.kind === 'flow' && next.step.type === 'branch' ? casesOf(group, next.indices[0]!) : null;
-      if (cases) {
-        const made = block(next!.indices[0]!, undefined, { group, g, ...cases });
-        put(made.node, group.indices[0]!);
-        g = made.next > g ? made.next : g + 2;
-        continue;
-      }
-      const verdict = group.step.id && next?.kind === 'flow' && next.step.type === 'branch' ? outcomeOf(group, next.step) : null;
-      if (verdict) {
-        const made = block(next!.indices[0]!, { group, g, ...verdict });
-        put(made.node, group.indices[0]!);
-        g = made.next > g ? made.next : g + 2;
         continue;
       }
       if (group.kind === 'flow') { g++; continue; }
@@ -756,7 +596,7 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
       const index = group.indices[0]!;
       if (group.kind === 'flow') {
         if (group.step.type === 'branch' && covers(index)) {
-          const made = block(index, undefined, casesAt(index) ?? undefined);
+          const made = block(index);
           out.push(made.node);
           g = made.next > g ? made.next : g + 1;
           continue;
@@ -764,18 +604,6 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
         if (group.step.type === 'branch' || group.step.type === 'orElse') out.push(headOnly(index));
         g++;
         continue;
-      }
-      const next = cards[g + 1];
-      const open = next?.kind === 'flow' && next.step.type === 'branch' ? next.indices[0]! : -1;
-      if (group.kind !== 'split' && group.step.id && open >= 0 && hit(g + 1) && covers(open)) {
-        const cases = casesOf(group, open);
-        const verdict = cases ? null : outcomeOf(group, next!.step);
-        if (cases || verdict) {
-          const made = cases ? block(open, undefined, { group, g, ...cases }) : block(open, { group, g, ...verdict! });
-          out.push(made.node);
-          g = made.next > g ? made.next : g + 2;
-          continue;
-        }
       }
       out.push(cardOf(group, g));
       g++;

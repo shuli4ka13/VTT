@@ -80,20 +80,20 @@
   "call": {
     "say": "Make “Strike” call “Damage” for 5 on a success.",
     "hint": "“Who acts” fills in by itself — it is the target. “how it works →” in the call step opens “Damage” itself.",
-    "add": "Open “Strike”. In the “success” branch press “+ step” — the call “Damage”.",
+    "add": "Open “Strike”. In the “If” press “+ step” — the call “Damage”.",
     "five": "In the red “Quantity” click the field and type 5.",
     "enter": "Press Enter or “done”.",
     "result": "On a success “Strike” calls “Damage”: 5 to the target."
   },
   "drop": {
-    "say": "Delete the old “Change” from the “success” branch: “Damage” now takes off the hit points.",
-    "delete": "On the “Change” step in the “success” branch press “Delete”.",
+    "say": "Delete the old “Change” from the “If”: “Damage” now takes off the hit points.",
+    "delete": "On the “Change” step in the “If” press “Delete”.",
     "confirm": "Confirm: “really remove”.",
     "result": "“Strike” no longer has a “Change” of its own."
   },
   "callName": {
     "say": "So that the steps below can read “Remaining”, give the call the name “damage”.",
-    "hint": "Is the call collapsed? In the “success” branch click the call: it expands.",
+    "hint": "Is the call collapsed? In the “If” click the call: it expands.",
     "open": "Under the call press “name in formulas…”.",
     "type": "Type the name “damage” and press Enter.",
     "result": "The call is named “{{name}}”: the steps below see its “Remaining”."
@@ -110,8 +110,8 @@
   },
   "heal": {
     "say": "Make a “Heal” effect that adds hit points, and call it from “Strike” on a failure.",
-    "goal": "“Heal” adds hit points to the sheet passed to it, “Strike” calls it in the “failure” branch, and “Problems” shows no errors.",
-    "hint": "A new effect by button, in “What comes in” add a number “Quantity”, in the “Change” set “How” to “add”. In “Strike” under the fork press the button with “failure” and put a call of “Heal” there.",
+    "goal": "“Heal” adds hit points to the sheet passed to it, “Strike” calls it in the “else” branch, and “Problems” shows no errors.",
+    "hint": "A new effect by button, in “What comes in” add a number “Quantity”, in the “Change” set “How” to “add”. In “Strike” add an “else” branch to the “If” and put a call of “Heal” there.",
     "result": "On a failure “Strike” calls “Heal”."
   }
 }

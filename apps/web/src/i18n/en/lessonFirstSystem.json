@@ -114,19 +114,19 @@
     "result": "A die roll and a check: the result against the target's armor class."
   },
   "branch": {
-    "say": "On the check step press “+ by result”. A “success” fork appears: its steps run only on a hit.",
+    "say": "On the check step press “+ by result”. An “If” row appears under the check: its steps run only on a hit.",
     "hint": "Don't take change from the “+ step at the end” menu: that step would run on any roll.",
     "trap": "“Change” stands without a fork — damage will happen on any roll. Delete it and press “+ by result” on the check.",
-    "result": "The “success” fork is in place."
+    "result": "The “If” by the check result is in place."
   },
   "damage": {
     "say": "Make damage: on success the target loses 5 hit points.",
-    "step": "In the “success” branch press “+ step” and choose the change step in the menu.",
+    "step": "In the “If” press “+ step” and choose the change step in the menu.",
     "target": "In “Whose” choose “Target”, in “Which field” — “Hit points”.",
     "targetHint": "At first “Whose” says “Who acts” — that is the hero himself. A strike needs “Target”.",
     "amount": "Click “How much” and type 5.",
     "enter": "Press Enter or “done”.",
-    "trapOutside": "“Change” stands outside the fork — damage will happen on any roll. Move it into the “success” branch.",
+    "trapOutside": "“Change” stands outside the fork — damage will happen on any roll. Move it into the “If”.",
     "trapActor": "“Whose” says “Who acts” — the strike wounds the hero himself. Choose “Target”.",
     "trapField": "The damage does not go to “Hit points”. In “Which field” choose “Hit points”.",
     "result": "On success the target loses {{n}} hit points."
