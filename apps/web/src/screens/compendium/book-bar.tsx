@@ -7,6 +7,7 @@ import { Button, Input } from '../../ui/primitives.tsx';
 import { ApiError, publishCompendium } from '../../api/client.ts';
 import { useT } from '../../i18n/author.ts';
 import { UndoButtons, useUndoKeys } from '../constructor/undo-buttons.tsx';
+import { GuideButton } from '../../guide/guide-card.tsx';
 
 export function BookBar() {
   const t = useT('book');
@@ -54,6 +55,7 @@ export function BookBar() {
 
     {note ? <span className={`worldbar__note ${note.bad ? 'field__error' : 'muted'}`}>{note.text}</span> : null}
     <span className="muted">{name}</span>
+    <GuideButton />
     <NavLink className="btn btn--sm" to="/book/start">{t('bar.change')}</NavLink>
     <Button size="sm" variant="primary" onClick={() => void publish()}
       disabled={!origin.compendiumId}>{t('bar.publish')}</Button>

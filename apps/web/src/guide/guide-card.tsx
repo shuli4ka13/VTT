@@ -5,7 +5,7 @@ import { useGuide } from '../store/guide.ts';
 import { useFormulaBar } from '../store/formula-bar.ts';
 import { Button, Card, CardHead, Drawer, Fold, Verdict } from '../ui/primitives.tsx';
 import { TABS } from '../words.ts';
-import { lessonsNow, lessonOf } from './lessons/index.ts';
+import { lessonsNow, lessonOf, modeOf } from './lessons/index.ts';
 import { findAnchor, firstOf, foldOf, openedDialog } from './anchor.ts';
 import { Spot } from './spot.tsx';
 import type { Box } from './spot.tsx';
@@ -38,7 +38,7 @@ export const moveOf = (step: Step, view: View): Move | undefined => movesOf(step
 export const viewNow = (): View => {
   const state = useWorld.getState();
   return {
-    system: state.system, tab: state.activeTab, effect: state.activeEffectId, record: state.activeRecordKind, sheetKind: state.activeSheetKind,
+    system: state.system, compendium: state.compendium, tab: state.activeTab, effect: state.activeEffectId, record: state.activeRecordKind, entry: state.activeRecordId, sheetKind: state.activeSheetKind,
     block: state.activeBlock, field: state.activeFieldTag, opened: (name: string) => openedDialog(name),
     bar: useFormulaBar.getState().target?.value ?? null,
   };
@@ -72,6 +72,8 @@ function useDomTick(): number {
 
 export function useView(): View {
   const system = useWorld(s => s.system);
+  const compendium = useWorld(s => s.compendium);
+  const entry = useWorld(s => s.activeRecordId);
   const tab = useWorld(s => s.activeTab);
   const effect = useWorld(s => s.activeEffectId);
   const record = useWorld(s => s.activeRecordKind);
@@ -79,8 +81,8 @@ export function useView(): View {
   const block = useWorld(s => s.activeBlock);
   const field = useWorld(s => s.activeFieldTag);
   const bar = useFormulaBar(s => s.target?.value ?? null);
-  return useMemo(() => ({ system, tab, effect, record, sheetKind, block, field, opened: (name: string) => openedDialog(name), bar }),
-    [system, tab, effect, record, sheetKind, block, field, bar]);
+  return useMemo(() => ({ system, compendium, tab, effect, record, entry, sheetKind, block, field, opened: (name: string) => openedDialog(name), bar }),
+    [system, compendium, tab, effect, record, entry, sheetKind, block, field, bar]);
 }
 
 const safeDone = (step: Step | undefined, view: View): boolean => {
@@ -128,7 +130,8 @@ const resultOf = (step: Step, view: View): string => {
 };
 
 export const nextLesson = (id: string): Lesson | undefined => {
-  const list = lessonsNow();
+  const lesson = lessonOf(id);
+  const list = lesson ? lessonsNow(modeOf(lesson)) : [];
   const at = list.findIndex(one => one.id === id);
   return at < 0 ? undefined : list[at + 1];
 };
@@ -262,7 +265,7 @@ function LessonCard() {
               <span className="spacer" />
               {free ? <Button size="sm" variant="primary" onClick={next}>{last ? t('card.end') : t('card.next')}</Button> : null}
             </div>
-            <button type="button" className="guide__keep linkish" title={t('card.keepTitle')} onClick={() => void keep()}>{t('card.keep')}</button>
+            {lesson.mode ? null : <button type="button" className="guide__keep linkish" title={t('card.keepTitle')} onClick={() => void keep()}>{t('card.keep')}</button>}
           </Card>
         )}
       </div>
@@ -277,6 +280,7 @@ export function GuideButton() {
   const passed = useGuide(s => s.passed);
   const started = useGuide(s => s.started);
   const note = useGuide(s => s.note);
+  const mode = useWorld(s => s.origin.mode);
   const [open, setOpen] = useState(false);
   const running = lessonOf(id);
 
@@ -290,11 +294,11 @@ export function GuideButton() {
         onClick={() => (running ? useGuide.getState().fold(!folded) : setOpen(true))}>
         {running ? t('button.running', { title: running.title }) : t('button.label')}
       </Button>
-      <Drawer open={open} title={t('drawer.title')} sub={t('drawer.sub')}
+      <Drawer open={open} title={t('drawer.title')} sub={mode === 'compendium' ? t('drawer.subBook') : t('drawer.sub')}
         onClose={() => setOpen(false)}>
         <div className="stack">
           {note && !running ? <Verdict tone="bad">{note}</Verdict> : null}
-          {lessonsNow().map(lesson => {
+          {lessonsNow(mode).map(lesson => {
             const was = passed.includes(lesson.id);
             const from = started[lesson.id];
             const actions = from === undefined

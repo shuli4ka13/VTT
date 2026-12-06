@@ -1,0 +1,73 @@
+{
+  "id": "uchebnaya",
+  "name": "Учебная система",
+  "langs": [
+    "ru",
+    "en"
+  ],
+  "effects": {},
+  "grants": [],
+  "constants": {},
+  "tables": {
+    "list": {
+      "label": "Лист",
+      "shape": "single",
+      "columns": [
+        {
+          "key": "hity",
+          "label": "Хиты",
+          "kind": "number",
+          "default": 10,
+          "min": 0,
+          "i18n": {
+            "en": {
+              "label": "Hit points"
+            }
+          }
+        },
+        {
+          "key": "klass_broni",
+          "label": "Класс брони",
+          "kind": "number",
+          "default": 12,
+          "i18n": {
+            "en": {
+              "label": "Armor class"
+            }
+          }
+        }
+      ],
+      "i18n": {
+        "en": {
+          "label": "Sheet"
+        }
+      }
+    },
+    "priem": {
+      "label": "Приём",
+      "shape": "book",
+      "use": "action",
+      "i18n": {
+        "en": {
+          "label": "Technique"
+        }
+      }
+    }
+  },
+  "blocks": [
+    {
+      "key": "novyy_blok",
+      "label": "Бой",
+      "parts": [
+        {
+          "table": "list"
+        }
+      ],
+      "i18n": {
+        "en": {
+          "label": "Combat"
+        }
+      }
+    }
+  ]
+}

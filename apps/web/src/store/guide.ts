@@ -8,8 +8,8 @@ import { useWorld, publicationOf } from './world.ts';
 import type { Origin, ConstructorTab } from './world.ts';
 import { useSession } from './session.ts';
 import { settle, markClean, rememberVersion } from './autosave.ts';
-import { getSystem, createSystem } from '../api/client.ts';
-import { lessonOf } from '../guide/lessons/index.ts';
+import { getSystem, getCompendium, createSystem } from '../api/client.ts';
+import { lessonOf, modeOf } from '../guide/lessons/index.ts';
 import { offered } from '../guide/lazy.ts';
 import { dataT, t } from '../i18n/author.ts';
 import { mainLang } from '@vtt/engine';
@@ -23,7 +23,9 @@ export interface Snapshot {
   tab: ConstructorTab;
 }
 
-export interface Progress { step: number; system: System }
+export interface Mark { system: System; compendium: Compendium }
+
+export interface Progress { step: number; system: System; compendium?: Compendium }
 
 export interface Saved {
   real: Snapshot | null;
@@ -69,7 +71,7 @@ export interface GuideState {
   finished: string | null;
   passed: string[];
   started: Record<string, number>;
-  marks: Record<number, System>;
+  marks: Record<number, Mark>;
   start: (id: string, again?: boolean) => Promise<boolean>;
   go: (step: number) => void;
   fold: (folded: boolean) => void;
@@ -82,7 +84,18 @@ export interface GuideState {
 
 const marked = (id: string | null): boolean => {
   const origin = useWorld.getState().origin;
-  return Boolean(id && origin.lesson === id && !origin.systemId && origin.mode === 'system');
+  const lesson = lessonOf(id);
+  return Boolean(lesson && origin.lesson === id && !origin.systemId && !origin.compendiumId && origin.mode === modeOf(lesson));
+};
+
+const markOf = (): Mark => {
+  const { system, compendium } = useWorld.getState();
+  return structuredClone({ system, compendium });
+};
+
+const progressOf = (step: number): Progress => {
+  const { system, compendium } = useWorld.getState();
+  return { step, system, compendium };
 };
 
 const close = (note: string | null = null): void => {
@@ -95,7 +108,16 @@ async function giveBack(real: Snapshot): Promise<string | null> {
   const world = useWorld.getState();
   const systemId = real.origin?.systemId;
   let publication = real.origin?.publication;
-  if (systemId) {
+  const compendiumId = real.origin?.mode === 'compendium' ? real.origin.compendiumId : undefined;
+  if (compendiumId) {
+    try {
+      const saved = await getCompendium(compendiumId);
+      rememberVersion({ compendium: saved.updatedAt });
+      world.replaceWorld({ system: real.system, compendium: saved.compendium, sheets: real.sheets });
+    } catch (err) {
+      return t('guide:note.restoreFailed', { why: (err as Error).message });
+    }
+  } else if (systemId) {
     try {
       const saved = await getSystem(systemId);
       rememberVersion({ system: saved.updatedAt, compendium: undefined });
@@ -137,7 +159,7 @@ export const useGuide = create<GuideState>()(persist((set, get) => ({
     const saved = readSaved();
     const running = get().lesson;
     if (running && marked(running) && saved.real) {
-      saved.lessons[running] = { step: get().step, system: world.system };
+      saved.lessons[running] = progressOf(get().step);
     } else {
       saved.real = { system: world.system, compendium: world.compendium, sheets: world.sheets, origin: world.origin, tab: world.activeTab };
     }
@@ -150,10 +172,14 @@ export const useGuide = create<GuideState>()(persist((set, get) => ({
     }
     const step = Math.min(entry?.step ?? 0, lesson.steps.length - 1);
     set({ lesson: lesson.id, step, folded: false, note: null, finished: null, run: get().run + 1, started: stepsOf() });
-    useWorld.setState({ origin: { mode: 'system', systemTitle: lesson.title, lesson: lesson.id } });
-    world.replaceWorld({ system: structuredClone(entry?.system ?? lesson.seed), compendium: { records: [] }, sheets: [] });
-    set({ marks: { [step]: structuredClone(useWorld.getState().system) } });
-    world.pick({ activeTab: lesson.tab, activeTableId: null, activeStepIndex: null, activeSheetKind: null, activeEffectId: null, activeFieldTag: null });
+    const book = modeOf(lesson) === 'compendium';
+    useWorld.setState({ origin: book
+      ? { mode: 'compendium', systemTitle: lesson.seed.name ?? lesson.title, compendiumTitle: lesson.title, lesson: lesson.id }
+      : { mode: 'system', systemTitle: lesson.title, lesson: lesson.id } });
+    const compendium = book ? entry?.compendium ?? lesson.book ?? { records: [] } : { records: [] };
+    world.replaceWorld({ system: structuredClone(entry?.system ?? lesson.seed), compendium: structuredClone(compendium), sheets: [] });
+    set({ marks: { [step]: markOf() } });
+    world.pick({ activeTab: lesson.tab, activeTableId: null, activeStepIndex: null, activeSheetKind: null, activeEffectId: null, activeFieldTag: null, activeRecordId: null });
     markClean();
     return true;
   },
@@ -164,10 +190,10 @@ export const useGuide = create<GuideState>()(persist((set, get) => ({
     const now = get().step;
     const world = useWorld.getState();
     const marks = Object.fromEntries(Object.entries(get().marks).filter(([at]) => Number(at) <= step));
-    if (step > now) marks[step] = structuredClone(world.system);
+    if (step > now) marks[step] = markOf();
     const back = step < now ? get().marks[step] : undefined;
     if (back) {
-      world.replaceWorld({ system: structuredClone(back), compendium: world.compendium, sheets: world.sheets });
+      world.replaceWorld({ system: structuredClone(back.system), compendium: structuredClone(back.compendium), sheets: world.sheets });
       markClean();
     }
     set({ step, note: null, marks });
@@ -184,7 +210,7 @@ export const useGuide = create<GuideState>()(persist((set, get) => ({
     if (!id) return true;
     const saved = readSaved();
     if (!marked(id) || !saved.real) { close(); return true; }
-    saved.lessons[id] = { step: get().step, system: useWorld.getState().system };
+    saved.lessons[id] = progressOf(get().step);
     writeSaved(saved);
     const trouble = await giveBack(saved.real);
     if (trouble) { set({ note: trouble }); return false; }
@@ -212,7 +238,7 @@ export const useGuide = create<GuideState>()(persist((set, get) => ({
 
   keep: async () => {
     const id = get().lesson;
-    if (!id || !marked(id)) return false;
+    if (!id || !marked(id) || lessonOf(id)?.mode) return false;
     const system = useWorld.getState().system;
     const title = system.name?.trim() || lessonOf(id)?.title || dataT(system)('guide:keepUntitled');
     try {
@@ -238,7 +264,9 @@ export const useGuide = create<GuideState>()(persist((set, get) => ({
     const raw = (saved ?? {}) as { lesson?: unknown; step?: unknown; marks?: unknown };
     const lesson = typeof raw.lesson === 'string' && lessonOf(raw.lesson) ? raw.lesson : null;
     const step = typeof raw.step === 'number' && Number.isInteger(raw.step) && raw.step >= 0 ? raw.step : 0;
-    const marks = lesson && raw.marks && typeof raw.marks === 'object' ? raw.marks as Record<number, System> : {};
+    const marks = lesson && raw.marks && typeof raw.marks === 'object'
+      ? Object.fromEntries(Object.entries(raw.marks as Record<string, unknown>).filter(([, mark]) => Boolean(mark && typeof mark === 'object' && 'system' in mark && 'compendium' in mark))) as Record<number, Mark>
+      : {};
     return { ...current, lesson, step: lesson ? step : 0, marks };
   },
 }));

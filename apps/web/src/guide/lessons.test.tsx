@@ -6,26 +6,29 @@ import { render, cleanup, act, fireEvent, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router';
 import { useState } from 'react';
 import { world as W } from '@vtt/schema';
-import type { System, Step as EffectStep } from '@vtt/schema';
+import type { System, Compendium, CompendiumRecord, Effect, Step as EffectStep } from '@vtt/schema';
 import { useWorld, emptySystem } from '../store/world.ts';
 import { useGuide } from '../store/guide.ts';
 import { useOpened } from '../store/opened.ts';
 import { useFormulaBar } from '../store/formula-bar.ts';
 import { SystemBar } from '../screens/constructor/world-bar.tsx';
 import { ConstructorScreen } from '../screens/constructor/constructor.tsx';
+import { CompendiumScreen } from '../screens/compendium/compendium.tsx';
+import { BookBar } from '../screens/compendium/book-bar.tsx';
 import { addColumn } from '../screens/constructor/rules/character-section.tsx';
 import { openAll } from '../testing/render-open.tsx';
 import { within, stepCard, block, addToArm, pickCombo, comboOptions } from '../testing/cards.ts';
 import { TABS } from '../words.ts';
 import { GuideLayer, PAUSE_MS, useView, movesOf, moveAt, pointOf } from './guide-card.tsx';
-import { LESSONS, lessonOf } from './lessons/index.ts';
+import { LESSONS, lessonOf, lessonsNow } from './lessons/index.ts';
+import { BOOK_RECORDS } from './lessons/book-effects.ts';
 
 vi.mock('../screens/constructor/problems.ts', async importOriginal => {
   const real = await importOriginal<typeof import('../screens/constructor/problems.ts')>();
   return { ...real, useProblems: (wait = 0) => real.useProblems(wait) };
 });
 import { findAnchor, firstOf, openedDialog } from './anchor.ts';
-import { compile, bringIn, lintSystem, flattenSystem, labelBlock, fieldsOf, foreignKeys, singleTableOf, soleLang, setTongue } from '@vtt/engine';
+import { compile, bringIn, lintSystem, lintCompendium, flattenSystem, labelBlock, fieldsOf, foreignKeys, singleTableOf, soleLang, setTongue } from '@vtt/engine';
 import { FORBIDDEN_STEMS } from '../words.ts';
 import { errorsOf } from './find.ts';
 import { bring } from '../store/fresh.ts';
@@ -47,20 +50,23 @@ function Probe() {
 
 let redraw: () => void = () => {};
 
-function Whole() {
+function Whole({ book }: { book: boolean }) {
   const [, setTick] = useState(0);
   redraw = () => setTick(tick => tick + 1);
-  return <><SystemBar /><ConstructorScreen /><GuideLayer /><Probe /></>;
+  return book
+    ? <><BookBar /><CompendiumScreen /><GuideLayer /><Probe /></>
+    : <><SystemBar /><ConstructorScreen /><GuideLayer /><Probe /></>;
 }
 
-const mount = () => render(
+const mount = (book = false) => render(
   <MemoryRouter>
-    <Whole />
+    <Whole book={book} />
   </MemoryRouter>,
 );
 
 const sheetKey = (system: System = useWorld.getState().system): string => singleTableOf(system) ?? 'list';
 const edit = (change: (draft: System) => void) => act(() => { useWorld.getState().editSystem(change); });
+const editBook = (change: (draft: Compendium) => void) => act(() => { useWorld.getState().editCompendium(change); });
 const pick = (what: Parameters<ReturnType<typeof useWorld.getState>['pick']>[0]) => act(() => { useWorld.getState().pick(what); });
 const steps = (id: string): Record<string, unknown>[] => useWorld.getState().system.effects[id]!.steps as unknown as Record<string, unknown>[];
 const setSteps = (draft: System, id: string, list: Record<string, unknown>[]) => { draft.effects[id]!.steps = list as unknown as EffectStep[]; };
@@ -108,7 +114,11 @@ const englishAnchor = async (lesson: Lesson, stepIndex: number, at: number, move
   expect(found, `${lesson.id}/${english.steps[stepIndex]!.id}: ход ${at + 1}, на английском экране нет якоря ${JSON.stringify(mixed)}`).not.toBeNull();
 };
 
-const problemsOf = () => lintSystem(flattenSystem(useWorld.getState().system, true)).filter(p => p.level === 'error').map(p => p.text).join(' | ');
+const problemsOf = () => {
+  const { system, compendium, origin } = useWorld.getState();
+  const found = origin.mode === 'compendium' ? lintCompendium(flattenSystem(system, true), compendium) : lintSystem(flattenSystem(system, true));
+  return found.filter(p => p.level === 'error').map(p => p.text).join(' | ');
+};
 const flat = (text: string): string => text.toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim();
 const screenText = (): string => {
   const root = document.body.cloneNode(true) as HTMLElement;
@@ -536,14 +546,56 @@ const SOLVE: Record<string, Record<string, (() => void) | (() => void)[]>> = {
       ...steps('udar'),
     ])),
   },
+  'book-effects': {
+    open: () => press(findAnchor({ text: 'Кровавая клятва' })!),
+    effect: [
+      () => press(findAnchor({ text: '+ эффект кнопкой' })!),
+      () => editBook(d => { ownIn(d, BOOK_RECORDS.oath)[1].label = 'Клятва'; }),
+    ],
+    step: [
+      () => press(findAnchor({ text: '+ изменение' })!),
+      () => editBook(d => { aimHp(ownIn(d, BOOK_RECORDS.oath)[1]); }),
+      () => editBook(d => { aimHp(ownIn(d, BOOK_RECORDS.oath)[1], '2'); }),
+    ],
+    button: [
+      () => press(findAnchor({ text: '+ своя кнопка у этой записи' })!),
+      () => editBook(d => { recordIn(d, BOOK_RECORDS.oath).bindings![0]!.effect = ownIn(d, BOOK_RECORDS.oath)[0]; }),
+    ],
+    shelf: [
+      () => press(findAnchor({ text: 'Общие эффекты книги' })!),
+      () => press(findAnchor({ text: '+ эффект кнопкой' })!),
+      () => editBook(d => { shelfIn(d)[1].label = 'Усталость'; }),
+    ],
+    tire: [
+      () => press(findAnchor({ text: '+ изменение' })!),
+      () => editBook(d => { aimHp(shelfIn(d)[1]); }),
+      () => editBook(d => { aimHp(shelfIn(d)[1], '1'); }),
+    ],
+    use: [
+      () => press(findAnchor({ text: 'Рывок' })!),
+      () => press(findAnchor({ text: '+ своя кнопка у этой записи' })!),
+      () => editBook(d => { recordIn(d, BOOK_RECORDS.dash).bindings![0]!.effect = shelfIn(d)[0]; }),
+    ],
+    leap: () => editBook(d => { recordIn(d, BOOK_RECORDS.leap).bindings = [{ effect: shelfIn(d)[0] }]; }),
+  },
 };
 
-type Wrong = (draft: System) => Partial<View> | void;
+type Wrong = (draft: System, book: Compendium) => Partial<View> | void;
 
 const col = (d: System, table: string, key: string) => d.tables![table]!.columns!.find(c => c.key === key)! as unknown as Record<string, unknown>;
 const stepsIn = (d: System, effect: string) => d.effects[effect]!.steps as unknown as Record<string, unknown>[];
 const stepOf = (d: System, effect: string, type: string) => stepsIn(d, effect).find(one => one.type === type)!;
 const formula = (text: string) => ({ expr: text });
+const recordIn = (d: Compendium, id: string): CompendiumRecord => d.records!.find(one => one.id === id)!;
+const ownIn = (d: Compendium, id: string): [string, Effect] => Object.entries(recordIn(d, id).effects ?? {})[0]!;
+const shelfIn = (d: Compendium): [string, Effect] => Object.entries(d.effects ?? {})[0]!;
+const aimHp = (effect: Effect, amount?: string) => {
+  const actor = effect.params![0]!.key;
+  effect.steps = (effect.steps ?? []).map(one => (one.type === 'apply'
+    ? { ...one, target: formula(`@${actor}.hity`), ...(amount ? { value: formula(amount) } : {}) }
+    : one)) as never;
+};
+const applyIn = (effect: Effect) => (effect.steps as unknown as Record<string, unknown>[]).find(one => one.type === 'apply')!;
 const closed: Wrong = () => ({ opened: () => false });
 const away: Wrong = () => ({ tab: 'effects' });
 const broken: Wrong = d => { stepsIn(d, 'udar').splice(0, 0, { type: 'apply', target: formula('@фантом.поле'), value: formula('1') }); };
@@ -717,6 +769,28 @@ const BAD: Record<string, Record<string, Wrong[]>> = {
       d => { stepsIn(d, 'udar')[0]!.if = formula('@desk.combat'); },
     ],
   },
+  'book-effects': {
+    open: [() => ({ entry: BOOK_RECORDS.dash })],
+    effect: [
+      (_, b) => { ownIn(b, BOOK_RECORDS.oath)[1].label = 'Клятва2'; },
+      (_, b) => { ownIn(b, BOOK_RECORDS.oath)[1].activation = 'passive'; },
+    ],
+    step: [
+      (_, b) => { applyIn(ownIn(b, BOOK_RECORDS.oath)[1]).value = formula('3'); },
+      (_, b) => { applyIn(ownIn(b, BOOK_RECORDS.oath)[1]).direction = 'add'; },
+    ],
+    button: [(_, b) => { recordIn(b, BOOK_RECORDS.oath).bindings![0]!.effect = 'net'; }],
+    shelf: [
+      (_, b) => { shelfIn(b)[1].label = 'Усталость2'; },
+      (_, b) => { const [key, effect] = shelfIn(b); delete b.effects![key]; recordIn(b, BOOK_RECORDS.dash).effects = { [key]: effect }; },
+    ],
+    tire: [(_, b) => { applyIn(shelfIn(b)[1]).value = formula('2'); }],
+    use: [(_, b) => { recordIn(b, BOOK_RECORDS.dash).bindings![0]!.effect = 'net'; }],
+    leap: [
+      (_, b) => { delete recordIn(b, BOOK_RECORDS.leap).bindings; },
+      (_, b) => { b.effects!.vtoraya = structuredClone(shelfIn(b)[1]); },
+    ],
+  },
   ready: {
     take: [d => { const table = Object.values(d.tables!).find(one => one.label === 'Характеристики')!; table.rows = table.rows!.filter(row => row.value !== 'harizma'); }],
     drop: [d => { Object.values(d.tables!).find(one => one.shape === 'single')!.columns!.push({ key: 'vdohnovenie', label: 'Вдохновение', kind: 'number' } as never); }],
@@ -774,7 +848,7 @@ describe('уроки конструктора', () => {
 
   for (const lesson of LESSONS) {
     it(`${lesson.title}: на каждом шаге якорь на экране, решение шага засчитывается`, { timeout: 60000 }, async () => {
-      mount();
+      mount(lesson.mode === 'compendium');
       await start(lesson.id);
       const wrongWords: string[] = [];
       for (const [index, step] of lesson.steps.entries()) {
@@ -783,10 +857,10 @@ describe('уроки конструктора', () => {
         openPanels();
         let onScreen = '';
         const lateMoves: { at: number; phrase: string }[] = [];
-        let inData = flat(JSON.stringify(lesson.seed));
+        let inData = flat(JSON.stringify([lesson.seed, lesson.book ?? null]));
         const snap = () => {
           onScreen += ` | ${screenText()}`;
-          inData += ` | ${flat(JSON.stringify(useWorld.getState().system))}`;
+          inData += ` | ${flat(JSON.stringify(useWorld.getState().system))} | ${flat(JSON.stringify(useWorld.getState().compendium))}`;
         };
         snap();
         const solve = SOLVE[lesson.id]?.[step.id];
@@ -835,9 +909,11 @@ describe('уроки конструктора', () => {
         }
         for (const [n, wrong] of (BAD[lesson.id]?.[step.id] ?? []).entries()) {
           const system = structuredClone(useWorld.getState().system);
-          const extra = wrong(system) ?? {};
-          expect(Object.keys(extra).length > 0 || JSON.stringify(system) !== JSON.stringify(useWorld.getState().system), `${lesson.id}/${step.id}: неверное решение ${n + 1} ничего не меняет`).toBe(true);
-          expect(step.done!({ ...view!, ...extra, system }), `${lesson.id}/${step.id}: неверное решение ${n + 1} засчитано`).toBe(false);
+          const compendium = structuredClone(useWorld.getState().compendium);
+          const extra = wrong(system, compendium) ?? {};
+          const changed = JSON.stringify([system, compendium]) !== JSON.stringify([useWorld.getState().system, useWorld.getState().compendium]);
+          expect(Object.keys(extra).length > 0 || changed, `${lesson.id}/${step.id}: неверное решение ${n + 1} ничего не меняет`).toBe(true);
+          expect(step.done!({ ...view!, ...extra, system, compendium }), `${lesson.id}/${step.id}: неверное решение ${n + 1} засчитано`).toBe(false);
         }
       }
       expect(foreignKeys(useWorld.getState().system), `${lesson.id}: ключи не латиницей`).toEqual([]);
@@ -1047,6 +1123,26 @@ describe('уроки конструктора', () => {
     }
   });
 
+  it('урок книги — только в режиме книги: «Назад» возвращает книгу к началу шага, «Выйти» — настоящую книгу', async () => {
+    expect(lessonsNow().map(one => one.id)).not.toContain('book-effects');
+    expect(lessonsNow('compendium').map(one => one.id)).toEqual(['book-effects']);
+    const real = { records: [], effects: { moy: { label: 'Мой эффект', steps: [] } } } as unknown as Compendium;
+    useWorld.getState().replaceWorld({ system: realWorld(), compendium: real, sheets: [] });
+    useWorld.setState({ origin: { mode: 'compendium', compendiumTitle: 'Моя книга' } });
+    mount(true);
+    await start('book-effects');
+    expect(useWorld.getState().origin).toMatchObject({ mode: 'compendium', lesson: 'book-effects' });
+    expect(useWorld.getState().compendium.records?.map(one => one.label)).toEqual(['Кровавая клятва', 'Рывок', 'Прыжок']);
+    act(() => { useGuide.getState().go(1); });
+    editBook(d => { recordIn(d, BOOK_RECORDS.oath).effects = { klyatva: { label: 'Клятва', steps: [] } as Effect }; });
+    act(() => { useGuide.getState().go(0); });
+    expect(recordIn(useWorld.getState().compendium, BOOK_RECORDS.oath).effects).toBeUndefined();
+    await act(async () => { fireEvent.click(within(card()).button('Выйти из урока')); });
+    expect(useGuide.getState().lesson).toBeNull();
+    expect(useWorld.getState().compendium).toEqual(real);
+    expect(useWorld.getState().origin).toEqual({ mode: 'compendium', compendiumTitle: 'Моя книга' });
+  });
+
   it('«Выйти из урока» возвращает настоящий мир и вкладку', async () => {
     useWorld.setState({ activeTab: 'records' });
     mount();
@@ -1212,7 +1308,7 @@ describe('окошко урока', () => {
 
   it('после последнего урока — «Все уроки пройдены», без «Следующий урок»; «Закрыть» убирает окошко', async () => {
     mount();
-    const last = LESSONS.at(-1)!;
+    const last = lessonsNow().at(-1)!;
     await start(last.id);
     await act(async () => { await useGuide.getState().finish(); });
     const done = screen.getByRole('region', { name: 'Урок пройден' });

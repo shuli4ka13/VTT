@@ -37,7 +37,7 @@ const stepAnchors = (step: Step): Anchor[] => [
 const proseOf = (lesson: Lesson, step: Step): string[] => [
   step.lead, step.say, step.hint, step.goal, ...(step.traps ?? []).map(trap => trap.say),
   ...(Array.isArray(step.at) ? step.at.flatMap(move => [move.say, move.hint]) : []),
-  step.result?.({ system: lesson.seed, tab: lesson.tab, effect: null, record: null, sheetKind: null, block: null, field: null, opened: () => false }),
+  step.result?.({ system: lesson.seed, compendium: lesson.book ?? { records: [] }, tab: lesson.tab, effect: null, record: null, entry: null, sheetKind: null, block: null, field: null, opened: () => false }),
 ].filter((text): text is string => typeof text === 'string');
 
 const lessonTexts = (lesson: Lesson): string[] => [

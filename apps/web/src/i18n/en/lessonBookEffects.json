@@ -1,0 +1,86 @@
+{
+  "name": {
+    "oathRecord": "Blood Oath",
+    "dash": "Dash",
+    "leap": "Leap",
+    "oath": "Oath",
+    "fatigue": "Fatigue",
+    "hp": "Hit points"
+  },
+  "title": "Book's own effects",
+  "sub": "An effect only one record knows, and a shared effect several records of the book call.",
+  "start": "the book has three techniques — “Blood Oath”, “Dash” and “Leap”, the sheet has “Hit points”; records have no own effects and the book has no shared ones.",
+  "chapter": {
+    "own": {
+      "title": "A record's own effect",
+      "sum": "“Blood Oath” has its own effect “Oath”: it takes 2 “Hit points”, and the record gives a button that calls it."
+    },
+    "shelf": {
+      "title": "A book-wide effect",
+      "sum": "“Fatigue” lives in “Book-wide effects”, and “Dash” calls it with its own button."
+    },
+    "alone": {
+      "title": "On your own",
+      "sum": "You gave “Leap” a button with the shared “Fatigue” without hints."
+    }
+  },
+  "open": {
+    "lead": "A book author can write an effect right inside a record: the system rules don't know it, and the record gives it to its owner as a button.",
+    "say": "In the list on the left open “Blood Oath”.",
+    "result": "The record is open: on the right — how the player sees it."
+  },
+  "effect": {
+    "say": "Give the record its own effect “Oath”.",
+    "hint": "The “Own effects” part is at the bottom of the record.",
+    "add": "In “Own effects” press “+ button effect”.",
+    "name": "Name the effect “Oath”.",
+    "trap": "“Oath” is in “Book-wide effects”, but it belongs to the record itself. Delete it there and make it in “Blood Oath”.",
+    "result": "“Blood Oath” has its own effect “Oath”."
+  },
+  "step": {
+    "say": "Build a step in “Oath”: “Hit points” minus 2.",
+    "hint": "“How” must say “subtract”: it already does.",
+    "addStep": "In the “Step” palette press “+ change”.",
+    "field": "In “Which field” choose “Hit points”.",
+    "amount": "Click “How much” and type 2 — Enter keeps it.",
+    "result": "“Oath” takes 2 “Hit points”."
+  },
+  "button": {
+    "say": "Give the record a button that calls “Oath”.",
+    "hint": "A record's own effect shows in the “Calls the effect” list only on that record's own button.",
+    "add": "Press “+ own button on this record”.",
+    "effect": "In “Calls the effect” choose “Oath”.",
+    "result": "“Blood Oath” has an “Oath” button — see it on the right."
+  },
+  "shelf": {
+    "lead": "An effect several records need goes to “Book-wide effects”: every record of this book sees it.",
+    "say": "Make the effect “Fatigue” in “Book-wide effects”.",
+    "open": "In the list on the left press “Book-wide effects”.",
+    "add": "Press “+ button effect”.",
+    "name": "Name the effect “Fatigue”.",
+    "trap": "“Fatigue” is inside a record — only that record sees it. Make it in “Book-wide effects”.",
+    "result": "The book has a shared effect “Fatigue”."
+  },
+  "tire": {
+    "say": "Build a step in “Fatigue”: “Hit points” minus 1.",
+    "addStep": "In the “Step” palette press “+ change”.",
+    "field": "In “Which field” choose “Hit points”.",
+    "amount": "Click “How much” and type 1 — Enter keeps it.",
+    "result": "“Fatigue” takes 1 “Hit points”."
+  },
+  "use": {
+    "say": "Give the record “Dash” a button that calls “Fatigue”.",
+    "hint": "A shared effect shows in “Calls the effect” on the button of any record of the book.",
+    "open": "In the list on the left open “Dash”.",
+    "add": "Press “+ own button on this record”.",
+    "effect": "In “Calls the effect” choose “Fatigue”.",
+    "result": "“Dash” calls the shared “Fatigue”."
+  },
+  "leap": {
+    "lead": "The last task — without hints.",
+    "say": "Let “Leap” tire too: give this record a button with the same “Fatigue”.",
+    "goal": "the record “Leap” has a button that calls the shared “Fatigue”; there is no second “Fatigue”.",
+    "hint": "No new effect needed: “Fatigue” is already in “Book-wide effects” and every record sees it.",
+    "result": "“Dash” and “Leap” call one “Fatigue”: change it — both change."
+  }
+}

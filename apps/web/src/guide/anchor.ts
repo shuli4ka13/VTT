@@ -4,7 +4,7 @@ import { t } from '../i18n/author.ts';
 
 const NAMED = [
   'button', '[role="tab"]', '[role="button"]', 'a', 'label', 'summary', 'select', '[role="combobox"]',
-  '.field__label', '.add-card__title', '.list__name', '.fold__title', '.block-fold__name', '.card__title', '.param-line__name', '.cond__title', '.summary-row__name',
+  '.field__label', '.add-card__title', '.list__name', '.fold__title', '.block-fold__name', '.card__title', '.param-line__name', '.cond__title', '.summary-row__name', '.book-list__name', '.book-effects__name',
 ].join(', ');
 
 const CLICKABLE = 'button, [role="button"], [role="tab"], a, summary, select, label, [role="combobox"]';
