@@ -78,3 +78,33 @@ describe('граница поля формулой', () => {
     expect(hp.high).toBeLessThan(60);
   });
 });
+
+describe('границы входов и неявные листы', () => {
+  const tiny = (extra: Record<string, unknown>) => {
+    const cp = worldOf('Киберпанк RED');
+    const system = structuredClone(cp.system) as System;
+    system.effects.probe_bound = {
+      label: 'Проба границы',
+      params: [{ key: 'kto', label: 'Кто', kind: 'sheet' }, { key: 'skolko', label: 'Сколько', kind: 'number', min: 0, max: { expr: '@luck' } }],
+      steps: [{ type: 'apply', target: { expr: '@kto.hp' }, value: { expr: '@skolko' } }],
+      ...extra,
+    } as never;
+    return { cp, system };
+  };
+
+  it('граница входа голым полем — поле действующего попадает в пробу, вход не выше него', () => {
+    const { cp, system } = tiny({});
+    const plan = trialPlan(system, cp.compendium, cp.sheets, 'probe_bound');
+    expect(plan.fields.map(field => field.key)).toContain('actor:luck');
+    const random = seeded(11);
+    for (let at = 0; at < 10; at += 1) {
+      const drawn = drawTrial(plan, random);
+      expect(drawn.skolko).toBeLessThanOrEqual(drawn['actor:luck'] as number);
+    }
+  });
+
+  it('пустая область границ не выходит за верх', () => {
+    const plan = { fields: [], inputs: [{ key: 'x', label: 'x', kind: 'number', value: 0, low: 3, high: 1 }] };
+    expect(drawTrial(plan, seeded(2)).x).toBe(1);
+  });
+});

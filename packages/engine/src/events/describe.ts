@@ -375,10 +375,7 @@ export function describeParts(
       ...(check ? { versus: { ...versusLabel(), ...(known ? { value: check.versus as number } : {}), ...(tag ? { tag } : {}) } } : {}),
     } : null;
   })();
-  const steps = traces.flatMap(trace => {
-    const text = linesOf([trace]).join(' · ');
-    return text ? [{ trace, text }] : [];
-  });
+  const steps = traces.map(trace => ({ trace, text: linesOf([trace]).join(' · ') }));
   return { head, lines, card: rows.some(row => row.kind !== 'text') ? { rows } : null, ahead, steps };
 }
 
