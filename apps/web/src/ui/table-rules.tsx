@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { healthSteps, rulesOf, tidyRules } from '@vtt/engine';
 import type { ActingRules } from '@vtt/engine';
 import type { Sheet, System, TableRules } from '@vtt/schema';
-import { Select, LabelInput, Fold, Button } from './primitives.tsx';
+import { Select, LabelInput, Fold, Button, Segmented, SettingRow } from './primitives.tsx';
 import { useT } from '../i18n/index.ts';
 import './table-rules.css';
 
@@ -30,33 +30,26 @@ export function TableRulesEditor({ system, rules, sheets, onChange }: {
   const steps = useMemo(() => stepsOf(system), [system]);
   const mark = (value: string, same: string, text: string): Choice => [value, value === same ? `${text} ${t(sheets ? 'tableRules.asInSystem' : 'tableRules.byDefault')}` : text];
   const put = (patch: Partial<TableRules>) => onChange(tidyRules(under, { ...rules, ...patch }));
-  const yesNo = (key: 'reactionRolls' | 'reactionUseful') => {
+  const twoWay = (key: 'reactionRolls' | 'reactionUseful' | 'secret', yes: string, no: string, hint?: string, yesFirst = true) => {
     const now = String(rules[key] ?? base[key]);
+    const same = String(base[key]);
+    const option = (value: 'true' | 'false', text: string) => ({ key: value, label: text, ...(value === same ? { title: t(sheets ? 'tableRules.asInSystem' : 'tableRules.byDefault').replace(/^—\s*/, '') } : {}) });
+    const options = yesFirst ? [option('true', yes), option('false', no)] : [option('false', no), option('true', yes)];
     return (
-      <div key={key} className="table-rules__pick">
-        <span>{t(`tableRules.${key}`)}</span>
-        <Select<string>
-          value={now}
-          label={t(`tableRules.${key}`)}
-          options={[mark('true', String(base[key]), t('tableRules.yes')), mark('false', String(base[key]), t('tableRules.no'))]}
-          onChange={next => put({ [key]: next === 'true' })}
-        />
-      </div>
+      <SettingRow key={key} label={t(`tableRules.${key}`)} hint={hint}>
+        <Segmented<string> label={t(`tableRules.${key}`)} value={now} options={options} onChange={next => put({ [key]: next === 'true' })} />
+      </SettingRow>
     );
   };
   const pick = (key: 'payment' | 'states', list: readonly Choice[], hint: string) => (
-    <>
-      <div className="table-rules__pick">
-        <span>{t(`tableRules.${key}`)}</span>
-        <Select<string>
-          value={rules[key] ?? base[key]}
-          label={t(`tableRules.${key}`)}
-          options={list.map(([value, text]) => mark(value, base[key], text))}
-          onChange={next => put({ [key]: next } as Partial<TableRules>)}
-        />
-      </div>
-      <span className="faint">{hint}</span>
-    </>
+    <SettingRow label={t(`tableRules.${key}`)} hint={hint}>
+      <Select<string>
+        value={rules[key] ?? base[key]}
+        label={t(`tableRules.${key}`)}
+        options={list.map(([value, text]) => mark(value, base[key], text))}
+        onChange={next => put({ [key]: next } as Partial<TableRules>)}
+      />
+    </SettingRow>
   );
   const looks = rules.looks ?? {};
   const wordOf = (key: string): string | null => (key in looks ? looks[key] ?? null : base.looks[key] ?? null);
@@ -71,19 +64,11 @@ export function TableRulesEditor({ system, rules, sheets, onChange }: {
   };
   return (
     <div className="stack stack--tight table-rules">
-      {yesNo('reactionRolls')}
-      {yesNo('reactionUseful')}
+      {twoWay('reactionRolls', t('tableRules.rollsShow'), t('tableRules.no'), t('tableRules.rollsHint'))}
+      {twoWay('reactionUseful', t('tableRules.usefulOnly'), t('tableRules.usefulAlways'), undefined, false)}
       {pick('payment', [['ask', t('tableRules.payAsk')], ['trust', t('tableRules.payTrust')], ['strict', t('tableRules.payStrict')]], t('tableRules.paymentHint'))}
       {pick('states', [['self', t('tableRules.statesSelf')], ['gm', t('tableRules.statesGm')], ['any', t('tableRules.statesAny')]], t('tableRules.statesHint'))}
-      <div className="table-rules__pick">
-        <span>{t('tableRules.secret')}</span>
-        <Select<string>
-          value={String(rules.secret ?? base.secret)}
-          label={t('tableRules.secret')}
-          options={[mark('false', String(base.secret), t('tableRules.secretOpen')), mark('true', String(base.secret), t('tableRules.secretHidden'))]}
-          onChange={next => put({ secret: next === 'true' })}
-        />
-      </div>
+      {twoWay('secret', t('tableRules.secretHidden'), t('tableRules.secretOpen'), undefined, false)}
       {steps.length || gone.length ? (
         <Fold title={t('tableRules.looks')} open={startOpen}>
           <div className="stack stack--tight">

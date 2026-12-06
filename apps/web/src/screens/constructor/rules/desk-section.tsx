@@ -10,7 +10,7 @@ type EditSystem = WorldState['editSystem'];
 export function DeskSection({ system, editSystem }: { system: System; editSystem: EditSystem }) {
   const t = useT('tables');
   return (
-    <div className="stack">
+    <div className="desk-cols">
       <HealthSection system={system} editSystem={editSystem} />
       <Card>
         <CardHead title={t('desk.title')} sub={t('desk.sub')} />

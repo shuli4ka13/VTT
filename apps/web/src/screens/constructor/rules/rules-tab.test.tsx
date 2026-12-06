@@ -14,7 +14,7 @@ describe('вкладка «Правила»: раздел из «Проблем�
   it('находка раздела «Стол» открывает «Стол», а не «Таблицы»', () => {
     useWorld.getState().pick(pickFor({ tab: 'rules', section: 'desk' }));
     render(<MemoryRouter><RulesTab /></MemoryRouter>);
-    expect(screen.getByLabelText('Строгость платы')).toBeTruthy();
+    expect(screen.getByLabelText('Не хватает платы')).toBeTruthy();
   });
 
   it('пункта «Здоровье» в списке нет; «Стол» показывает здоровье и умолчания', () => {
@@ -22,7 +22,7 @@ describe('вкладка «Правила»: раздел из «Проблем�
     render(<MemoryRouter><RulesTab /></MemoryRouter>);
     expect([...document.querySelectorAll('.list__item')].some(el => el.textContent?.startsWith('Здоровье'))).toBe(false);
     expect(screen.getByText('+ здоровье')).toBeTruthy();
-    expect(screen.getByLabelText('Строгость платы')).toBeTruthy();
+    expect(screen.getByLabelText('Не хватает платы')).toBeTruthy();
   });
 
   it('находка о здоровье ведёт в «Стол»', () => {

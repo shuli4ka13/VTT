@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { screen, cleanup, fireEvent, act } from '@testing-library/react';
+import { screen, cleanup, fireEvent, act, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { renderOpen } from '../../testing/render-open.tsx';
 import { pickCombo } from '../../testing/cards.ts';
@@ -119,13 +119,13 @@ describe('стол: редактор правил', () => {
   it('«спросить» при системе «строго» шлёт явное значение, «строго» — без ключа', () => {
     mount(world(system({ payment: 'strict' })));
     openSettings('Правила');
-    expect(value('Строгость платы')).toBe('строго — как в системе');
-    pickCombo(screen.getByLabelText('Строгость платы'), 'ask');
+    expect(value('Не хватает платы')).toBe('строго — как в системе');
+    pickCombo(screen.getByLabelText('Не хватает платы'), 'ask');
     expect(rules.at(-1)).toEqual({ payment: 'ask' });
     cleanup();
     mount(world(system({ payment: 'strict' }), { rules: { payment: 'ask' } }));
     openSettings('Правила');
-    pickCombo(screen.getByLabelText('Строгость платы'), 'strict');
+    pickCombo(screen.getByLabelText('Не хватает платы'), 'strict');
     expect(rules.at(-1)).toEqual({});
   });
 
@@ -139,8 +139,9 @@ describe('стол: редактор правил', () => {
   it('выключение при умолчании «да» шлёт false', () => {
     mount(world(system({ reactionRolls: true })));
     openSettings('Правила');
-    expect(value('Показывать бросок в вопросах реакций')).toBe('да — как в системе');
-    pickCombo(screen.getByLabelText('Показывать бросок в вопросах реакций'), 'false');
+    const group = within(screen.getByRole('group', { name: 'Бросок в вопросах реакций' }));
+    expect(group.getByRole('button', { pressed: true }).textContent).toBe('показывать');
+    fireEvent.click(group.getByRole('button', { name: 'нет' }));
     expect(rules.at(-1)).toEqual({ reactionRolls: false });
   });
 
@@ -202,7 +203,7 @@ describe('стол: облик по здоровью — свёрнутый бл
   it('две быстрые правки до ответа сервера: вторая отправка содержит первую', () => {
     mount(world(system()));
     openSettings('Правила');
-    pickCombo(screen.getByLabelText('Строгость платы'), 'trust');
+    pickCombo(screen.getByLabelText('Не хватает платы'), 'trust');
     pickCombo(screen.getByLabelText('Кто ставит состояния'), 'gm');
     expect(rules.at(-1)).toEqual({ payment: 'trust', states: 'gm' });
   });

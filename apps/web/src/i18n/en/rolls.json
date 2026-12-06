@@ -8,7 +8,8 @@
     "healthState": "At state",
     "healthWhole": "whole",
     "healthHurt": "hurt",
-    "healthBadlyHurt": "badly hurt"
+    "healthBadlyHurt": "badly hurt",
+    "healthStep": "new step"
   },
   "said": {
     "field": "field number",
@@ -370,14 +371,14 @@
   },
   "health": {
     "title": "Health",
-    "sub": "Which sheet fields are health and its limit. The table uses them to show a bar, a share and a step: «whole», «hurt», «unconscious».",
+    "sub": "which sheet fields are health and its limit; the table shows a bar and a step by them",
     "add": "+ health",
     "value": "Health",
     "valueLabel": "health field",
     "max": "Limit",
     "maxLabel": "health limit field",
     "steps": "Steps",
-    "stepsHint": "A table: a row is a step. Read top to bottom: first the states, then the shares from larger to smaller.",
+    "stepsHint": "a row is a step; top to bottom: conditions first, then shares",
     "stepsTable": "steps table",
     "noSteps": "— no steps —",
     "addTable": "+ steps table",
@@ -388,7 +389,18 @@
     "stateColumn": "Column «at state»",
     "stateLabel": "state column",
     "none": "— none —",
-    "drop": "remove health"
+    "drop": "remove health",
+    "stepCol": "Step",
+    "fromCol": "From share",
+    "stateCol": "With condition",
+    "fromOf": "from share: {{name}}",
+    "stateOf": "with condition: {{name}}",
+    "dropStep": "remove step “{{name}}”",
+    "addStep": "+ step",
+    "more": "more",
+    "exampleLead": "It will look like:",
+    "example": "{{value}} of {{max}} — {{share}}%, the token shows “{{step}}”.",
+    "exampleBare": "{{value}} of {{max}} — {{share}}%."
   },
   "toggles": {
     "title": "Quick settings",

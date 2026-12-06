@@ -246,13 +246,14 @@ export function DangerButton({ children, onConfirm, size, title, keep }: {
   );
 }
 
-export function Segmented<T extends string>({ value, options, onChange }: {
+export function Segmented<T extends string>({ value, options, onChange, label }: {
   value: T;
   options: readonly { key: T; label: string; icon?: string; title?: string; dim?: boolean; disabled?: boolean }[];
   onChange: (value: T) => void;
+  label?: string;
 }) {
   return (
-    <div className="segmented" role="group">
+    <div className="segmented" role="group" aria-label={label}>
       {options.map(option => (
         <button
           key={option.key}

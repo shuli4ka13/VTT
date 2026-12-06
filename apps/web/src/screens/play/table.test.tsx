@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { screen, cleanup, fireEvent, act } from '@testing-library/react';
+import { screen, cleanup, fireEvent, act, within } from '@testing-library/react';
 import { renderOpen } from '../../testing/render-open.tsx';
 import { openSettings } from '../../testing/table-settings.ts';
 import { pickCombo } from '../../testing/cards.ts';
@@ -734,9 +734,10 @@ describe('стол: правила стола', () => {
     renderOpen(<TableScreen />);
     openSettings('Правила');
     expect(screen.getByText('Правила стола')).toBeTruthy();
-    expect((screen.getByLabelText('Показывать бросок в вопросах реакций') as HTMLInputElement).value).toBe('нет — как в системе');
-    expect((screen.getByLabelText('Предлагать реакцию, только когда она меняет исход') as HTMLInputElement).value).toBe('да');
-    pickCombo(screen.getByLabelText('Показывать бросок в вопросах реакций'), 'true');
+    const group = (name: string) => within(screen.getByRole('group', { name }));
+    expect(group('Бросок в вопросах реакций').getByRole('button', { pressed: true }).textContent).toBe('нет');
+    expect(group('Реакцию предлагать').getByRole('button', { pressed: true }).textContent).toBe('только если меняет исход');
+    fireEvent.click(group('Бросок в вопросах реакций').getByRole('button', { name: 'показывать' }));
     expect(sent).toEqual([{ roomId: 'к', rules: { reactionUseful: true, reactionRolls: true } }]);
   });
 
@@ -744,13 +745,13 @@ describe('стол: правила стола', () => {
     useRoom.setState(state => ({ ...state, room: as('gm', { reactionUseful: true }), log: [], error: null }));
     renderOpen(<TableScreen />);
     openSettings('Правила');
-    pickCombo(screen.getByLabelText('Строгость платы'), 'strict');
+    pickCombo(screen.getByLabelText('Не хватает платы'), 'strict');
     expect(sent.at(-1)).toEqual({ roomId: 'к', rules: { reactionUseful: true, payment: 'strict' } });
     cleanup();
     useRoom.setState(state => ({ ...state, room: as('gm', { payment: 'trust' }), log: [], error: null, aheadRules: null }));
     renderOpen(<TableScreen />);
     openSettings('Правила');
-    pickCombo(screen.getByLabelText('Строгость платы'), 'ask');
+    pickCombo(screen.getByLabelText('Не хватает платы'), 'ask');
     expect(sent.at(-1)).toEqual({ roomId: 'к', rules: {} });
   });
 

@@ -272,7 +272,7 @@
   },
   "desk": {
     "title": "Table rules",
-    "sub": "How the table rules work by default in every new room; the game master can change them in their own room."
+    "sub": "the default in a new room; the GM changes it for their table"
   },
   "size": {
     "rows_one": "{{count}} row",

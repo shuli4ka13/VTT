@@ -879,3 +879,22 @@ button.origin:hover { border-color: var(--accent); color: var(--text); }
 .tags-table__chip { padding: 0 var(--s-2); border-radius: var(--r-1); background: var(--accent-soft); color: var(--accent-strong); line-height: 20px; }
 .tags-table__more { display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-2) var(--s-1) var(--s-3); border-top: 1px solid var(--hairline); }
 .tags-table__row > b { font-weight: 600; }
+
+.desk-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: var(--s-5); align-items: start; }
+.desk-cols .setting-row { grid-template-columns: 170px minmax(0, 1fr); padding: var(--s-3) 0; }
+.desk-cols .setting-row__hint { grid-column: 2; }
+.desk-cols .setting-row__control:has(> .segmented):last-child { grid-column: 2; }
+.desk-cols .fold { margin-top: var(--s-2); }
+.desk-cols .setting-row__control > :not(.segmented) { max-width: 260px; }
+.health-steps { margin-left: calc(170px + var(--s-4)); display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-2); }
+.health-steps__table { width: 100%; border-collapse: collapse; }
+.health-steps__table th { text-align: left; font-size: var(--fs-1); font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; padding: var(--s-1) var(--s-2); border-bottom: 1px solid var(--hairline); }
+.health-steps__table td { padding: 2px var(--s-2); border-bottom: 1px solid var(--hairline); vertical-align: middle; }
+.health-steps__table td:first-child .input { font-weight: 600; background: transparent; border-color: transparent; }
+.health-steps__table td:first-child .input:hover, .health-steps__table td:first-child .input:focus { border-color: var(--field-line); background: var(--field); }
+.health-steps__table .input--num { width: 72px; }
+.health-steps__x { border: 0; background: none; color: var(--text-faint); cursor: pointer; opacity: 0; font-size: var(--fs-3); }
+.health-steps__table tr:hover .health-steps__x, .health-steps__x:focus-visible { opacity: 1; }
+.health-example { margin: var(--s-3) 0 0; padding: var(--s-2) var(--s-3); border-radius: var(--r-2); background: var(--accent-faint); font-size: var(--fs-2); }
+.health-drop { margin-top: var(--s-3); align-self: flex-start; border: 0; background: none; padding: 0; color: var(--danger); font: inherit; font-size: var(--fs-2); cursor: pointer; }
+.health-drop:hover { text-decoration: underline; }

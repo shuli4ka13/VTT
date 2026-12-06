@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { cloneElement } from 'react';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
 import { DeskSection } from './desk-section.tsx';
 import { TableColumnCard } from './tables-section.tsx';
 import { pickCombo } from '../../../testing/cards.ts';
@@ -31,24 +31,26 @@ function Live() {
 
 const now = () => useWorld.getState().system;
 
+const segment = (name: string, text: string) => fireEvent.click(within(screen.getByRole('group', { name })).getByRole('button', { name: text }));
+
 describe('правила: стол', () => {
   beforeEach(() => { useWorld.setState(state => ({ ...state, system: base(), compendium: { records: [] } })); });
   afterEach(cleanup);
 
   it('выбор пишет умолчание системы, значение по умолчанию движка снимает ключ, пустой набор убирает tableRules', () => {
     render(<Live />);
-    pickCombo(screen.getByLabelText('Строгость платы'), 'strict');
+    pickCombo(screen.getByLabelText('Не хватает платы'), 'strict');
     expect(now().tableRules).toEqual({ payment: 'strict' });
-    pickCombo(screen.getByLabelText('Броски ведущего'), 'true');
+    segment('Броски ведущего', 'втайне');
     expect(now().tableRules).toEqual({ payment: 'strict', secret: true });
-    pickCombo(screen.getByLabelText('Строгость платы'), 'ask');
-    pickCombo(screen.getByLabelText('Броски ведущего'), 'false');
+    pickCombo(screen.getByLabelText('Не хватает платы'), 'ask');
+    segment('Броски ведущего', 'открыто');
     expect(now().tableRules).toBeUndefined();
   });
 
   it('пункт, равный умолчанию, помечен «по умолчанию»', () => {
     render(<Live />);
-    expect((screen.getByLabelText('Строгость платы') as HTMLInputElement).value).toBe('спросить стол — по умолчанию');
+    expect((screen.getByLabelText('Не хватает платы') as HTMLInputElement).value).toBe('спросить стол — по умолчанию');
   });
 
   it('облик по здоровью — свободный ввод подписи на ступень; пустая подпись снимает', () => {
