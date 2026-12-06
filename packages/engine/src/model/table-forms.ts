@@ -56,6 +56,9 @@ const sourceNode = (source: unknown): Node | null => {
 export const formOfRef = (system: System, source: unknown, names: readonly NameAt[]): TableRead | null =>
   readOfNode(system, sourceNode(source), names).read;
 
+export const readWithVia = (system: System, source: unknown, names: readonly NameAt[]): { read: TableRead | null; via?: ColumnRead } =>
+  readOfNode(system, sourceNode(source), names);
+
 export function columnsOfRead(system: System, read: TableRead | null): Column[] | null {
   if (!read || read.kind === 'any') return null;
   if (read.kind === 'form') return system.tableForms?.[read.key]?.columns ?? null;
