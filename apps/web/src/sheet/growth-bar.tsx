@@ -21,19 +21,14 @@ export function GrowthBar({ system, sheet, controls }: { system: System; sheet: 
   const [armed, setArmed] = useState<Armed>(null);
   const [drawer, setDrawer] = useState<{ at: number | null } | null>(null);
   const [sun, setSun] = useState(false);
+  const [early, setEarly] = useState<Record<string, string[]>>({});
   const course = courseOf(system, sheet);
   if (!course?.level) return null;
   const { min, max } = levelBounds(course);
   const levelTag = course.level.tag;
   const open = openChoices(system, sheet);
   const name = course.row.label ?? String(course.row.value);
-  const ask = (to: number) => setArmed(to >= min && to <= max ? { to } : null);
-  const confirm = () => {
-    if (!armed) return;
-    controls.onLevel(levelTag, armed.to);
-    if (armed.to > course.levelNow) setDrawer({ at: armed.to });
-    setArmed(null);
-  };
+  const ask = (to: number) => { setEarly({}); setArmed(to >= min && to <= max ? { to } : null); };
 
   const view = drawer ? (drawer.at === null ? sheet : projected(sheet, course, drawer.at)) : sheet;
   const slots = drawer
@@ -44,6 +39,21 @@ export function GrowthBar({ system, sheet, controls }: { system: System; sheet: 
   const ahead = armed && rising ? projected(sheet, course, armed.to) : sheet;
   const aheadWords = armed && rising ? stepWords(system, controls.compendium, course.row, armed.to) : null;
   const aheadSlots = armed && rising ? growthOf(system, ahead).slots.filter(slot => slot.at === armed.to) : [];
+  const confirm = () => {
+    if (!armed) return;
+    controls.onLevel(levelTag, armed.to);
+    for (const slot of aheadSlots) for (const record of early[slot.slot] ?? []) controls.onPick(slot.slot, record, true);
+    const left = aheadSlots.some(slot => slot.chosen.length + (early[slot.slot]?.length ?? 0) < slot.count);
+    const picked = Object.values(early).some(list => list.length > 0);
+    if (rising && (left || !picked)) setDrawer({ at: armed.to });
+    setArmed(null);
+    setEarly({});
+  };
+  const toggleEarly = (slot: { slot: string; count: number; chosen: unknown[] }, record: string) => {
+    const now = early[slot.slot] ?? [];
+    if (now.includes(record)) setEarly({ ...early, [slot.slot]: now.filter(one => one !== record) });
+    else if (slot.chosen.length + now.length < slot.count) setEarly({ ...early, [slot.slot]: [...now, record] });
+  };
 
   return (
     <div className="grow-bar">
@@ -85,10 +95,15 @@ export function GrowthBar({ system, sheet, controls }: { system: System; sheet: 
               <div key={slot.slot} className="stack stack--tight" data-slot={slot.slot}>
                 <div className="inline inline--tight">
                   <Chip active>{slot.label}</Chip>
-                  <span>{t('grow.chosenOf', { n: slot.chosen.length, count: slot.count })}</span>
+                  <span>{t('grow.chosenOf', { n: slot.chosen.length + (early[slot.slot]?.length ?? 0), count: slot.count })}</span>
                 </div>
                 <div className="inline inline--tight">
-                  {optionsOf(system, controls.compendium, slot, ahead).map(option => <Chip key={option.id} active={option.chosen}>{option.label}</Chip>)}
+                  {optionsOf(system, controls.compendium, slot, ahead).map(option => (
+                    <Chip key={option.id} active={option.chosen || (early[slot.slot] ?? []).includes(option.id)}
+                      {...(option.chosen ? {} : { onClick: () => toggleEarly(slot, option.id) })}>
+                      {option.label}
+                    </Chip>
+                  ))}
                 </div>
               </div>
             ))}
