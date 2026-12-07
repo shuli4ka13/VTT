@@ -134,10 +134,16 @@ export function Tabs<T extends string>({ value, options, onChange }: {
   );
 }
 
-export interface RowsColumn { head: string; width: string; minor?: boolean }
+export interface RowsColumn {
+  head: string;
+  width: string;
+  minor?: boolean;
+  sort?: { dir: 'asc' | 'desc' | null; onClick: () => void };
+}
 
 export interface RowsLine {
   key: string;
+  band?: ReactNode;
   cells: ReactNode[];
   onOpen?: () => void;
   selected?: boolean;
@@ -151,10 +157,20 @@ export function RowsTable({ columns, rows }: { columns: RowsColumn[]; rows: Rows
     <div className="rows-table" role="table" style={style}>
       <div className="rows-table__head" role="row">
         {columns.map((column, index) => (
-          <span key={index} role="columnheader" className={column.minor ? 'rows-table__minor' : undefined}>{column.head}</span>
+          <span key={index} role="columnheader" className={column.minor ? 'rows-table__minor' : undefined}
+            aria-sort={column.sort ? (column.sort.dir === 'asc' ? 'ascending' : column.sort.dir === 'desc' ? 'descending' : 'none') : undefined}>
+            {column.sort ? (
+              <button type="button" className={`rows-table__sort${column.sort.dir ? ' rows-table__sort--on' : ''}`} onClick={column.sort.onClick}>
+                {column.head}
+                {column.sort.dir ? <span aria-hidden>{column.sort.dir === 'asc' ? '↑' : '↓'}</span> : null}
+              </button>
+            ) : column.head}
+          </span>
         ))}
       </div>
-      {rows.map(row => (
+      {rows.map(row => row.band ? (
+        <div key={row.key} role="row" className="rows-table__band">{row.band}</div>
+      ) : (
         <div key={row.key} role="row" className="rows-table__row" aria-current={row.selected ? 'true' : undefined}>
           {row.cells.map((cell, index) => (
             <div key={index} role="cell"

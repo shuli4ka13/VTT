@@ -57,7 +57,7 @@ describe('просмотр образца', () => {
 
   const view = async () => {
     render(stand());
-    fireEvent.click(screen.getByText('Сделать копию'));
+    fireEvent.click(screen.getByRole('button', { name: 'Копия образца' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Посмотреть' }));
     await screen.findByText(/открыт для просмотра/);
   };
@@ -83,7 +83,7 @@ describe('просмотр образца', () => {
   it('несохранённый черновик: образец не открывается, сказано сохранить', async () => {
     useAutosave.getState().set({ kind: 'dirty' });
     render(stand());
-    fireEvent.click(screen.getByText('Сделать копию'));
+    fireEvent.click(screen.getByRole('button', { name: 'Копия образца' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Посмотреть' }));
     expect(await screen.findByText(/Сначала сохраните свою систему/)).toBeTruthy();
     expect(useWorld.getState().viewing).toBeNull();
@@ -106,7 +106,7 @@ describe('просмотр образца', () => {
   it('«Закрыть» снимает признак, чужая система из стора уходит, возвращает к списку', async () => {
     await view();
     fireEvent.click(screen.getByRole('button', { name: 'Закрыть' }));
-    await screen.findByText('Продолжить работу');
+    await screen.findByText('Мои системы');
     expect(useWorld.getState().viewing).toBeNull();
     expect(useWorld.getState().system.name).not.toBe('Кибер');
   });

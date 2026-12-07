@@ -81,17 +81,19 @@ describe('пилотные экраны на английском: русски�
     expect(russian()).toEqual([]);
   });
 
-  it('старт автора: три пути, список и копия', async () => {
+  it('старт автора: мои системы, поиск, копия образца и новая система', async () => {
     render(<MemoryRouter><SystemStart /></MemoryRouter>);
-    expect(russian()).toEqual([]);
-    fireEvent.click(screen.getByText('Start from scratch'));
-    expect(russian()).toEqual([]);
-    fireEvent.click(screen.getByText('Continue working'));
     await waitFor(() => expect(screen.getByText('Alpha')).toBeTruthy());
     expect(screen.getByText('published · has changes')).toBeTruthy();
     expect(russian()).toEqual([]);
-    fireEvent.click(screen.getByText('Make a copy'));
-    await waitFor(() => expect(screen.getByText('Mine')).toBeTruthy());
+    fireEvent.change(screen.getByPlaceholderText('Find: title, author'), { target: { value: 'zzz' } });
+    expect(screen.getByText('Nothing found')).toBeTruthy();
+    expect(russian()).toEqual([]);
+    fireEvent.click(screen.getByText('Clear search'));
+    fireEvent.click(screen.getByText('+ System from scratch'));
+    expect(russian()).toEqual([]);
+    fireEvent.click(screen.getByText('Copy a sample'));
+    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Make a copy' }).length).toBeGreaterThan(0));
     expect(russian()).toEqual([]);
   });
 

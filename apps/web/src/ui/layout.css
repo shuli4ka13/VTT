@@ -343,28 +343,9 @@
   .card--pick { height: 100%; }
 }
 
-.role--active { border-color: var(--accent); background: var(--surface-2); }
-
 .gate__form { display: flex; gap: var(--s-3); align-items: center; }
 .gate__form > :first-child { width: clamp(180px, 24vw, 260px); }
 
-.start__scroll {
-  flex: 1;
-  display: flex;
-  overflow-y: auto;
-}
-.start {
-  margin: auto;
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-5);
-  padding: var(--s-8) var(--s-5);
-  width: 100%;
-  max-width: 1040px;
-}
-.start .roles__grid { max-width: none; margin-top: 0; }
-.start__title { font-family: var(--font-head); font-size: 27px; font-weight: 700; margin: 0; letter-spacing: -0.4px; }
-.start__lead { margin: 0; color: var(--text-muted); max-width: 60ch; }
 .worldbar__state { font-size: var(--fs-2); color: var(--text-muted); }
 .worldbar__undo { display: inline-flex; flex-flow: row nowrap; align-items: center; gap: var(--s-1); flex: none; white-space: nowrap; }
 .worldbar__publication { font-size: var(--fs-2); color: var(--text-muted); white-space: nowrap; flex: none; }
@@ -403,7 +384,6 @@
 .rows-table__open { display: block; max-width: 100%; padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: inherit; text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rows-table__open:hover { color: var(--accent-hover); }
 .rows-table__open:focus-visible { outline: none; box-shadow: var(--focus); }
-.start .rows-table__open { overflow: visible; text-overflow: clip; white-space: normal; overflow-wrap: anywhere; }
 @media (max-width: 700px) {
   .rows-table { grid-template-columns: var(--rows-cols-narrow); }
   .rows-table__minor { display: none; }
@@ -659,7 +639,6 @@ button.origin:hover { border-color: var(--accent); color: var(--text); }
   .roles__eyebrow { letter-spacing: 2px; text-align: center; }
   .gate__form { flex-wrap: wrap; }
   .gate__form > :first-child { flex: 1 1 180px; width: auto; }
-  .start { padding: var(--s-6) var(--s-5); }
 
   .param-list--table { display: flex; flex-direction: column; }
   .param-list--table .param-head, .args-table__head { display: none; }

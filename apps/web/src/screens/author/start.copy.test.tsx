@@ -38,7 +38,7 @@ describe('копия системы забирает компендиумы и �
     api.createSystem.mockResolvedValue({ id: 'copy', updatedAt: 'v1' });
     api.copyCompendium.mockImplementation(async (id: string) => ({ id: `${id}-copy`, updatedAt: 'v1' }));
     render(<MemoryRouter><SystemStart /></MemoryRouter>);
-    fireEvent.click(screen.getByText('Сделать копию'));
+    fireEvent.click(screen.getByRole('button', { name: 'Копия образца' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Снять копию' }));
     expect(await screen.findByText('Копия «Кибер — копия»')).toBeTruthy();
     const box = (name: string) => screen.getByText(name).closest('label')!.querySelector('input')!;
@@ -70,7 +70,7 @@ describe('копия системы забирает компендиумы и �
     api.deleteCompendium.mockResolvedValue({ ok: true });
     api.deleteSystem.mockResolvedValue({ ok: true });
     render(<MemoryRouter><SystemStart /></MemoryRouter>);
-    fireEvent.click(screen.getByText('Сделать копию'));
+    fireEvent.click(screen.getByRole('button', { name: 'Копия образца' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Снять копию' }));
     await screen.findByText('Копия «Кибер — копия»');
     fireEvent.click(screen.getByRole('button', { name: 'Сделать копию' }));

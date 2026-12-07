@@ -22,6 +22,7 @@ export function App() {
   const { pathname } = useLocation();
   const lang = useLocale(state => state.lang);
   const t = useT('app');
+  const idle = useRoom(state => !state.room);
 
   useEffect(() => {
     document.title = t('documentTitle');
@@ -31,7 +32,7 @@ export function App() {
   return (
     <div className="shell">
       <Fragment key={lang}>
-        {pathname === '/' || pathname.startsWith('/author/system') || pathname.startsWith('/author/preview') ? null : (
+        {hasOwnHead(pathname, idle) ? null : (
           <TopBar where={whereOf(pathname)} bare={pathname.endsWith('/start')} />
         )}
         <Suspense fallback={<div className="column column--main"><span className="faint">{t('loading')}</span></div>}>
@@ -51,6 +52,13 @@ export function App() {
     </div>
   );
 }
+
+const LOBBY = ['/play', '/play/sheet', '/play/table'];
+
+const hasOwnHead = (pathname: string, idle: boolean): boolean =>
+  pathname === '/' || pathname.startsWith('/author/system') || pathname.startsWith('/author/preview')
+  || pathname === '/author/start' || pathname === '/book/start'
+  || (idle && LOBBY.includes(pathname.replace(/\/$/, '')));
 
 type Where = 'system' | 'book' | 'play';
 

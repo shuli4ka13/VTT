@@ -84,7 +84,7 @@ describe('оболочка при английском интерфейсе: р�
     render(<MemoryRouter><BookBar /><BookStart /></MemoryRouter>);
     await settle();
     note(LIST, shownText());
-    pressAll(button => button.closest('.roles, .card, .list') !== null && !/delete/i.test(button.textContent ?? ''));
+    pressAll(button => button.closest('.page, .roles, .card, .list') !== null && !/delete/i.test(button.textContent ?? ''));
     await settle();
     note(LIST, shownText());
   }, 120000);
@@ -131,7 +131,7 @@ describe('оболочка при английском интерфейсе: р�
   }, 120000);
 
   it('верхняя полоса приложения', async () => {
-    for (const path of ['/play/table', '/book/start', '/author/start']) {
+    for (const path of ['/play/table', '/book/start', '/author/start', '/author/modules', '/play/modules']) {
       render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>);
       await settle();
       note(LIST, shownText());

@@ -1,10 +1,15 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useWorld, emptySystem, publicationOf } from '../../store/world.ts';
-import { Button, DangerButton, Card, CardHead, Empty, Field, Input, Segmented, Verdict } from '../../ui/primitives.tsx';
-import { RowsTable } from '../../ui/layout.tsx';
-import { MineGroups } from '../../ui/mine-groups.tsx';
-import { stampOf } from '../../ui/stamp.ts';
+import { Button, DangerButton, Card, CardHead, Empty, Input, Verdict } from '../../ui/primitives.tsx';
+import { FindTable, Pill } from '../../ui/find-table.tsx';
+import type { TableColumn } from '../../ui/find-table.tsx';
+import { Page, PageHead } from '../../ui/page-head.tsx';
+import { kinOf } from '../../ui/mine-groups.tsx';
+import type { Kin } from '../../ui/mine-groups.tsx';
+import { whenOf } from '../../ui/stamp.ts';
+import { useSession } from '../../store/session.ts';
+import { useLocale } from '../../store/locale.ts';
 import { listSystems, getSystem, createSystem, deleteSystem, listCompendiums, listWorlds, copyCompendium, deleteCompendium, getCompendium } from '../../api/client.ts';
 import { writePlan } from '../../store/copy-plan.ts';
 import { rememberVersion, markClean, useAutosave } from '../../store/autosave.ts';
@@ -13,9 +18,7 @@ import { lessonsNow } from '../../guide/lessons/index.ts';
 import type { SystemSummary, CompendiumSummary, WorldSummary, System, Compendium } from '@vtt/schema';
 import { t, useT } from '../../i18n/author.ts';
 
-type Mode = 'edit' | 'copy' | 'blank' | null;
-
-type Order = 'time' | 'title' | 'author';
+type Mode = 'copy' | 'blank' | null;
 
 export type Carry = {
   title: string;
@@ -25,22 +28,6 @@ export type Carry = {
   pickedBooks: string[];
   pickedWorlds: string[];
 };
-
-const ORDER_KEYS = ['time', 'title', 'author'] as const;
-
-export const matchTitle = <T extends { title: string }>(items: readonly T[], query: string): T[] => {
-  const needle = query.trim().toLowerCase();
-  return needle ? items.filter(item => item.title.toLowerCase().includes(needle)) : [...items];
-};
-
-const byText = (x: string, y: string): number => x.localeCompare(y, 'ru');
-
-export function sortSystems(items: readonly SystemSummary[], order: Order): SystemSummary[] {
-  return [...items].sort((x, y) =>
-    (order === 'author' ? byText(x.authorName, y.authorName) : 0)
-    || (order === 'time' ? y.updatedAt.localeCompare(x.updatedAt) : 0)
-    || byText(x.title, y.title));
-}
 
 export const stateOf = (status: 'draft' | 'published', behind?: boolean): string =>
   status === 'published' ? (behind ? t('author:state.publishedBehind') : t('author:state.published')) : t('author:state.draft');
@@ -106,31 +93,30 @@ export async function makeCopy(name: string, system: System, take?: Carry): Prom
   }
 }
 
+const KINDS: Kin[] = ['mine', 'samples', 'others'];
+
 export function SystemStart() {
   const replaceWorld = useWorld(s => s.replaceWorld);
   const setOrigin = useWorld(s => s.setOrigin);
   const viewWorld = useWorld(s => s.viewWorld);
   const navigate = useNavigate();
   const t = useT('author');
-  const orders = ORDER_KEYS.map(key => ({ key, label: t(`order.${key}`) }));
+  const me = useSession(s => s.name);
+  const lang = useLocale(s => s.lang);
 
   const [mode, setMode] = useState<Mode>(null);
   const [systems, setSystems] = useState<SystemSummary[]>([]);
   const [title, setTitle] = useState('');
   const [busy, setBusy] = useState(false);
   const [trouble, setTrouble] = useState<string | null>(null);
-  const [order, setOrder] = useState<Order>('time');
   const [loaded, setLoaded] = useState(false);
   const [carry, setCarry] = useState<Carry | null>(null);
-  const [query, setQuery] = useState('');
 
   useEffect(() => {
-    setCarry(null);
-    setQuery('');
-    if (mode !== 'edit' && mode !== 'copy') return;
-    setLoaded(false);
     listSystems().then(list => { setSystems(list); setLoaded(true); }).catch(err => setTrouble((err as Error).message));
-  }, [mode]);
+  }, []);
+
+  useEffect(() => { setCarry(null); }, [mode]);
 
   const start = async (name: string, system = emptySystem(), take?: Carry) => {
     setBusy(true);
@@ -143,21 +129,22 @@ export function SystemStart() {
     } finally { setBusy(false); }
   };
 
-  const open = async (summary: SystemSummary) => {
-    if (mode === 'copy') {
-      setBusy(true);
-      setTrouble(null);
-      try {
-        const found = await loadCarry(summary.id, systems.map(item => item.title));
-        setBusy(false);
-        if (!found.books.length && !found.worlds.length) return start(found.title, found.system);
-        setCarry(found);
-      } catch (err) {
-        setBusy(false);
-        setTrouble((err as Error).message);
-      }
-      return undefined;
+  const copyFrom = async (summary: SystemSummary) => {
+    setBusy(true);
+    setTrouble(null);
+    try {
+      const found = await loadCarry(summary.id, systems.map(item => item.title));
+      setBusy(false);
+      if (!found.books.length && !found.worlds.length) return start(found.title, found.system);
+      setCarry(found);
+    } catch (err) {
+      setBusy(false);
+      setTrouble((err as Error).message);
     }
+    return undefined;
+  };
+
+  const open = async (summary: SystemSummary) => {
     setBusy(true);
     try {
       const saved = await getSystem(summary.id);
@@ -210,39 +197,47 @@ export function SystemStart() {
       .catch(err => setTrouble((err as Error).message));
   };
 
-  const listed = mode === 'edit' ? systems.filter(item => item.mine !== false) : systems;
-  const shown = matchTitle(listed, query);
+  const own = systems.filter(item => item.mine !== false);
+  const columns: TableColumn<SystemSummary>[] = [
+    { key: 'title', head: t('head.system'), width: 'minmax(0, 1.6fr)', text: item => item.title },
+    {
+      key: 'state', head: t('head.state'), width: '150px', minor: true,
+      text: item => stateOf(item.status, item.behind),
+      cell: (item, mark) => <Pill tone={item.status === 'published' ? (item.behind ? 'warn' : 'ok') : undefined}>{mark(stateOf(item.status, item.behind))}</Pill>,
+    },
+    { key: 'author', head: t('head.author'), width: '150px', minor: true, text: item => (item.mine ? t('you') : item.authorName) },
+    { key: 'changed', head: t('head.changed'), width: '150px', minor: true, kind: 'date', text: item => whenOf(item.updatedAt, lang), order: item => item.updatedAt },
+  ];
+  const count = (n: number) => t('list.count', { count: n });
+  const noSystems = (
+    <Empty title={t('list.emptyTitle')} hint={t('list.emptyHint')}
+      action={<Button variant="primary" disabled={busy} onClick={() => setMode('blank')}>{t('blank.name')}</Button>} />
+  );
+  const first = (
+    <Empty title={t('list.emptyTitle')} hint={t('list.firstHint')} action={
+      <div className="inline">
+        <Button variant="primary" disabled={busy} onClick={() => void lesson()}>{t('list.firstLesson')}</Button>
+        <Button disabled={busy} onClick={() => setMode('copy')}>{t('list.firstSample')}</Button>
+        <Button disabled={busy} onClick={() => setMode('blank')}>{t('blank.name')}</Button>
+      </div>} />
+  );
 
   return (
-    <div className="start__scroll"><div className="start">
-      <h1 className="start__title">{t('title')}</h1>
+    <Page section="system">
+      <PageHead crumb={t('page.crumb')} title={t('page.title')} lead={t('page.lead')} actions={
+        <>
+          <Button onClick={() => setMode(mode === 'copy' ? null : 'copy')}>{t('sample')}</Button>
+          <Button variant="primary" onClick={() => setMode('blank')}>{t('blank.add')}</Button>
+        </>
+      } />
       {trouble ? <Verdict tone="bad">{trouble}</Verdict> : null}
-
-      <div className="roles__grid">
-        <button type="button" className={`role${mode === 'edit' ? ' role--active' : ''}`}
-          onClick={() => setMode('edit')}>
-          <span className="role__name">{t('continue.name')}</span>
-          <span className="role__hint">{t('continue.hint')}</span>
-        </button>
-
-        <button type="button" className={`role${mode === 'copy' ? ' role--active' : ''}`}
-          onClick={() => setMode('copy')}>
-          <span className="role__name">{t('copy.name')}</span>
-          <span className="role__hint">{t('copy.hint')}</span>
-        </button>
-
-        <button type="button" className={`role${mode === 'blank' ? ' role--active' : ''}`}
-          onClick={() => setMode('blank')}>
-          <span className="role__name">{t('blank.name')}</span>
-          <span className="role__hint">{t('blank.hint')}</span>
-        </button>
-      </div>
 
       {mode === 'blank' ? (
         <Card>
-          <CardHead title={t('naming.title')} sub={t('naming.sub')} />
+          <CardHead title={t('naming.title')} sub={t('naming.sub')}
+            actions={<Button size="sm" variant="ghost" onClick={() => setMode(null)}>{t('common:cancel')}</Button>} />
           <div className="gate__form">
-            <Input value={title} onChange={setTitle}
+            <Input value={title} onChange={setTitle} autoFocus
               onKeyDown={e => { if (e.key === 'Enter' && title.trim()) void start(title.trim()); }} />
             <Button variant="primary" disabled={!title.trim() || busy}
               onClick={() => void start(title.trim())}>
@@ -287,77 +282,36 @@ export function SystemStart() {
             <Button variant="ghost" disabled={busy} onClick={() => setCarry(null)}>{t('common:cancel')}</Button>
           </div>
         </Card>
-      ) : mode === 'edit' || mode === 'copy' ? (
-        <Card>
-          <CardHead
-            title={mode === 'edit' ? t('list.openTitle') : t('list.copyTitle')}
-            sub={mode === 'copy' ? t('list.copyHint') : undefined}
-            actions={<Segmented value={order} options={orders} onChange={setOrder} />}
-          />
-          {listed.length > 0 ? (
-            <Field label={t('list.search')}>
-              <Input value={query} onChange={setQuery} placeholder={t('list.searchHint')} />
-            </Field>
-          ) : null}
-          {shown.length === 0
-            ? (listed.length > 0
-              ? <Empty title={t('list.searchNone')} action={<Button onClick={() => setQuery('')}>{t('list.searchClear')}</Button>} />
-              : mode === 'edit' && loaded
-                ? <Empty title={t('list.emptyTitle')} hint={t('list.firstHint')} action={
-                  <div className="inline">
-                    <Button variant="primary" disabled={busy} onClick={() => void lesson()}>{t('list.firstLesson')}</Button>
-                    <Button disabled={busy} onClick={() => setMode('copy')}>{t('list.firstSample')}</Button>
-                    <Button disabled={busy} onClick={() => setMode('blank')}>{t('blank.name')}</Button>
-                  </div>} />
-                : <Empty title={t('list.emptyTitle')} hint={t('list.emptyHint')}
-                  action={<Button variant="primary" disabled={busy} onClick={() => setMode('blank')}>{t('blank.name')}</Button>} />)
-            : (
-              <MineGroups items={shown} author={item => item.authorName} mine={item => item.mine === true}>
-                {part => (
-                  <SystemList items={sortSystems(part, order)} busy={busy} act={mode === 'copy' ? t('act.copy') : t('act.open')} onOpen={item => void open(item)} onView={mode === 'copy' ? item => void look(item) : undefined}
-                    onRemove={mode === 'edit' ? remove : undefined} />
-                )}
-              </MineGroups>
+      ) : mode === 'copy' ? (
+        <>
+          <CardHead title={t('list.copyTitle')} sub={t('list.copyHint')}
+            actions={<Button size="sm" variant="ghost" onClick={() => setMode(null)}>{t('list.back')}</Button>} />
+          <FindTable
+            items={systems} columns={columns} rowKey={item => item.id} count={count} placeholder={t('list.find')}
+            initial={{ key: 'changed', dir: 'desc' }} busy={busy} empty={loaded ? noSystems : null}
+            groups={KINDS.map(kind => ({ key: kind, label: t(`ui:groups.${kind}`) }))}
+            groupOf={item => kinOf(item.authorName, item.mine === true || (Boolean(me) && item.authorName === me))}
+            acts={item => (
+              <>
+                <Button size="sm" variant="ghost" disabled={busy} onClick={() => void look(item)}>{t('act.view')}</Button>
+                <Button size="sm" disabled={busy} onClick={() => void copyFrom(item)}>{t('act.copy')}</Button>
+              </>
             )}
-        </Card>
+          />
+        </>
+      ) : loaded ? (
+        <FindTable
+          items={own} columns={columns} rowKey={item => item.id} count={count} placeholder={t('list.find')}
+          initial={{ key: 'changed', dir: 'desc' }} busy={busy} empty={first}
+          onOpen={item => void open(item)}
+          acts={item => (
+            <>
+              <Button size="sm" disabled={busy} onClick={() => void open(item)}>{t('act.open')}</Button>
+              {item.mine ? <DangerButton size="sm" onConfirm={() => remove(item)}>{t('act.remove')}</DangerButton> : null}
+            </>
+          )}
+        />
       ) : null}
-    </div></div>
-  );
-}
-
-function SystemList({ items, busy, act, onOpen, onView, onRemove }: {
-  items: SystemSummary[];
-  busy: boolean;
-  act: string;
-  onOpen: (item: SystemSummary) => void;
-  onView?: ((item: SystemSummary) => void) | undefined;
-  onRemove?: ((item: SystemSummary) => void) | undefined;
-}) {
-  const t = useT('author');
-  return (
-    <RowsTable
-      columns={[
-        { head: t('head.system'), width: 'minmax(0, 2fr)' },
-        { head: t('head.state'), width: 'minmax(0, 1.5fr)', minor: true },
-        { head: t('head.author'), width: 'minmax(0, 1fr)', minor: true },
-        { head: t('head.changed'), width: '132px', minor: true },
-        { head: '', width: 'auto' },
-      ]}
-      rows={items.map(item => ({
-        key: item.id,
-        onOpen: busy ? undefined : () => onOpen(item),
-        cells: [
-          item.title,
-          stateOf(item.status, item.behind),
-          item.authorName,
-          stampOf(item.updatedAt),
-          <>
-            {onView ? <Button size="sm" variant="ghost" disabled={busy} onClick={() => onView(item)}>{t('act.view')}</Button> : null}
-            <Button size="sm" disabled={busy} onClick={() => onOpen(item)}>{act}</Button>
-            {onRemove && item.mine ? <DangerButton size="sm" onConfirm={() => onRemove(item)}>{t('act.remove')}</DangerButton> : null}
-          </>,
-        ],
-      }))}
-    />
+    </Page>
   );
 }

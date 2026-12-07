@@ -18,6 +18,7 @@ import '@fontsource/source-serif-4/cyrillic-700.css';
 import './ui/tokens.css';
 import './ui/primitives.css';
 import './ui/layout.css';
+import './ui/page.css';
 import './sheet/views/views.css';
 
 const queries = new QueryClient({

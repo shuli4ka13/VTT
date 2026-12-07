@@ -9,14 +9,9 @@
     "change": "Change system",
     "publish": "Publish compendium"
   },
-  "order": {
-    "time": "by time",
-    "title": "by title",
-    "author": "by author"
-  },
   "start": {
-    "title": "Compendium — for which system?",
-    "lead": "A compendium fills a ready system with items. The system can be someone else's — it only has to be published: the item columns come from its book tables.",
+    "title": "New compendium — for which system?",
+    "lead": "A compendium fills a ready system with items. The system may be someone else’s — it only has to be published: item columns come from its tables.",
     "system": "System: <b>{{name}}</b>",
     "chooseOther": "choose another",
     "published": "Published systems",
@@ -39,18 +34,20 @@
     "newTitle": "Book · {{name}}",
     "create": "Create",
     "creating": "creating…",
-    "existing": "Or continue an existing one",
     "noBooks": {
-      "title": "No compendiums for this system",
-      "hint": "Create the first one — it will appear here.",
-      "action": "Create a compendium"
+      "title": "No compendiums yet",
+      "hint": "Create the first one with “+ New compendium” — it will appear here.",
+      "action": "+ New compendium"
     },
     "state": {
       "published": "published",
       "draft": "draft"
     },
-    "open": "Open",
-    "copy": "Make a copy"
+    "open": "Open →",
+    "copy": "Make a copy",
+    "findSystem": "Find: system, author",
+    "systemCount_one": "{{count}} system",
+    "systemCount_other": "{{count}} systems"
   },
   "list": {
     "head": "Records",
@@ -126,5 +123,15 @@
     "none": "no book-wide effects",
     "count_one": "{{count}} effect",
     "count_other": "{{count}} effects"
+  },
+  "page": {
+    "title": "My compendiums",
+    "lead": "A compendium holds items and abilities for a system. The system sets the types, you write the entries.",
+    "new": "+ New compendium",
+    "find": "Find: compendium, system, author",
+    "count_one": "{{count}} compendium",
+    "count_other": "{{count}} compendiums",
+    "close": "cancel",
+    "crumb": "Compendium author"
   }
 }

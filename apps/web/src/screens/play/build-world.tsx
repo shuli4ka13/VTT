@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { Button, Card, CardHead, Empty, Input, Verdict } from '../../ui/primitives.tsx';
-import { RowsTable } from '../../ui/layout.tsx';
-import { MineGroups } from '../../ui/mine-groups.tsx';
+import { FindTable } from '../../ui/find-table.tsx';
+import type { TableColumn } from '../../ui/find-table.tsx';
+import { MineGroups, kinOf } from '../../ui/mine-groups.tsx';
+import type { Kin } from '../../ui/mine-groups.tsx';
 import { listSystems, listCompendiums, publishWorld, editWorld } from '../../api/client.ts';
 import type { CompendiumSummary, SystemSummary, WorldSummary } from '@vtt/schema';
 import { Trans, useT } from '../../i18n/play.ts';
@@ -12,6 +14,8 @@ function ToSystems() {
   const navigate = useNavigate();
   return <Button size="sm" variant="primary" onClick={() => navigate('/author/start')}>{t('build.noSystems.action')}</Button>;
 }
+
+const KINDS: Kin[] = ['mine', 'samples', 'others'];
 
 type Picked = Pick<SystemSummary, 'id' | 'title'>;
 
@@ -67,6 +71,11 @@ export function BuildWorld({ onBuilt, editing, onCancel }: { onBuilt: () => void
     } finally { setBusy(false); }
   };
 
+  const columns: TableColumn<SystemSummary>[] = [
+    { key: 'title', head: t('col.system'), width: 'minmax(0, 2fr)', text: item => item.title },
+    { key: 'author', head: t('col.author'), width: 'minmax(0, 1fr)', text: item => item.authorName },
+  ];
+
   return (
     <div ref={top}>
       <Card>
@@ -89,21 +98,13 @@ export function BuildWorld({ onBuilt, editing, onCancel }: { onBuilt: () => void
             : (
               <div className="stack stack--tight">
                 <span className="field__label">{t('build.fromSystem')}</span>
-                <MineGroups items={systems} author={item => item.authorName} mine={item => item.mine === true}>
-                  {part => (
-                    <RowsTable
-                      columns={[
-                        { head: t('col.system'), width: 'minmax(0, 2fr)' },
-                        { head: t('col.author'), width: 'minmax(0, 1fr)' },
-                      ]}
-                      rows={[...part].sort((x, y) => x.title.localeCompare(y.title, 'ru')).map(item => ({
-                        key: item.id,
-                        onOpen: () => { setSystem(item); setTitle(item.title); },
-                        cells: [item.title, item.authorName],
-                      }))}
-                    />
-                  )}
-                </MineGroups>
+                <FindTable
+                  items={systems} columns={columns} rowKey={item => item.id} placeholder={t('build.find')}
+                  count={n => t('build.count', { count: n })} initial={{ key: 'title', dir: 'asc' }}
+                  onOpen={item => { setSystem(item); setTitle(item.title); }}
+                  groups={KINDS.map(kind => ({ key: kind, label: t(`ui:groups.${kind}`) }))}
+                  groupOf={item => kinOf(item.authorName, item.mine === true)}
+                />
               </div>
             )
         ) : (

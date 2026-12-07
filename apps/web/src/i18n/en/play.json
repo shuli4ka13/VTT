@@ -33,6 +33,9 @@
       "action": "Build a system"
     },
     "fromSystem": "From which system",
+    "find": "Find: system, author",
+    "count_one": "{{count}} system",
+    "count_other": "{{count}} systems",
     "otherSystem": "another system",
     "system": "System: <b>{{title}}</b>",
     "books": "Which books to take",
@@ -157,34 +160,33 @@
       "worlds": "Worlds",
       "build": "Build a world"
     },
-    "order": {
-      "time": "by time",
-      "world": "by world",
-      "system": "by system"
+    "page": {
+      "title": "Play",
+      "lead": "A table is a world plus a party. A world is built from a published system and compendiums.",
+      "crumb": "At the table"
     },
     "rooms": {
-      "title": "Tables",
       "refresh": "Refresh",
+      "find": "Find: table, world, system, game master",
+      "count_one": "{{count}} table",
+      "count_other": "{{count}} tables",
+      "you": "you",
       "none": "No tables yet",
       "noneHint": "Create a table from a built world — in the “Worlds” tab.",
-      "gmDeletes": "Only its game master can delete a table",
-      "enter": "Enter",
-      "continue": "Continue",
+      "enter": "Enter →",
+      "continue": "Continue →",
       "behind": "a new version of the rules is out"
     },
     "worlds": {
-      "title": "Built worlds",
+      "find": "Find: world, system, author",
+      "count_one": "{{count}} world",
+      "count_other": "{{count}} worlds",
       "none": "No worlds. Build the first one in the “Build a world” tab — from a published system and its books.",
       "createRoom": "Create a table",
       "roomTitle": "Table “{{title}}”",
       "edit": "Edit"
     },
-    "mine": {
-      "title": "My sheets",
-      "sheet": "Sheet",
-      "open": "Open",
-      "gone": "The sheet goes away with its journal"
-    },
+    "mine": { "title": "My sheets", "sheet": "Sheet", "open": "Open", "gone": "The sheet goes away with its journal" },
     "solo": {
       "start": "Sheet without a table",
       "title": "Sheet without a table: {{world}}",
@@ -328,11 +330,7 @@
       "player": "new character",
       "plus": "+"
     },
-    "desk": {
-      "title": "Table",
-      "mine": "shared by all — you edit it",
-      "gm": "shared by all — the game master edits it"
-    },
+    "desk": { "title": "Table", "mine": "shared by all — you edit it", "gm": "shared by all — the game master edits it" },
     "prompt": {
       "who": "the sheet owner or the game master answers",
       "cancel": "Cancel the action",

@@ -1,16 +1,7 @@
 {
-  "title": "Where do we start?",
-  "continue": {
-    "name": "Continue working",
-    "hint": "Open your own system — a draft or an already published one."
-  },
-  "copy": {
-    "name": "Make a copy",
-    "hint": "Take someone else's or your own as a base — the original stays untouched."
-  },
   "blank": {
-    "name": "Start from scratch",
-    "hint": "An empty system: take ready-made pieces or set everything up yourself."
+    "name": "System from scratch",
+    "add": "+ System from scratch"
   },
   "naming": {
     "title": "What shall we call the system",
@@ -19,18 +10,17 @@
   "create": "Create",
   "creating": "creating…",
   "list": {
-    "openTitle": "What to open",
     "copyTitle": "What to copy",
-    "copyHint": "A copy takes everything as a whole, other people's parts too. If you only need pieces, use \"Start from scratch\" and \"Ready-made from samples\".",
+    "copyHint": "A copy takes everything as a whole, other people’s parts too. If you only need pieces, use “System from scratch” and “Ready-made from samples”.",
     "emptyTitle": "No systems yet",
     "emptyHint": "Start from scratch — it will appear here right after it is created.",
     "firstHint": "You have no systems yet. Take a short lesson or start from a ready-made sample.",
     "firstLesson": "Take a lesson",
     "firstSample": "Take a sample",
-    "search": "Search by name",
-    "searchHint": "System name",
-    "searchNone": "Nothing found",
-    "searchClear": "Clear search"
+    "back": "← My systems",
+    "find": "Find: title, author",
+    "count_one": "{{count}} system",
+    "count_other": "{{count}} systems"
   },
   "view": {
     "strip": "Sample “{{title}}” is open for viewing — changes are not saved",
@@ -40,7 +30,7 @@
     "unsaved": "Save your own system first, then you can view a sample"
   },
   "act": {
-    "open": "Open",
+    "open": "Open →",
     "copy": "Make a copy",
     "remove": "Delete",
     "view": "View"
@@ -50,11 +40,6 @@
     "state": "State",
     "author": "Author",
     "changed": "Changed"
-  },
-  "order": {
-    "time": "by time",
-    "title": "by title",
-    "author": "by author"
   },
   "state": {
     "draft": "draft",
@@ -77,5 +62,12 @@
     "saved": "saved at {{at}}",
     "failed": "not saved: {{why}}",
     "untitled": "Untitled"
-  }
+  },
+  "page": {
+    "title": "My systems",
+    "lead": "Drafts and published ones. A published system is visible to compendium authors and players.",
+    "crumb": "System author"
+  },
+  "sample": "Copy a sample",
+  "you": "you"
 }

@@ -2,7 +2,10 @@
   "groups": {
     "mine": "Mine",
     "samples": "Samples",
-    "others": "Other authors"
+    "others": "Other authors",
+    "gm": "You run it",
+    "play": "You play",
+    "otherRooms": "Other tables"
   },
   "combo": {
     "unset": "— not chosen —",
@@ -228,5 +231,18 @@
     "usefulAlways": "always",
     "usefulOnly": "only if it changes the outcome"
   },
-  "soWill": "What happens:"
+  "soWill": "What happens:",
+  "head": {
+    "brand": "system builder · table",
+    "menu": "← Main menu"
+  },
+  "find": {
+    "label": "Search",
+    "clearAria": "Clear search",
+    "of": "{{shown}} of {{all}}",
+    "hint": "click a heading to sort by that column, click again to reverse",
+    "none": "Nothing found",
+    "noneHint": "No column has “{{query}}”.",
+    "clear": "Clear search"
+  }
 }

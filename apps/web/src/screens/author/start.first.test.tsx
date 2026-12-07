@@ -21,7 +21,6 @@ describe('первый вход автора', () => {
   it('без своих систем — «Пройти урок» и «Взять образец»', async () => {
     listSystems.mockResolvedValue([]);
     draw();
-    fireEvent.click(screen.getByText('Продолжить работу'));
     const lesson = await screen.findByRole('button', { name: 'Пройти урок' });
     fireEvent.click(lesson);
     await waitFor(() => expect(start).toHaveBeenCalledTimes(1));
@@ -32,7 +31,6 @@ describe('первый вход автора', () => {
   it('есть своя система — блока первого входа нет', async () => {
     listSystems.mockResolvedValue([{ id: 's1', title: 'Моя', status: 'draft', authorName: 'я', updatedAt: '2026-01-01T00:00:00Z', mine: true }]);
     draw();
-    fireEvent.click(screen.getByText('Продолжить работу'));
     await screen.findByText('Моя');
     expect(screen.queryByRole('button', { name: 'Пройти урок' })).toBeNull();
   });
