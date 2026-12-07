@@ -188,36 +188,36 @@ describe('образец листа: как видят игрок и ведущ�
   it('«автор» показывает всё, «игрок» — без «только ведущему» и служебного, «ведущий» — без служебного', () => {
     open();
     expect(screen.getByText('Тайна')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'игрок' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Игрок' }));
     expect(screen.getByText('Сила')).toBeTruthy();
     expect(screen.getByText('Своё')).toBeTruthy();
     expect(screen.queryByText('Тайна')).toBeNull();
     expect(screen.queryByText('Служба')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'ведущий' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ведущий' }));
     expect(screen.getByText('Тайна')).toBeTruthy();
     expect(screen.queryByText('Служба')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'автор' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Автор' }));
     expect(screen.getByText('Тайна')).toBeTruthy();
   });
 
   it('в предпросмотре числа читаются, как в игре, а не правятся полем', () => {
     open();
     expect(screen.getByText('Сила').closest('.field')!.querySelector('input')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'игрок' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Игрок' }));
     expect(screen.getByText('Сила').closest('.field')!.querySelector('input')).toBeNull();
     expect(useWorld.getState().system).toBe(roles);
   });
 
   it('«телефон» рисует рамку с адресом предпросмотра и ролью; «автор» на телефоне переходит в «игрок»', () => {
     open();
-    fireEvent.click(screen.getByRole('button', { name: 'телефон' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Телефон' }));
     const frame = document.querySelector('iframe')!;
     expect(frame.getAttribute('src')).toBe('/author/preview?as=player');
     expect(frame.getAttribute('width')).toBe('390');
-    expect(screen.getByRole('button', { name: 'игрок' }).getAttribute('aria-pressed')).toBe('true');
-    fireEvent.click(screen.getByRole('button', { name: 'ведущий' }));
+    expect(screen.getByRole('button', { name: 'Игрок' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Ведущий' }));
     expect(document.querySelector('iframe')!.getAttribute('src')).toBe('/author/preview?as=gm');
-    fireEvent.click(screen.getByRole('button', { name: 'автор' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Автор' }));
     expect(document.querySelector('iframe')).toBeNull();
   });
 

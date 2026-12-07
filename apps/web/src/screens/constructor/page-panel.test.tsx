@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
-import { PagePanel, PageBar, movePage } from './page-panel.tsx';
+import { PagePanel, PageAdd, PageBar, movePage } from './page-panel.tsx';
 import { useWorld } from '../../store/world.ts';
 import type { System } from '@vtt/schema';
 
@@ -22,7 +22,7 @@ function Live({ name }: { name: string }) {
 }
 function LiveBar() {
   const system = useWorld(s => s.system);
-  return <PageBar system={system} />;
+  return <PageAdd />;
 }
 const panel = (name: string) => render(<Live name={name} />);
 

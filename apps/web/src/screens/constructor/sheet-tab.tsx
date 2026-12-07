@@ -13,7 +13,7 @@ import { useUsage } from './usage.ts';
 import { BlockViewField, holds } from './table-field.tsx';
 import { TableColumnCard, TableCard } from './rules/tables-section.tsx';
 import { BlockPanel } from './block-panel.tsx';
-import { PagePanel, PageBar } from './page-panel.tsx';
+import { PagePanel, PageBar, PageAdd } from './page-panel.tsx';
 import { ThingPanel } from './thing-panel.tsx';
 import { RowPanel } from './row-panel.tsx';
 import { SheetSample, SampleSwitches, useSampleMode } from './sheet-sample.tsx';
@@ -113,19 +113,24 @@ export function SheetTab() {
   return (
     <Columns main={{ body: (
     <div className="sheet-tab" onClick={event => { if (event.target === event.currentTarget) close(); }}>
-      <div className="sheet-sub">
-        {view === 'sample' ? <PageBar system={system} onSettings={() => setPageSettings(true)} /> : <span />}
-        <div className="sheet-sub__end">
-          {view === 'sample' ? <SampleSwitches mode={mode} system={system} /> : null}
-          <div className="sheet-sub__views">
-            {(['sample', 'kinds'] as const).map(key => (
-              <button key={key} type="button" aria-pressed={view === key}
-                className={`sheet-sub__link${view === key ? ' sheet-sub__link--on' : ''}`}
-                onClick={() => setView(key)}>{key === 'sample' ? t('tab.viewSample') : t('tab.viewKinds')}</button>
-            ))}
-          </div>
+      {view === 'sample' ? (
+        <div className="sheet-strip">
+          <SampleSwitches mode={mode} system={system} />
+          <PageAdd onSettings={() => setPageSettings(true)} />
+        </div>
+      ) : null}
+      <div className="sheet-title">
+        <h2 className="sheet-title__head">{view === 'sample' ? t('tab.titleSample') : t('tab.titleKinds')}</h2>
+        {view === 'sample' ? <span className="sheet-title__note">{t('tab.seenBy', { who: t(`preview.who.${mode.who}`) })}</span> : null}
+        <div className="sheet-sub__views">
+          {(['sample', 'kinds'] as const).map(key => (
+            <button key={key} type="button" aria-pressed={view === key}
+              className={`sheet-sub__link${view === key ? ' sheet-sub__link--on' : ''}`}
+              onClick={() => setView(key)}>{key === 'sample' ? t('tab.viewSample') : t('tab.viewKinds')}</button>
+          ))}
         </div>
       </div>
+      {view === 'sample' && mode.who === 'author' ? <PageBar system={system} onSettings={() => setPageSettings(true)} /> : null}
       {hint ? <p className="sheet-hint">{hint}</p> : null}
       {view === 'sample'
         ? <SheetSample system={system} picked={activeTag} mode={mode}

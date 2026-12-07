@@ -768,7 +768,14 @@ button.origin:hover { border-color: var(--accent); color: var(--text); }
 
 .sheet-tab { width: 100%; display: flex; flex-direction: column; gap: 0; min-height: 100%; }
 .sheet-sub { display: flex; align-items: center; gap: var(--s-4); flex-wrap: wrap; margin: calc(-1 * var(--s-6)) calc(-1 * var(--s-6)) 0; padding: 8px 32px; background: var(--surface-sunken); border-bottom: 1px solid var(--border); }
-.sheet-sub__end { margin-left: auto; display: flex; align-items: center; gap: var(--s-4); flex-wrap: wrap; }
+.sheet-strip { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); flex-wrap: wrap; padding-top: var(--s-4); }
+.sheet-strip .sample-switch { justify-content: flex-start; gap: var(--s-4); }
+.sheet-strip .segmented { background: var(--surface); border: 1px solid var(--border); }
+.sheet-title { display: flex; align-items: baseline; gap: var(--s-4); flex-wrap: wrap; margin-top: var(--s-5); }
+.sheet-title__head { margin: 0; font-family: var(--font-head); font-size: var(--fs-7); font-weight: 600; color: var(--text); }
+.sheet-title__note { font-size: var(--fs-2); color: var(--text-muted); }
+.sheet-title .sheet-sub__views { margin-left: auto; }
+.sheet-tab > .page-tabs { margin-top: var(--s-4); }
 .sheet-sub__link { border: 0; background: transparent; padding: 0; color: var(--text-muted); font: inherit; font-size: var(--fs-2); cursor: pointer; }
 .sheet-sub__link:hover { color: var(--accent-strong); }
 .sheet-sub__link--on { color: var(--text); font-weight: 600; }
@@ -783,7 +790,6 @@ button.origin:hover { border-color: var(--accent); color: var(--text); }
 .page-tabs__bad { display: inline-grid; place-items: center; width: 16px; height: 16px; margin-left: 6px; border-radius: 50%; background: var(--danger); color: var(--on-accent); font-size: 11px; font-weight: 700; }
 .rules-tab { display: flex; flex-direction: column; }
 .rules-tab__body { margin-top: 22px; }
-.page-tabs__add { height: 34px; padding: 0 12px; border: 0; background: transparent; color: var(--accent-strong); font: inherit; font-weight: 500; cursor: pointer; }
 .sheet-hint { margin: 0; padding: 10px 0 0; min-height: 20px; font-size: var(--fs-2); color: var(--text-muted); }
 .sheet-tab > .sheet, .sheet-tab > .stack { margin-top: 22px; }
 .sheet-tab .sheet-layout--edit { gap: 28px 20px; }

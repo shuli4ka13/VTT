@@ -135,7 +135,10 @@
     "addBlock": "+ Block",
     "settings": "Sheet settings",
     "rowTitle": "Table row",
-    "columnTitle": "Table column"
+    "columnTitle": "Table column",
+    "titleSample": "Sheet sample",
+    "titleKinds": "Blocks and sheet types",
+    "seenBy": "as the {{who}} will see it"
   },
   "view": {
     "alsoIn": "The field is also in other blocks: {{blocks}} — each has its own view.",
@@ -200,13 +203,18 @@
     "reset": "reset"
   },
   "preview": {
-    "author": "author",
-    "player": "player",
+    "author": "Author",
+    "player": "Player",
     "gm": "GM",
-    "desktop": "computer",
-    "phone": "phone",
+    "desktop": "Computer",
+    "phone": "Phone",
     "frame": "Sheet on a phone screen",
-    "phoneCaption": "the sheet on a phone screen"
+    "phoneCaption": "the sheet on a phone screen",
+    "who": {
+      "author": "author",
+      "player": "player",
+      "gm": "GM"
+    }
   },
   "add": {
     "title": "New block",

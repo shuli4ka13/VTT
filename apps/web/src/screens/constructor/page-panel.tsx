@@ -79,6 +79,22 @@ export function PagePanel({ name, system }: { name: string; system: System }) {
 
 export const OPEN_PAGE = { activeThing: null, activeBlock: null, activeFieldTag: null, activeColumn: null, activeRow: null, activeSheetTable: null, activeGroupName: null } as const;
 
+export function PageAdd({ onSettings }: { onSettings?: () => void }) {
+  const t = useT('sheetTab');
+  const editSystem = useWorld(s => s.editSystem);
+  const pick = useWorld(s => s.pick);
+  return (
+    <Button onClick={() => {
+      focusNew(t('common:name.page'));
+      const title = freePageTitle(useWorld.getState().system);
+      let key = '';
+      editSystem(draft => { key = addPage(draft, title); });
+      pick({ ...OPEN_PAGE, activePage: key });
+      onSettings?.();
+    }}>{t('page.add')}</Button>
+  );
+}
+
 export function PageBar({ system, onSettings }: { system: System; onSettings?: () => void }) {
   const t = useT('sheetTab');
   const editSystem = useWorld(s => s.editSystem);
@@ -89,29 +105,24 @@ export function PageBar({ system, onSettings }: { system: System; onSettings?: (
   const tabs = [...pages.filter(page => page.top), ...pages.filter(page => !page.top)];
   const shown = (activeBlock ? pageOfBlock(system, activeBlock) : activePage) ?? tabs.find(page => !page.top)?.key ?? tabs[0]?.key;
   const drag = useDragList((key, to, after) => editSystem(draft => movePage(draft, key, to, after)), 'x');
+  if (tabs.length < 2) return null;
   return (
-    <div className="page-tabs" role="tablist" aria-label={t('page.order')}>
-      {tabs.map(page => {
-        const on = page.key === shown;
-        const name = pageLabel(system, page.key);
-        return (
-          <button key={page.key} type="button" role="tab" aria-selected={on}
-            className={`page-tabs__tab${on ? ' page-tabs__tab--on' : ''}${drag.mark(page.key)}`}
-            title={on && onSettings ? t('page.settings', { name }) : undefined}
-            {...drag.props(page.key)}
-            onClick={() => { if (on && onSettings) onSettings(); else pick({ ...OPEN_PAGE, activePage: page.key }); }}>
-            {page.top ? t('page.barTop', { name }) : name}
-          </button>
-        );
-      })}
-      <button type="button" className="page-tabs__add" onClick={() => {
-        focusNew(t('common:name.page'));
-        const title = freePageTitle(useWorld.getState().system);
-        let key = '';
-        editSystem(draft => { key = addPage(draft, title); });
-        pick({ ...OPEN_PAGE, activePage: key });
-        onSettings?.();
-      }}>{t('page.add')}</button>
+    <div className="page-tabs">
+      <div className="tabs" role="tablist" aria-label={t('page.order')}>
+        {tabs.map(page => {
+          const on = page.key === shown;
+          const name = pageLabel(system, page.key);
+          return (
+            <button key={page.key} type="button" role="tab" aria-selected={on}
+              className={`tabs__item${drag.mark(page.key)}`}
+              title={on && onSettings ? t('page.settings', { name }) : undefined}
+              {...drag.props(page.key)}
+              onClick={() => { if (on && onSettings) onSettings(); else pick({ ...OPEN_PAGE, activePage: page.key }); }}>
+              {page.top ? t('page.barTop', { name }) : name}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
