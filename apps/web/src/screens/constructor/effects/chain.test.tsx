@@ -181,8 +181,8 @@ describe('блок «Если»: условие строкой, руки, «Ст
     addArm(block(0), '+ иначе');
     expect(steps().map(step => step.type)).toEqual(['roll', 'check', 'branch', 'apply', 'orElse', 'end']);
     expect(steps()[4]).toEqual({ type: 'orElse' });
-    expect([0, 1].map(k => armLabel(block(0), k))).toEqual(['тогда:', 'иначе:']);
-    expect(headOf(block(0), 1).classList.contains('flow-head--label')).toBe(true);
+    expect([0, 1].map(k => armLabel(block(0), k))).toEqual(['тогда:', 'Иначе']);
+    expect(headOf(block(0), 1).classList.contains('flow-head--bare')).toBe(true);
 
     within(headOf(block(0))).click('Удалить');
     within(headOf(block(0))).click('точно убрать');
@@ -206,8 +206,8 @@ describe('блок «Если»: условие строкой, руки, «Ст
     expect([0, 1].map(k => armWord(block(k)))).toEqual(['Если', 'Если']);
     addArm(block(0), '+ иначе');
     addArm(block(1), '+ иначе');
-    expect([0, 1].map(k => armLabel(block(0), k))).toEqual(['тогда:', 'иначе:']);
-    expect([0, 1].map(k => armLabel(block(1), k))).toEqual(['тогда:', 'иначе:']);
+    expect([0, 1].map(k => armLabel(block(0), k))).toEqual(['тогда:', 'Иначе']);
+    expect([0, 1].map(k => armLabel(block(1), k))).toEqual(['тогда:', 'Иначе']);
     expect(document.querySelectorAll('.flow-head--outcome')).toHaveLength(0);
     for (const label of document.querySelectorAll('.flow-block__then, .flow-head--label .flow-head__word')) expect(label.textContent).toMatch(/^[а-яё ]+:$/);
   });
@@ -272,7 +272,7 @@ describe('блок «Если»: условие строкой, руки, «Ст
     expect(within(headOf(block(0))).has('+ иначе')).toBe(false);
     addArm(block(0), '+ иначе, если');
     expect(steps().map(step => step.type)).toEqual(['branch', 'apply', 'orElse', 'orElse', 'stop', 'end']);
-    expect([0, 1, 2].map(k => armWord(block(0), k))).toEqual(['Если', 'Иначе, если', 'иначе:']);
+    expect([0, 1, 2].map(k => armWord(block(0), k))).toEqual(['Если', 'Иначе', 'Иначе']);
     within(headOf(block(0), 1)).when('=2 > 1');
     addToArm(block(0), 1, 'number');
     expect(steps()[2]).toEqual({ type: 'orElse', if: { expr: '2 > 1' } });

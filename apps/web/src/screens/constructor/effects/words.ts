@@ -79,6 +79,7 @@ export function titleOf(kind: string, step: Step | undefined, system: System, ef
   if (kind === 'roll') return named(STEP_TITLES.roll, s);
   if (kind === 'number') return named(STEP_TITLES.number, s);
   if (kind === 'table') return named(CARD_TITLES[kind] ?? kind, s);
+  if (kind === 'check') return named(CARD_TITLES.check!, s);
   if (kind === "seen" && typeof s?.type === "string" && s.type in STEP_WORDS) return STEP_WORDS[s.type as keyof typeof STEP_WORDS].label;
   if (CARD_TITLES[kind]) return CARD_TITLES[kind];
   return typeof s?.type === 'string' && s.type in STEP_WORDS ? STEP_WORDS[s.type as keyof typeof STEP_WORDS].label : kind;
@@ -92,5 +93,5 @@ export const cardTitle = (cards: CardGroup[], index: number, system: System, eff
     const tags = (((own as { tags?: unknown[] }).tags) ?? []).filter((tag): tag is string => typeof tag === 'string');
     return tags.length ? t('readback:card.rollTagged', { tags: tagsSaid(system, tags) }) : t('readback:step.roll');
   }
-  return titleOf(card.kind, card.step, system, effect);
+  return card.kind === 'check' ? CARD_TITLES.check! : titleOf(card.kind, card.step, system, effect);
 };

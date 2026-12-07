@@ -90,8 +90,10 @@ export function FlowHead({ word, step, context, earlier, required, edit, problem
   const names = namesOf(context);
   const said = written?.trim() && compiles(written) ? formulaWords(context.system, written, names, context.tables) : '';
   const worded = said && byStepResult(written!, earlier) ? t('head.byResult', { words: said }) : said;
-  const spoken = said ? `${worded}${tail ? ` — ${tail}` : ''}` : (written?.trim() || t('head.blank'));
-  const plate = { word, tone: 'plain' };
+  const elseIf = (step as { type?: unknown }).type === 'orElse';
+  const plain = said ? `${worded}${tail ? ` — ${tail}` : ''}` : (written?.trim() || t('head.blank'));
+  const spoken = elseIf ? t('head.elseIfWords', { words: plain }) : plain;
+  const plate = { word: elseIf ? t('head.else') : word, tone: 'plain' };
   const wrap = (node: ReactNode) => <div className={`flow-head flow-head--card${problem ? ' flow-head--bad' : ''}`}>{node}</div>;
   if (folded) {
     return wrap(<StepRow foldKey={foldKey} plate={plate} title={spoken} trial={trial} bad={Boolean(problem)} name={word} onOpen={onFold} wordClass="flow-head__word" titleClass="flow-head__words" />);
@@ -101,7 +103,7 @@ export function FlowHead({ word, step, context, earlier, required, edit, problem
       called={word} foldKey={foldKey} tone={problem ? 'bad' : 'flat'} plate={plate} title={spoken} said="" trial={trial} label={t('group.card.label', { name: word })}
       body={(
         <>
-          <BodyRow label={t('head.cond')}>
+          <BodyRow label={t('head.cond')} hint={t('head.condHint')}>
             <div className="flow-head__cond" data-guide="if-condition">
               {bare ? null : (
                 <ConditionField
@@ -134,12 +136,16 @@ export function FlowHead({ word, step, context, earlier, required, edit, problem
   );
 }
 
-export function ArmLabel({ word, actions }: { word: string; actions: ReactNode }) {
+export function ArmLabel({ actions }: { actions: ReactNode }) {
+  const t = useT('stepCards');
   return (
-    <div className="flow-head flow-head--label">
-      <span className="flow-head__word">{word}</span>
-      <span className="spacer" />
-      {actions}
+    <div className="flow-head flow-head--card flow-head--bare">
+      <div className="step-row step-row--plain">
+        <span className="step-plate step-plate--plain flow-head__word" aria-hidden>{t('head.else')}</span>
+        <b className="step-row__title flow-head__words">{t('head.elseBare')}</b>
+        <span className="spacer" />
+        {actions}
+      </div>
     </div>
   );
 }

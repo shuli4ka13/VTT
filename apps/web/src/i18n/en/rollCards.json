@@ -10,6 +10,7 @@
       "value": "What",
       "sign": "Success if",
       "versus": "Threshold",
+      "versusHint": "a formula: “Body armor + 2” works, or one with “if”",
       "outcome": "Outcome",
       "plain": "success / failure",
       "steps": "by degrees"

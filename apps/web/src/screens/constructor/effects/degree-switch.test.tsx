@@ -30,7 +30,7 @@ describe('«Если» по значениям — обычные строки �
     open('blades', 'risky_action');
     const all = heads();
     expect(all.some(one => /^Если «бросок»: ступень = «успех с последствием»/.test(one))).toBe(true);
-    expect(all.some(one => /^Иначе, если «бросок»: ступень = «провал»/.test(one))).toBe(true);
+    expect(all.some(one => /^Иначе иначе если: «бросок»: ступень = «провал»/.test(one))).toBe(true);
     expect(document.body.textContent).not.toContain('ступени «бросок»');
     expect([...document.querySelectorAll('.flow-head__word')].some(word => /(^|· )По$/.test(word.textContent ?? ''))).toBe(false);
     expect(document.querySelector('.flow-block__foot')).toBeNull();
@@ -47,7 +47,7 @@ describe('«Если» по значениям — обычные строки �
     });
     const spirits = heads().join(' | ');
     expect(spirits).toContain('«воздуха»');
-    expect(spirits).toContain('Иначе, если');
+    expect(spirits).toContain('Иначе иначе если: ');
     expect(spirits).toContain('«предков»');
   }, 60_000);
 
@@ -72,6 +72,6 @@ describe('«Если» по значениям — обычные строки �
     const steps = useWorld.getState().system.effects.drive_check!.steps!;
     expect(steps.some(step => (step as { if?: { expr?: string } }).if?.expr === '@rezhim.kto == "zahvat"')).toBe(true);
     expect(heads().length - before).toBe(3);
-    expect(heads().filter(one => one.startsWith('Иначе, если')).length).toBeGreaterThanOrEqual(2);
+    expect(heads().filter(one => one.startsWith('Иначе иначе если')).length).toBeGreaterThanOrEqual(2);
   }, 60_000);
 });

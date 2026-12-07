@@ -168,6 +168,9 @@
     "if": "If",
     "cond": "Condition",
     "else": "Else",
+    "condHint": "click to edit as a line; pick names and signs from the suggestions",
+    "elseIfWords": "else if: {{words}}",
+    "elseBare": "else",
     "blank": "no condition yet",
     "byResult": "by result {{words}}"
   },

@@ -518,7 +518,7 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
                 {...headFold(head)}
                 ops={k === 0 ? headOps : armOps(head)}
                 {...(k === 0 ? { arms: armButtons(open, bareElse) } : {})}
-              /> : <ArmLabel word={t('chain.elseColon')} actions={armActions} />}
+              /> : <ArmLabel actions={armActions} />}
               <div className="flow-block__arm">
                 {conditioned ? <span className="flow-block__then">{t('chain.then')}</span> : null}
                 {first >= 0 && last > first ? render(first, last) : <span className="faint">{t('chain.emptyArm')}</span>}
@@ -580,7 +580,7 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
               ops={first ? ops : armOps(head)}
               {...(first ? { arms: armButtons(open, bareElse) } : {})}
             />
-          ) : <ArmLabel word={t('chain.elseColon')} actions={armActions} />}
+          ) : <ArmLabel actions={armActions} />}
         </div>
       </div>
     );

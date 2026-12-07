@@ -86,7 +86,7 @@ export function CheckBody({ step, context, edit, system, takenNames }: {
             onChange={next => edit(at, draft => setSuccessWhen(loose(draft), next))} />
         </span>
       </BodyRow>
-      <BodyRow label={t('body.check.versus')}>{side('versus')}</BodyRow>
+      <BodyRow label={t('body.check.versus')} hint={t('body.check.versusHint')}>{side('versus')}</BodyRow>
       {against ? <BodyNote>{against}</BodyNote> : null}
       {inside ? <BodyNote>{t('inside', { name: inside })}</BodyNote> : null}
       <ContestLine step={step} roll={null} context={context} />

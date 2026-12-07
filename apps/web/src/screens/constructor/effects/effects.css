@@ -124,7 +124,6 @@ button.effects-table__row:hover { background: var(--accent-faint); }
 .effect-steps :is(.flow-block__arm, .steps__each) :is(.flow-block__arm, .steps__each) :is(.step-fold__row > .step-fold, .flow-head:not(.flow-head--card) .flow-head__cond) { margin-left: 36px; }
 .effect-steps :is(.flow-block__arm, .steps__each) :is(.flow-block__arm, .steps__each) :is(.flow-block__arm, .steps__each) :is(.step-fold__row > .step-fold, .flow-head:not(.flow-head--card) .flow-head__cond) { margin-left: 54px; }
 .effect-steps .flow-block:not(:hover):not(:focus-within) .flow-block__add { display: none; }
-.effect-steps .flow-block__add { padding: 2px 8px 2px 116px; }
 .effects-add { width: 420px; max-height: 70vh; overflow-y: auto; padding: var(--s-4); gap: var(--s-2); }
 .effects-add__title { font-family: var(--font-head); font-size: var(--fs-5); font-weight: 700; }
 .effects-add__sub { font-size: var(--fs-2); color: var(--text-muted); margin-bottom: var(--s-1); }
@@ -243,7 +242,10 @@ button.effects-table__row:hover { background: var(--accent-faint); }
 .effect-steps .flow-stop, .effect-steps .steps__split { display: block; padding: 0; border: 0; border-radius: 0; background: transparent; }
 .effect-steps .flow-stop .step-frame, .effect-steps .steps__split .step-frame { margin: var(--s-2) 0; }
 .effect-steps .flow-stop__note { flex: none; min-width: 0; width: 100%; max-width: var(--value-w, 520px); }
-.effect-steps .flow-block__add { position: relative; }
+.effect-steps .flow-block__add { position: relative; display: flex; justify-content: center; height: 22px; margin: -11px 0; padding: 0; z-index: 2; pointer-events: none; }
+.effect-steps .flow-block__add > .btn { pointer-events: auto; height: 22px; background: var(--surface); border: 1px solid var(--accent-line); color: var(--accent-strong); }
+.effect-steps .flow-head .step-row__title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.effect-steps .step-row--plain, .effect-steps .step-row--plain:hover { cursor: default; background: var(--surface); }
 .body-row .seg-pick .segmented { flex-wrap: wrap; }
 .effect-steps .flow-block--guard .flow-block__arm { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 0; margin: 0; padding: 0; }
 .effect-steps .flow-block--guard .flow-stop { flex: none; }
