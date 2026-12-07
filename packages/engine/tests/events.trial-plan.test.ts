@@ -66,6 +66,21 @@ describe('проба эффекта: случайные поля и входы',
     expect(said.filter(one => one.part === 'steps' && one.index === call && one.sheetId === 'b').map(one => one.text).join(' ')).toMatch(/Броня тела/);
     expect(out.sheets.find(one => one.id === 'b')!.values.hp).toBeLessThan(put.to.values.hp as number);
   });
+
+  it('шаги невзятой руки «Если» приходят пропущенными, без текста — экран выводит из них, какая рука взята', () => {
+    const system = cp.system as System;
+    const id = Object.keys(system.effects).find(key => system.effects[key]!.label === 'Урон')!;
+    const steps = system.effects[id]!.steps!;
+    const plan = trialPlan(system, cp.compendium, cp.sheets, id);
+    const values = drawTrial(plan, seeded(5), { aim: 'po_golove' });
+    const put = trialSheets(plan, values, mannequin(system, 'a', 'А'), mannequin(system, 'b', 'Б'));
+    const out = trial({ system, compendium: cp.compendium, effectId: id, from: put.from, to: put.to, args: put.args, dice: 'max' });
+    const said = trialSteps(system, cp.compendium, id, out);
+    const firstArm = steps.findIndex(step => step.type === 'branch') + 1;
+    const skipped = said.filter(one => one.skipped);
+    expect(skipped.some(one => one.index === firstArm && one.text === '')).toBe(true);
+    expect(said.some(one => one.skipped && one.text !== '')).toBe(false);
+  });
 });
 
 describe('граница поля формулой', () => {

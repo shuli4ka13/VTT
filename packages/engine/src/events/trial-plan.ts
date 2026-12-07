@@ -30,7 +30,7 @@ export interface TrialPlan { fields: TrialField[]; inputs: TrialInput[] }
 
 export type TrialValues = Record<string, unknown>;
 
-export interface TrialStepSaid { part: 'cost' | 'steps'; index: number; sheetId: string; text: string }
+export interface TrialStepSaid { part: 'cost' | 'steps'; index: number; sheetId: string; text: string; skipped?: true }
 
 const BARE = /^@([\p{L}\p{N}_]+(?:\.[\p{L}\p{N}_]+)*)$/u;
 
@@ -250,7 +250,8 @@ export function trialSteps(raw: System, compendium: Compendium | undefined, effe
       let last = -1;
       for (const { trace, text } of describeParts(entry, system, result.sheets, compendium).steps) {
         if (!trace.within) last = chain.findIndex((step, index) => String(step.id ?? index) === String(trace.step));
-        if (last >= 0 && text) out.push({ part, index: last, sheetId: entry.toId, text });
+        if (last >= 0 && !trace.within && trace.skipped) out.push({ part, index: last, sheetId: entry.toId, text: '', skipped: true });
+        else if (last >= 0 && text) out.push({ part, index: last, sheetId: entry.toId, text });
       }
     }
     return out;
