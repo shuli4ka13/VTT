@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { newPart, homesOf, moveBlockTo, moveColumnTo, setPhone, phoneApplies, setMinor, dropMinor, neighbourOf, stepBlock, rowGroups } from './block-panel.tsx';
+import { newPart, homesOf, moveBlockTo, moveColumnTo, moveFieldIn, setPhone, phoneApplies, setMinor, dropMinor, neighbourOf, stepBlock, rowGroups } from './block-panel.tsx';
 import { fieldsByBlock } from '@vtt/engine';
 import type { System } from '@vtt/schema';
 
@@ -131,5 +131,22 @@ describe('группы строк таблицы', () => {
       },
     } as unknown as System;
     expect(rowGroups(system, 'skills')).toEqual([{ title: 'Сила', keys: ['a', 'b'] }, { title: 'Ловкость', keys: ['c'] }]);
+  });
+});
+
+describe('поле тянут внутри блока на листе', () => {
+  it('«КД» встаёт перед «Хитами» только в своём блоке, лист показывает новый порядок', () => {
+    const s = system();
+    moveFieldIn(s, 'Здоровье', 'лист', 'кд', 'хиты', false);
+    expect(s.blocks![0]!.parts[0]!.columns).toEqual(['кд', 'хиты']);
+    expect(s.blocks![1]!.parts[0]!.columns).toEqual(['хиты']);
+    expect(fieldsByBlock(s)[0]![1].map(f => f.tag)).toEqual(['кд', 'хиты']);
+  });
+
+  it('блок без списка колонок получает весь список таблицы в новом порядке', () => {
+    const s = system();
+    s.blocks = [{ key: 'Всё', parts: [{ table: 'лист' }] }] as never;
+    moveFieldIn(s, 'Всё', 'лист', 'опыт', 'хиты', false);
+    expect(s.blocks![0]!.parts[0]!.columns).toEqual(['опыт', 'хиты', 'кд']);
   });
 });

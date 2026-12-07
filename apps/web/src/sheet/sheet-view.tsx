@@ -15,6 +15,7 @@ import { t as say, useT } from '../i18n/index.ts';
 import { useNarrow } from '../ui/narrow.ts';
 import type { GridEdit } from './sheet-grid.tsx';
 import { GrowthBar } from './growth-bar.tsx';
+import { useDragList } from '../ui/drag-list.ts';
 import type { GrowthControls } from './growth-bar.tsx';
 
 export function SheetView({ system, sheet, reader, onChange, onShift, mayEdit, marks, onRoll, badge, only, fields, onPick, picked, onPickBlock, onPickRow, pages, lists, edit, editing, onLook, grow, author }: {
@@ -70,6 +71,21 @@ export function SheetView({ system, sheet, reader, onChange, onShift, mayEdit, m
   };
   const shown = phoning ? joined.filter(([group]) => phoneOf(group) !== 'hide') : joined;
 
+  const byKey = new Map(all.map(field => [field.tag, field]));
+  const fieldDrag = useDragList((from, to, after) => {
+    const [block, tag] = from.split('|');
+    const [other, aim] = to.split('|');
+    const moving = byKey.get(tag!);
+    const target = byKey.get(aim!);
+    if (!edit?.onField || !moving || !target || block !== other || moving.cell || target.cell || moving.home !== target.home) return;
+    edit.onField(block!, moving.home, moving.tag, target.tag, after);
+  }, 'x');
+  const dragOf = (field: FieldModel) => {
+    if (!author || !edit?.onField || field.cell || !field.group) return null;
+    const key = `${field.group}|${field.tag}`;
+    return { props: fieldDrag.props(key), mark: fieldDrag.mark(key) };
+  };
+
   const cell = (field: FieldModel, bare = false) => {
     const open = !mayEdit || mayEdit(field.tag);
     const view = (
@@ -88,7 +104,7 @@ export function SheetView({ system, sheet, reader, onChange, onShift, mayEdit, m
       />
     );
     return onPick ? (
-      <div key={field.tag} className={`sheet-pick${picked === field.tag ? ' sheet-pick--on' : ''}${isNoteField(field) ? ' sheet-pick--wide' : ''}`} onClick={event => { if (author) event.stopPropagation(); onPick(field.tag, field.group); }}>
+      <div key={field.tag} {...(dragOf(field)?.props ?? {})} className={`sheet-pick${picked === field.tag ? ' sheet-pick--on' : ''}${isNoteField(field) ? ' sheet-pick--wide' : ''}${dragOf(field)?.mark ?? ''}`} onClick={event => { if (author) event.stopPropagation(); onPick(field.tag, field.group); }}>
         {view}
       </div>
     ) : view;

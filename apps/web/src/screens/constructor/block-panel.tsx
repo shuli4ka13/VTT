@@ -120,6 +120,12 @@ export function moveColumnTo(part: SheetPart, all: string[], key: string, target
   part.columns = list;
 }
 
+export function moveFieldIn(draft: System, name: string, table: string, key: string, target: string, after: boolean): void {
+  const part = (draft.blocks ?? []).find(b => b.key === name)?.parts.find(p => p.table === table && !p.rows && (!p.columns || (p.columns.includes(key) && p.columns.includes(target))));
+  if (!part) return;
+  moveColumnTo(part, tableColumnsOf(draft, draft.tables?.[table]).map(column => column.key), key, target, after);
+}
+
 export function addColumnToBlock(draft: System, name: string, table: string, key: string): void {
   const block = (draft.blocks ?? []).find(b => b.key === name);
   if (!block) return;

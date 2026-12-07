@@ -9,6 +9,7 @@ export interface GridEdit {
   onPlace: (name: string, target: string, where: Place) => void;
   onWidth: (name: string, width: number) => void;
   onHeight: (name: string, height: number | undefined) => void;
+  onField?: (block: string, table: string, key: string, target: string, after: boolean) => void;
 }
 
 export function SheetGrid({ system, page, names, render, edit }: {
