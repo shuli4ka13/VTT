@@ -63,6 +63,7 @@ import { inAskedTongue } from './localize.ts';
 import type { Problem } from './lint/types.ts';
 import { chainsOf, saidIn, exprsIn, type Namer } from './lint/shared.ts';
 import { throwsDice, diceAnywhere, diceNotHere, diceInAddend, diceTexts, anyoneRolls, twoRules, readsAgainst, FACED_OPS, rollStepProblems, rollEditProblems, anchorModeProblems, tagReachProblems, rollerlessProblems, dieCountProblems, handlerDiceProblems, sharedRollProblems, rollTotalProblems } from './lint/rolls.ts';
+import { rowWordProblems } from './lint/rows.ts';
 import { fieldRollProblems, viewProblems, fieldNameProblems, rowNameProblems, labelTwinProblems, tableFieldProblems, healthProblems, perTurnProblems, tableRuleProblems } from './lint/sheet.ts';
 
 export { throwsDice } from './lint/rolls.ts';
@@ -1328,7 +1329,7 @@ function bookKeyProblems(system: System, compendium: Compendium): Problem[] {
 
 function lintWorldIn(system: System, compendium?: Compendium): Problem[] {
   const declared = declaredOf(system);
-  const out: Problem[] = [...perTargetProblems(system), ...aimProblems(system), ...measureProblems(system), ...langProblems(system), ...grantArgProblems(system, compendium), ...moduleUseProblems(system), ...widgetProblems(system), ...growProblems(system), ...(compendium ? growRecordProblems(system, withLibrary(system, compendium)) : [])];
+  const out: Problem[] = [...perTargetProblems(system), ...aimProblems(system), ...measureProblems(system), ...langProblems(system), ...grantArgProblems(system, compendium), ...moduleUseProblems(system), ...widgetProblems(system), ...growProblems(system), ...rowWordProblems(system), ...(compendium ? growRecordProblems(system, withLibrary(system, compendium)) : [])];
 
   for (const [id, effect] of Object.entries(system.effects)) {
     for (const chain of chainsOf(id, effect)) {

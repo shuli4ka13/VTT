@@ -36,6 +36,7 @@ export const LINT: Record<string, string> = {
   "в словаре правок броска «против кого бросок» не берут — у «{0}» он есть; противника проверяет условие правки на листе": "the roll edit dictionary does not take “who the roll is against” — “{0}” has it; the opponent is checked by the modifier condition on the sheet",
   "у правки броска «{0}»: {1}": "for the roll edit “{0}”: {1}",
   "у правки броска «{0}» «прибавить» без формулы": "the roll edit “{0}” has “add” without a formula",
+  "у «{0}» нет строки «{1}» — сравнение всегда даёт «нет»; строки: {2}": "“{0}” has no row “{1}” — the comparison is always “no”; rows: {2}",
   "полоса хода: {0}": "turn strip: {0}",
   "таблицы «{0}» в системе нет": "there is no table “{0}” in the system",
   "{0} должна быть таблицей листа со строками — что потрачено, у каждого листа своё": "{0} must be a sheet table with rows — every sheet keeps its own spent marks",
