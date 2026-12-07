@@ -1,4 +1,4 @@
-import { NAMES } from '../words/names.ts';
+import { NAMES, NAME_LABELS } from '../words/names.ts';
 import { endOf, isFlow } from './flow.ts';
 import { ROLL_CALL } from '../words/calls.ts';
 import { holderConditionOf } from './references.ts';
@@ -167,7 +167,7 @@ export function armorTail(choice: ArmorChoice, armor: string, pool: string, amou
   if (choice === 'none') {
     return [{ type: 'apply', target: field(pool), value } as Step];
   }
-  const through = { type: 'check', value, versus: field(armor), successWhen: 'over', id: ARMOR_STEP } as Step;
+  const through = { type: 'check', value, versus: field(armor), successWhen: 'over', id: ARMOR_STEP, label: NAME_LABELS.throughArmor } as Step;
   const held = [
     { type: 'branch', if: { expr: `not @${ARMOR_STEP}.success` } } as Step,
     { type: 'stop', note: { expr: tr`"броня выдержала"` } } as Step,
