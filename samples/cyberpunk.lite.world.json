@@ -1861,7 +1861,8 @@
               "expr": "@list.sp_body"
             },
             "successWhen": "over",
-            "id": "through_armor"
+            "id": "through_armor",
+            "label": "сквозь броню"
           },
           {
             "type": "branch",
@@ -1897,10 +1898,7 @@
             }
           },
           {
-            "type": "end"
-          },
-          {
-            "type": "branch",
+            "type": "orElse",
             "if": {
               "expr": "@aim == \"po_golove\" and @damage_type.armor == \"cherez_bronyu\""
             }
