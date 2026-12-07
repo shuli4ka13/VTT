@@ -79,7 +79,7 @@ export function SheetView({ system, sheet, reader, onChange, onShift, mayEdit, m
     const target = byKey.get(aim!);
     if (!edit?.onField || !moving || !target || block !== other || moving.cell || target.cell || moving.home !== target.home) return;
     edit.onField(block!, moving.home, moving.tag, target.tag, after);
-  }, 'x');
+  }, 'auto');
   const dragOf = (field: FieldModel) => {
     if (!author || !edit?.onField || field.cell || !field.group) return null;
     const key = `${field.group}|${field.tag}`;
