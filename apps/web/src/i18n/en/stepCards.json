@@ -99,6 +99,7 @@
     "down": "↓ down",
     "delete": "Delete step",
     "close": "Collapse",
+    "verdict": { "yes": "yes", "no": "no", "unchecked": "not checked", "noOne": "no, step {{list}} skipped", "noMany": "no, steps {{list}} skipped" },
     "inTrial": "In the trial",
     "gives": "Passes on",
     "readsOne": "read by step {{list}}",

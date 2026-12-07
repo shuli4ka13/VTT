@@ -42,7 +42,8 @@ export function StepRow({ foldKey, plate, title, trial, bad, name, onOpen, wordC
   );
 }
 
-export function StepFrame({ called, foldKey, tone, plate, title, said, trial, label, body, gives, onUp, onDown, upTitle, downTitle, onDelete, onClose, extra, keep, deleteLabel, noMove, wordClass, titleClass }: {
+export function StepFrame({ proof, called, foldKey, tone, plate, title, said, trial, label, body, gives, onUp, onDown, upTitle, downTitle, onDelete, onClose, extra, keep, deleteLabel, noMove, wordClass, titleClass }: {
+  proof?: string | undefined;
   called: string;
   foldKey: string;
   tone: 'check' | 'change' | 'number' | 'table' | 'bad' | 'flat';
@@ -67,7 +68,7 @@ export function StepFrame({ called, foldKey, tone, plate, title, said, trial, la
   extra: ReactNode;
 }) {
   const t = useT('stepCards');
-  const shown = trial !== undefined && trial !== '—' ? trial : '';
+  const shown = proof !== undefined ? (proof === '—' ? '' : proof) : trial !== undefined && trial !== '—' ? trial : '';
   return (
     <Card tone={tone} className="step-card step-frame" label={label}>
       <div className="step-frame__box" data-fold-key={foldKey} data-folded="false">

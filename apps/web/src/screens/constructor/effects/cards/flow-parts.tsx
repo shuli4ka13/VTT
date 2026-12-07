@@ -9,6 +9,7 @@ import { quickOf } from './condition-fold.tsx';
 import { functionSpec, compile, NOT } from '@vtt/engine';
 import { formulaWords } from '../../../../ui/formula-words.ts';
 import { StepRow, StepFrame } from './step-shell.tsx';
+import { TrialText } from './trial-text.tsx';
 import { BodyRow } from './body-parts.tsx';
 import { useT } from '../../../../i18n/author.ts';
 
@@ -68,8 +69,9 @@ const byStepResult = (text: string, earlier: readonly EarlierStep[]): boolean =>
   } catch { return false; }
 };
 
-export function FlowHead({ word, step, context, earlier, required, edit, problem, tail, trial, foldKey, folded, onFold, ops, arms }: {
+export function FlowHead({ proof, word, step, context, earlier, required, edit, problem, tail, trial, foldKey, folded, onFold, ops, arms }: {
   trial?: string | undefined;
+  proof?: string | undefined;
   word: string;
   step: Step;
   context: SlotContext;
@@ -100,7 +102,7 @@ export function FlowHead({ word, step, context, earlier, required, edit, problem
   }
   return wrap(
     <StepFrame
-      called={word} foldKey={foldKey} tone={problem ? 'bad' : 'flat'} plate={plate} title={spoken} said="" trial={trial} label={t('group.card.label', { name: word })}
+      called={word} foldKey={foldKey} tone={problem ? 'bad' : 'flat'} plate={plate} title={spoken} said="" trial={trial} proof={proof} label={t('group.card.label', { name: word })}
       body={(
         <>
           <BodyRow label={t('head.cond')} hint={t('head.condHint')}>
@@ -136,7 +138,7 @@ export function FlowHead({ word, step, context, earlier, required, edit, problem
   );
 }
 
-export function ArmLabel({ actions }: { actions: ReactNode }) {
+export function ArmLabel({ actions, trial }: { actions: ReactNode; trial?: string | undefined }) {
   const t = useT('stepCards');
   return (
     <div className="flow-head flow-head--card flow-head--bare">
@@ -144,6 +146,7 @@ export function ArmLabel({ actions }: { actions: ReactNode }) {
         <span className="step-plate step-plate--plain flow-head__word" aria-hidden>{t('head.else')}</span>
         <b className="step-row__title flow-head__words">{t('head.elseBare')}</b>
         <span className="spacer" />
+        {trial !== undefined ? <span className="step-row__trial"><TrialText text={trial} /></span> : null}
         {actions}
       </div>
     </div>

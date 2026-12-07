@@ -21,7 +21,7 @@ import { AddStepMenu } from './add-step-menu.tsx';
 import type { MenuGroup, MenuItem } from './add-step-menu.tsx';
 import { stepNumbers } from './numbering.ts';
 import { openOnly, closeKey, stepKey, stepPrefix } from './open-step.ts';
-import { useTrialColumn, trialText } from './trial-column.tsx';
+import { useTrialColumn, trialText, armVerdicts } from './trial-column.tsx';
 import { sheetsAt, placeNamesAt, placeTablesAt } from './names.ts';
 import { filledStep } from './call-args.ts';
 import { useOpened } from '../../../store/opened.ts';
@@ -496,8 +496,26 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
     return { end, heads, inside, ops };
   };
 
+  const verdictsAt = (open: number): ReturnType<typeof armVerdicts> => {
+    const end = endOf(steps, open);
+    const list = headsOf(open);
+    const outer = arms[open]?.[arms[open]!.length - 1]?.open;
+    if (outer !== undefined && column && !column.hidden) {
+      const around = headsOf(outer);
+      const k = around.filter(head => head < open).length - 1;
+      if (verdictsAt(outer)[k]?.row !== ts('shell.verdict.yes')) return list.map(() => ({ row: '—', proof: '—' }));
+    }
+    return armVerdicts(
+      column, lane,
+      list.map((head, k) => ({ from: head + 1, to: k + 1 < list.length ? list[k + 1]! : end })),
+      numbered,
+      (word, list) => ts(`shell.verdict.${word}`, { list }),
+    );
+  };
+
   const block = (open: number): { node: ReactNode; next: number } => {
     const { end, heads, inside, ops: headOps } = controlsOf(open);
+    const verdicts = verdictsAt(open);
     const bareElse = heads.slice(1).some(head => (steps[head] as { if?: unknown }).if === undefined);
     const problem = (index: number) => problems[index]?.text ?? null;
     const guard = heads.length === 1 && inside.length === 1 && inside[0]!.kind === 'stop';
@@ -513,12 +531,12 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
             <div className="flow-block__part" key={head}>
               {conditioned ? <FlowHead
                 word={k === 0 ? t('chain.if') : t('chain.elseIf')} step={steps[head]!} context={contextAt(head)} earlier={earlierOf(head)}
-                required problem={problem(head)} trial={trialText(column, lane, [head])} {...(guard && k === 0 ? { tail: t('chain.stop') } : {})}
+                required problem={problem(head)} trial={verdicts[k]?.row} proof={verdicts[k]?.proof} {...(guard && k === 0 ? { tail: t('chain.stop') } : {})}
                 edit={change => edit(draft => { change(draft.steps![head]!); })}
                 {...headFold(head)}
                 ops={k === 0 ? headOps : armOps(head)}
                 {...(k === 0 ? { arms: armButtons(open, bareElse) } : {})}
-              /> : <ArmLabel actions={armActions} />}
+              /> : <ArmLabel actions={armActions} trial={verdicts[k]?.row} />}
               <div className="flow-block__arm">
                 {conditioned ? <span className="flow-block__then">{t('chain.then')}</span> : null}
                 {first >= 0 && last > first ? render(first, last) : <span className="faint">{t('chain.emptyArm')}</span>}
@@ -566,6 +584,7 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
     const first = head === open;
     const conditioned = first || (arm as { if?: unknown }).if !== undefined;
     const bareElse = heads.slice(1).some(h => (steps[h] as { if?: unknown }).if === undefined);
+    const verdict = verdictsAt(open)[heads.indexOf(head)];
     const guard = heads.length === 1 && inside.length === 1 && inside[0]!.kind === 'stop';
     const armActions = <FlowActions onDelete={dropArm(head)} deleteLabel={t('chain.dropArm')} />;
     return (
@@ -574,13 +593,13 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
           {conditioned ? (
             <FlowHead
               word={first ? t('chain.if') : t('chain.elseIf')} step={arm} context={contextAt(head)} earlier={earlierOf(head)}
-              required problem={problems[head]?.text ?? null} trial={trialText(column, lane, [head])} {...(guard && first ? { tail: t('chain.stop') } : {})}
+              required problem={problems[head]?.text ?? null} trial={verdict?.row} proof={verdict?.proof} {...(guard && first ? { tail: t('chain.stop') } : {})}
               edit={change => edit(draft => { change(draft.steps![head]!); })}
               {...headFold(head)}
               ops={first ? ops : armOps(head)}
               {...(first ? { arms: armButtons(open, bareElse) } : {})}
             />
-          ) : <ArmLabel actions={armActions} />}
+          ) : <ArmLabel actions={armActions} trial={verdict?.row} />}
         </div>
       </div>
     );

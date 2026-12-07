@@ -251,7 +251,7 @@ export function trialSteps(raw: System, compendium: Compendium | undefined, effe
       for (const { trace, text } of describeParts(entry, system, result.sheets, compendium).steps) {
         if (!trace.within) last = chain.findIndex((step, index) => String(step.id ?? index) === String(trace.step));
         if (last >= 0 && !trace.within && trace.skipped) out.push({ part, index: last, sheetId: entry.toId, text: '', skipped: true });
-        else if (last >= 0 && text) out.push({ part, index: last, sheetId: entry.toId, text });
+        else if (last >= 0 && (text || !trace.within)) out.push({ part, index: last, sheetId: entry.toId, text });
       }
     }
     return out;
