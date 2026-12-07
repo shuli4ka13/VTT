@@ -562,6 +562,8 @@ describe('Словари: кости, правки броска, таблицы'
     expect(document.querySelector('.formula-field--spot')).not.toBeNull();
     const tail = [...bar.querySelectorAll('input.chips__text')].at(-1) as HTMLInputElement;
     fireEvent.change(tail, { target: { value: ' + 3' } });
+    expect(useWorld.getState().system.tables!.wield!.rows![0]!.cells!.attack).toEqual({ expr: '@сила + 2' });
+    fireEvent.click(screen.getByText('готово'));
     expect(useWorld.getState().system.tables!.wield!.rows![0]!.cells!.attack).toEqual({ expr: '@сила + 3' });
 
     const grid = screen.getByLabelText('ширина колонки «Бонус атаки»').closest('.sheet-grid') as HTMLElement;

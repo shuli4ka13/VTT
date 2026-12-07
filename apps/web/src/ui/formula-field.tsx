@@ -44,7 +44,7 @@ export function FormulaField(props: FormulaFieldProps) {
   const open = useFormulaBar(s => s.open);
   useEffect(() => () => {
     const bar = useFormulaBar.getState();
-    if (bar.target?.id === id) bar.commit();
+    if (bar.target?.id === id && !bar.commit()) bar.dismiss();
   }, [id]);
   const { value, system, names, extraNames, badges, sheets, placeholder, prefix, invalid, spoken } = props;
 
@@ -101,14 +101,13 @@ function InlineFormula({ value, system, onChange, onCommit, onCancel, names, ext
   const [refused, setRefused] = useState(false);
   const current = text ?? value;
   const final = useRef<string | null>(null);
-  const write = (next: string) => { final.current = null; setRefused(false); setText(next); onChange?.(next); };
+  const write = (next: string) => { final.current = null; setRefused(false); setText(next); };
   const close = () => { final.current = null; setText(null); setAsked(false); };
   const commit = () => {
     if (text !== null) {
       const done = final.current ?? text;
       if (choiceMiss(system, done, tablesOf(extraNames))) { setRefused(true); return; }
-      if (done !== text) onChange?.(done);
-      onCommit?.(done);
+      if (done !== value) { onChange?.(done); onCommit?.(done); }
     }
     close();
   };

@@ -34,10 +34,37 @@ describe('одно поле формулы на всё', () => {
     expect(document.querySelector('.formula-field--spot')).not.toBeNull();
 
     fireEvent.change(barInput(), { target: { value: ' + 3' } });
-    expect(live.at(-1)).toBe('@сила + 3');
+    expect(live).toEqual([]);
+    expect(commits).toEqual([]);
     fireEvent.keyDown(barInput(), { key: 'Enter' });
+    expect(live).toEqual(['@сила + 3']);
     expect(commits).toEqual(['@сила + 3']);
     expect(document.querySelector('.formula-bar')).toBeNull();
+  });
+
+  it('Escape выбрасывает черновик: мир прежний', () => {
+    const live: string[] = [];
+    const commits: string[] = [];
+    render(<><FormulaBar /><FormulaField value="@сила" system={system} where="А" onChange={t => live.push(t)} onCommit={t => commits.push(t)} /></>);
+    fireEvent.click(document.querySelector('.formula-field')!);
+    fireEvent.change(barInput(), { target: { value: ' + 1' } });
+    fireEvent.keyDown(barInput(), { key: 'Escape' });
+    expect(live).toEqual([]);
+    expect(commits).toEqual([]);
+    expect(document.querySelector('.formula-bar')).toBeNull();
+  });
+
+  it('переход к другому полю фиксирует черновик одной правкой', () => {
+    const live: string[] = [];
+    render(<><FormulaBar />
+      <FormulaField value="1" system={system} where="Первое" onChange={t => live.push(t)} onCommit={() => {}} />
+      <FormulaField value="2" system={system} where="Второе" onCommit={() => {}} /></>);
+    fireEvent.click(document.querySelectorAll('.formula-field')[0]!);
+    fireEvent.change(barInput(), { target: { value: '15' } });
+    fireEvent.change(barInput(), { target: { value: '155' } });
+    expect(live).toEqual([]);
+    fireEvent.click(document.querySelectorAll('.formula-field')[1]!);
+    expect(live).toEqual(['155']);
   });
 
   it('ничего не поменяли — сохранять нечего; Esc отменяет', () => {

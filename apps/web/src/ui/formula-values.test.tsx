@@ -183,6 +183,24 @@ describe('значения строк в поле формулы', () => {
     expect(document.querySelector('.formula-bar')).toBeNull();
   });
 
+  it('опечатка и переход к другому полю: остаёмся, заметка видна, данные не тронуты', () => {
+    const commits: string[] = [];
+    const live: string[] = [];
+    render(<><FormulaBar />
+      <FormulaField value="@aim == " system={system} where="Условие" extraNames={names} onChange={t => live.push(t)} onCommit={t => commits.push(t)} />
+      <FormulaField value="1" system={system} where="Другое" onCommit={() => {}} /></>);
+    fireEvent.click(document.querySelectorAll('.formula-field')[0]!);
+    const last = inputs().at(-1)!;
+    goTo(last, last.value.length);
+    typeIn(last, 'по гловое');
+    expect(live).toEqual([]);
+    fireEvent.click(document.querySelectorAll('.formula-field')[1]!);
+    expect(useFormulaBar.getState().target?.where).toBe('Условие');
+    expect(note()).toBe('у «Куда целишь» нет строки «по гловое»');
+    expect(live).toEqual([]);
+    expect(commits).toEqual([]);
+  });
+
   it('встроенное поле: опечатка при выходе не закрывает правку', () => {
     const commits: string[] = [];
     render(<FormulaField value="@aim == " system={system} where="Условие" extraNames={names} onCommit={t => commits.push(t)} />);
