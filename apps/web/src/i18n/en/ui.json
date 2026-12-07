@@ -26,7 +26,8 @@
   "resolve": {
     "several": "«{{word}}» belongs to several — pick whose in the list",
     "near": "no name «{{word}}» — closest: «{{near}}»",
-    "none": "no name «{{word}}»"
+    "none": "no name «{{word}}»",
+    "noRow": "«{{owner}}» has no row «{{word}}»"
   },
   "formula": {
     "empty": "the formula is empty",
@@ -126,6 +127,7 @@
     "mark": "tag",
     "fromTable": "from a table",
     "columnGroup": "column",
+    "rowGroup": "value",
     "whence": "where this comes from and where it shows",
     "whenceOf": "{{name}} — where this comes from and where it shows",
     "removeField": "remove the field",

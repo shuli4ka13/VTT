@@ -9,6 +9,8 @@ import { plainLabel, pickTail, literalSaid, pathSaid } from './formula-labels.ts
 import { formulaWords, useFormulaWords, shownFormula, storedFormula, functionIdOf, localName, localSpec, everyFunction } from './formula-lang.ts';
 import { tablesOf, choiceTableOf, rowLabelOf, picksOf } from './formula-words.ts';
 import { resolveNames, plain, NO_NAME } from './formula-resolve.ts';
+import { valueSpot, rowPiece, choiceWords, choiceRanges, settleChoices } from './formula-values.ts';
+import type { RowChoice } from './formula-values.ts';
 import { t, useT } from '../i18n/index.ts';
 
 function Signature({ at }: { at: { spec: FunctionSpec; index: number } }) {
@@ -371,7 +373,7 @@ export function FormulaChips(props: Parameters<typeof LocalChips>[0]) {
   );
 }
 
-function LocalChips({ value, onChange, onFinal, system, table, placeholder, onKeyDown, onBlur, onFocus, prefix, suffix, names, extraNames, badges, sheets, extraOptions, calculator, readOnly, autoFocus, onChipPick, whole, notes = true }: {
+function LocalChips({ value, onChange, onFinal, system, table, placeholder, onKeyDown, onBlur, onFocus, prefix, suffix, names, extraNames, badges, sheets, extraOptions, calculator, readOnly, autoFocus, onChipPick, whole, notes = true, strict }: {
   value: string;
   onChange: (next: string) => void;
   system: System;
@@ -408,6 +410,7 @@ function LocalChips({ value, onChange, onFinal, system, table, placeholder, onKe
   onChipPick?: (tag: string, label: string) => void;
   whole?: boolean;
   notes?: boolean;
+  strict?: boolean;
 }) {
   const t = useT('ui');
   const [active, setActive] = useState<number | null>(null);
@@ -429,6 +432,7 @@ function LocalChips({ value, onChange, onFinal, system, table, placeholder, onKe
   const [caret, setCaret] = useState(0);
   const [highlight, setHighlight] = useState(0);
   const [closed, setClosed] = useState(false);
+  const [swap, setSwap] = useState<number | null>(null);
   const [dot, setDot] = useState<{ index: number; text: string; offered?: boolean; base?: string; typed?: boolean } | null>(null);
   const signature = useMemo(() => {
     if (active === null || !parts[active] || !('text' in parts[active]!)) return null;
@@ -493,7 +497,9 @@ function LocalChips({ value, onChange, onFinal, system, table, placeholder, onKe
     const joined = joinParts(next);
     if (focusAt) pendingFocus.current = { ...focusAt, value: joined };
     onChange(joined);
-    onFinal?.(resolveNames(joined, fields, { final: true }).text);
+    const tables = tablesOf(extraNames);
+    const named = resolveNames(joined, fields, { final: true, skip: choiceRanges(choiceWords(system, joined, tables)) });
+    onFinal?.(settleChoices(system, named.text, tables));
   };
 
   const chipBefore = (index: number): string | null => {
@@ -575,23 +581,53 @@ function LocalChips({ value, onChange, onFinal, system, table, placeholder, onKe
       .sort((a, b) => rankOf({ tag: '', label: a.word }, query.needle) - rankOf({ tag: '', label: b.word }, query.needle))
       .slice(0, 8)
     : [];
-  const spot = active !== null && 'text' in (parts[active] ?? {})
-    ? columnSpot(system, `${joinParts(parts.slice(0, active))}${(dot?.index === active ? dot.text : (parts[active] as { text: string }).text).slice(0, caret)}`, tablesOf(extraNames))
-    : null;
-  const spotNeedle = spot && active !== null ? `${joinParts(parts.slice(0, active))}${(parts[active] as { text: string }).text.slice(0, caret)}`.slice(spot.at).replace(/^"/, '').toLowerCase() : '';
-  const spotOptions = spot
-    ? spot.options.filter(c => !spotNeedle || c.label.toLowerCase().includes(spotNeedle) || c.key.toLowerCase().startsWith(spotNeedle))
+  const tables = tablesOf(extraNames);
+  const textAt = active !== null && 'text' in (parts[active] ?? {}) ? (parts[active] as { text: string }).text : null;
+  const heard = textAt === null ? null : `${joinParts(parts.slice(0, active!))}${(dot?.index === active ? dot.text : textAt).slice(0, caret)}`;
+  const columnFound = heard === null ? null : columnSpot(system, heard, tables);
+  const columnNeedle = columnFound && heard !== null ? heard.slice(columnFound.at).replace(/^"/, '').toLowerCase() : '';
+  const columnList: RowChoice[] = columnFound
+    ? columnFound.options.filter(c => !columnNeedle || c.label.toLowerCase().includes(columnNeedle) || c.key.toLowerCase().startsWith(columnNeedle)).map(c => ({ key: c.key, label: c.label, raw: false }))
     : [];
+  const swapping = swap !== null && active === swap + 1;
+  const choiceHit = columnList.length ? null : swapping
+    ? valueSpot(system, joinParts(parts.slice(0, swap!)), joinParts(parts.slice(swap! + 1)), tables)
+    : heard !== null && textAt !== null ? valueSpot(system, heard, textAt.slice(caret) + joinParts(parts.slice(active! + 1)), tables) : null;
+  const spotOptions: RowChoice[] = columnList.length ? columnList : choiceHit?.options ?? [];
+  const spotGroup = columnList.length ? t('chips.columnGroup') : t('chips.rowGroup');
   const pickColumn = (key: string) => {
-    if (!spot || active === null) return;
+    if (!columnFound || active === null) return;
     const part = parts[active] as { text: string };
     const lead = joinParts(parts.slice(0, active)).length;
-    const before = part.text.slice(0, Math.max(0, spot.at - lead));
+    const before = part.text.slice(0, Math.max(0, columnFound.at - lead));
     const rest = part.text.slice(caret).replace(/^[^,)]*"/u, m => (m.includes('"') ? '' : m));
     const piece = `"${key}"`;
     commitParts(parts.map((p, i) => (i === active ? { text: before + piece + rest } : p)), { index: active, caret: before.length + piece.length });
   };
-  const extras: typeof baseExtras = spotOptions.length ? spotOptions.map(c => ({ group: t('chips.columnGroup'), label: c.label, name: c.key, onPick: () => undefined })) : baseExtras;
+  const pickValue = (row: RowChoice) => {
+    if (!choiceHit || active === null) return;
+    const piece = rowPiece(row);
+    if (swapping) {
+      const start = joinParts(parts.slice(0, swap!)).length;
+      const at = swap!;
+      setSwap(null);
+      setClosed(true);
+      pendingFocus.current = { offset: start + piece.length, skip: [] };
+      commitParts(parts.map((p, i) => (i === at ? { text: piece } : p)));
+      return;
+    }
+    const part = parts[active] as { text: string };
+    const lead = joinParts(parts.slice(0, active)).length;
+    const before = part.text.slice(0, Math.max(0, choiceHit.at - lead));
+    const rest = part.text.slice(caret + choiceHit.tail(part.text.slice(caret)));
+    pendingFocus.current = { offset: lead + before.length + piece.length, skip: [] };
+    commitParts(parts.map((p, i) => (i === active ? { text: before + piece + rest } : p)));
+  };
+  const pickSpot = (key: string) => {
+    if (columnList.length) pickColumn(key);
+    else { const row = spotOptions.find(one => one.key === key); if (row) pickValue(row); }
+  };
+  const extras: typeof baseExtras = spotOptions.length ? spotOptions.map(c => ({ group: spotGroup, label: c.label, name: c.key, onPick: () => undefined })) : baseExtras;
   const matches = spotOptions.length ? [] : baseMatches;
   const words = spotOptions.length ? [] : baseWords;
   const shownMenu = !closed && (words.length > 0 || matches.length > 0 || extras.length > 0);
@@ -623,7 +659,7 @@ function LocalChips({ value, onChange, onFinal, system, table, placeholder, onKe
     setClosed(false);
   };
   const chooseExtra = (option: (typeof extras)[number]) => {
-    if (spotOptions.length) pickColumn(option.name!); else if (dotted && option.name) pickDotted(option.name); else if (through && option.name) pick(option.name); else pickExtra(option.onPick);
+    if (spotOptions.length) pickSpot(option.name!); else if (dotted && option.name) pickDotted(option.name); else if (through && option.name) pick(option.name); else pickExtra(option.onPick);
   };
   const chooseField = (tag: string) => {
     if (dotted) pickDotted(tag); else pick(tag);
@@ -714,13 +750,15 @@ function LocalChips({ value, onChange, onFinal, system, table, placeholder, onKe
       }
     }
     if (dot?.index === index) setDot(null);
+    setSwap(null);
     const glued = index > 0 && 'tag' in (parts[index - 1] ?? {}) && /^[\p{L}\p{N}_.]/u.test(typed);
     const text = glued ? ` ${typed}` : typed;
     const at = glued ? typedAt + 1 : typedAt;
     setHighlight(0);
     setClosed(false);
-    const seen = text.includes('@') ? { text, caret: at } : resolveNames(text, fields, { caret: at });
-    const opened = text.includes('@') ? null : /@([\p{L}\p{N}_]+(?:\.[\p{L}\p{N}_]+)*)\.$/u.exec(seen.text.slice(0, seen.caret));
+    const staying = text.includes('@') || valueSpot(system, joinParts(parts.slice(0, index)) + text.slice(0, at), text.slice(at) + joinParts(parts.slice(index + 1)), tablesOf(extraNames)) !== null;
+    const seen = staying ? { text, caret: at } : resolveNames(text, fields, { caret: at });
+    const opened = staying ? null : /@([\p{L}\p{N}_]+(?:\.[\p{L}\p{N}_]+)*)\.$/u.exec(seen.text.slice(0, seen.caret));
     if (opened && (deeper(opened[1]!).fields.length || deeper(opened[1]!).extras.length)) {
       const split = [
         ...parts.slice(0, index),
@@ -758,6 +796,7 @@ function LocalChips({ value, onChange, onFinal, system, table, placeholder, onKe
       leaving.current = null;
       if (host.current && !host.current.contains(document.activeElement)) {
         setActive(null);
+        setSwap(null);
         onBlur?.();
       }
     }, 120);
@@ -769,11 +808,17 @@ function LocalChips({ value, onChange, onFinal, system, table, placeholder, onKe
 
   const unknownLine = notes && !readOnly
     ? (() => {
-      const own = active !== null && 'text' in (parts[active] ?? {}) ? joinParts(parts.slice(0, active)).length + Math.min(caret, (parts[active] as { text: string }).text.length) : undefined;
-      const found = resolveNames(value, fields, own === undefined ? { final: true } : { caret: own }).unknown[0];
-      return found ? NO_NAME(found) : null;
+      const own = !strict && active !== null && 'text' in (parts[active] ?? {}) ? joinParts(parts.slice(0, active)).length + Math.min(caret, (parts[active] as { text: string }).text.length) : undefined;
+      const tables = tablesOf(extraNames);
+      const words = choiceWords(system, value, tables, own);
+      const found = resolveNames(value, fields, { ...(own === undefined ? { final: true } : { caret: own }), skip: choiceRanges(words) }).unknown[0];
+      if (found) return NO_NAME(found);
+      const miss = words.find(word => word.put === null && !word.typing);
+      return miss ? t('resolve.noRow', { owner: shortLabel(labelOfTag(system, miss.tag, extraNames, sheets)), word: miss.typed }) : null;
     })()
     : null;
+
+  const swapable = (index: number): boolean => !readOnly && valueSpot(system, joinParts(parts.slice(0, index)), joinParts(parts.slice(index + 1)), tablesOf(extraNames)) !== null;
 
   const empty = parts.length === 1 && !(parts[0] as { text: string }).text;
 
@@ -816,7 +861,17 @@ function LocalChips({ value, onChange, onFinal, system, table, placeholder, onKe
         {parts.map((part, index) => 'tag' in part ? (
           part.lit ? (
             <span key={index} className="chips__chip chips__chip--lookup" title={t('chips.fromTable')}>
-              <span>{part.label ?? lookups.get(part.tag) ?? part.tag}</span>
+              <span
+                className={swapable(index) ? 'chips__name--pick' : undefined}
+                onMouseDown={swapable(index) ? e => {
+                  e.preventDefault();
+                  setSwap(index);
+                  setClosed(false);
+                  setHighlight(0);
+                  inputs.current.get(index + 1)?.focus();
+                  setActive(index + 1);
+                } : undefined}
+              >{part.label ?? lookups.get(part.tag) ?? part.tag}</span>
               <button type="button" className="chips__x" aria-label={t('common:removeLower')}
                 onMouseDown={e => { e.preventDefault(); dropChip(index); }}>×</button>
             </span>
@@ -863,11 +918,11 @@ function LocalChips({ value, onChange, onFinal, system, table, placeholder, onKe
             placeholder={empty ? placeholder : undefined}
             size={Math.max(1, (dot?.index === index && !dot.offered ? dot.text : part.text).length || (empty ? (placeholder?.length ?? 8) : 1))}
             spellCheck={false}
-            onFocus={e => { setActive(index); setCaret(e.currentTarget.selectionStart ?? 0); onFocus?.(); }}
+            onFocus={e => { setActive(index); setCaret(e.currentTarget.selectionStart ?? 0); setClosed(false); onFocus?.(); }}
             onBlur={leave}
             onChange={e => { setCaret(e.currentTarget.selectionStart ?? e.target.value.length); editText(index, e.target.value, e.currentTarget.selectionStart ?? e.target.value.length); }}
-            onKeyUp={e => setCaret(e.currentTarget.selectionStart ?? 0)}
-            onClick={e => setCaret(e.currentTarget.selectionStart ?? 0)}
+            onKeyUp={e => { setCaret(e.currentTarget.selectionStart ?? 0); if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) setClosed(false); }}
+            onClick={e => { setCaret(e.currentTarget.selectionStart ?? 0); setClosed(false); }}
             onKeyDown={e => {
               if (shownMenu && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
                 e.preventDefault();

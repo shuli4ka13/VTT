@@ -84,9 +84,11 @@ const byKey = (index: Index, name: string): string | null => {
   return null;
 };
 
+export interface Range { from: number; to: number }
+
 interface Run { from: number; to: number; words: Token[] }
 
-const runsOf = (text: string, tokens: readonly Token[]): Run[] => {
+const runsOf = (text: string, tokens: readonly Token[], skip: readonly Range[] = []): Run[] => {
   const out: Run[] = [];
   const words = wordsNow();
   let run: Token[] = [];
@@ -97,7 +99,8 @@ const runsOf = (text: string, tokens: readonly Token[]): Run[] => {
   tokens.forEach((token, at) => {
     const next = tokens[at + 1];
     const call = token.type === 'ident' && next?.type === 'lparen';
-    if (token.type !== 'ident' || call || words.has(token.text.toLowerCase())) { close(); return; }
+    const aside = skip.some(one => token.pos >= one.from && token.pos < one.to);
+    if (token.type !== 'ident' || call || aside || words.has(token.text.toLowerCase())) { close(); return; }
     const last = run.at(-1);
     if (last && !/^ +$/u.test(text.slice(last.pos + last.text.length, token.pos))) close();
     run.push(token);
@@ -106,7 +109,7 @@ const runsOf = (text: string, tokens: readonly Token[]): Run[] => {
   return out;
 };
 
-export function resolveNames(text: string, known: readonly KnownName[], options: { caret?: number; final?: boolean } = {}): Resolved {
+export function resolveNames(text: string, known: readonly KnownName[], options: { caret?: number; final?: boolean; skip?: readonly Range[] } = {}): Resolved {
   const caret = options.caret ?? text.length;
   let tokens: Token[];
   try { tokens = lex(text, formulaWords()); } catch { return { text, caret, unknown: [] }; }
@@ -120,7 +123,7 @@ export function resolveNames(text: string, known: readonly KnownName[], options:
     const key = byKey(index, token.text.slice(1));
     if (key) edits.push({ from: token.pos, to: end, put: `@${key}` });
   }
-  for (const run of runsOf(text, tokens)) {
+  for (const run of runsOf(text, tokens, options.skip)) {
     const typing = !options.final && caret >= run.from && caret <= run.to + (/^ *$/u.test(text.slice(run.to, caret)) ? caret - run.to : 0);
     let at = 0;
     while (at < run.words.length) {

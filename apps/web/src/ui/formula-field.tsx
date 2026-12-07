@@ -7,6 +7,8 @@ import type { BarOption } from '../store/formula-bar.ts';
 import { FormulaChips } from './formula-chips.tsx';
 import { useLookup } from '../store/lookup.ts';
 import { formulaAsLabels } from './formula-labels.ts';
+import { choiceMiss } from './formula-values.ts';
+import { tablesOf } from './formula-words.ts';
 
 export interface FormulaFieldProps {
   value: string;
@@ -96,13 +98,15 @@ export function FormulaField(props: FormulaFieldProps) {
 function InlineFormula({ value, system, onChange, onCommit, onCancel, names, extraNames, badges, sheets, placeholder, options, prefix, table, spoken, whole, notes }: FormulaFieldProps) {
   const [text, setText] = useState<string | null>(null);
   const [asked, setAsked] = useState(false);
+  const [refused, setRefused] = useState(false);
   const current = text ?? value;
   const final = useRef<string | null>(null);
-  const write = (next: string) => { final.current = null; setText(next); onChange?.(next); };
+  const write = (next: string) => { final.current = null; setRefused(false); setText(next); onChange?.(next); };
   const close = () => { final.current = null; setText(null); setAsked(false); };
   const commit = () => {
     if (text !== null) {
       const done = final.current ?? text;
+      if (choiceMiss(system, done, tablesOf(extraNames))) { setRefused(true); return; }
       if (done !== text) onChange?.(done);
       onCommit?.(done);
     }
@@ -122,6 +126,7 @@ function InlineFormula({ value, system, onChange, onCommit, onCancel, names, ext
       {...(placeholder ? { placeholder } : {})}
       {...(prefix ? { prefix } : {})}
       calculator
+      strict={refused}
       {...(notes === false ? { notes: false } : {})}
       {...(whole ? { whole: true } : {})}
       {...(asked ? { autoFocus: true } : {})}
