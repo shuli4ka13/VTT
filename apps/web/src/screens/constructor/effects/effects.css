@@ -183,7 +183,7 @@ button.effects-table__row:hover { background: var(--accent-faint); }
 .trial-block__lock { display: inline-flex; align-items: center; gap: var(--s-2); }
 .effect-steps .steps > .flow-block, .effect-steps .steps > .steps__split, .effect-steps .steps > .pay-divider { margin: var(--s-2) 0; }
 .effect-steps .step-row { gap: 10px; min-height: var(--control-h); padding: 5px 8px; border-bottom: 1px solid var(--surface-sunken); background: var(--surface); cursor: pointer; }
-.effect-steps .step-row:hover, .effect-steps .step-row:focus-visible { background: var(--surface-sunken); }
+.effect-steps .step-row:hover, .effect-steps .step-row:focus-visible { background: var(--surface-soft); }
 .effect-steps .step-row--bad { box-shadow: inset 3px 0 0 var(--danger); }
 .step-row__title { flex: 1 1 0; min-width: 0; font-size: var(--fs-3); font-weight: 600; }
 .step-row__trial { flex: none; max-width: 40%; margin-left: auto; padding-left: var(--s-4); border-left: 1px solid var(--accent-line); color: var(--accent-strong); font-size: var(--fs-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
