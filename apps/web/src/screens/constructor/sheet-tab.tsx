@@ -268,8 +268,8 @@ function TablePanel({ id, system }: { id: string; system: System }) {
   const table = system.tables?.[id];
   if (!table) return null;
   return (
-    <TableCard id={id} table={table} system={system} editSystem={editSystem} usage={usage} opened
-      onRekey={key => pick({ activeSheetTable: key })} onClose={() => pick({ activeSheetTable: null })} />
+    <TableCard id={id} table={table} system={system} editSystem={editSystem} usage={usage} opened bare
+      onRekey={key => pick({ activeSheetTable: key })} />
   );
 }
 

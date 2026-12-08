@@ -463,7 +463,7 @@ function FormReadingPanel({ reading }: { reading: FormReading }) {
   );
 }
 
-export function TableCard({ id, table, system, editSystem, usage, opened, onRekey, onClose }: Props & { id: string; table: Table; opened?: boolean; onRekey?: (key: string) => void; onClose?: () => void }) {
+export function TableCard({ id, table, system, editSystem, usage, opened, bare, onRekey, onClose }: Props & { id: string; table: Table; opened?: boolean; bare?: boolean; onRekey?: (key: string) => void; onClose?: () => void }) {
   const t = useT('tables');
   const byRange = isRange(system, table);
   const rows = table.rows ?? [];
@@ -519,34 +519,8 @@ export function TableCard({ id, table, system, editSystem, usage, opened, onReke
   const names = rows.map(row => row.label ?? (span(row) || String(row.value ?? ''))).filter(Boolean);
   const usedLine = users.length ? t('card.usedShort', { list: users.length > 2 ? `${users.slice(0, 2).join(', ')}, …` : users.join(', ') }) : '';
 
-  return (
-    <div ref={ref} className="table-line">
-    <Fold
-      title={table.label || id} open={openAtStart || undefined}
-      summary={(
-        <>
-          <span className="table-line__size">{[t('size.rows', { count: rows.length }), ...(columns.length ? [t('size.cols', { count: columns.length })] : [])].join(' · ')}</span>
-          <span className="table-line__inside">{names.slice(0, 4).map(name => <span key={name} className="table-line__chip">{name}</span>)}{names.length > 4 ? <span className="faint">…</span> : null}</span>
-          <span className="table-line__used">{usedLine}</span>
-        </>
-      )}
-      rename={{ value: table.label ?? '', placeholder: t('common:name.table'), onCommit: relabel }}
-      actions={(
-        <>
-          {held ? (
-            <Button size="sm" variant="danger" disabled title={t('card.cannotDelete', { why: summary })}>{t('common:delete')}</Button>
-          ) : (
-            <DangerButton size="sm" title={blocks.length ? t('card.deleteFromBlocks', { list: blocks.join(', ') }) : t('card.deleteTitle')} onConfirm={() => editSystem(draft => {
-              delete draft.tables?.[id];
-              for (const block of draft.blocks ?? []) block.parts = block.parts.filter(part => part.table !== id);
-            })}>
-              {t('common:delete')}
-            </DangerButton>
-          )}
-          {onClose ? <Button size="sm" title={t('card.closeTitle')} onClick={onClose}>×</Button> : null}
-        </>
-      )}
-    >
+  const body = (
+    <>
       <Fold title={t('common:more')} summary={t('card.moreSummary', { summary })}>
       <FieldRow
         id="table-head"
@@ -643,6 +617,61 @@ export function TableCard({ id, table, system, editSystem, usage, opened, onReke
           {rows.map((row, at) => <GrowEditor key={at} row={row} at={at} system={system} edit={edit} {...(growLevelOf(system, id) ? { by: growLevelOf(system, id)! } : {})} />)}
         </div>
       ) : null}
+    </>
+  );
+
+  if (bare) {
+    return (
+      <div ref={ref} className="table-line table-line--bare">
+        <div className="table-line__bare">
+          <LabelInput value={table.label ?? ''} placeholder={t('common:name.table')} onCommit={relabel} />
+          <span className="table-line__size">{[t('size.rows', { count: rows.length }), ...(columns.length ? [t('size.cols', { count: columns.length })] : [])].join(' · ')}</span>
+          <span className="spacer" />
+          {held ? (
+            <Button size="sm" variant="danger" disabled title={t('card.cannotDelete', { why: summary })}>{t('common:delete')}</Button>
+          ) : (
+            <DangerButton size="sm" title={blocks.length ? t('card.deleteFromBlocks', { list: blocks.join(', ') }) : t('card.deleteTitle')} onConfirm={() => editSystem(draft => {
+              delete draft.tables?.[id];
+              for (const block of draft.blocks ?? []) block.parts = block.parts.filter(part => part.table !== id);
+            })}>
+              {t('common:delete')}
+            </DangerButton>
+          )}
+        </div>
+        {body}
+      </div>
+    );
+  }
+
+  return (
+    <div ref={ref} className="table-line">
+    <Fold
+      title={table.label || id} open={openAtStart || undefined}
+      summary={(
+        <>
+          <span className="table-line__size">{[t('size.rows', { count: rows.length }), ...(columns.length ? [t('size.cols', { count: columns.length })] : [])].join(' · ')}</span>
+          <span className="table-line__inside">{names.slice(0, 4).map(name => <span key={name} className="table-line__chip">{name}</span>)}{names.length > 4 ? <span className="faint">…</span> : null}</span>
+          <span className="table-line__used">{usedLine}</span>
+        </>
+      )}
+      rename={{ value: table.label ?? '', placeholder: t('common:name.table'), onCommit: relabel }}
+      actions={(
+        <>
+          {held ? (
+            <Button size="sm" variant="danger" disabled title={t('card.cannotDelete', { why: summary })}>{t('common:delete')}</Button>
+          ) : (
+            <DangerButton size="sm" title={blocks.length ? t('card.deleteFromBlocks', { list: blocks.join(', ') }) : t('card.deleteTitle')} onConfirm={() => editSystem(draft => {
+              delete draft.tables?.[id];
+              for (const block of draft.blocks ?? []) block.parts = block.parts.filter(part => part.table !== id);
+            })}>
+              {t('common:delete')}
+            </DangerButton>
+          )}
+          {onClose ? <Button size="sm" title={t('card.closeTitle')} onClick={onClose}>×</Button> : null}
+        </>
+      )}
+    >
+      {body}
     </Fold>
     </div>
   );

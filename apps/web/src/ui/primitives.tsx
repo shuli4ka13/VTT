@@ -665,7 +665,7 @@ export function Dock({ anchor, label, head, onClose, children }: {
   }, [anchor]);
   if (!anchor) return null;
   return createPortal(
-    <section ref={box} className="dock" role="region" aria-label={label}
+    <section ref={box} className={anchor.closest('.dialog') ? 'dock dock--over' : 'dock'} role="region" aria-label={label}
       style={at ? { left: at.left, top: at.top, maxHeight: `calc(100vh - ${at.top + 8}px)` } : { visibility: 'hidden' }}>
       {at ? <span className="dock__arrow" style={{ left: at.arrow }} aria-hidden="true" /> : null}
       <div className="dock__head">

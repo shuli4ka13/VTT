@@ -279,10 +279,14 @@
 }
 .fold[open] > .fold__head::before { transform: rotate(90deg); }
 .fold__title { font-weight: 600; color: var(--text); }
-.table-line > .fold > .fold__head > .fold__title:not(.fold__title--edit) { flex: 0 0 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.table-line > .fold > .fold__head > .summary { flex: 1 1 0; min-width: 0; display: grid; grid-template-columns: 170px minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-3); align-items: center; }
-.table-line > .fold > .fold__head > .summary > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.table-line:not(.table-line--bare) > .fold > .fold__head > .fold__title:not(.fold__title--edit) { flex: 0 0 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.table-line:not(.table-line--bare) > .fold > .fold__head > .summary { flex: 1 1 0; min-width: 0; display: grid; grid-template-columns: 170px minmax(0, 1fr) minmax(0, 1fr); gap: var(--s-3); align-items: center; }
+.table-line:not(.table-line--bare) > .fold > .fold__head > .summary > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .table-line__size { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.table-line--bare { display: flex; flex-direction: column; gap: var(--s-3); }
+.table-line__bare { display: flex; align-items: center; gap: var(--s-3); }
+.table-line__bare .input { width: var(--field-w); }
+.table-line__bare .spacer { flex: 1; }
 .table-line__inside { display: flex; gap: var(--s-2); }
 .table-line__chip { padding: 0 var(--s-2); border-radius: var(--r-1); background: var(--surface-2); color: var(--text); font-size: var(--fs-1); line-height: 20px; white-space: nowrap; }
 .table-line__used { color: var(--text-muted); }
@@ -292,7 +296,7 @@
 .tables-list .table-line > .fold, .tables-list .stack > .fold { border: 0; border-radius: 0; border-bottom: 1px solid var(--hairline); }
 .tables-list .fold + .fold { margin-top: 0; }
 .tables-list .table-line > .fold:not([open]) > .fold__head .fold__actions { visibility: hidden; }
-.tables-list .table-line > .fold > .fold__head:hover .fold__actions { visibility: visible; }
+.tables-list .table-line:not(.table-line--bare) > .fold > .fold__head:hover .fold__actions { visibility: visible; }
 .fold__actions { margin-left: auto; display: inline-flex; gap: var(--s-2); }
 .fold__count + .fold__actions { margin-left: 0; }
 .fold__count {
@@ -1231,6 +1235,7 @@
 .roll-grades__lead { display: flex; align-items: center; gap: var(--s-2); flex-wrap: wrap; }
 .edit-how__count .input { width: 100%; }
 .dock { position: fixed; z-index: 55; width: 460px; max-width: calc(100vw - 16px); overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-4); box-shadow: var(--shadow-2); }
+.dock--over { z-index: 66; }
 .dock__arrow { position: absolute; top: -6px; width: 10px; height: 10px; background: var(--surface); border-left: 1px solid var(--border); border-top: 1px solid var(--border); transform: rotate(45deg); }
 .dock__head { display: flex; align-items: center; gap: var(--s-3); }
 .dock__title { display: flex; align-items: center; gap: var(--s-3); flex: 1; min-width: 0; font-weight: 600; }

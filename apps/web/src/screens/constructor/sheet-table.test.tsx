@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { renderOpen, openAll } from '../../testing/render-open.tsx';
 import { SheetTab } from './sheet-tab.tsx';
 import { useWorld, emptySystem } from '../../store/world.ts';
@@ -94,7 +94,7 @@ describe('таблица прямо на листе', () => {
     openAll();
     expect(fieldsOf(useWorld.getState().system).some(field => field.label.includes('сила'))).toBe(true);
 
-    fireEvent.click(screen.getByTitle('закрыть таблицу'));
+    fireEvent.click(within(screen.getByRole('dialog')).getAllByRole('button', { name: 'Закрыть' })[0]!);
     expect(useWorld.getState().activeSheetTable).toBeNull();
     press(/^Характеристики/);
     press('Все настройки');
