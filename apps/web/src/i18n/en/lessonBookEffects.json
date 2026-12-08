@@ -31,7 +31,7 @@
   },
   "effect": {
     "say": "Give the record a button with its own effect “Oath”.",
-    "hint": "An own effect is made right in the button: only this record knows it. Once made, it shows below in “Own effects”.",
+    "hint": "An own effect is made right in the button: only this record knows it. Once made, it opens on its own screen, like any effect; “← Blood Oath” above it takes you back to the record.",
     "add": "In “Owner buttons” press “+ button”.",
     "pick": "In “Calls the effect” choose “new — only on this record”.",
     "name": "Name the effect “Oath”.",
@@ -44,7 +44,7 @@
     "addStep": "Press “+ step at the end” and pick the step in the menu — change.",
     "field": "In “Which field” choose “Hit points”.",
     "amount": "Click “How much” and type 2 — Enter keeps it.",
-    "result": "“Oath” takes 2 “Hit points”; in “What the player sees” the record now has a button."
+    "result": "“Oath” takes 2 “Hit points”. Go back to the record with “← Blood Oath”: in “What the player sees” it now has a button."
   },
   "shelf": {
     "lead": "An effect several records need goes to “Book-wide effects”: every record of this book sees it.",

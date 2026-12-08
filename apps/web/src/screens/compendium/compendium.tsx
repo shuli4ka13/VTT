@@ -53,6 +53,7 @@ export function CompendiumScreen() {
   const origin = useWorld(s => s.origin);
   const compendium = useWorld(s => s.compendium);
   const activeId = useWorld(s => s.activeRecordId);
+  const effectId = useWorld(s => s.activeEffectId);
   const pick = useWorld(s => s.pick);
   const editCompendium = useWorld(s => s.editCompendium);
   const [choosing, setChoosing] = useState(false);
@@ -69,7 +70,7 @@ export function CompendiumScreen() {
     editCompendium(draft => {
       (draft.records ??= []).push({ id, table: rk, label: td('book:new.record', { name: kind.label ?? rk }), cells: {} });
     });
-    pick({ activeRecordId: id });
+    pick({ activeRecordId: id, activeEffectId: null });
     setShelfOpen(false);
     setChoosing(false);
   };
@@ -112,7 +113,7 @@ export function CompendiumScreen() {
                 type="button"
                 className={`book-list__item${record.id === activeId ? ' book-list__item--on' : ''}`}
                 aria-current={record.id === activeId ? 'true' : undefined}
-                onClick={() => { pick({ activeRecordId: record.id }); setShelfOpen(false); }}
+                onClick={() => { pick({ activeRecordId: record.id, activeEffectId: null }); setShelfOpen(false); }}
               >
                 <b className="book-list__name">{record.label ?? record.id}</b>
                 <span className="book-list__meta">{briefOf(record, system, compendium, kindOf(record)?.label ?? t('list.unknownKind'))}</span>
@@ -126,7 +127,7 @@ export function CompendiumScreen() {
             type="button"
             className={`book-list__item${shelfOpen ? ' book-list__item--on' : ''}`}
             aria-current={shelfOpen ? 'true' : undefined}
-            onClick={() => { setShelfOpen(true); pick({ activeRecordId: null }); }}
+            onClick={() => { setShelfOpen(true); pick({ activeRecordId: null, activeEffectId: null }); }}
           >
             <b className="book-list__name">{t('shelf.title')}</b>
             <span className="book-list__meta">{t('shelf.count', { count: Object.keys(compendium.effects ?? {}).length })}</span>
@@ -138,12 +139,18 @@ export function CompendiumScreen() {
 
   const kind = active ? kindOf(active.record) : undefined;
   const block = kind?.block ? blockLabel(system, kind.block) : null;
+  const shown = active ? bookView(system, { ...(compendium.effects ? { effects: compendium.effects } : {}), ...(compendium.tags ? { tags: compendium.tags } : {}), records: [active.record] }) : system;
+  const screen = effectId && shelfOpen && compendium.effects?.[effectId]
+    ? <BookEffectScreen id={effectId} effect={compendium.effects[effectId]!} system={system} compendium={compendium} back={t('shelf.head')} group={t('shelf.title')} />
+    : effectId && active?.record.effects?.[effectId]
+    ? <BookEffectScreen id={effectId} effect={active.record.effects[effectId]!} system={system} compendium={compendium} record={active.record} back={active.record.label ?? active.record.id} group={t('record.effects.title')} />
+    : null;
 
   return (
     <Columns
       left={{ head: t('list.head'), pinned: true, body: list }}
       main={{
-        body: shelfOpen
+        body: screen ?? (shelfOpen
           ? <ShelfEditor system={system} compendium={compendium} />
           : active
           ? (
@@ -154,7 +161,7 @@ export function CompendiumScreen() {
                   <section className="book-aside">
                     <div className="book-aside__title">{t('record.preview.title')}</div>
                     <div className="book-aside__sub">{block ? t('record.preview.block', { name: block }) : t('record.preview.sub')}</div>
-                    <RecordView record={active.record} system={system} compendium={compendium} />
+                    <RecordView record={active.record} system={shown} compendium={compendium} />
                   </section>
                   <section className="book-aside book-aside--note">
                     <Trans i18nKey="book:record.kindNote" values={{ name: kind.label ?? active.record.table }} components={{ b: <b /> }} />
@@ -163,7 +170,7 @@ export function CompendiumScreen() {
               ) : null}
             </div>
           )
-          : <Empty title={t('pick.title')} hint={t('pick.hint')} />,
+          : <Empty title={t('pick.title')} hint={t('pick.hint')} />),
       }}
     />
   );
@@ -174,21 +181,19 @@ function BookEffects({ effects, system, compendium, none, onAdd }: {
 }) {
   const t = useT('book');
   const pick = useWorld(s => s.pick);
-  const openEffect = useWorld(s => s.activeEffectId);
   return (
     <>
       {effects.length ? (
         <div className="book-effects">
           {effects.map(([id, effect]) => {
             const plate = plateOf(effect, roleOf(system, compendium, id));
-            const opened = openEffect === id;
             return (
               <div key={id} className="book-effects__item">
-                <button type="button" className="book-effects__row" aria-expanded={opened} onClick={() => pick({ activeEffectId: opened ? null : id })}>
+                <button type="button" className="book-effects__row" onClick={() => pick({ activeEffectId: id, activeStepIndex: null })}>
                   <span className="book-effects__name">{effect.label || t('common:name.effect')}</span>
                   <span className={`kind-plate kind-plate--${plate}`}>{plateWord(plate)}</span>
+                  <span className="book-effects__go" aria-hidden>→</span>
                 </button>
-                {opened ? <div className="book-effects__body"><EffectEditor id={id} effect={effect} system={system} /></div> : null}
               </div>
             );
           })}
@@ -200,6 +205,31 @@ function BookEffects({ effects, system, compendium, none, onAdd }: {
           <button type="button" className="book-record__more" onClick={() => onAdd('passive')}>{t('record.effects.addWorn')}</button>
         </div>
       ) : null}
+    </>
+  );
+}
+
+function BookEffectScreen({ id, effect, system: rules, compendium, record, back, group }: {
+  id: string; effect: Effect; system: System; compendium: Compendium; record?: CompendiumRecord; back: string; group: string;
+}) {
+  const t = useT('book');
+  const pick = useWorld(s => s.pick);
+  const system = useMemo(
+    () => bookView(rules, { ...(compendium.effects ? { effects: compendium.effects } : {}), ...(compendium.tags ? { tags: compendium.tags } : {}), records: record ? [record] : [] }),
+    [rules, compendium.effects, compendium.tags, record],
+  );
+  return (
+    <>
+      <div className="effects-crumbs">
+        <button type="button" className="effects-crumbs__back" onClick={() => pick({ activeEffectId: null, activeStepIndex: null })}>{t('effect.back', { name: back })}</button>
+        <span className="effects-crumbs__sep" aria-hidden>/</span>
+        <span className="effects-crumbs__group">{group}</span>
+      </div>
+      <div className="effect-split">
+        <div className="effect-split__main">
+          <EffectEditor key={id} id={id} effect={effect} system={system} />
+        </div>
+      </div>
     </>
   );
 }

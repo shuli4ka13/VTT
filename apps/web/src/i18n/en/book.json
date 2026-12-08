@@ -116,6 +116,9 @@
     "neededFor": "without «{{name}}» there is no «{{list}}» button",
     "kindNote": "<b>The type «{{name}}»</b> is set by the system author: which properties to ask and which button to give. Here you only fill it in."
   },
+  "effect": {
+    "back": "← {{name}}"
+  },
   "shelf": {
     "head": "Book",
     "title": "Book-wide effects",
