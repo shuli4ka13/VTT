@@ -151,6 +151,7 @@ const spokenPhrases = (lesson: Lesson, step: LessonStep): string[] =>
 const SCREEN_EXCEPTIONS: Record<string, string> = {
   'first-system/problems/Открыть': 'кнопка рядом с ошибкой: в чистой системе ошибок нет',
   'ready/other/Из образцов': 'вкладка окна «+ Блок»: окно открывается кнопкой, задание «Сами» решается без подсказки хода',
+  'tables/block/Значение': 'вступление называет колонку, которая появится вместе с таблицей на шаге «Таблица»',
   'tables/block/Модификатор': 'вступление называет колонку, которую урок заведёт шагом «Модификатор»',
   'tables/modifier/готово': 'кнопка строки формулы: строка открывается щелчком по полю формулы',
   'tables/armor/готово': 'кнопка строки формулы: строка открывается щелчком по полю формулы',
@@ -183,6 +184,16 @@ const runTrial = () => {
   expect(hitsShown(), 'в «Что выпало» у «Б» нет «Хиты»').toBe(true);
 };
 
+const fillIn = (placeholder: string, text: string) => {
+  const input = screen.getByPlaceholderText(placeholder) as HTMLInputElement;
+  act(() => { fireEvent.change(input, { target: { value: text } }); });
+  act(() => { fireEvent.keyDown(input, { key: 'Enter' }); });
+};
+const openAdd = (item: string) => [
+  () => press(findAnchor({ text: '+ в блок' })!),
+  () => press(findAnchor({ text: item })!),
+];
+
 const SOLVE_READY: Record<string, (() => void) | (() => void)[]> = {
   take: () => takePiece('d20-abilities'),
   drop: [() => pick({ activeFieldTag: 'inspiration' }), () => press(findAnchor({ text: 'Удалить' })!), () => dropField('inspiration')],
@@ -203,14 +214,14 @@ const SOLVE: Record<string, Record<string, (() => void) | (() => void)[]>> = {
       () => { edit(d => { labelBlock(d, 'novyy_blok', 'Бой'); }); pick({ activeBlock: 'novyy_blok' }); },
     ],
     hp: [
-      () => { edit(d => addColumn(d, { key: 'hity', label: 'Новое поле', kind: 'number' }, 'sheet', 'novyy_blok')); pick({ activeFieldTag: 'hity', activeBlock: null }); press(findAnchor({ text: 'Свойства поля →' })!); },
-      () => act(() => { useWorld.getState().editColumn(sheetKey(), 'hity', c => { c.label = 'Хиты'; }); }),
+      ...openAdd('Новое поле'),
+      () => fillIn('как зовётся поле', 'Хиты'),
     ],
     'hp-start': () => act(() => { useWorld.getState().editColumn(sheetKey(), 'hity', c => { c.default = 10; }); }),
     'hp-min': () => act(() => { useWorld.getState().editColumn(sheetKey(), 'hity', c => { c.min = 0; }); }),
     ac: [
-      () => { edit(d => addColumn(d, { key: 'klass_broni', label: 'Новое поле', kind: 'number' }, 'sheet', 'novyy_blok')); pick({ activeFieldTag: 'klass_broni', activeBlock: null }); press(findAnchor({ text: 'Свойства поля →' })!); },
-      () => act(() => { useWorld.getState().editColumn(sheetKey(), 'klass_broni', c => { c.label = 'Класс брони'; }); }),
+      ...openAdd('Новое поле'),
+      () => fillIn('как зовётся поле', 'Класс брони'),
       () => { act(() => { useWorld.getState().editColumn(sheetKey(), 'klass_broni', c => { c.default = 12; }); }); pick({ activeFieldTag: null, activeBlock: null }); },
     ],
     die: [
@@ -270,14 +281,14 @@ const SOLVE: Record<string, Record<string, (() => void) | (() => void)[]>> = {
       () => { edit(d => { labelBlock(d, 'novyy_blok_2', 'Характеристики'); }); pick({ activeBlock: 'novyy_blok_2' }); },
     ],
     table: [
+      ...openAdd('Новая таблица'),
       () => {
         edit(d => {
-          d.tables!.tablica = { label: '', key: 'word', owner: 'sheet', rows: [{ value: '' }], columns: [{ key: 'value', label: 'Значение', kind: 'number' }] } as never;
+          d.tables!.tablica = { label: 'Характеристики', key: 'word', owner: 'sheet', rows: [{ value: '' }], columns: [{ key: 'value', label: 'Значение', kind: 'number' }] } as never;
           d.blocks!.find(one => one.key === 'novyy_blok_2')!.parts.push({ table: 'tablica' });
         });
         pick({ activeSheetTable: 'tablica', activeBlock: null });
       },
-      () => edit(d => { d.tables!.tablica!.label = 'Характеристики'; }),
     ],
     rows: [
       () => {},
@@ -309,14 +320,14 @@ const SOLVE: Record<string, Record<string, (() => void) | (() => void)[]>> = {
       () => press(findAnchor({ text: 'Блоки' })!),
       () => { edit(d => { d.blocks!.push({ key: 'novyy_blok_3', label: 'Новый блок', parts: [] }); }); pick({ activeBlock: 'novyy_blok_3', activeFieldTag: null, activeSheetTable: null }); },
       () => { edit(d => { labelBlock(d, 'novyy_blok_3', 'Навыки'); }); pick({ activeBlock: 'novyy_blok_3' }); },
+      ...openAdd('Новая таблица'),
       () => {
         edit(d => {
-          d.tables!.tablica_2 = { label: '', key: 'word', owner: 'sheet', rows: [{ value: '' }], columns: [{ key: 'value', label: 'Значение', kind: 'number' }] } as never;
+          d.tables!.tablica_2 = { label: 'Навыки', key: 'word', owner: 'sheet', rows: [{ value: '' }], columns: [{ key: 'value', label: 'Значение', kind: 'number' }] } as never;
           d.blocks!.find(one => one.key === 'novyy_blok_3')!.parts.push({ table: 'tablica_2' });
         });
         pick({ activeSheetTable: 'tablica_2', activeBlock: null });
       },
-      () => edit(d => { d.tables!.tablica_2!.label = 'Навыки'; }),
       () => edit(d => { d.tables!.tablica_2!.rows = [{ value: 'atletika', label: 'атлетика' }]; }),
     ],
     link: [
@@ -999,16 +1010,18 @@ describe('уроки конструктора', () => {
       ui.type(screen.getByPlaceholderText('как зовётся блок'), 'Бой');
     });
     await pass('hp', () => {
-      clickAt({ text: '+ поле' });
+      clickAt({ text: '+ в блок' });
+      clickAt({ text: 'Новое поле' });
       expect(pointOf(lesson.steps[1]!, 'sheet').target).toBe(screen.getByPlaceholderText('как зовётся поле'));
-      ui.type(screen.getByPlaceholderText('как зовётся поле'), 'Хиты');
+      fillIn('как зовётся поле', 'Хиты');
     });
     await pass('hp-start', () => { ui.type('В новом листе', '10'); });
     await pass('hp-min', () => { ui.type('Не ниже', '0'); });
     await closing('ac', () => {
       clickAt({ text: 'Бой', in: 'Блоки' });
-      clickAt({ text: '+ поле' });
-      ui.type(screen.getByPlaceholderText('как зовётся поле'), 'Класс брони');
+      clickAt({ text: '+ в блок' });
+      clickAt({ text: 'Новое поле' });
+      fillIn('как зовётся поле', 'Класс брони');
       ui.type('В новом листе', '12');
     }, 'Класс брони: в новом листе 12');
     expect(cardText()).toContain(`Откройте вкладку «${TABS.rules}»`);
@@ -1304,9 +1317,9 @@ describe('окошко урока', () => {
     mount();
     await start('first-system');
     act(() => { useGuide.getState().go(stepIndex('first-system', 'hp')); });
-    expect(cardText()).toContain('Кнопки «+ поле» не видно?');
+    expect(cardText()).toContain('Кнопки «+ в блок» не видно?');
     edit(d => { d.blocks = [{ key: 'Бой', parts: [] }]; addColumn(d, { key: 'hity', label: 'Новое поле', kind: 'number' }, 'sheet', 'Бой'); });
-    expect(cardText()).not.toContain('Кнопки «+ поле» не видно?');
+    expect(cardText()).not.toContain('Кнопки «+ в блок» не видно?');
   });
 
   it('конец урока: «Урок пройден», что получилось, «Следующий урок» и «Закрыть»', async () => {

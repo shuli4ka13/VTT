@@ -33,7 +33,8 @@ export const tables: Lesson = lazyLesson('tables', words => {
   const VALUE = t('records:table.column.value');
   const SHEETS = t('sheetTab:outline.title');
   const ADD_BLOCK = t('sheetTab:outline.add');
-  const ADD_TABLE = t('sheetTab:block.addTable');
+  const ADD_TO = t('sheetTab:addTo.button');
+  const NEW_TABLE = t('sheetTab:addTo.table.title');
   const ADD_ROW = t('tables:rows.add');
   const KINDS = t('sheetTab:strip.blocks');
   const ALL = t('ui:dialog.allSettings');
@@ -63,14 +64,6 @@ export const tables: Lesson = lazyLesson('tables', words => {
   };
 
   const blockNamed = (view: View, name: string) => (view.system.blocks ?? []).find(block => same(blockLabel(view.system, block.key), name));
-
-  const placedIn = (view: View, name: string): boolean => {
-    const block = blockNamed(view, name);
-    return Boolean(block?.parts.some(part => {
-      const table = view.system.tables?.[part.table];
-      return table && table.shape !== 'book' && table.shape !== 'single' && table.owner === 'sheet';
-    }));
-  };
 
   const onSheetIn = (view: View, found: ReturnType<typeof stats>, name: string): boolean =>
     Boolean(found && found[1].owner === 'sheet' && blockNamed(view, name)?.parts.some(part => part.table === found[0]));
@@ -176,7 +169,8 @@ export const tables: Lesson = lazyLesson('tables', words => {
         tab: 'sheet',
         say: t('lessonTables:table.say'),
         at: [
-          { at: { text: ADD_TABLE }, say: t('lessonTables:table.add'), done: view => placedIn(view, STATS) },
+          { at: { text: ADD_TO }, say: t('lessonTables:table.add'), done: view => Boolean(stats(view)) || visible({ text: NEW_TABLE }) || visible({ guide: 'add-draft' }) },
+          { at: { text: NEW_TABLE }, say: t('lessonTables:table.pick'), done: view => Boolean(stats(view)) || visible({ guide: 'add-draft' }) },
           { at: { input: NAME_TABLE }, say: t('lessonTables:table.name') },
         ],
         via: [{ text: STATS, in: SHEETS }, { text: KINDS }],
@@ -288,7 +282,8 @@ export const tables: Lesson = lazyLesson('tables', words => {
           kindsFirst,
           { at: { text: ADD_BLOCK, in: SHEETS }, say: t('lessonTables:block.add'), done: view => (view.system.blocks ?? []).length > 2 },
           { at: { input: NAME_BLOCK }, say: t('lessonTables:skills.blockName'), done: view => Boolean(blockNamed(view, SKILLS)) },
-          { at: { text: ADD_TABLE }, say: t('lessonTables:skills.add'), done: view => placedIn(view, SKILLS) },
+          { at: { text: ADD_TO }, say: t('lessonTables:skills.add'), done: view => Boolean(skills(view)) || visible({ text: NEW_TABLE }) || visible({ guide: 'add-draft' }) },
+          { at: { text: NEW_TABLE }, say: t('lessonTables:skills.pick'), done: view => Boolean(skills(view)) || visible({ guide: 'add-draft' }) },
           { at: { input: NAME_TABLE }, say: t('lessonTables:skills.tableName'), done: view => Boolean(skills(view)) },
           { at: { input: NAME_ROW }, say: t('lessonTables:skills.row') },
         ],

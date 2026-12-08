@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { useWorld, freeId } from '../../store/world.ts';
 import { PickOrder } from '../../ui/pick-order.tsx';
 import { Card, CardHead, Fold, Select, Button, DangerButton, LabelInput, Verdict } from '../../ui/primitives.tsx';
@@ -7,14 +7,20 @@ import { blockNames, blockLabel, labelBlock, pageLabel, onSheet, rowKeyOf, field
 import type { System, SheetBlock, SheetPart, SheetList } from '@vtt/schema';
 import { useT, t } from '../../i18n/author.ts';
 import './block-panel.css';
-import { addSheetField, addSheetTable } from './rules/character-section.tsx';
+import { AddToBlock, BlockDraft, useAddition } from './add-to-block.tsx';
 
 export const SHEET_TABLE = 'list';
 
-export const partTables = (system: System): [string, string][] =>
+export const partTableIds = (system: System): string[] =>
   Object.entries(system.tables ?? {})
     .filter(([, table]) => !isRange(system, table) && table.shape !== 'book' && (onSheet(table) || (table.rows ?? []).length > 0))
-    .map(([id, table]) => [id, onSheet(table) ? table.label || id : t('sheetTab:block.part.reference', { name: table.label || id })]);
+    .map(([id]) => id);
+
+export const partTables = (system: System): [string, string][] =>
+  partTableIds(system).map(id => {
+    const table = system.tables![id]!;
+    return [id, onSheet(table) ? table.label || id : t('sheetTab:block.part.reference', { name: table.label || id })];
+  });
 
 export const sheetBlockList = (system: System): SheetBlock[] => system.blocks ?? [];
 
@@ -140,6 +146,18 @@ export function homesOf(system: System, table: string, column: string): string[]
   return (field?.placements ?? []).map(place => place.group);
 }
 
+export function placeTable(name: string, table: string, index?: number): void {
+  const { editSystem } = useWorld.getState();
+  useAddition.getState().setAsk(null);
+  editSystem(draft => readyForSheet(draft, table));
+  const part = newPart(useWorld.getState().system, table);
+  editSystem(draft => {
+    const target = (draft.blocks ?? []).find(b => b.key === name);
+    if (!target) return;
+    if (index === undefined) target.parts.push(part); else target.parts[index] = part;
+  });
+}
+
 export function newPart(system: System, table: string): SheetPart {
   const keys = tableColumnsOf(system, system.tables?.[table]).map(c => c.key);
   const shown = new Set(fieldsOf(system).filter(f => f.home === table).map(f => f.cell?.column ?? f.tag));
@@ -184,7 +202,10 @@ export function BlockPanel({ name, system, onField }: { name: string; system: Sy
   const t = useT('sheetTab');
   const editSystem = useWorld(s => s.editSystem);
   const pick = useWorld(s => s.pick);
-  const [asking, setAsking] = useState<{ table: string; index?: number } | null>(null);
+  const asking = useAddition(s => s.block === name ? s.ask : null);
+  const setAsking = useAddition(s => s.setAsk);
+  const askAbout = useAddition(s => s.askAbout);
+  const clearAddition = useAddition(s => s.clear);
   const block = sheetBlockList(system).find(b => b.key === name);
   if (!block) return null;
   const tables = partTables(system);
@@ -196,15 +217,10 @@ export function BlockPanel({ name, system, onField }: { name: string; system: Sy
     const part = target.parts[index];
     if (part) change(part);
   });
-  const place = (table: string, index?: number) => {
-    setAsking(null);
-    editSystem(draft => readyForSheet(draft, table));
-    const part = newPart(useWorld.getState().system, table);
-    edit(target => { if (index === undefined) target.parts.push(part); else target.parts[index] = part; });
-  };
+  const place = (table: string, index?: number) => placeTable(name, table, index);
   const choose = (table: string, index?: number) => {
     if (onSheet(system.tables?.[table])) place(table, index);
-    else setAsking({ table, ...(index === undefined ? {} : { index }) });
+    else askAbout(name, table, index);
   };
   const askedLabel = asking ? system.tables?.[asking.table]?.label || asking.table : '';
   const descendants = (of: string): string[] => sheetBlockList(system).filter(b => b.parent === of).flatMap(b => [b.key, ...descendants(b.key)]);
@@ -224,7 +240,7 @@ export function BlockPanel({ name, system, onField }: { name: string; system: Sy
             if (!clean || clean === blockLabel(system, name) || titleTaken(system, name, clean)) return;
             editSystem(draft => labelBlock(draft, name, clean));
           }} />}
-        actions={<Button size="sm" variant="ghost" onClick={() => pick({ activeBlock: null })}>×</Button>} />
+        actions={<Button size="sm" variant="ghost" onClick={() => { clearAddition(); pick({ activeBlock: null }); }}>×</Button>} />
       {block.parts.map((part, index) => {
         const table = system.tables?.[part.table];
         const columns = tableColumnsOf(system, table);
@@ -400,12 +416,9 @@ export function BlockPanel({ name, system, onField }: { name: string; system: Sy
           </div>
         </Verdict>
       ) : null}
+      <BlockDraft name={name} onField={onField} />
       <div className="inline inline--tight">
-        <Button size="sm" variant="ghost" title={t('block.addFieldTitle')} onClick={() => { const tag = addSheetField(system, editSystem, pick, name); onField?.(tag); }}>{t('block.addField')}</Button>
-        <Button size="sm" variant="ghost" title={t('block.addTableTitle')} onClick={() => addSheetTable(system, editSystem, pick, name)}>{t('block.addTable')}</Button>
-        <Select<string> label={t('block.add.aria')} value=""
-          options={[['', t('block.add.option')], ...tables.map(([id, label]) => [id, label] as const)]}
-          onChange={id => { if (id) choose(id); }} />
+        <AddToBlock name={name} system={system} look="panel" />
         <Button size="sm" variant="ghost" disabled={!neighbourOf(system, name, -1)}
           onClick={() => editSystem(draft => stepBlock(draft, name, -1))}>↑ {t('block.up')}</Button>
         <Button size="sm" variant="ghost" disabled={!neighbourOf(system, name, 1)}

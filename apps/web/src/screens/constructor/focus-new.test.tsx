@@ -44,8 +44,11 @@ describe('новая сущность — фокус в поле её назва
     press('Блоки');
     press('+ блок', 'Блоки');
     expectNameFocused('как зовётся блок');
-    press('+ таблица', 'Настройка на листе');
+    press('+ в блок', 'Настройка на листе');
+    press('Новая таблица');
     expectNameFocused('как зовётся таблица');
+    act(() => { fireEvent.change(focused(), { target: { value: 'Первая' } }); });
+    press('Завести');
     press('+ строка');
     expect(focused().tagName).toBe('INPUT');
     expect(focused().getAttribute('placeholder')).toBe('как зовётся строка');

@@ -4,6 +4,7 @@ import { Button, DangerButton, Card, Dialog, Popover, AddDashed } from '../../ui
 import { takesBounds } from '../../sheet/views/index.tsx';
 import { DonorPalette } from './donors.tsx';
 import { addSheetBlock, addSheetField } from './rules/character-section.tsx';
+import { AddToBlock, useAddition } from './add-to-block.tsx';
 import { BlockOutline } from './block-outline.tsx';
 import { blockLabel, pageLabel, pageOfBlock, cellHead, setWidth, widthWords, GRID } from '@vtt/engine';
 import { removeBlock } from './block-panel.tsx';
@@ -72,6 +73,7 @@ export function SheetTab() {
     setFull(now => (!activeTag ? null : now && !now.startsWith('block:') && now !== activeTag ? activeTag : now));
   }
   useEffect(() => { if (!activePage) setPageSettings(false); }, [activePage]);
+  useEffect(() => { useAddition.getState().clear(); }, [activeBlock]);
   useEffect(() => {
     if (!activeBlock) return;
     [...document.querySelectorAll<HTMLElement>('[data-slot]')].find(el => el.dataset.slot === activeBlock)?.scrollIntoView?.({ block: 'nearest' });
@@ -91,7 +93,7 @@ export function SheetTab() {
     setFull(`block:${name}`);
     if (narrow) setOutline(false);
   };
-  const close = () => { setFull(null); pick(CLOSED); };
+  const close = () => { useAddition.getState().clear(); setFull(null); pick(CLOSED); };
   const settings = t('tab.settings');
   const fieldAnchor = active && full !== active.tag ? anchorOf('.sheet-pick--on') : null;
   const barBlock = mode.who === 'author'
@@ -131,7 +133,6 @@ export function SheetTab() {
       : barBlock ? t('hint.picked') : t('hint.idle');
   const bar = barBlock ? (
     <BlockBar name={barBlock} system={system}
-      onField={tag => setFull(tag)}
       onMore={() => { pick({ activeBlock: barBlock, activeFieldTag: null, activeColumn: null, activeRow: null, activeSheetTable: null }); setFull(`block:${barBlock}`); }} />
   ) : null;
 
@@ -210,7 +211,7 @@ export function SheetTab() {
 
 const WIDTHS: readonly (readonly [number, string])[] = [[4, '⅓'], [6, '½'], [8, '⅔'], [GRID, '']];
 
-function BlockBar({ name, system, onField, onMore }: { name: string; system: System; onField: (tag: string) => void; onMore: () => void }) {
+function BlockBar({ name, system, onMore }: { name: string; system: System; onMore: () => void }) {
   const t = useT('sheetTab');
   const editSystem = useWorld(s => s.editSystem);
   const pick = useWorld(s => s.pick);
@@ -226,7 +227,7 @@ function BlockBar({ name, system, onField, onMore }: { name: string; system: Sys
       ))}
       {WIDTHS.some(([n]) => n === width) ? null : <span className="block-bar__label">{widthWords(width)}</span>}
       <span className="block-bar__rule" aria-hidden="true" />
-      <button type="button" className="block-bar__btn" onClick={() => onField(addSheetField(system, editSystem, pick, name))}>{t('bar.addField')}</button>
+      <AddToBlock name={name} system={system} look="bar" onOpen={onMore} />
       <button type="button" className="block-bar__btn block-bar__btn--danger"
         onClick={() => { if (!sure) { setSure(true); return; } editSystem(draft => removeBlock(draft, name)); pick({ activeBlock: null, activeFieldTag: null }); }}>
         {sure ? t('bar.sure') : t('bar.remove')}

@@ -1,8 +1,8 @@
 import { newGroup } from '../groups.ts';
-import { labelBlock, withColumn, singleTableOf, pageOfBlock } from '@vtt/engine';
+import { labelBlock, withColumn, singleTableOf, pageOfBlock, fieldsOf } from '@vtt/engine';
 import type { Field as FieldModel, Holder } from '@vtt/engine';
-import { useWorld } from '../../../store/world.ts';
-import { newColumn, newTable } from '../factory.ts';
+import { useWorld, freeId, slugOf } from '../../../store/world.ts';
+import { newColumn, newTable, KEYS } from '../factory.ts';
 import { readyForSheet } from '../table-field.tsx';
 import { addColumnToBlock, SHEET_TABLE } from '../block-panel.tsx';
 import type { System, Column, SheetBlock } from '@vtt/schema';
@@ -31,21 +31,40 @@ export function addSheetBlock(system: System, editSystem: WorldState['editSystem
   pick({ activeBlock: key, activeFieldTag: null, activeColumn: null, activeRow: null });
 }
 
-export function addSheetField(system: System, editSystem: WorldState['editSystem'], pick: WorldState['pick'], block?: string): string {
-  focusNew(tPlain('common:name.field'));
+export function addSheetField(system: System, editSystem: WorldState['editSystem'], pick: WorldState['pick'], block?: string, draft?: { label: string; kind: string }): string {
+  if (!draft) focusNew(tPlain('common:name.field'));
   const made = newColumn(system);
-  editSystem(draft => addColumn(draft, made.value, 'sheet', block));
+  if (draft) {
+    made.key = freeId([...fieldsOf(system).map(f => f.tag), ...Object.keys(system.tables ?? {})], draft.label);
+    made.value = { key: made.key, label: draft.label, kind: draft.kind as Column['kind'] };
+  }
+  editSystem(target => addColumn(target, made.value, 'sheet', block));
   pick({ activeFieldTag: made.key, activeIn: block ?? null, activeBlock: null, activeColumn: null, activeRow: null });
   return made.key;
 }
 
-export function addSheetTable(system: System, editSystem: WorldState['editSystem'], pick: WorldState['pick'], block: string): void {
-  focusNew(tPlain('common:name.table'));
+export function addSheetTable(system: System, editSystem: WorldState['editSystem'], pick: WorldState['pick'], block: string, draft?: { label: string; columns: string[] }): string {
+  if (!draft) focusNew(tPlain('common:name.table'));
   const made = newTable(system);
-  editSystem(draft => {
-    (draft.tables ??= {})[made.key] = made.value;
-    readyForSheet(draft, made.key);
-    (draft.blocks ?? []).find(b => b.key === block)?.parts.push({ table: made.key });
+  if (draft) {
+    const taken = [...Object.keys(system.tables ?? {}), ...Object.keys(system.tableForms ?? {}), ...fieldsOf(system).map(f => f.tag)];
+    made.key = freeId(taken, slugOf(draft.label) ? draft.label : KEYS.table);
+    const keys: string[] = [];
+    made.value.label = draft.label;
+    made.value.owner = 'sheet';
+    if (draft.columns.length) {
+      made.value.columns = draft.columns.map(label => {
+        const key = freeId(keys, label);
+        keys.push(key);
+        return { key, label, kind: 'number' } as Column;
+      });
+    }
+  }
+  editSystem(target => {
+    (target.tables ??= {})[made.key] = made.value;
+    readyForSheet(target, made.key);
+    (target.blocks ?? []).find(b => b.key === block)?.parts.push({ table: made.key });
   });
   pick({ activeSheetTable: made.key, activeFieldTag: null, activeColumn: null, activeBlock: null, activeRow: null });
+  return made.key;
 }

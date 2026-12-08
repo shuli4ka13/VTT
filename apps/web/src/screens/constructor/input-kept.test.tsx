@@ -64,11 +64,15 @@ const labels = () => fieldsOf(system()).map(field => field.label);
 const tables = (): Table[] => Object.values(system().tables ?? {}).filter(table => table.shape !== 'single');
 const rowsOf = (table: Table | undefined) => (table?.rows ?? []).map(row => row.label ?? row.value);
 const SETTINGS = 'Настройка на листе';
+const addIn = (item: string, within: string = SETTINGS) => {
+  press('+ в блок', within);
+  press(item);
+};
 const openBlock = (name: string) => {
   press(name, 'Блоки');
   const more = document.querySelector<HTMLElement>('button[aria-label="Все настройки"]');
   if (more) click(more);
-  expect(findAnchor({ text: '+ таблица', in: SETTINGS }), `окно блока «${name}» открыто`).not.toBeNull();
+  expect(findAnchor({ text: '+ в блок', in: SETTINGS }), `окно блока «${name}» открыто`).not.toBeNull();
 };
 
 const start = (tab: 'sheet' | 'dictionaries' = 'sheet') => {
@@ -92,39 +96,45 @@ describe('ввод не пропадает: редактор живёт у су�
   });
   afterEach(cleanup);
 
-  it('«+ поле» при открытом поле: набор идёт в название нового поля, пробел не заводит ещё одно', () => {
+  it('«+ в блок» → «Новое поле» при открытом поле: набор идёт в название нового поля, пробел не заводит ещё одно', () => {
     start();
     block('Бой');
-    press('+ поле', SETTINGS);
+    addIn('Новое поле');
     expectTyping('как зовётся поле');
     type('Хиты');
     enter();
     expect(labels()).toEqual(['Хиты']);
 
     openBlock('Бой');
-    press('+ поле', SETTINGS);
+    addIn('Новое поле');
     expectTyping('как зовётся поле');
     type('Класс брони');
     enter();
     expect(labels()).toEqual(['Хиты', 'Класс брони']);
 
     openBlock('Бой');
-    press('+ поле', SETTINGS);
+    addIn('Новое поле');
     type('Скорость');
+    press('Завести', SETTINGS);
+    expect(labels()).toEqual(['Хиты', 'Класс брони', 'Скорость']);
     press('Бой', 'Блоки');
-    press('+ поле', 'блок «Бой»');
+    addIn('Новое поле', 'блок «Бой»');
     expectTyping('как зовётся поле');
-    expect(labels()).toEqual(['Хиты', 'Класс брони', 'Скорость', 'Новое поле']);
+    expect(labels()).toEqual(['Хиты', 'Класс брони', 'Скорость']);
   });
 
-  it('название таблицы подтверждено щелчком в её первую строку: набранное «Сила» остаётся после Enter', () => {
+  it('название таблицы переименовано в открытом редакторе щелчком в её первую строку: набранное «Сила» остаётся после Enter', () => {
     start();
     block('Характеристики');
-    press('+ таблица', SETTINGS);
+    addIn('Новая таблица');
     expectTyping('как зовётся таблица');
     type('Характеристики');
-    click(inputs('как зовётся строка')[0]!);
+    enter();
     expect(tables()[0]!.label).toBe('Характеристики');
+    click(inputs('как зовётся таблица')[0]!);
+    type('Статы');
+    click(inputs('как зовётся строка')[0]!);
+    expect(tables()[0]!.label).toBe('Статы');
     expect(focused().getAttribute('placeholder'), 'щелчок в строку не потерян').toBe('как зовётся строка');
     type('Сила');
     enter();
@@ -132,13 +142,16 @@ describe('ввод не пропадает: редактор живёт у су�
     expect(inputs('как зовётся строка').map(el => el.value)).toEqual(['Сила']);
   });
 
-  it('название таблицы подтверждено нажатием «+ строка»: строка добавлена, набор идёт в неё', () => {
+  it('название таблицы переименовано нажатием «+ строка»: строка добавлена, набор идёт в неё', () => {
     start();
     block('Характеристики');
-    press('+ таблица', SETTINGS);
+    addIn('Новая таблица');
     type('Характеристики');
+    enter();
+    click(inputs('как зовётся таблица')[0]!);
+    type('Статы');
     press('+ строка');
-    expect(tables()[0]!.label).toBe('Характеристики');
+    expect(tables()[0]!.label).toBe('Статы');
     expect(tables()[0]!.rows).toHaveLength(2);
     expect(focused(), 'набор идёт в новую строку').toBe(inputs('как зовётся строка')[1]);
     type('Ловкость');
@@ -149,7 +162,7 @@ describe('ввод не пропадает: редактор живёт у су�
   it('Enter сохраняет название таблицы и строк; после «+ строка» набор идёт в новую строку', () => {
     start();
     block('Характеристики');
-    press('+ таблица', SETTINGS);
+    addIn('Новая таблица');
     type('Характеристики');
     enter();
     expect(tables()[0]!.label).toBe('Характеристики');
@@ -168,11 +181,14 @@ describe('ввод не пропадает: редактор живёт у су�
   it('переименование по Enter не пересоздаёт редактор таблицы: поле строки остаётся тем же', () => {
     start();
     block('Характеристики');
-    press('+ таблица', SETTINGS);
-    const row = inputs('как зовётся строка')[0]!;
+    addIn('Новая таблица');
     type('Характеристики');
     enter();
-    expect(tables()[0]!.label).toBe('Характеристики');
+    const row = inputs('как зовётся строка')[0]!;
+    click(inputs('как зовётся таблица')[0]!);
+    type('Статы');
+    enter();
+    expect(tables()[0]!.label).toBe('Статы');
     expect(row.isConnected, 'поле строки то же, что до переименования').toBe(true);
     click(row);
     type('Сила');
@@ -180,13 +196,13 @@ describe('ввод не пропадает: редактор живёт у су�
     expect(rowsOf(tables()[0])).toEqual(['Сила']);
   });
 
-  it('название блока подтверждено нажатием «+ поле» в нём: поле заведено, набор идёт в его название', () => {
+  it('название блока подтверждено нажатием «+ в блок» в нём: блок назван, набор идёт в название черновика поля', () => {
     start();
     press('+ блок', 'Блоки');
     type('Бой');
-    press('+ поле', SETTINGS);
+    addIn('Новое поле');
     expect((system().blocks ?? []).map(one => one.label)).toEqual(['Бой']);
-    expect(labels()).toEqual(['Новое поле']);
+    expect(labels(), 'черновик поля в систему не попал').toEqual([]);
     expectTyping('как зовётся поле');
     type('Хиты');
     enter();
@@ -205,17 +221,23 @@ describe('ввод не пропадает: редактор живёт у су�
   it('название поля подтверждено щелчком по кнопке того же редактора — щелчок срабатывает', () => {
     start();
     block('Бой');
-    press('+ поле', SETTINGS);
+    addIn('Новое поле');
     type('Хиты');
-    press('Готово', SETTINGS);
+    press('Завести', SETTINGS);
     expect(labels()).toEqual(['Хиты']);
+    click(inputs('как зовётся поле')[0]!);
+    type('Здоровье');
+    press('Готово', SETTINGS);
+    expect(labels()).toEqual(['Здоровье']);
     expect(inputs('как зовётся поле'), 'панель поля закрыта своей кнопкой').toHaveLength(0);
   });
 
   it('название колонки таблицы подтверждено щелчком по кнопке того же редактора — щелчок срабатывает', () => {
     start();
     block('Бой');
-    press('+ таблица', SETTINGS);
+    addIn('Новая таблица');
+    type('Умения');
+    enter();
     click(findAnchor({ guide: 'add-column' })!.querySelector('button')!);
     expectTyping('как зовётся колонка');
     type('Модификатор');
@@ -227,11 +249,11 @@ describe('ввод не пропадает: редактор живёт у су�
   it('взведённое «Удалить» не переходит на другое поле', () => {
     start();
     block('Бой');
-    press('+ поле', SETTINGS);
+    addIn('Новое поле');
     type('Хиты');
     enter();
     openBlock('Бой');
-    press('+ поле', SETTINGS);
+    addIn('Новое поле');
     type('Броня');
     enter();
     expect(labels()).toEqual(['Хиты', 'Броня']);
@@ -254,11 +276,16 @@ describe('ввод не пропадает: редактор живёт у су�
     expectTyping('как зовётся блок');
     expect(focused()).toHaveProperty('value', 'Новый блок 2');
 
-    press('+ таблица', SETTINGS);
+    addIn('Новая таблица');
     expectTyping('как зовётся таблица');
+    type('Первая');
+    enter();
+    expect(tables()).toHaveLength(1);
     openBlock('Новый блок 2');
-    press('+ таблица', SETTINGS);
+    addIn('Новая таблица');
     expectTyping('как зовётся таблица');
+    type('Вторая');
+    enter();
     expect(tables()).toHaveLength(2);
 
     press('+ тип', 'Блоки');

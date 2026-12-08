@@ -43,6 +43,12 @@ const system = (): System => ({
   ],
 } as System);
 
+const addFromTable = (label: string) => {
+  fireEvent.click(screen.getByRole('button', { name: /^\+ в блок/ }));
+  fireEvent.click(screen.getByRole('button', { name: /^Поля из готовой таблицы/ }));
+  fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${label}`) }));
+};
+
 const blocksNow = () => useWorld.getState().system.blocks!;
 const rowBoxes = () => [...document.querySelectorAll<HTMLInputElement>('.outline__row input[type="checkbox"]')];
 
@@ -202,7 +208,7 @@ describe('окно блока: части и свойства', () => {
   it('часть «таблица навыки, группировать по характеристике»', () => {
     useWorld.setState(state => ({ ...state, system: { ...system(), blocks: [{ key: 'novyy_blok', parts: [] }] } }));
     render(<Panel name="novyy_blok" />);
-    pickCombo(screen.getByLabelText('добавить поля из таблицы'), 'навыки');
+    addFromTable('Навыки');
     pickCombo(screen.getByLabelText('группировать по'), 'ability');
     const block = blocksNow().find(b => b.key === 'novyy_blok')!;
     expect(block.parts[0]!.table).toBe('навыки');
@@ -219,12 +225,12 @@ describe('окно блока: части и свойства', () => {
       draft.blocks = [...(draft.blocks ?? []), { key: 'novyy_blok', parts: [] }];
     });
     render(<Panel name="novyy_blok" />);
-    pickCombo(screen.getByLabelText('добавить поля из таблицы'), id);
+    addFromTable('Классы');
     expect(useWorld.getState().system.tables![id]!.owner).toBeUndefined();
     expect(blocksNow().find(b => b.key === 'novyy_blok')!.parts).toEqual([]);
     fireEvent.click(screen.getByText('Нет'));
     expect(screen.queryByText('Да, своими у каждого листа')).toBeNull();
-    pickCombo(screen.getByLabelText('добавить поля из таблицы'), id);
+    addFromTable('Классы');
     fireEvent.click(screen.getByText('Да, своими у каждого листа'));
     expect(useWorld.getState().system.tables![id]!.owner).toBe('sheet');
     expect(blocksNow().find(b => b.key === 'novyy_blok')!.parts.map(p => p.table)).toEqual([id]);

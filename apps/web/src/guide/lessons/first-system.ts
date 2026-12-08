@@ -23,7 +23,8 @@ export const firstSystem: Lesson = lazyLesson('first-system', words => {
   const KINDS = t('sheetTab:strip.blocks');
   const GRANTS_ASK = t('sheetTab:outline.grantsTitle');
   const ADD_BLOCK = t('sheetTab:outline.add');
-  const ADD_FIELD = t('sheetTab:bar.addField');
+  const ADD_TO = t('sheetTab:addTo.button');
+  const NEW_FIELD = t('sheetTab:addTo.field.title');
   const MORE = t('common:more');
   const SHEET_TAB = t('sheetTab:tab.settings');
   const ALL = t('ui:dialog.allSettings');
@@ -112,7 +113,8 @@ export const firstSystem: Lesson = lazyLesson('first-system', words => {
         tab: 'sheet',
         say: t('lessonFirstSystem:hp.say'),
         at: [
-          { at: { text: ADD_FIELD }, say: t('lessonFirstSystem:hp.add'), hint: t('lessonFirstSystem:hp.addHint'), done: view => inFight(view).length > 0 },
+          { at: { text: ADD_TO }, say: t('lessonFirstSystem:hp.add'), hint: t('lessonFirstSystem:hp.addHint'), done: view => inFight(view).length > 0 || visible({ text: NEW_FIELD }) || visible({ guide: 'add-draft' }) },
+          { at: { text: NEW_FIELD }, say: t('lessonFirstSystem:hp.pick'), done: view => inFight(view).length > 0 || visible({ guide: 'add-draft' }) },
           { at: { input: t('common:name.field') }, say: t('lessonFirstSystem:hp.name') },
         ],
         via: [{ text: BLOCK, in: SHEETS }, { text: KINDS }],
@@ -147,7 +149,8 @@ export const firstSystem: Lesson = lazyLesson('first-system', words => {
         tab: 'sheet',
         say: t('lessonFirstSystem:ac.say'),
         at: [
-          { at: { text: ADD_FIELD }, say: t('lessonFirstSystem:ac.add'), hint: t('lessonFirstSystem:ac.addHint'), done: view => inFight(view).length > 1 },
+          { at: { text: ADD_TO }, say: t('lessonFirstSystem:ac.add'), hint: t('lessonFirstSystem:ac.addHint'), done: view => inFight(view).length > 1 || visible({ text: NEW_FIELD }) || visible({ guide: 'add-draft' }) },
+          { at: { text: NEW_FIELD }, say: t('lessonFirstSystem:ac.pick'), done: view => inFight(view).length > 1 || visible({ guide: 'add-draft' }) },
           { at: { input: t('common:name.field') }, say: t('lessonFirstSystem:ac.name'), done: view => Boolean(ac(view)) },
           { at: [{ text: START }, { text: MORE, in: SHEET_TAB }, { text: PROPS }, { text: ALL }, { text: AC }], say: t('lessonFirstSystem:ac.start'), hint: t('lessonFirstSystem:ac.startHint') },
         ],

@@ -8,6 +8,13 @@ import { fieldsOf } from '@vtt/engine';
 
 const press = (name: string | RegExp) => { fireEvent.click(screen.getAllByRole('button', { name })[0]!); openAll(); };
 
+const draftTable = (label: string) => {
+  press(/^\+ в блок/);
+  press(/^Новая таблица/);
+  fireEvent.change(screen.getByPlaceholderText('как зовётся таблица'), { target: { value: label } });
+  press('Завести');
+};
+
 describe('таблица прямо на листе', () => {
   beforeEach(() => {
     useWorld.getState().replaceWorld({
@@ -18,11 +25,11 @@ describe('таблица прямо на листе', () => {
   });
   afterEach(() => { cleanup(); });
 
-  it('«+ таблица» в блоке заводит таблицу своей у каждого листа, ставит её в блок и открывает тот же редактор таблицы; название не закрывает его', () => {
+  it('«+ в блок» → «Новая таблица» → «Завести» заводит таблицу своей у каждого листа, ставит её в блок и открывает тот же редактор таблицы; переименование не закрывает его', () => {
     renderOpen(<SheetTab />);
     press('Блоки');
     press(/^Характеристики/);
-    press('+ таблица');
+    draftTable('Показатели');
 
     const made = () => Object.entries(useWorld.getState().system.tables ?? {}).filter(([, table]) => table.shape !== 'single');
     expect(made()).toHaveLength(1);
@@ -31,6 +38,8 @@ describe('таблица прямо на листе', () => {
     expect(useWorld.getState().system.blocks![0]!.parts).toEqual([{ table: key }]);
     expect(useWorld.getState().activeSheetTable).toBe(key);
 
+    expect(table.label).toBe('Показатели');
+    expect(key).toBe('pokazateli');
     const name = screen.getByPlaceholderText('как зовётся таблица');
     fireEvent.change(name, { target: { value: 'Характеристики' } });
     fireEvent.blur(name);
@@ -78,7 +87,7 @@ describe('таблица прямо на листе', () => {
     renderOpen(<SheetTab />);
     press('Блоки');
     press(/^Характеристики/);
-    press('+ таблица');
+    draftTable('Показатели');
     const row = screen.getByPlaceholderText('как зовётся строка');
     fireEvent.change(row, { target: { value: 'сила' } });
     fireEvent.blur(row);

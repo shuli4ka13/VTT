@@ -45,8 +45,9 @@
   },
   "table": {
     "say": "Create an “Abilities” table in the block.",
-    "add": "In the “Abilities” block window press “+ table”.",
-    "name": "The table opens above the sheet. Type its name “Abilities” and press Enter.",
+    "add": "In the “Abilities” block window press “+ into block”.",
+    "pick": "In the menu choose “New table”.",
+    "name": "Type the name “Abilities” and press Enter (or “Create”) — the table opens above the sheet.",
     "result": "The “Abilities” table is in the block. The “Value” column is already there — the player enters it."
   },
   "rows": {
@@ -88,8 +89,9 @@
     "lead": "A skill rests on an ability: athletics on strength. Let us make skills a table on the sheet too.",
     "say": "Create a “Skills” block on the sheet with a “Skills” table and an “athletics” row.",
     "blockName": "Type the name “Skills” and press Enter.",
-    "add": "In the “Skills” block window press “+ table”.",
-    "tableName": "Type the table name “Skills” and press Enter.",
+    "add": "In the “Skills” block window press “+ into block”.",
+    "pick": "In the menu choose “New table”.",
+    "tableName": "Type the table name “Skills” and press Enter (or “Create”).",
     "row": "In the empty row type “athletics” and press Enter.",
     "result": "The “Skills” table is on the sheet, with the row “athletics”. The skill's “Value” is entered by the player — these are the points invested."
   },

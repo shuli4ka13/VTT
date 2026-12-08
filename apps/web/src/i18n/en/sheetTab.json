@@ -65,10 +65,6 @@
       "yes": "Yes, separate on each sheet",
       "no": "No"
     },
-    "add": {
-      "aria": "add fields from a table",
-      "option": "+ fields from a table…"
-    },
     "remove": "Delete block",
     "minor": "on phone — on tap",
     "pin": "stays in view while scrolling",
@@ -84,11 +80,7 @@
     },
     "more": "more",
     "minorShort": "on tap",
-    "pinShort": "in view",
-    "addField": "+ field",
-    "addFieldTitle": "one value: hit points, level, name",
-    "addTable": "+ table",
-    "addTableTitle": "rows and columns: abilities, skills"
+    "pinShort": "in view"
   },
   "blockPick": {
     "placeholder": "name the block",
@@ -222,7 +214,7 @@
     "empty": "Empty",
     "ready": "From samples",
     "emptyTitle": "Empty block",
-    "emptyHint": "A block with no fields: “+ field” adds one value, “+ table” adds rows and columns.",
+    "emptyHint": "A block with no fields: its “+ into block” adds a new field, a new table or fields from a ready table.",
     "fields": "Fields",
     "fieldsHint": "One value each: hit points, level, name",
     "table": "From a table",
@@ -238,7 +230,6 @@
     "aria": "block «{{name}}»",
     "width": "Width",
     "full": "full",
-    "addField": "+ field",
     "remove": "Delete",
     "sure": "Really delete?",
     "more": "All settings"
@@ -279,5 +270,51 @@
     "empty": "No blocks yet",
     "kindTitle": "Sheet type “{{name}}”",
     "close": "Close"
+  },
+  "addTo": {
+    "button": "+ into block",
+    "title": "What to add to the block",
+    "field": {
+      "title": "New field",
+      "hint": "one value: hit points, name, level"
+    },
+    "table": {
+      "title": "New table",
+      "hint": "rows and columns: skills, resources"
+    },
+    "ready": {
+      "title": "Fields from a ready table",
+      "none": "no ready tables"
+    },
+    "samples": {
+      "title": "From samples",
+      "hint": "a ready piece of another system",
+      "note": "A sample goes on the sheet as a separate block, not into this block."
+    },
+    "back": "← back",
+    "search": "find a table",
+    "nothing": "Nothing found",
+    "group": {
+      "sheet": "Sheet tables",
+      "ref": "Reference tables · become separate on each sheet"
+    },
+    "rows_one": "{{count}} row",
+    "rows_other": "{{count}} rows",
+    "fields_one": "{{count}} field",
+    "fields_other": "{{count}} fields",
+    "onSheet": "on the sheet",
+    "draft": {
+      "field": "new field — not created yet",
+      "table": "new table — not created yet",
+      "name": "Name",
+      "kind": "What it holds",
+      "columns": "Columns",
+      "columnName": "column",
+      "addColumn": "+ column",
+      "dropColumn": "remove column “{{name}}”",
+      "note": "Until you press “Create”, nothing is in the system. “Cancel” or closing the window discards the draft.",
+      "cancel": "Cancel",
+      "create": "Create"
+    }
   }
 }
