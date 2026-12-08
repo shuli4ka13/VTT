@@ -102,7 +102,7 @@ export function UpgradeWindow({ room, solo, onClose }: { room: RoomState; solo: 
       onClose={onClose}
       footer={(
         <>
-          <Button onClick={onClose}>{t('upgrade.later')}</Button>
+          <Button variant="secondary" onClick={onClose}>{t('upgrade.later')}</Button>
           <span className="spacer" />
           <Button variant="primary" disabled={!plan || busy || offline} onClick={() => void go()}>{solo ? t('upgrade.solo.go') : t('upgrade.go')}</Button>
         </>

@@ -52,7 +52,7 @@ export function FormulaBar() {
           if (e.key === 'Escape') { e.preventDefault(); cancel(); }
         }}
       />
-      <span data-guide="formula-done"><Button size="sm" variant="ghost" onClick={done}>{t('formulaBar.done')}</Button></span>
+      <span data-guide="formula-done"><Button size="sm" onClick={done}>{t('formulaBar.done')}</Button></span>
     </div>
   );
 }

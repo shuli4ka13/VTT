@@ -68,6 +68,10 @@
   --warn-soft: #FBEFE1;
   --danger: #B23131;
   --danger-soft: #FBEFEF;
+  --danger-hover: #FBE9E9;
+  --second: #ECEAE4;
+  --second-hover: #E2DFD8;
+  --task-soft: #FBF3E4;
 
   --ask: #6A3BA8;
   --ask-soft: #EFE6FA;

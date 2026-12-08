@@ -83,8 +83,8 @@ export function GrowEditor({ row, at, system, edit, by }: {
       <div className="grow-head">
         {by ? <span className="faint">{t('by', { field: by })}</span> : null}
         <span className="spacer" />
-        {steps.length ? <Button size="sm" variant="ghost" title={t('sunTitle')} onClick={() => setSun(true)}>{t('sun')}</Button> : null}
-        <Button size="sm" variant="ghost" onClick={addStep}>{t('addStep')}</Button>
+        {steps.length ? <Button size="sm" title={t('sunTitle')} onClick={() => setSun(true)}>{t('sun')}</Button> : null}
+        <Button size="sm" onClick={addStep}>{t('addStep')}</Button>
       </div>
       {steps.length === 0 ? <span className="faint">{t('empty')}</span> : null}
       <div className="grow-ladder">
@@ -93,7 +93,7 @@ export function GrowEditor({ row, at, system, edit, by }: {
             <div className="grow-step__at">
               <NumInput int least={1} value={step.at} onCommit={next => { if (next !== step.at) change(target => { target.grow![index]!.at = next; target.grow!.sort((a, b) => a.at - b.at); }); }} />
               <span className="faint">{t('levelWord')}</span>
-              <Button size="sm" variant="ghost" title={t('removeStep')} onClick={() => change(target => { target.grow!.splice(index, 1); })}>×</Button>
+              <Button size="sm" title={t('removeStep')} onClick={() => change(target => { target.grow!.splice(index, 1); })}>×</Button>
             </div>
             <div className="grow-step__part">
               <span className="grow-step__label">{t('gives')}</span>
@@ -121,7 +121,7 @@ export function GrowEditor({ row, at, system, edit, by }: {
                   </Fold>
                 </div>
               ))}
-              <Button size="sm" variant="ghost" onClick={() => change(target => {
+              <Button size="sm" onClick={() => change(target => {
                 const taken = (target.grow ?? []).flatMap(one => (one.picks ?? []).map(pick => pick.key));
                 const made = target.grow![index]!;
                 (made.picks ??= []).push({ key: freeId(taken, 'choice'), label: dataT(system)('data:grow.pick') });
@@ -155,7 +155,7 @@ function PickEditor({ pick, system, book, edit, remove }: {
         <Field label={t('pickCount')}>
           <NumInput int least={1} value={pick.count ?? 1} onCommit={next => { if (next !== (pick.count ?? 1)) edit(target => { if (next === 1) delete target.count; else target.count = next; }); }} />
         </Field>
-        <Button size="sm" variant="ghost" title={t('removePick')} onClick={remove}>×</Button>
+        <Button size="sm" title={t('removePick')} onClick={remove}>×</Button>
       </div>
       <div className="inline inline--tight">
         <Field label={t('pickFrom')}>

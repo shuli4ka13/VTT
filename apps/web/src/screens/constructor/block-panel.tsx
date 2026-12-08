@@ -361,7 +361,7 @@ export function BlockPanel({ name, system, onField }: { name: string; system: Sy
               <span>{t('block.ask.text', { name: askedLabel })}</span>
               <div className="inline inline--tight">
                 <Button size="sm" variant="primary" onClick={() => place(asking.table, asking.index)}>{t('block.ask.yes')}</Button>
-                <Button size="sm" variant="ghost" onClick={() => setAsking(null)}>{t('block.ask.no')}</Button>
+                <Button size="sm" onClick={() => setAsking(null)}>{t('block.ask.no')}</Button>
               </div>
             </div>
           </Verdict>
@@ -430,9 +430,9 @@ export function BlockPanel({ name, system, onField }: { name: string; system: Sy
           ) : null}
         </div>
         <div className="block-win__foot">
-          <Button size="sm" variant="quiet" disabled={!neighbourOf(system, name, -1)}
+          <Button size="sm" disabled={!neighbourOf(system, name, -1)}
             onClick={() => editSystem(draft => stepBlock(draft, name, -1))}>↑ {t('block.up')}</Button>
-          <Button size="sm" variant="quiet" disabled={!neighbourOf(system, name, 1)}
+          <Button size="sm" disabled={!neighbourOf(system, name, 1)}
             onClick={() => editSystem(draft => stepBlock(draft, name, 1))}>↓ {t('block.down')}</Button>
           <DangerButton size="sm" onConfirm={() => { editSystem(draft => removeBlock(draft, name)); pick({ activeBlock: null }); }}>{t('block.remove')}</DangerButton>
           <span className="block-win__grow" />

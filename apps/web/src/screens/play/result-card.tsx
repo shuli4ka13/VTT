@@ -97,7 +97,7 @@ export function ResultCard({ entry, onClose }: { entry: LogEntry; onClose: () =>
   const t = useT('play');
   return (
     <Card className="result">
-      <CardHead title={t('sheet.solo.resultTitle')} actions={<Button size="sm" variant="ghost" onClick={onClose}>{t('sheet.solo.resultClose')}</Button>} />
+      <CardHead title={t('sheet.solo.resultTitle')} actions={<Button size="sm" onClick={onClose}>{t('sheet.solo.resultClose')}</Button>} />
       <ResultBody entry={entry} />
     </Card>
   );

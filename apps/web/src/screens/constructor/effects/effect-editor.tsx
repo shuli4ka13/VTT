@@ -158,7 +158,7 @@ export function EffectHead({ id, effect, system, edit }: {
           {role === 'unbound' ? <span className="effect-head__unbound" title={unboundHint()}>{roleWordsOf(effect, role)}</span> : null}
           {links ? <span className="effect-head__links">{links}</span> : null}
           <span className="spacer" />
-          <Button size="sm" variant="ghost" title={t('editor.propsTitle')} ariaLabel={more ? t('common:fold.collapse', { name: t('editor.props') }) : t('common:fold.expand', { name: t('editor.props') })} onClick={() => setMore(!more)}>{more ? t('editor.propsCollapse') : t('editor.props')}</Button>
+          <Button size="sm" title={t('editor.propsTitle')} ariaLabel={more ? t('common:fold.collapse', { name: t('editor.props') }) : t('common:fold.expand', { name: t('editor.props') })} onClick={() => setMore(!more)}>{more ? t('editor.propsCollapse') : t('editor.props')}</Button>
           <DangerButton size="sm" onConfirm={() => {
             removeEffect(id);
             pick({ activeEffectId: null });
@@ -500,7 +500,7 @@ function EffectName({ id, locked, taken, onChange }: { id: string; locked: boole
           <span className="faint">{t('name.formulas')}</span>
           <KeyField value={id} locked={locked} taken={taken} onChange={onChange} />
         </>
-      ) : <Button size="sm" variant="ghost" title={t('name.title')} onClick={() => setOpen(true)}>{t('name.button')}</Button>}
+      ) : <Button size="sm" title={t('name.title')} onClick={() => setOpen(true)}>{t('name.button')}</Button>}
     </div>
   );
 }

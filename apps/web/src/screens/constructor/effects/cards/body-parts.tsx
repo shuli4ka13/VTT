@@ -49,7 +49,7 @@ export function MoreBox({ names, open, children }: { names: readonly string[]; o
   if (opened || open) return <>{children}</>;
   return (
     <div className="body-more">
-      <Button size="sm" variant="ghost" onClick={() => setOpened(true)}>{t('body.more', { names: names.join(', ') })}</Button>
+      <Button size="sm" onClick={() => setOpened(true)}>{t('body.more', { names: names.join(', ') })}</Button>
     </div>
   );
 }

@@ -98,15 +98,15 @@ export function GroupCard({
 
   const IF_BY = t('group.byOutcome.hint');
   const ifByControl = !ifBy?.length || folded ? null
-    : ifBy.length === 1 ? <Button size="sm" variant="ghost" title={IF_BY} onClick={ifBy[0]!.run}>{t('group.byOutcome.add')}</Button>
+    : ifBy.length === 1 ? <Button size="sm" title={IF_BY} onClick={ifBy[0]!.run}>{t('group.byOutcome.add')}</Button>
       : <Select<string> value="" title={IF_BY} label={t('group.byOutcome.label')}
         options={[['', t('group.byOutcome.add')], ...ifBy.map((one, k) => [String(k + 1), one.label] as const)]}
         onChange={pick => { if (pick) ifBy[Number(pick) - 1]!.run(); }} />;
   const actions = (
     <>
       {ifByControl}
-      <Button size="sm" variant="ghost" title={upTitle ?? t('group.up')} disabled={!onMoveUp} onClick={onMoveUp}>↑</Button>
-      <Button size="sm" variant="ghost" title={downTitle ?? t('group.down')} disabled={!onMoveDown} onClick={onMoveDown}>↓</Button>
+      <Button size="sm" title={upTitle ?? t('group.up')} disabled={!onMoveUp} onClick={onMoveUp}>↑</Button>
+      <Button size="sm" title={downTitle ?? t('group.down')} disabled={!onMoveDown} onClick={onMoveDown}>↓</Button>
       <DangerButton size="sm" onConfirm={onDelete}>{t('common:delete')}</DangerButton>
     </>
   );
@@ -259,7 +259,7 @@ function StepName({ group, effect, system, steps, edit, branches, active, reader
   if (!open) {
     return (
       <div className="inline inline--tight step-name">
-        <Button size="sm" variant="ghost" title={t('name.hint')} onClick={() => setOpen(true)}>{id ? t('name.named', { name: said }) : t('name.add')}</Button>
+        <Button size="sm" title={t('name.hint')} onClick={() => setOpen(true)}>{id ? t('name.named', { name: said }) : t('name.add')}</Button>
       </div>
     );
   }

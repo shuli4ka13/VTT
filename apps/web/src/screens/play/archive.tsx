@@ -25,7 +25,7 @@ export function ArchiveSection({ roomId, sheet, may }: { roomId: string; sheet: 
           <b className="archive-row__value">{valueWords(entry.value, t('archive.yes'), t('archive.no'))}</b>
           <span className="faint archive-row__why">{t(`archive.why.${entry.why}`)}</span>
           <span className="spacer" />
-          {may ? <Button size="sm" variant="ghost" onClick={() => tableSocket.dropArchived(roomId, sheet.id, entry.tag)}>{t('archive.drop')}</Button> : null}
+          {may ? <Button size="sm" onClick={() => tableSocket.dropArchived(roomId, sheet.id, entry.tag)}>{t('archive.drop')}</Button> : null}
         </div>
       ))}
     </Card>

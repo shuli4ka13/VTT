@@ -51,8 +51,8 @@ export function SendBody({ step, at, context, edit, system, onOpenEffect }: {
         })}
         headAction={(
           <>
-          {id && onOpenEffect ? <Button size="sm" variant="ghost" onClick={() => onOpenEffect(id)}>{t('send.open')}</Button> : null}
-          <Button size="sm" variant="ghost" onClick={() => setPeek(true)}>
+          {id && onOpenEffect ? <Button size="sm" onClick={() => onOpenEffect(id)}>{t('send.open')}</Button> : null}
+          <Button size="sm" onClick={() => setPeek(true)}>
             {meddlersOf(system, id).length ? t('send.nextMeddlers') : t('send.next')}
           </Button>
           </>

@@ -36,7 +36,7 @@ export function ColumnList<T extends { key: string; label?: string }>({ items, i
                 <span className="faint">{summary(item)}</span>
               </button>
               {after ? after(item) : null}
-              <Button size="sm" variant="ghost" title={dropTitle} onClick={() => onDrop(item.key)}>×</Button>
+              <Button size="sm" title={dropTitle} onClick={() => onDrop(item.key)}>×</Button>
             </div>
             {open ? form(item) : null}
           </div>

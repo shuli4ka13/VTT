@@ -171,7 +171,7 @@ export function BackdropPanel({ room, onAsking }: { room: RoomState; onAsking?: 
               <span className="backdrop__name">{one.label}</span>
             </button>
             <CellInput id={one.id} name={one.label} value={one.cell} onCommit={cell => setCell(one.id, cell)} />
-            <Button size="sm" variant="ghost" ariaLabel={`${t('backdrop.remove')}: ${one.label}`} onClick={() => drop(one.id)}>{t('backdrop.remove')}</Button>
+            <Button size="sm" ariaLabel={`${t('backdrop.remove')}: ${one.label}`} onClick={() => drop(one.id)}>{t('backdrop.remove')}</Button>
           </div>
         ))}
       </div>

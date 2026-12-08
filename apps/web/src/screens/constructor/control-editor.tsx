@@ -95,7 +95,7 @@ export function ControlEditor({ tableId, column, system, control, onControl, tit
             </div>
           ) : null}
           {takesBounds(kind, column) && column.max === undefined && kind !== 'stepper' ? (
-            <Button size="sm" variant="ghost" onClick={addTop}>{t('table.addTop')}</Button>
+            <Button size="sm" onClick={addTop}>{t('table.addTop')}</Button>
           ) : null}
           {TAKES_STEP.includes(kind) ? (
             <Field label={t('table.step')}>

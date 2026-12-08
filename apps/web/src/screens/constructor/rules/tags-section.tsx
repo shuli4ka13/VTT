@@ -163,7 +163,7 @@ function Contract({ id, tag, system, edit, onClose, onDelete }: {
                   onChange={next => edit(draft => { const one = draft.inputs?.[index]; if (!one) return; if (next) one.from = next; else delete one.from; })}
                 />
               ) : null}
-              <Button size="sm" variant="ghost" title={t('tag.removeInput')} onClick={() => edit(draft => {
+              <Button size="sm" title={t('tag.removeInput')} onClick={() => edit(draft => {
                 draft.inputs = (draft.inputs ?? []).filter((_, at) => at !== index);
                 if (!draft.inputs.length) delete draft.inputs;
                 tidySaid(draft);
@@ -213,7 +213,7 @@ function Contract({ id, tag, system, edit, onClose, onDelete }: {
                       onChange={next => edit(draft => { const one = draft.outputs?.[index]; if (one) one.from = next; })}
                     />
                   ) : null}
-                  <Button size="sm" variant="ghost" title={t('tag.removeOutput')} onClick={() => edit(draft => {
+                  <Button size="sm" title={t('tag.removeOutput')} onClick={() => edit(draft => {
                     draft.outputs = (draft.outputs ?? []).filter((_, at) => at !== index);
                     if (!draft.outputs.length) delete draft.outputs;
                     tidySaid(draft);
@@ -252,7 +252,7 @@ function Contract({ id, tag, system, edit, onClose, onDelete }: {
                       onChange={next => edit(draft => { const one = draft.traits?.[index]; if (one) one.from = next; })}
                     />
                   ) : null}
-                  <Button size="sm" variant="ghost" title={t('tag.removeTrait')} onClick={() => edit(draft => {
+                  <Button size="sm" title={t('tag.removeTrait')} onClick={() => edit(draft => {
                     draft.traits = (draft.traits ?? []).filter((_, at) => at !== index);
                     if (!draft.traits.length) delete draft.traits;
                     tidySaid(draft);

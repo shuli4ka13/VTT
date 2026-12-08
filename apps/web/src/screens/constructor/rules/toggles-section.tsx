@@ -112,7 +112,7 @@ export function TogglesSection({ system, editSystem }: Props) {
 
       <p className="rules-note">
         {t('toggles.sub')}
-        {event && !fresh ? <> <Button size="sm" variant="ghost" onClick={openEffect}>{t('toggles.openEffect', { name })}</Button></> : null}
+        {event && !fresh ? <> <Button size="sm" onClick={openEffect}>{t('toggles.openEffect', { name })}</Button></> : null}
       </p>
     </>
   );

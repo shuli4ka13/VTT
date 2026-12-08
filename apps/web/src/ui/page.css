@@ -19,8 +19,8 @@
 .page-head__title { margin: 0; font-family: var(--font-head); font-size: 36px; font-weight: 700; line-height: 1.15; }
 .page-head__lead { margin: 6px 0 0; color: var(--text-2); font-size: var(--fs-4); }
 .page-head__acts { margin-left: auto; display: flex; gap: 10px; flex: none; }
-.page-head__acts .btn { min-height: 42px; padding: 0 18px; border-radius: 10px; background: var(--surface); border: 1px solid var(--field-line); font-weight: 500; }
-.page-head__acts .btn:hover { background: var(--surface-sunken); }
+.page-head__acts .btn { min-height: 42px; padding: 0 18px; border-radius: 10px; background: var(--second); border: 1px solid transparent; font-weight: 500; }
+.page-head__acts .btn:hover { background: var(--second-hover); }
 .page-head__acts .btn--primary { background: var(--section); border-color: var(--section); color: var(--on-accent); font-weight: 600; }
 .page-head__acts .btn--primary:hover { background: var(--section); filter: brightness(0.92); }
 

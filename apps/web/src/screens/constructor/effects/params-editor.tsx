@@ -139,7 +139,7 @@ export function ParamsEditor({ id, effect, system, onEdit, trial }: {
 
   return (
     <Card className={`params-card${showTrial ? ' params-card--trial' : ''}`}>
-      <CardHead title={t('card.title')} sub={t('card.sub')} actions={<Button size="sm" variant="ghost" onClick={addParam}>{t('add.first')}</Button>} />
+      <CardHead title={t('card.title')} sub={t('card.sub')} actions={<Button size="sm" onClick={addParam}>{t('add.first')}</Button>} />
       {params.length === 0 ? (
         <div className="inline inline--tight">
           <span className="faint">{t('empty')}</span>
@@ -201,7 +201,7 @@ export function ParamsEditor({ id, effect, system, onEdit, trial }: {
           <div className="param-pop__foot">
             <DangerButton onConfirm={() => drop(popped.key)}>{t('pop.drop')}</DangerButton>
             <span className="spacer" />
-            <Button variant="quiet" onClick={() => { setDialog(popped.key); setPop(null); }}>{ui('dialog.allSettings')}</Button>
+            <Button onClick={() => { setDialog(popped.key); setPop(null); }}>{ui('dialog.allSettings')}</Button>
             <Button variant="primary" onClick={() => setPop(null)}>{ui('dialog.done')}</Button>
           </div>
         </Popover>

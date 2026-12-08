@@ -26,7 +26,7 @@ function One({ setting, at, onChange, onRemove }: { setting: Setting; at: number
     <Card>
       <div className="workshop__head">
         <strong>{settingName(label.ru || label.en, at, t('setting.untitled'))}</strong>
-        <Button size="sm" variant="ghost" onClick={onRemove}>{t('remove')}</Button>
+        <Button size="sm" onClick={onRemove}>{t('remove')}</Button>
       </div>
       <div className="workshop__pair">
         <Field label={`${t('field.label')} · ${t('lang.ru')}`}>

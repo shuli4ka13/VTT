@@ -78,7 +78,7 @@ function TopBar({ where, bare }: { where: Where; bare?: boolean }) {
       <header className="topbar topbar--table">
         <span className="topbar__title">{room.title}</span>
         <Suspense fallback={null}><LangSwitch /></Suspense>
-        <Button size="sm" variant="ghost" onClick={leave}>{tp('table.leave')}</Button>
+        <Button size="sm" onClick={leave}>{tp('table.leave')}</Button>
       </header>
     );
   }

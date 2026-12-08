@@ -91,7 +91,7 @@ export function FindTable<T>({ items, columns, rowKey, onOpen, acts, groups, gro
         />
         {shown.length === 0 ? (
           <Empty title={t('find.none')} hint={t('find.noneHint', { query: query.trim() })}
-            action={<Button size="sm" onClick={() => setQuery('')}>{t('find.clear')}</Button>} />
+            action={<Button variant="secondary" size="sm" onClick={() => setQuery('')}>{t('find.clear')}</Button>} />
         ) : null}
       </section>
     </div>

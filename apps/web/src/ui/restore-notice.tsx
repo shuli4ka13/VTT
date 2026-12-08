@@ -24,8 +24,8 @@ export function RestoreNotice() {
       tone="bad"
       action={
         <span className="inline inline--tight">
-          {kept ? <Button size="sm" onClick={() => download(kept)}>{t('restore.download')}</Button> : null}
-          <Button size="sm" variant="ghost" onClick={() => { forgetBrokenDraft(); setProblem(null); clearStale(false); }}>{t('restore.ok')}</Button>
+          {kept ? <Button variant="secondary" size="sm" onClick={() => download(kept)}>{t('restore.download')}</Button> : null}
+          <Button size="sm" onClick={() => { forgetBrokenDraft(); setProblem(null); clearStale(false); }}>{t('restore.ok')}</Button>
         </span>
       }
     >

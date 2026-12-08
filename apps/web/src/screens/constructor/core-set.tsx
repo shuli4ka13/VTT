@@ -83,7 +83,7 @@ function Plan({ id, onDone }: { id: string; onDone: () => void }): ReactElement 
       </div>
       <div className="inline inline--tight">
         <DangerButton size="sm" onConfirm={() => { useWorld.setState({ system: plan.system }); onDone(); }}>{t('core.plan.confirm')}</DangerButton>
-        <Button size="sm" variant="ghost" onClick={onDone}>{t('core.plan.cancel')}</Button>
+        <Button size="sm" onClick={onDone}>{t('core.plan.cancel')}</Button>
       </div>
     </div>
   );
@@ -106,10 +106,10 @@ function Row({ state, planned, onPlan }: { state: PieceState; planned: boolean; 
         <span className="inline inline--tight core-set__acts">
           {word ? <span className="faint">{word}</span> : null}
           {status === 'on' || status === 'changed'
-            ? <Button size="sm" variant="ghost" onClick={() => onPlan(planned ? null : piece.id)}>{t('core.act.drop')}</Button> : null}
-          {status === 'off' ? <Button size="sm" variant="ghost" onClick={() => put(returnPiece(system, piece.id))}>{t('core.act.return')}</Button> : null}
+            ? <Button size="sm" onClick={() => onPlan(planned ? null : piece.id)}>{t('core.act.drop')}</Button> : null}
+          {status === 'off' ? <Button size="sm" onClick={() => put(returnPiece(system, piece.id))}>{t('core.act.return')}</Button> : null}
           {status === 'none'
-            ? <Button size="sm" variant="ghost" onClick={() => {
+            ? <Button size="sm" onClick={() => {
               const taken = takePiece(system, piece);
               if (bringPiece(system, piece).added.length) bring(`«${piece.label}»`, current => ({ ...bringPiece(current, piece), system: taken }));
               else put(taken);
@@ -130,7 +130,7 @@ function Row({ state, planned, onPlan }: { state: PieceState; planned: boolean; 
       {missing.length && status !== 'off' ? (
         <div className="fresh__head">
           <span><span className="faint">{t('core.missingBy')}</span> {missing.map(part => partLabel(system, part)).join(', ')}</span>
-          <Button size="sm" variant="ghost" onClick={() => put(returnPiece(system, piece.id))}>{t('core.act.restoreMissing')}</Button>
+          <Button size="sm" onClick={() => put(returnPiece(system, piece.id))}>{t('core.act.restoreMissing')}</Button>
         </div>
       ) : null}
       {planned ? <Plan id={piece.id} onDone={() => onPlan(null)} /> : null}
@@ -185,7 +185,7 @@ export function CoreSetButton(): ReactElement {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button size="sm" variant="ghost" onClick={() => setOpen(true)}>{t('core.open')}</Button>
+      <Button size="sm" onClick={() => setOpen(true)}>{t('core.open')}</Button>
       <CoreSet open={open} onClose={() => setOpen(false)} />
     </>
   );

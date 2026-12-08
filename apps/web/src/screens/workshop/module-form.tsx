@@ -96,7 +96,7 @@ export function ModuleForm() {
         <Chip>{id}</Chip>
         {lastPublished ? <span className="workshop__status workshop__status--ok">{lastPublished.version} {t('status.published')}</span> : null}
         <span className="workshop__actions">
-          <Button disabled={busy || !dirty} onClick={() => void save()}>{t('save')}</Button>
+          <Button variant="secondary" disabled={busy || !dirty} onClick={() => void save()}>{t('save')}</Button>
           <a className="btn" target="_blank" rel="noreferrer"
             href={`/play/sandbox?module=${id}&version=${encodeURIComponent(manifest.version)}`}>{t('sandbox')}</a>
           <Button variant="primary" disabled={busy} onClick={() => void publish()}>{t('publish', { version: manifest.version })}</Button>
@@ -152,7 +152,7 @@ export function ModuleForm() {
                     <Card key={String(element.key ?? at)} className="workshop__element-card">
                       <div className="workshop__head">
                         <strong>{t('element', { point: t(`point.${point}`), n: at + 1 })}</strong>
-                        <Button size="sm" variant="ghost" onClick={() => write(list.filter((_, i) => i !== at))}>{t('remove')}</Button>
+                        <Button size="sm" onClick={() => write(list.filter((_, i) => i !== at))}>{t('remove')}</Button>
                       </div>
                       <ElementForm point={point} element={element} manifest={manifest}
                         onChange={next => write(list.map((was, i) => (i === at ? { ...next, key: was.key } : was)))} />

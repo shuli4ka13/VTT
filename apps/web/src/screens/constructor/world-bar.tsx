@@ -160,15 +160,15 @@ export function SystemBar() {
     : t('misfit.other', { title: book.title, author: book.authorName }))).join('; ');
   const publishButton = viewing ? null : armed
     ? <span className="danger-confirm">
-      <Button size="sm" variant="primary" onClick={() => void publish()}>{misfits.length ? t('misfit.anyway') : t('bar.publishSure')}</Button>
-      <Button size="sm" variant="ghost" onClick={() => setArmed(false)}>{t('common:cancel')}</Button>
+      <Button variant="primary" onClick={() => void publish()}>{misfits.length ? t('misfit.anyway') : t('bar.publishSure')}</Button>
+      <Button onClick={() => setArmed(false)}>{t('common:cancel')}</Button>
     </span>
-    : <Button size="sm" variant="primary" onClick={() => void ask()} disabled={!origin.systemId}>{t('bar.publish')}</Button>;
+    : <Button variant="primary" onClick={() => void ask()} disabled={!origin.systemId}>{t('bar.publish')}</Button>;
   const misfitView = armed && misfits.length ? <div className="worldbar__misfit field__error">{t('misfit.lead', { books: misfitText })}</div> : null;
   const left = plan ? planLeft(plan) : null;
   const planView = left && origin.systemId && !origin.lesson && origin.publication !== 'draft'
     ? <span className="muted worldbar__next worldbar__next--wait">
-      <Button size="sm" disabled={planBusy} title={t('copyPlan.run', { books: left.books, worlds: left.worlds })} onClick={() => void carry()}>{t('copyPlan.short', { n: left.books + left.worlds })}</Button>
+      <Button variant="task" disabled={planBusy} ariaLabel={t('copyPlan.short', { n: left.books + left.worlds })} title={t('copyPlan.run', { books: left.books, worlds: left.worlds })} onClick={() => void carry()}>{t('copyPlan.word')}<span className="btn__count">{left.books + left.worlds}</span></Button>
     </span>
     : null;
   const nextView = planView ?? (next && origin.systemId && !origin.lesson
@@ -224,6 +224,7 @@ export function SystemBar() {
       <span className="spacer" />
 
       {noteView}
+      <span className="appbar__tools">
       {nextView}
       <GuideButton />
       <span data-guide="problems"><ProblemsButton /></span>
@@ -232,6 +233,7 @@ export function SystemBar() {
         <button type="button" className="bar-menu__item" role="menuitem" title={t('bar.langTitle')} onClick={switchLang}>{t('bar.langButton', { name: langName(lang) })}</button>
         <div className="bar-menu__info"><span className="muted">{name}</span></div>
       </PhoneMenu>
+      </span>
       {publishButton}
     </div>
     {misfitView}

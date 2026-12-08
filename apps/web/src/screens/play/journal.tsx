@@ -37,7 +37,7 @@ export function Journal({ log, still, empty }: { log: LogEntry[]; still?: boolea
     <div className="log">
       {more && roomId ? (
         <div className="log__earlier">
-          <Button size="sm" variant="ghost" disabled={busy} onClick={() => { void older(roomId); }}>
+          <Button size="sm" disabled={busy} onClick={() => { void older(roomId); }}>
             {busy ? t('journal.earlierBusy') : t('journal.earlier')}
           </Button>
           {failed ? <span className="faint">{t('journal.earlierFailed', { message: failed })}</span> : null}

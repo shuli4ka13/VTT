@@ -46,7 +46,7 @@ export function CombatSection({ system, editSystem }: { system: System; editSyst
           title={t('combat.turnTitle')}
           sub={t('combat.sub')}
           actions={initiative ? (
-            <Button size="sm" variant="ghost" onClick={() => editSystem(draft => { delete draft.initiative; })}>{t('combat.dropInitiative')}</Button>
+            <Button size="sm" onClick={() => editSystem(draft => { delete draft.initiative; })}>{t('combat.dropInitiative')}</Button>
           ) : (
             <Button size="sm" onClick={() => editSystem(draft => {
               const die = dieEntries(draft)[0]?.[0];

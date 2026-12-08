@@ -105,7 +105,7 @@ export function TableRulesEditor({ system, rules, sheets, onChange }: {
               <div key={key} className="table-rules__gone">
                 <span className="faint">{t('tableRules.looksGone')}</span>
                 <span>{looks[key] ?? ''}</span>
-                <Button size="sm" variant="ghost" onClick={() => dropLook(key)}>{t('tableRules.looksGoneRemove')}</Button>
+                <Button size="sm" onClick={() => dropLook(key)}>{t('tableRules.looksGoneRemove')}</Button>
               </div>
             ))}
             <span className="faint">{t('tableRules.looksHint')}</span>

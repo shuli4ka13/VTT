@@ -72,7 +72,7 @@ function StepPanel({ system, effectId, effect, ray, edit, mode, onMode, onSelect
       {listed ? <StepHead ray={ray} onSelect={onSelect} /> : (
         <CardHead
           title={mark.text ? t('panel.step', { n: mark.text, label: ray.label }) : ray.label}
-          actions={<Button size="sm" variant="ghost" title={t('panel.aboutTitle')} onClick={onAbout}>{t('panel.about')}</Button>}
+          actions={<Button size="sm" title={t('panel.aboutTitle')} onClick={onAbout}>{t('panel.about')}</Button>}
         />
       )}
       {range ? (
@@ -103,8 +103,8 @@ function StepPanel({ system, effectId, effect, ray, edit, mode, onMode, onSelect
       {isBlockHead(effect, span) ? (
         <div className="sun-panel__row" role="group" aria-label={t('panel.insertWhere')}>
           <span className="faint">{t('panel.insertWhere')}</span>
-          <Button size="sm" variant={mode === 'inside' ? 'primary' : 'ghost'} title={t('panel.insideTitle')} onClick={() => onMode('inside')}>{t('panel.inside')}</Button>
-          <Button size="sm" variant={mode === 'after' ? 'primary' : 'ghost'} title={t('panel.afterTitle')} onClick={() => onMode('after')}>{t('panel.afterBlock')}</Button>
+          <Button size="sm" variant={mode === 'inside' ? 'primary' : undefined} title={t('panel.insideTitle')} onClick={() => onMode('inside')}>{t('panel.inside')}</Button>
+          <Button size="sm" variant={mode === 'after' ? 'primary' : undefined} title={t('panel.afterTitle')} onClick={() => onMode('after')}>{t('panel.afterBlock')}</Button>
         </div>
       ) : null}
     </>
@@ -125,7 +125,7 @@ function HandlerPanel({ system, effectId, effect, ray, edit, onSelect, onAbout }
     <>
       <CardHead
         title={mark.text ? t('panel.step', { n: mark.text, label: ray.label }) : ray.label}
-        actions={<Button size="sm" variant="ghost" title={t('panel.aboutTitle')} onClick={onAbout}>{t('panel.about')}</Button>}
+        actions={<Button size="sm" title={t('panel.aboutTitle')} onClick={onAbout}>{t('panel.about')}</Button>}
       />
       <div key={`${effectId}|${ray.key}`}>
         <HandlerCard
@@ -154,7 +154,7 @@ function HookPanel({ effect, ray, edit, onSelect, onAbout }: PanelProps & { ray:
     <>
       <CardHead
         title={mark.text ? t('panel.step', { n: mark.text, label: ray.label }) : ray.label}
-        actions={<Button size="sm" variant="ghost" title={t('panel.aboutTitle')} onClick={onAbout}>{t('panel.about')}</Button>}
+        actions={<Button size="sm" title={t('panel.aboutTitle')} onClick={onAbout}>{t('panel.about')}</Button>}
       />
       <p className="muted">{tt(`effects:hooks.${turn}.hint`)}</p>
       {(effect[turn] ?? []).length ? null : <p className="muted">{t('panel.hookEmpty')}</p>}

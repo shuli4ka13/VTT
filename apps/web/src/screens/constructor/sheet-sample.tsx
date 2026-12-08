@@ -224,8 +224,8 @@ export function SheetSample({ system, picked, onPick, onPickBlock, onPickRow, mo
           return (
             <ThingLine label={record.label ?? record.id} details={recordDetails(record, system, book).map(line => `${line.label}: ${line.value}`).join(' · ')}
               actions={<>
-                <Button size="sm" variant="ghost" onClick={() => change(at, item => ({ ...item, cells: sampleCells(system, tableColumnsOf(system, recordKindOf(system, item.table))) }))}>{t('sample.otherValues')}</Button>
-                <Button size="sm" variant="ghost" onClick={() => setBag(bag.filter((_, other) => other !== at))}>{t('common:removeLower')}</Button>
+                <Button size="sm" onClick={() => change(at, item => ({ ...item, cells: sampleCells(system, tableColumnsOf(system, recordKindOf(system, item.table))) }))}>{t('sample.otherValues')}</Button>
+                <Button size="sm" onClick={() => setBag(bag.filter((_, other) => other !== at))}>{t('common:removeLower')}</Button>
               </>} />
           );
         }} />

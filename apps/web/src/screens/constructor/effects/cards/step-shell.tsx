@@ -91,8 +91,8 @@ export function StepFrame({ proof, called, foldKey, tone, plate, title, said, tr
         ) : null}
         {gives}
         <div className="step-frame__foot">
-          {noMove ? null : <Button variant="ghost" title={upTitle ?? t('group.up')} disabled={!onUp} onClick={onUp}>{t('shell.up')}</Button>}
-          {noMove ? null : <Button variant="ghost" title={downTitle ?? t('group.down')} disabled={!onDown} onClick={onDown}>{t('shell.down')}</Button>}
+          {noMove ? null : <Button title={upTitle ?? t('group.up')} disabled={!onUp} onClick={onUp}>{t('shell.up')}</Button>}
+          {noMove ? null : <Button title={downTitle ?? t('group.down')} disabled={!onDown} onClick={onDown}>{t('shell.down')}</Button>}
           <span className="spacer" />
           {extra}
           <DangerButton onConfirm={onDelete} keep={keep}>{deleteLabel ?? t('shell.delete')}</DangerButton>

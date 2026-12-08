@@ -29,7 +29,7 @@ export function SunHead({ system, sun, effectId, onBack, undo }: SunHeadProps): 
   return (
     <div className="sun-head">
       {trail.length
-        ? <Button size="sm" variant="ghost" title={t('head.backTitle')} onClick={onBack}>{t('head.back')}</Button>
+        ? <Button size="sm" title={t('head.backTitle')} onClick={onBack}>{t('head.back')}</Button>
         : <button type="button" className="effects-crumbs__back" onClick={() => pick({ activeEffectId: null })}>{f('overview.back')}</button>}
       <nav className="sun-head__path" aria-label={t('head.path')}>
         {path.map((part, at) => (

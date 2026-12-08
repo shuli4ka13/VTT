@@ -295,7 +295,7 @@ export function MapScene({ room, rows, pick, pinned, gm, sender, targets, moving
             <Button size="sm" variant={moving ? 'primary' : undefined} onClick={() => setMoving(!moving)}>
               {moving ? t('table.field.where', { name: stands.name }) : t('table.field.move', { name: stands.name })}
             </Button>
-            {places[stands.id] ? <Button size="sm" variant="ghost" onClick={() => { tableSocket.placePiece(room.id, stands.id, null); setMoving(false); }}>{t('table.field.remove')}</Button> : null}
+            {places[stands.id] ? <Button size="sm" onClick={() => { tableSocket.placePiece(room.id, stands.id, null); setMoving(false); }}>{t('table.field.remove')}</Button> : null}
           </>
         ) : null}
         <span className="map__zoom" role="group" aria-label={t('table.field.zoomGroup')}>

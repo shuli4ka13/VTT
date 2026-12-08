@@ -22,7 +22,7 @@ export function RowPanel({ table: id, row: key, system }: { table: string; row: 
   return (
     <Card>
       <CardHead title={t('row.title', { name })} sub={t('row.sub', { name: table.label || id })}
-        actions={<Button size="sm" variant="ghost" title={t('common:close')} onClick={() => pick({ activeRow: null })}>×</Button>} />
+        actions={<Button size="sm" title={t('common:close')} onClick={() => pick({ activeRow: null })}>×</Button>} />
       <Field label={t('row.label')}>
         <LabelInput value={row.label ?? ''} placeholder={String(row.value)}
           onCommit={next => change(target => { if (next.trim()) target.label = next.trim(); else delete target.label; })} />

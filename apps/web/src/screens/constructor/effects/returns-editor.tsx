@@ -223,7 +223,7 @@ function ReturnForm({ column, sources, system, context, names, sheets, where, ke
         </div>
       ) : null}
       <div className="inline inline--tight">
-        <Button size="sm" variant="ghost" onClick={() => setMore(!more)}>{more ? t('less') : t('common:more')}</Button>
+        <Button size="sm" onClick={() => setMore(!more)}>{more ? t('less') : t('common:more')}</Button>
       </div>
     </div>
   );

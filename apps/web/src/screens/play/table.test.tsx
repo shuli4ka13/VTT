@@ -566,7 +566,7 @@ describe('стол: отказ действия виден у действия',
     fireEvent.click(token('Арвен'));
     const button = screen.getByRole('button', { name: 'Меч' }) as HTMLButtonElement;
     expect(button.disabled).toBe(false);
-    expect(button.className).toContain('btn--ghost');
+    expect(button.className).not.toContain('btn--primary');
     expect(document.querySelector('.actions-off')!.textContent).toContain('действие на этом ходу уже потрачено');
     fireEvent.click(button);
     expect(sent.at(-1)).toMatchObject({ actionId: 'меч:0' });

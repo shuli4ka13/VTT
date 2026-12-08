@@ -340,7 +340,7 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
     const at = armEnd(steps, head);
     return (
       <>
-        <Button size="sm" variant="ghost" title={t('chain.addArmTitle')} onClick={() => setMenu({ at, stage: 'root', arm: true })}>{t('chain.addStep')}</Button>
+        <Button size="sm" title={t('chain.addArmTitle')} onClick={() => setMenu({ at, stage: 'root', arm: true })}>{t('chain.addStep')}</Button>
         {menuNode(at, true)}
       </>
     );
@@ -350,8 +350,8 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
 
   const armButtons = (open: number, bareElse: boolean): ReactNode => (
     <>
-      <Button size="sm" variant="ghost" onClick={() => edit(draft => { draft.steps = addArm(draft.steps ?? [], open, true); })}>{t('chain.addElseIf')}</Button>
-      {bareElse ? null : <Button size="sm" variant="ghost" onClick={() => edit(draft => { draft.steps = addArm(draft.steps ?? [], open, false); })}>{t('chain.addElse')}</Button>}
+      <Button size="sm" onClick={() => edit(draft => { draft.steps = addArm(draft.steps ?? [], open, true); })}>{t('chain.addElseIf')}</Button>
+      {bareElse ? null : <Button size="sm" onClick={() => edit(draft => { draft.steps = addArm(draft.steps ?? [], open, false); })}>{t('chain.addElse')}</Button>}
     </>
   );
 
@@ -657,7 +657,7 @@ export function Chain({ id, placeAt, effect, system, edit, title: titleProp, emp
               <Button size="sm" onClick={() => { const before = removed.before; edit(draft => { draft.steps = before; }); setRemoved(null); }}>
                 {t('chain.restore', { step: STEP.one })}
               </Button>
-              <Button size="sm" variant="ghost" onClick={() => setRemoved(null)}>{t('chain.gotIt')}</Button>
+              <Button size="sm" onClick={() => setRemoved(null)}>{t('chain.gotIt')}</Button>
             </>
           )}
         >

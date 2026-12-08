@@ -65,7 +65,7 @@ export function RollsPick({ system, value, onChange, boxed = false, tips = false
         </Field>
       ) : null}
       {showAny && showNot ? null : (
-        <Button size="sm" variant="ghost" onClick={() => setMore(true)}>{t('rolls.more')}</Button>
+        <Button size="sm" onClick={() => setMore(true)}>{t('rolls.more')}</Button>
       )}
     </>
   );

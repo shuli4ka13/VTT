@@ -63,7 +63,7 @@ export function StagesEditor({ stages, onChange }: {
             }}>×</DangerButton>
           </div>
         ))}
-        <Button size="sm" variant="ghost" onClick={() => onChange([...list, { key: nextKey(list), label: `${STAGE_WORDS.name} ${list.length + 1}` }])}>
+        <Button size="sm" onClick={() => onChange([...list, { key: nextKey(list), label: `${STAGE_WORDS.name} ${list.length + 1}` }])}>
           {STAGE_WORDS.add}
         </Button>
       </div>

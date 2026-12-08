@@ -181,7 +181,7 @@ export function TablesSection({ system, editSystem, usage }: Props) {
           <Empty
             title={t('list.emptyTitle')}
             hint={t('list.emptyHint')}
-            action={<Button size="sm" onClick={() => addTable(editSystem)}>{t('list.add')}</Button>}
+            action={<Button variant="secondary" size="sm" onClick={() => addTable(editSystem)}>{t('list.add')}</Button>}
           />
         ) : groups.flatMap(([title, list]) => {
           const folders = foldersInGroup(list);
@@ -237,7 +237,7 @@ function FormMoves({ id, table, system, editSystem }: Omit<Props, 'usage'> & { i
   if (table.form) {
     return (
       <div>
-        <Button size="sm" variant="ghost" onClick={() => editSystem(draft => takeOutOfForm(draft, id))}>{t('form.takeOut')}</Button>
+        <Button size="sm" onClick={() => editSystem(draft => takeOutOfForm(draft, id))}>{t('form.takeOut')}</Button>
       </div>
     );
   }
@@ -245,7 +245,7 @@ function FormMoves({ id, table, system, editSystem }: Omit<Props, 'usage'> & { i
   return (
     <div className="stack stack--tight">
       <div>
-        <Button size="sm" variant="ghost" disabled={table.otherwise !== undefined} title={table.otherwise !== undefined ? t('form.makeBlocked') : t('form.makeTitle')}
+        <Button size="sm" disabled={table.otherwise !== undefined} title={table.otherwise !== undefined ? t('form.makeBlocked') : t('form.makeTitle')}
           onClick={() => editSystem(draft => { makeForm(draft, id, freeId(takenKeys(draft), table.label || id), table.label); })}>
           {t('form.make')}
         </Button>
@@ -257,7 +257,7 @@ function FormMoves({ id, table, system, editSystem }: Omit<Props, 'usage'> & { i
               const fit = formFit(system, id, formKey);
               return (
                 <div key={formKey} className="inline inline--tight">
-                  <Button size="sm" variant="ghost" disabled={!fit.ok} onClick={() => {
+                  <Button size="sm" disabled={!fit.ok} onClick={() => {
                     if (fit.ok) useWorld.getState().editCompendium(draft => renameColumnReadsInBook(system, draft, { table: id }, fit.map));
                     editSystem(draft => { moveIntoForm(draft, id, formKey); });
                   }}>{form.label || formKey}</Button>
@@ -381,7 +381,7 @@ function FormView({ id, form, members, current, system, editSystem, onChoose }: 
               ) : <strong className="form-view__name">{table.label || key}</strong>}
               <span className="faint">{t('size.rows', { count: (table.rows ?? []).length })}</span>
               <span className="form-view__acts">
-                <Button size="sm" variant="ghost" onClick={() => setRenaming(!renaming)}>{t('form.rename')}</Button>
+                <Button size="sm" onClick={() => setRenaming(!renaming)}>{t('form.rename')}</Button>
                 <Button size="sm" variant="danger" onClick={() => editSystem(draft => takeOutOfForm(draft, key))}>{t('form.leave')}</Button>
               </span>
             </div>
@@ -407,7 +407,7 @@ function FormView({ id, form, members, current, system, editSystem, onChoose }: 
             <Verdict tone="warn" action={(
               <>
                 <Button size="sm" variant="danger" onClick={() => { applyKey(rekey); setRekey(null); }}>{t('card.rekeyApply')}</Button>
-                <Button size="sm" variant="ghost" onClick={() => setRekey(null)}>{t('common:cancel')}</Button>
+                <Button size="sm" onClick={() => setRekey(null)}>{t('common:cancel')}</Button>
               </>
             )}>
               {rekey === 'range' ? t('card.rekeyRange') : t('card.rekeyWords')}
@@ -543,7 +543,7 @@ export function TableCard({ id, table, system, editSystem, usage, opened, onReke
               {t('common:delete')}
             </DangerButton>
           )}
-          {onClose ? <Button size="sm" variant="ghost" title={t('card.closeTitle')} onClick={onClose}>×</Button> : null}
+          {onClose ? <Button size="sm" title={t('card.closeTitle')} onClick={onClose}>×</Button> : null}
         </>
       )}
     >
@@ -617,7 +617,7 @@ export function TableCard({ id, table, system, editSystem, usage, opened, onReke
       {table.form ? (
         <div className="inline inline--tight">
           <span className="faint">{t('form.shared', { name: shared?.label || table.form })}</span>
-          <Button size="sm" variant="ghost" onClick={() => showForm(id)}>{t('form.open')}</Button>
+          <Button size="sm" onClick={() => showForm(id)}>{t('form.open')}</Button>
         </div>
       ) : null}
 
@@ -625,7 +625,7 @@ export function TableCard({ id, table, system, editSystem, usage, opened, onReke
         <Verdict tone="warn" action={(
           <>
             <Button size="sm" variant="danger" onClick={() => { applyKey(rekey); setRekey(null); }}>{t('card.rekeyApply')}</Button>
-            <Button size="sm" variant="ghost" onClick={() => setRekey(null)}>{t('common:cancel')}</Button>
+            <Button size="sm" onClick={() => setRekey(null)}>{t('common:cancel')}</Button>
           </>
         )}>
           {rekey === 'range' ? t('card.rekeyRange') : t('card.rekeyWords')}
@@ -772,7 +772,7 @@ export function TableColumnCard({ id, form, table, column, system, edit, onClose
       formulaHint={single ? t('column.formulaSheets') : book ? t('column.formulaRecords') : t('column.formulaRows')}
       where={`${table.label || id} · ${name}`}
       noun={single ? 'field' : book ? 'prop' : 'column'}
-      sub={<>{whose(table, column, id)}{onOpenTable && !single && !book ? <> <Button size="sm" variant="ghost" onClick={onOpenTable}>{t('column.openTable')}</Button></> : null}</>}
+      sub={<>{whose(table, column, id)}{onOpenTable && !single && !book ? <> <Button size="sm" onClick={onOpenTable}>{t('column.openTable')}</Button></> : null}</>}
       {...(single ? {} : { names: rowNames(system, id) })}
       system={system}
       onChange={patch => (patch.label !== undefined ? rename(patch.label) : set(c => applyPatch(c, patch)))}
@@ -972,11 +972,11 @@ function Rows({ id, table, system, edit, editSystem, picked, onPick, mark, plain
     <div className="stack stack--tight">
       <span className="field__label">{t('rows.title')}</span>
       {tuned.length ? (
-        <Button size="sm" variant="ghost" title={t('rows.ownTitle')}
+        <Button size="sm" title={t('rows.ownTitle')}
           onClick={() => setOwn(!own)}>{showOwn ? t('rows.ownHide') : t('rows.ownShow')}</Button>
       ) : null}
 
-      <SheetGrid id={`table.${id}`} columns={[...gridColumns, ...ownColumns]} tailHead={shared ? null : <span data-guide="add-column"><Button size="sm" variant="ghost" title={t('rows.addColumn')} onClick={addColumn}>+</Button></span>}>
+      <SheetGrid id={`table.${id}`} columns={[...gridColumns, ...ownColumns]} tailHead={shared ? null : <span data-guide="add-column"><Button size="sm" title={t('rows.addColumn')} onClick={addColumn}>+</Button></span>}>
           {rows.map((row, i) => (
             <div key={i} className={`row-line${mark === i ? ' row-line--marked' : ''}`}>
             <RowCells
@@ -1145,9 +1145,9 @@ function RowCells({ tableId, row, at, rowKey, columns, system, edit, setCell, us
       ))}
       {own}
       {users.length ? (
-        <Button size="sm" variant="ghost" disabled title={users.length > 4 ? t('row.usedByMore', { list: users.slice(0, 4).join('; '), n: users.length - 4 }) : t('row.usedBy', { list: users.slice(0, 4).join('; ') })}>×</Button>
+        <Button size="sm" disabled title={users.length > 4 ? t('row.usedByMore', { list: users.slice(0, 4).join('; '), n: users.length - 4 }) : t('row.usedBy', { list: users.slice(0, 4).join('; ') })}>×</Button>
       ) : (
-        <Button size="sm" variant="ghost" title={t('row.remove')} onClick={() => edit(draft => { draft.rows?.splice(at, 1); })}>×</Button>
+        <Button size="sm" title={t('row.remove')} onClick={() => edit(draft => { draft.rows?.splice(at, 1); })}>×</Button>
       )}
     </>
   );

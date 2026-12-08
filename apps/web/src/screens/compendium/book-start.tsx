@@ -140,7 +140,7 @@ export function BookStart() {
     <Page section="book">
       <PageHead crumb={t('page.crumb')} title={t('page.title')} lead={t('page.lead')} actions={
         adding
-          ? <Button onClick={close}>{t('page.close')}</Button>
+          ? <Button variant="secondary" onClick={close}>{t('page.close')}</Button>
           : <Button variant="primary" onClick={() => setAdding(true)}>{t('page.new')}</Button>
       } />
       {trouble ? <Verdict tone="bad">{trouble}</Verdict> : null}
@@ -148,7 +148,7 @@ export function BookStart() {
       {adding && chosen ? (
         <>
           <Verdict tone="ok" action={
-            <Button size="sm" variant="ghost" onClick={() => setChosen(null)}>
+            <Button size="sm" onClick={() => setChosen(null)}>
               {t('start.chooseOther')}
             </Button>
           }>
@@ -195,7 +195,7 @@ export function BookStart() {
           acts={item => (
             <>
               <Button size="sm" disabled={busy} onClick={() => void open(item, false)}>{t('start.open')}</Button>
-              <Button size="sm" variant="ghost" disabled={busy} onClick={() => void open(item, true)}>{t('start.copy')}</Button>
+              <Button size="sm" disabled={busy} onClick={() => void open(item, true)}>{t('start.copy')}</Button>
               {item.mine ? <DangerButton size="sm" onConfirm={() => remove(item)}>{t('common:delete')}</DangerButton> : null}
             </>
           )}

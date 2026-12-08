@@ -99,10 +99,10 @@ export function ColumnSheetFields({ tableId, column, system }: { tableId: string
               )}
             </Field>
             {numeric && byFormula ? (
-              <Button size="sm" variant="ghost" title={t('table.toNumberTitle')}
+              <Button size="sm" title={t('table.toNumberTitle')}
                 onClick={() => { setAsFormula(false); if (isFormulaCell(column.default)) edit(draft => { delete draft.default; }); }}>{t('table.toNumber')}</Button>
             ) : numeric ? (
-              <Button size="sm" variant="ghost" title={t('table.toFormulaTitle')}
+              <Button size="sm" title={t('table.toFormulaTitle')}
                 onClick={() => setAsFormula(true)}>{t('table.toFormula')}</Button>
             ) : null}
           </div>

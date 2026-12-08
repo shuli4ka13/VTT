@@ -167,8 +167,8 @@ export function SceneSection({ room }: { room: RoomState }) {
             <span className="scene__sub">{t('scene.chosen.title')}</span>
             <div className="inline inline--tight">
               <Button size="sm" variant="primary" onClick={() => { send(onlyIn(scene, marks, players)); setMarking(null); }}>{t('scene.chosen.show')}</Button>
-              <Button size="sm" variant="ghost" disabled={marks.size === 0} onClick={() => setMarking(new Set())}>{t('scene.chosen.none')}</Button>
-              <Button size="sm" variant="ghost" onClick={() => setMarking(null)}>{t('scene.chosen.cancel')}</Button>
+              <Button size="sm" disabled={marks.size === 0} onClick={() => setMarking(new Set())}>{t('scene.chosen.none')}</Button>
+              <Button size="sm" onClick={() => setMarking(null)}>{t('scene.chosen.cancel')}</Button>
             </div>
             {markable.map(id => {
               const name = byId.get(id)?.name ?? '';
@@ -206,7 +206,7 @@ export function SceneSection({ room }: { room: RoomState }) {
                   <div className="scene__details">
                     {novel && standable(sheet.id) ? <FrameControls scene={scene} id={sheet.id} name={name} send={send} /> : null}
                     <div className="inline inline--tight">
-                      <Button size="sm" variant="ghost" ariaLabel={t('states.openOf', { name })} onClick={() => aim.setStates(sheet.id)}>{t('states.open')}</Button>
+                      <Button size="sm" ariaLabel={t('states.openOf', { name })} onClick={() => aim.setStates(sheet.id)}>{t('states.open')}</Button>
                     </div>
                   </div>
                 ) : null}
@@ -250,10 +250,10 @@ export function SceneSection({ room }: { room: RoomState }) {
                       <span>{t('scene.hidden')}</span>
                     </label>
                     <div className="inline inline--tight">
-                      <Button size="sm" variant="ghost" ariaLabel={t('states.openOf', { name })} onClick={() => aim.setStates(entry.sheet)}>{t('states.open')}</Button>
-                      <Button size="sm" variant="ghost" ariaLabel={t('scene.up', { name })} disabled={!above} onClick={() => { if (above) send(moveCast(scene, entry.sheet, above.sheet)); }}>↑</Button>
-                      <Button size="sm" variant="ghost" ariaLabel={t('scene.down', { name })} disabled={!below} onClick={() => { if (below) send(moveCast(scene, entry.sheet, below.sheet)); }}>↓</Button>
-                      <Button size="sm" variant="ghost" ariaLabel={t('scene.removeOf', { name })} onClick={() => send(removeCast(scene, entry.sheet))}>{t('scene.remove')}</Button>
+                      <Button size="sm" ariaLabel={t('states.openOf', { name })} onClick={() => aim.setStates(entry.sheet)}>{t('states.open')}</Button>
+                      <Button size="sm" ariaLabel={t('scene.up', { name })} disabled={!above} onClick={() => { if (above) send(moveCast(scene, entry.sheet, above.sheet)); }}>↑</Button>
+                      <Button size="sm" ariaLabel={t('scene.down', { name })} disabled={!below} onClick={() => { if (below) send(moveCast(scene, entry.sheet, below.sheet)); }}>↓</Button>
+                      <Button size="sm" ariaLabel={t('scene.removeOf', { name })} onClick={() => send(removeCast(scene, entry.sheet))}>{t('scene.remove')}</Button>
                     </div>
                   </div>
                 ) : null}
@@ -269,7 +269,7 @@ export function SceneSection({ room }: { room: RoomState }) {
           {reserve.map(sheet => (
             <div key={sheet.id} className="scene__row">
               <span className="scene__who scene__who--plain"><Face sheet={sheet} name={sheet.name ?? ''} className="face--sm" /><span className="scene__name">{sheet.name}</span></span>
-              <Button size="sm" variant="ghost" ariaLabel={t('scene.addOf', { name: sheet.name ?? '' })} onClick={() => send(addCast(scene, sheet.id))}>{t('scene.add')}</Button>
+              <Button size="sm" ariaLabel={t('scene.addOf', { name: sheet.name ?? '' })} onClick={() => send(addCast(scene, sheet.id))}>{t('scene.add')}</Button>
             </div>
           ))}
         </div>

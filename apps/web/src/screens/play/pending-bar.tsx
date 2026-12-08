@@ -43,7 +43,7 @@ export function PendingBar() {
           ? <Trans i18nKey="play:pending.mine" values={{ question: pending.question }} components={{ b: <b /> }} />
           : t('pending.other', { question: pending.question })}
       </span>
-      <Button size="sm" variant={mine ? 'primary' : 'ghost'} onClick={go}>{t('pending.go')}</Button>
+      <Button size="sm" variant={mine ? 'primary' : undefined} onClick={go}>{t('pending.go')}</Button>
     </div>
   );
 }

@@ -53,7 +53,7 @@ function SoloStart({ world, onDone, onError }: { world: WorldSummary; onDone: ()
 
   return (
     <Card>
-      <CardHead title={t('lobby.solo.title', { world: world.title })} actions={<Button size="sm" variant="ghost" onClick={onDone}>{t('lobby.solo.close')}</Button>} />
+      <CardHead title={t('lobby.solo.title', { world: world.title })} actions={<Button size="sm" onClick={onDone}>{t('lobby.solo.close')}</Button>} />
       <div className="stack stack--tight">
         {offer.sheets.length ? (
           <>
@@ -137,7 +137,7 @@ export function Lobby() {
     <Page section="play">
       <PageHead crumb={t('lobby.page.crumb')} title={t('lobby.page.title')} lead={t('lobby.page.lead')} actions={
         <>
-          <Button variant="ghost" onClick={() => navigate('/play/modules')}>{t('app:nav.catalog')}</Button>
+          <Button onClick={() => navigate('/play/modules')}>{t('app:nav.catalog')}</Button>
           <Button onClick={refresh}>{t('lobby.rooms.refresh')}</Button>
         </>
       } />
@@ -192,7 +192,7 @@ export function Lobby() {
               <Empty
                 title={t('lobby.rooms.none')}
                 hint={t('lobby.rooms.noneHint')}
-                action={<Button size="sm" onClick={() => setTab('worlds')}>{t('lobby.tab.worlds')}</Button>}
+                action={<Button variant="secondary" size="sm" onClick={() => setTab('worlds')}>{t('lobby.tab.worlds')}</Button>}
               />
             </Card>
           }
@@ -228,7 +228,7 @@ export function Lobby() {
             <Card className="lobby-list">
               <Empty
                 title={t('lobby.worlds.none')}
-                action={<Button size="sm" onClick={() => setTab('build')}>{t('lobby.tab.build')}</Button>}
+                action={<Button variant="secondary" size="sm" onClick={() => setTab('build')}>{t('lobby.tab.build')}</Button>}
               />
             </Card>
           }

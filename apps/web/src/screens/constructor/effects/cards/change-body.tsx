@@ -326,7 +326,7 @@ export function ChangeBody({ group, context, edit, withNumber, system, onAddPara
         })}
       /> : (
         <div className="inline inline--tight step-retype">
-          <Button size="sm" variant="ghost" title={t('change.retype.title')} onClick={() => setRetyping(true)}>{t('change.retype.label')}</Button>
+          <Button size="sm" title={t('change.retype.title')} onClick={() => setRetyping(true)}>{t('change.retype.label')}</Button>
         </div>
       )}
 

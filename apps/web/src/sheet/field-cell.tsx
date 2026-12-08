@@ -34,7 +34,7 @@ function Cell({ field, system, sheet, reader, onChange: write0, onShift, onRoll,
   const label: ReactNode = missing ? <>{marked}<span className="field__missing">{t(`missing.${missing}`)}</span></> : marked;
   const roll = field.roll && onRoll
     ? (
-      <Button size="sm" title={field.roll.label ?? t('field.check', { label: field.label })} onClick={() => onRoll(field.tag)}>
+      <Button variant="secondary" size="sm" title={field.roll.label ?? t('field.check', { label: field.label })} onClick={() => onRoll(field.tag)}>
         {t('field.roll')}
       </Button>
     )

@@ -82,7 +82,7 @@ export function BuildWorld({ onBuilt, editing, onCancel }: { onBuilt: () => void
         <CardHead
           title={editing ? t('build.edit.title') : t('build.title')}
           sub={editing ? t('build.edit.sub') : t('build.sub')}
-          actions={onCancel ? <Button size="sm" variant="ghost" onClick={onCancel}>{t('build.edit.cancel')}</Button> : undefined}
+          actions={onCancel ? <Button size="sm" onClick={onCancel}>{t('build.edit.cancel')}</Button> : undefined}
         />
 
         {trouble ? <Verdict tone="bad">{trouble}</Verdict> : null}
@@ -110,7 +110,7 @@ export function BuildWorld({ onBuilt, editing, onCancel }: { onBuilt: () => void
         ) : (
           <div className="stack">
             <Verdict tone="ok" action={editing ? undefined : (
-              <Button size="sm" variant="ghost" onClick={() => { setSystem(null); setBooks([]); setChosen([]); }}>
+              <Button size="sm" onClick={() => { setSystem(null); setBooks([]); setChosen([]); }}>
                 {t('build.otherSystem')}
               </Button>
             )}>

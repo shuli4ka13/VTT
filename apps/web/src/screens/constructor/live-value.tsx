@@ -73,7 +73,7 @@ export function LiveValue({ system, compendium, tag, source }: {
           )}
         </div>
       ) : null}
-      {tried ? <div className="inline inline--tight"><Button size="sm" variant="ghost" onClick={() => { setTrial({}); setOpened(null); }}>{t('live.reset')}</Button></div> : null}
+      {tried ? <div className="inline inline--tight"><Button size="sm" onClick={() => { setTrial({}); setOpened(null); }}>{t('live.reset')}</Button></div> : null}
     </div>
   );
 }

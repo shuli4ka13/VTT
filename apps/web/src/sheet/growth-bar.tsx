@@ -57,7 +57,7 @@ export function GrowthBar({ system, sheet, controls }: { system: System; sheet: 
 
   return (
     <div className="grow-bar">
-      <Button size="sm" variant="action" disabled={course.levelNow >= max} onClick={() => ask(course.levelNow + 1)}>{t('grow.up')}</Button>
+      <Button size="sm" variant="secondary" disabled={course.levelNow >= max} onClick={() => ask(course.levelNow + 1)}>{t('grow.up')}</Button>
       <Button size="sm" onClick={() => setSun(true)}>{t('grow.sun')}</Button>
       {open.length ? (
         <button type="button" className="grow-bar__choice" onClick={() => setDrawer({ at: null })} title={t('grow.choiceTitle')}>
@@ -65,7 +65,7 @@ export function GrowthBar({ system, sheet, controls }: { system: System; sheet: 
         </button>
       ) : null}
       <Fold title={t('grow.more')}>
-        <Button size="sm" variant="ghost" disabled={course.levelNow <= min} onClick={() => ask(course.levelNow - 1)}>{t('grow.down')}</Button>
+        <Button size="sm" disabled={course.levelNow <= min} onClick={() => ask(course.levelNow - 1)}>{t('grow.down')}</Button>
       </Fold>
       <Dialog
         open={armed !== null}
@@ -75,7 +75,7 @@ export function GrowthBar({ system, sheet, controls }: { system: System; sheet: 
         footer={(
           <>
             <span className="spacer" />
-            <Button onClick={() => setArmed(null)}>{t('ui:dialog.cancel')}</Button>
+            <Button variant="secondary" onClick={() => setArmed(null)}>{t('ui:dialog.cancel')}</Button>
             <Button variant="primary" onClick={confirm}>{t('grow.yes')}</Button>
           </>
         )}

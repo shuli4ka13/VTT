@@ -202,7 +202,7 @@ export function Button({ children, onClick, onMouseEnter, variant, size, wide, d
   ariaLabel?: string;
   onClick?: () => void;
   onMouseEnter?: () => void;
-  variant?: 'primary' | 'action' | 'quiet' | 'ghost' | 'danger' | 'add';
+  variant?: 'primary' | 'secondary' | 'danger' | 'task' | 'add' | undefined;
   size?: 'sm';
   wide?: boolean;
   disabled?: boolean;
@@ -240,8 +240,8 @@ export function DangerButton({ children, onConfirm, size, title, keep }: {
   return (
     <span className="danger-confirm">
       <Button size={size} variant="danger" onClick={onConfirm}>{keep ? t('danger.withSteps') : t('danger.sure')}</Button>
-      {keep ? <Button size={size} variant="ghost" onClick={keep.run}>{keep.label}</Button> : null}
-      <Button size={size} variant="ghost" onClick={() => setArmed(false)}>{common('cancel')}</Button>
+      {keep ? <Button size={size} onClick={keep.run}>{keep.label}</Button> : null}
+      <Button size={size} onClick={() => setArmed(false)}>{common('cancel')}</Button>
     </span>
   );
 }
@@ -545,7 +545,7 @@ export function Dialog({ open, eyebrow, title, label, sub, onClose, onSave, save
     <>
       {onDelete ? <DangerButton onConfirm={onDelete}>{t('dialog.delete')}</DangerButton> : null}
       <span className="spacer" />
-      <Button onClick={onClose}>{t('dialog.cancel')}</Button>
+      <Button variant="secondary" onClick={onClose}>{t('dialog.cancel')}</Button>
       {onSave ? <Button variant="primary" onClick={onSave}>{saveLabel ?? t('dialog.save')}</Button> : null}
     </>
   ) : null);
@@ -632,7 +632,7 @@ export function Popover({ anchor, open, onClose, title, sub, onMore, more, child
       ) : title ? <h3 className="popover__title">{title}</h3> : null}
       {sub ? <p className="popover__sub">{sub}</p> : null}
       {children}
-      {onMore && !(title && more) ? <Button variant="quiet" onClick={onMore}>{more ?? t('dialog.allSettings')}</Button> : null}
+      {onMore && !(title && more) ? <Button onClick={onMore}>{more ?? t('dialog.allSettings')}</Button> : null}
     </div>,
     document.body,
   );

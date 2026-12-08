@@ -65,7 +65,7 @@ export function Palette({ system, sun, effectId, effect, ray, mode, edit, onSele
   if (collapsed) {
     return (
       <aside className="sun-palette sun-palette--closed" aria-label={t('palette.label')}>
-        <Button size="sm" variant="ghost" title={t('palette.showTitle')} onClick={onToggle}>{t('palette.show')}</Button>
+        <Button size="sm" title={t('palette.showTitle')} onClick={onToggle}>{t('palette.show')}</Button>
       </aside>
     );
   }
@@ -184,7 +184,7 @@ export function Palette({ system, sun, effectId, effect, ray, mode, edit, onSele
     <aside className="sun-palette" aria-label={t('palette.label')}>
       <div className="sun-palette__top">
         <span className="sun-palette__title">{t('palette.title')}</span>
-        <Button size="sm" variant="ghost" title={t('palette.hideTitle')} onClick={onToggle}>{t('palette.hide')}</Button>
+        <Button size="sm" title={t('palette.hideTitle')} onClick={onToggle}>{t('palette.hide')}</Button>
       </div>
       <input
         type="search"

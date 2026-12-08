@@ -94,8 +94,8 @@ export function TagsField({ system, value, onChange, known = [], templates = [],
             onChange={setDraft}
             onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); commit(); } }}
           />
-          <Button size="sm" variant="ghost" disabled={!draft.trim()} onClick={commit}>{t('tags.add')}</Button>
-          <Button size="sm" variant="ghost" onClick={() => { setDraft(''); setTyping(null); }}>{t('common:cancel')}</Button>
+          <Button size="sm" disabled={!draft.trim()} onClick={commit}>{t('tags.add')}</Button>
+          <Button size="sm" onClick={() => { setDraft(''); setTyping(null); }}>{t('common:cancel')}</Button>
         </>
       ) : (
         <AddCombo

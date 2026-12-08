@@ -231,8 +231,8 @@ export function Dock(props: DockProps) {
                   <SheetDrawer slot="form" open onClose={close} title={sel.label}>{claimFold}{body}</SheetDrawer>
                 ),
               })}
-              {!asked && claimable.length ? <Button size="sm" variant="ghost" onClick={() => setMore(true)}>{t('table.dock.more')}</Button> : null}
-              <Button size="sm" variant="ghost" ariaLabel={t('table.dock.unselect')} onClick={() => { setSelected(null); setMore(false); setDocked(false); }}>×</Button>
+              {!asked && claimable.length ? <Button size="sm" onClick={() => setMore(true)}>{t('table.dock.more')}</Button> : null}
+              <Button size="sm" ariaLabel={t('table.dock.unselect')} onClick={() => { setSelected(null); setMore(false); setDocked(false); }}>×</Button>
             </div>
             {!asked ? (
               <SheetDrawer slot="form" open={more} onClose={() => setMore(false)} title={sel.label}>{claimRows}</SheetDrawer>
@@ -241,8 +241,8 @@ export function Dock(props: DockProps) {
         ) : null}
         <SheetDrawer slot="form" open={docked && Boolean(sender)} onClose={() => setDocked(false)} title={t('table.dock.label')}>
           <div className="inline inline--tight">
-            {sender && targets.some(sheet => sheet.id === sender.id) ? null : <Button size="sm" variant="ghost" onClick={onSelf}>{t('table.actions.self')}</Button>}
-            <Button size="sm" variant="ghost" onClick={onClear}>{t('table.actions.clear')}</Button>
+            {sender && targets.some(sheet => sheet.id === sender.id) ? null : <Button size="sm" onClick={onSelf}>{t('table.actions.self')}</Button>}
+            <Button size="sm" onClick={onClear}>{t('table.actions.clear')}</Button>
           </div>
           {secretRow}
           {available.length === 0 ? (listed.failed ? <Verdict tone="bad">{listed.failed}</Verdict> : <span className="faint">{t('table.actions.none')}</span>) : withGroups(
@@ -250,7 +250,7 @@ export function Dock(props: DockProps) {
               {(group?.actions ?? []).map(action => (
                 <Button
                   key={action.id}
-                  variant={unpaid.has(action.id) ? 'ghost' : 'primary'}
+                  variant={unpaid.has(action.id) ? undefined : 'primary'}
                   onClick={() => { setSelected(action.id); setMore(false); setDocked(false); }}
                 >
                   {action.label}
@@ -283,8 +283,8 @@ export function Dock(props: DockProps) {
           title={t('table.actions.acts', { name: sender.name })}
           badge={targets.length ? targetChips(repeating) : <span className="faint">{t('table.actions.noTargets')}</span>}
           actions={<>
-            {targets.some(sheet => sheet.id === sender.id) ? null : <Button size="sm" variant="ghost" onClick={onSelf}>{t('table.actions.self')}</Button>}
-            <Button size="sm" variant="ghost" onClick={onClear}>{t('table.actions.clear')}</Button>
+            {targets.some(sheet => sheet.id === sender.id) ? null : <Button size="sm" onClick={onSelf}>{t('table.actions.self')}</Button>}
+            <Button size="sm" onClick={onClear}>{t('table.actions.clear')}</Button>
           </>}
         />
         {claimable.length && available.length ? (

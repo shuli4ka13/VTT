@@ -57,7 +57,7 @@ export function FilesPanel({ manifest, onUploaded, onRemove, ready }: {
             <div key={asset.path} className="workshop__line">
               <span className="workshop__file-name">{asset.path}</span>
               <span className="faint">{t(`assetType.${asset.type}`)}{asset.hash ? '' : ` · ${t('files.notSent')}`}</span>
-              <span className="workshop__line-end"><Button size="sm" variant="ghost" onClick={() => onRemove(asset.path)}>{t('remove')}</Button></span>
+              <span className="workshop__line-end"><Button size="sm" onClick={() => onRemove(asset.path)}>{t('remove')}</Button></span>
             </div>
           ))}
         </div>
@@ -65,7 +65,7 @@ export function FilesPanel({ manifest, onUploaded, onRemove, ready }: {
       <div className="inline">
         <input ref={input} type="file" multiple hidden data-testid="file-input" disabled={!ready || busy}
           onChange={event => void take([...(event.target.files ?? [])])} />
-        <Button disabled={!ready || busy} onClick={() => input.current?.click()}>{busy ? t('files.sending') : t('files.add')}</Button>
+        <Button variant="secondary" disabled={!ready || busy} onClick={() => input.current?.click()}>{busy ? t('files.sending') : t('files.add')}</Button>
         {ready ? null : <span className="faint">{t('files.saveFirst')}</span>}
       </div>
     </Card>

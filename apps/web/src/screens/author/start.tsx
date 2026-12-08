@@ -235,7 +235,7 @@ export function SystemStart() {
       {mode === 'blank' ? (
         <Card>
           <CardHead title={t('naming.title')} sub={t('naming.sub')}
-            actions={<Button size="sm" variant="ghost" onClick={() => setMode(null)}>{t('common:cancel')}</Button>} />
+            actions={<Button size="sm" onClick={() => setMode(null)}>{t('common:cancel')}</Button>} />
           <div className="gate__form">
             <Input value={title} onChange={setTitle} autoFocus
               onKeyDown={e => { if (e.key === 'Enter' && title.trim()) void start(title.trim()); }} />
@@ -279,13 +279,13 @@ export function SystemStart() {
             <Button variant="primary" disabled={busy} onClick={() => void start(carry.title, carry.system, carry)}>
               {busy ? t('creating') : t('carry.make')}
             </Button>
-            <Button variant="ghost" disabled={busy} onClick={() => setCarry(null)}>{t('common:cancel')}</Button>
+            <Button disabled={busy} onClick={() => setCarry(null)}>{t('common:cancel')}</Button>
           </div>
         </Card>
       ) : mode === 'copy' ? (
         <>
           <CardHead title={t('list.copyTitle')} sub={t('list.copyHint')}
-            actions={<Button size="sm" variant="ghost" onClick={() => setMode(null)}>{t('list.back')}</Button>} />
+            actions={<Button size="sm" onClick={() => setMode(null)}>{t('list.back')}</Button>} />
           <FindTable
             items={systems} columns={columns} rowKey={item => item.id} count={count} placeholder={t('list.find')}
             initial={{ key: 'changed', dir: 'desc' }} busy={busy} empty={loaded ? noSystems : null}
@@ -293,7 +293,7 @@ export function SystemStart() {
             groupOf={item => kinOf(item.authorName, item.mine === true || (Boolean(me) && item.authorName === me))}
             acts={item => (
               <>
-                <Button size="sm" variant="ghost" disabled={busy} onClick={() => void look(item)}>{t('act.view')}</Button>
+                <Button size="sm" disabled={busy} onClick={() => void look(item)}>{t('act.view')}</Button>
                 <Button size="sm" disabled={busy} onClick={() => void copyFrom(item)}>{t('act.copy')}</Button>
               </>
             )}

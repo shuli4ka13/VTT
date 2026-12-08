@@ -155,8 +155,8 @@ describe('док действий', () => {
     const names = box.getAllByRole('button').map(node => node.textContent).filter(text => /^(Меч|Закрыться|Щит)/.test(text ?? ''));
     expect(names).toEqual(['Меч · Удар', 'Щит · Закрыться']);
     const button = box.getByRole('button', { name: /^Меч/ });
-    expect(button.className).toContain('btn--ghost');
-    expect(box.getByRole('button', { name: /^Щит/ }).className).not.toContain('btn--ghost');
+    expect(button.className).not.toContain('btn--primary');
+    expect(box.getByRole('button', { name: /^Щит/ }).className).toContain('btn--primary');
     fireEvent.click(button);
     expect(screen.getByText(/действие на этом ходу уже потрачено/)).toBeTruthy();
     fireEvent.click(token('Мирра'));

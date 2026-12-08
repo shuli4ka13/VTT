@@ -188,7 +188,7 @@ export function HandlerCard({ id, index, handler, system, edit, onRemove, startO
       <CardHead
         title={t('handler.title', { n: index + 1, sentence })}
         actions={<>
-          <Button size="sm" variant="ghost" ariaLabel={t('common:fold.collapse', { name: t('handler.when', { sentence }) })} onClick={() => setOpen(false)}>{t('common:collapse')}</Button>
+          <Button size="sm" ariaLabel={t('common:fold.collapse', { name: t('handler.when', { sentence }) })} onClick={() => setOpen(false)}>{t('common:collapse')}</Button>
           <DangerButton size="sm" onConfirm={onRemove}>{t('common:delete')}</DangerButton>
         </>}
       />

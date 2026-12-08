@@ -40,7 +40,7 @@ export function ViewingStrip() {
       action={
         <span className="inline inline--tight">
           <Button size="sm" variant="primary" disabled={busy} onClick={() => void copy()}>{busy ? t('view.copying') : t('view.copy')}</Button>
-          <Button size="sm" variant="ghost" disabled={busy} onClick={close}>{t('view.close')}</Button>
+          <Button size="sm" disabled={busy} onClick={close}>{t('view.close')}</Button>
         </span>
       }
     >

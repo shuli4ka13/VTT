@@ -114,7 +114,7 @@ function StepRows({ system, editSystem }: { system: System; editSystem: EditSyst
           })}
         </tbody>
       </table>
-      <Button size="sm" variant="ghost" onClick={add}>{t('health.addStep')}</Button>
+      <Button size="sm" onClick={add}>{t('health.addStep')}</Button>
     </div>
   );
 }
@@ -162,7 +162,7 @@ export function HealthSection({ system, editSystem }: { system: System; editSyst
                 const state = own.find(column => column.kind === 'effect')?.key;
                 draft.health.steps = { table: next, from, ...(state ? { state } : {}) };
               })} />
-            {steps ? null : <Button size="sm" variant="ghost" onClick={() => editSystem(addStepTable)}>{t('health.addTable')}</Button>}
+            {steps ? null : <Button size="sm" onClick={() => editSystem(addStepTable)}>{t('health.addTable')}</Button>}
           </SettingRow>
           {steps ? <StepRows system={system} editSystem={editSystem} /> : null}
           {steps ? (

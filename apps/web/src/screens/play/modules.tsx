@@ -50,10 +50,10 @@ export function SettingRow({ setting, manifest, room, value, onChange, bad }: {
       const step = setting.step ?? 1;
       control = (
         <span className="inline inline--tight">
-          <Button size="sm" variant="ghost" ariaLabel={t('modules.minus')} onClick={() => onChange(now - step)}>−</Button>
+          <Button size="sm" ariaLabel={t('modules.minus')} onClick={() => onChange(now - step)}>−</Button>
           <input className="input" type="number" aria-label={name} value={String(now)} min={setting.min} max={setting.max} step={step}
             onChange={e => { const n = Number(e.target.value); onChange(e.target.value.trim() === '' || !Number.isFinite(n) ? undefined : n); }} />
-          <Button size="sm" variant="ghost" ariaLabel={t('modules.plus')} onClick={() => onChange(now + step)}>+</Button>
+          <Button size="sm" ariaLabel={t('modules.plus')} onClick={() => onChange(now + step)}>+</Button>
         </span>
       );
       break;
@@ -199,7 +199,7 @@ function Enabled({ use, room, scope, readOnly, keep, dropped }: { use: Use; room
         <div className="inline inline--tight">
           {manifest && scoped(manifest, scope).length ? <Button size="sm" onClick={save}>{t('modules.save')}</Button> : null}
           {newer ? <Button size="sm" variant="primary" onClick={() => { setSent(true); tableSocket.setModule(room.id, use.id, newer, scope); }}>{t('modules.update', { version: newer })}</Button> : null}
-          {keep ? null : <Button size="sm" variant="ghost" onClick={() => { setSent(true); tableSocket.setModule(room.id, use.id, null, scope); }}>{t('modules.remove')}</Button>}
+          {keep ? null : <Button size="sm" onClick={() => { setSent(true); tableSocket.setModule(room.id, use.id, null, scope); }}>{t('modules.remove')}</Button>}
         </div>
       ) : null}
       {sent && error ? <Verdict tone="bad">{error}</Verdict> : null}
@@ -269,7 +269,7 @@ function Picker({ room, scope, first, onClose }: { room: RoomState; scope: Scope
     <div className="stack stack--tight modules__picker">
       <div className="inline inline--tight">
         <input className="input" value={text} aria-label={t('modules.search')} placeholder={t('modules.search')} onChange={e => setText(e.target.value)} />
-        <Button size="sm" variant="ghost" onClick={onClose}>{t('modules.close')}</Button>
+        <Button size="sm" onClick={onClose}>{t('modules.close')}</Button>
       </div>
       <div className="inline inline--tight" role="group" aria-label={t('modules.point')}>
         <Chip active={!point} onClick={() => setPoint('')}>{t('modules.allPoints')}</Chip>

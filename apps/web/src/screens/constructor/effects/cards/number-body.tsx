@@ -73,7 +73,7 @@ export function NumberBody({ step, context, edit, onAddParam, takenNames }: {
       </BodyRow>
       {onAddParam ? unknown.map(found => (
         <Button
-          key={found} size="sm" variant="ghost"
+          key={found} size="sm"
           onClick={() => { onAddParam(found, 'number', found); }}
         >{t('takeParam', { name: found })}</Button>
       )) : null}

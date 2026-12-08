@@ -105,7 +105,7 @@ export function GuideLayer({ mode = 'system' }: { mode?: WorkMode }) {
   if (!note) return null;
   return (
     <div className="guide">
-      <Verdict tone="warn" action={<Button size="sm" variant="ghost" onClick={dismiss}>{t('ok')}</Button>}>{note}</Verdict>
+      <Verdict tone="warn" action={<Button size="sm" onClick={dismiss}>{t('ok')}</Button>}>{note}</Verdict>
     </div>
   );
 }
@@ -154,7 +154,7 @@ function FinishCard({ id }: { id: string }) {
         <div className="guide__actions">
           {next ? <Button size="sm" variant="primary" onClick={() => void useGuide.getState().start(next.id)}>{t('finish.next', { title: next.title })}</Button> : null}
           <span className="spacer" />
-          <Button size="sm" variant={next ? 'ghost' : 'primary'} onClick={() => useGuide.getState().closeFinish()}>{t('finish.close')}</Button>
+          <Button size="sm" variant={next ? undefined : 'primary'} onClick={() => useGuide.getState().closeFinish()}>{t('finish.close')}</Button>
         </div>
       </Card>
     </div>
@@ -238,7 +238,7 @@ function LessonCard() {
         ) : (
           <Card className="guide__card">
             <CardHead title={lesson.title} sub={`${where} · ${place.title}`}
-              actions={<Button size="sm" variant="ghost" title={t('card.foldTitle')} onClick={() => fold(true)}>{t('common:collapse')}</Button>} />
+              actions={<Button size="sm" title={t('card.foldTitle')} onClick={() => fold(true)}>{t('common:collapse')}</Button>} />
             <div className="guide__progress" aria-hidden><span className="guide__progress-bar" style={{ width: `${Math.round(((index + 1) / lesson.steps.length) * 100)}%` }} /></div>
             {step.lead ? <p className="guide__lead">{step.lead}</p> : null}
             {index === 0 && lesson.start ? <p className="guide__lead">{t('card.start', { text: lesson.start })}</p> : null}
@@ -262,8 +262,8 @@ function LessonCard() {
             {hint ? <Fold key={hint} title={step.alone ? t('card.hintAlone') : t('card.hintStuck')}><p className="guide__hint">{hint}</p></Fold> : null}
             {note ? <Verdict tone="bad">{note}</Verdict> : null}
             <div className="guide__actions">
-              <Button size="sm" variant="ghost" disabled={index === 0} onClick={() => go(index - 1)}>{t('card.back')}</Button>
-              <Button size="sm" variant="ghost" title={t('card.exitTitle')} onClick={() => void exit()}>{t('card.exit')}</Button>
+              <Button size="sm" disabled={index === 0} onClick={() => go(index - 1)}>{t('card.back')}</Button>
+              <Button size="sm" title={t('card.exitTitle')} onClick={() => void exit()}>{t('card.exit')}</Button>
               <span className="spacer" />
               {free ? <Button size="sm" variant="primary" onClick={next}>{last ? t('card.end') : t('card.next')}</Button> : null}
             </div>
@@ -292,7 +292,7 @@ export function GuideButton({ mode = 'system' }: { mode?: WorkMode }) {
 
   return (
     <>
-      <Button size="sm" title={running ? t('button.runningTitle') : t('button.title')}
+      <Button title={running ? t('button.runningTitle') : t('button.title')}
         onClick={() => (running ? useGuide.getState().fold(!folded) : setOpen(true))}>
         {running ? t('button.running', { title: running.title }) : t('button.label')}
       </Button>
@@ -304,10 +304,10 @@ export function GuideButton({ mode = 'system' }: { mode?: WorkMode }) {
             const was = passed.includes(lesson.id);
             const from = started[lesson.id];
             const actions = from === undefined
-              ? <Button size="sm" variant={was ? 'ghost' : 'primary'} onClick={() => void begin(lesson.id, false)}>{was ? t('drawer.again') : t('drawer.begin')}</Button>
+              ? <Button size="sm" variant={was ? undefined : 'primary'} onClick={() => void begin(lesson.id, false)}>{was ? t('drawer.again') : t('drawer.begin')}</Button>
               : <>
                 <Button size="sm" variant="primary" onClick={() => void begin(lesson.id, false)}>{t('drawer.resume')}</Button>
-                <Button size="sm" variant="ghost" onClick={() => void begin(lesson.id, true)}>{t('drawer.restart')}</Button>
+                <Button size="sm" onClick={() => void begin(lesson.id, true)}>{t('drawer.restart')}</Button>
               </>;
             const tags = <>
               {was ? <span className="tag tag--done guide-lesson__tag">{t('drawer.passed')}</span> : null}

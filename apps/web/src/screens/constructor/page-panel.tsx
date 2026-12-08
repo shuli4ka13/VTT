@@ -52,7 +52,7 @@ export function PagePanel({ name, system }: { name: string; system: System }) {
             if (!clean || clean === pageLabel(system, name) || pages.some(other => other.key !== name && pageLabel(system, other.key) === clean)) return;
             editSystem(draft => labelPage(draft, name, clean));
           }} />}
-        actions={<Button size="sm" variant="ghost" onClick={() => pick({ activePage: null })}>×</Button>} />
+        actions={<Button size="sm" onClick={() => pick({ activePage: null })}>×</Button>} />
       <label className="inline inline--tight">
         <input type="checkbox" checked={page.top === true} onChange={event => editSystem(draft => setTop(draft, name, event.currentTarget.checked))} />
         {t('page.aboveTabs')}

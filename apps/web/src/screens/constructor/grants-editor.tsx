@@ -28,7 +28,7 @@ export function GrantsEditor(props: Props) {
   const options = Object.entries(system.effects)
     .filter(([key, effect]) => key !== except && !called.has(key) && !(hanging && isPipeline(effect)))
     .map(([key, effect]) => ({ value: key, label: effect.label || key, group: isPipeline(effect) ? t('grants.buttons') : t('grants.rules') }));
-  const create = onCreate ? <Button size="sm" variant="ghost" onClick={onCreate}>{createLabel ?? t('grants.create')}</Button> : null;
+  const create = onCreate ? <Button size="sm" onClick={onCreate}>{createLabel ?? t('grants.create')}</Button> : null;
   if (!options.length && !(value ?? []).length) {
     return (
       <div className="inline inline--tight">

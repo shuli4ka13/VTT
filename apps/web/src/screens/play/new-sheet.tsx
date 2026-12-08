@@ -38,7 +38,7 @@ export function NewSheet({ room, kind, label, ariaLabel, inline }: { room: RoomS
   const mine = room.members.find(member => member.userId === me);
   if (room.solo || choices.length === 0 || (mine?.role !== 'gm' && mine?.sheetId)) return null;
   const close = () => setOpen(false);
-  const trigger = <Button size="sm" variant="ghost" ariaLabel={ariaLabel} onClick={() => setOpen(true)}>{label}</Button>;
+  const trigger = <Button size="sm" ariaLabel={ariaLabel} onClick={() => setOpen(true)}>{label}</Button>;
   const button = inline ? <span className="new-sheet__plus">{trigger}</span> : <div>{trigger}</div>;
   if (!open) return button;
   const form = <Form room={room} me={me} choices={choices} start={kind} onDone={close} closeOnCreate={narrow} />;
@@ -129,7 +129,7 @@ function Form({ room, me, choices, start, onDone, closeOnCreate }: {
       ) : null}
       {tried && error ? <Verdict tone="bad">{error}</Verdict> : null}
       <div className="new-sheet__foot">
-        <Button size="sm" variant="ghost" onClick={onDone}>{t('table.newSheet.done')}</Button>
+        <Button size="sm" onClick={onDone}>{t('table.newSheet.done')}</Button>
         <Button size="sm" variant="primary" disabled={!name.trim() || waiting} onClick={create}>{t('table.newSheet.create')}</Button>
       </div>
     </div>

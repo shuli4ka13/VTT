@@ -80,7 +80,7 @@ function Control({ def, value, ctx, set }: { def: FieldDef; value: unknown; ctx:
           {list.map((one, at) => (
             <div key={at} className="inline">
               <FilePick value={one} kind={def.assets ?? 'any'} ctx={ctx} onChange={next => set(list.map((was, i) => (i === at ? next : was)))} />
-              <Button size="sm" variant="ghost" onClick={() => set(list.filter((_, i) => i !== at))}>{t('remove')}</Button>
+              <Button size="sm" onClick={() => set(list.filter((_, i) => i !== at))}>{t('remove')}</Button>
             </div>
           ))}
           <div><Button size="sm" onClick={() => set([...list, ''])}>{t('addFile')}</Button></div>
@@ -102,7 +102,7 @@ function Control({ def, value, ctx, set }: { def: FieldDef; value: unknown; ctx:
             <div key={at} className="inline">
               <Input value={name} onChange={text => write(rows.map((row, i) => (i === at ? [text, row[1]] : row)))} />
               <FilePick value={file} kind={def.assets ?? 'any'} ctx={ctx} onChange={next => write(rows.map((row, i) => (i === at ? [row[0], next] : row)))} />
-              <Button size="sm" variant="ghost" onClick={() => write(rows.filter((_, i) => i !== at))}>{t('remove')}</Button>
+              <Button size="sm" onClick={() => write(rows.filter((_, i) => i !== at))}>{t('remove')}</Button>
             </div>
           ))}
           <div><Button size="sm" onClick={() => write([...rows, [`n${rows.length + 1}`, '']])}>{t('addIcon')}</Button></div>

@@ -64,7 +64,7 @@ export function GateScreen() {
             </button>
           </div>
 
-          <Button size="sm" variant="ghost" onClick={leave}>{t('switchName')}</Button>
+          <Button size="sm" onClick={leave}>{t('switchName')}</Button>
         </>
       ) : (
         <>

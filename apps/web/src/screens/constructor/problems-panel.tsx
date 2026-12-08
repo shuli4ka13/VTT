@@ -44,11 +44,11 @@ export function ProblemsButton() {
   return (
     <>
       <Button
-        size="sm"
         variant={errors ? 'danger' : undefined}
         onClick={() => setOpen(!open)}
         title={errors ? t('problems.errorsTip') : t('problems.warningsTip')}
       >
+        <span className={`btn__dot${errors ? ' btn__dot--bad' : warnings ? ' btn__dot--warn' : ''}`} aria-hidden />
         {problemsWord(errors, warnings)}
       </Button>
       {open ? (

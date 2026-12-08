@@ -94,7 +94,7 @@ export function AddendPick({ source, system, effect, context, where, dieOnly, on
         <SlotFormula value={source.count} label={t('addend.count.label')} where={t('addend.count.where', { where })} placeholder={t('addend.count.placeholder')} system={system} context={context}
           onSet={text => onChange(it => { if (text) it.count = { expr: text }; else delete it.count; })} />
       ) : null}
-      {dieMode && !counted && !counting ? <Button size="sm" variant="ghost" onClick={() => setCounting(true)}>{t('addend.count.add')}</Button> : null}
+      {dieMode && !counted && !counting ? <Button size="sm" onClick={() => setCounting(true)}>{t('addend.count.add')}</Button> : null}
       {dieMode ? (
         <Select label={t('addend.sign.label')} value={source.minus === true ? 'minus' : ''} options={[['', t('addend.sign.plus')], ['minus', t('addend.sign.minus')]] as const}
           onChange={next => onChange(it => { if (next === 'minus') it.minus = true; else delete it.minus; })} />

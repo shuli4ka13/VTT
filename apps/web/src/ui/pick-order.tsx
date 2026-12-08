@@ -37,8 +37,8 @@ export function PickOrder({ keys, chosen, labelOf, onChange, extra, note, groups
       <div className="pick__bar">
         {keys.length > SEARCH_FROM ? <Input value={query} onChange={setQuery} placeholder={t('pickOrder.search')} /> : null}
         <div className="pick__acts">
-          <Button size="sm" variant="ghost" disabled={!rest.length} onClick={() => onChange(marked(rest))}>{t('pickOrder.all')}</Button>
-          <Button size="sm" variant="ghost" disabled={!shown.length} onClick={() => onChange([])}>{t('pickOrder.none')}</Button>
+          <Button size="sm" disabled={!rest.length} onClick={() => onChange(marked(rest))}>{t('pickOrder.all')}</Button>
+          <Button size="sm" disabled={!shown.length} onClick={() => onChange([])}>{t('pickOrder.none')}</Button>
           {pickable.length ? (
             <Select<string> label={t('pickOrder.groupAria')} value=""
               options={[['', t('pickOrder.group')], ...pickable.map((group, at) => [String(at), group.title] as const)]}

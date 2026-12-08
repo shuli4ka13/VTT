@@ -149,12 +149,12 @@ export function ActionForm({ system, compendium, actor, targets = [], actionId, 
 
   const pending = blocked ?? soft ?? null;
   const waiver = (why: string | null) => (canWaive && why
-    ? <Button size="sm" variant="ghost" disabled={disabled} onClick={() => send(true)}>{t('form.waive')}</Button>
+    ? <Button size="sm" disabled={disabled} onClick={() => send(true)}>{t('form.waive')}</Button>
     : null);
 
   if (!asked.length) {
     return <>
-      <Button variant={soft ? 'ghost' : 'primary'} disabled={disabled || Boolean(blocked) || over} onClick={() => send()} onMouseEnter={guess} title={pending ?? tip ?? ahead ?? undefined}>{label}</Button>
+      <Button variant={soft ? undefined : 'primary'} disabled={disabled || Boolean(blocked) || over} onClick={() => send()} onMouseEnter={guess} title={pending ?? tip ?? ahead ?? undefined}>{label}</Button>
       {waiver(pending)}
       {count}
     </>;
@@ -164,7 +164,7 @@ export function ActionForm({ system, compendium, actor, targets = [], actionId, 
     return (
       <>
         <Button
-          variant={soft ? 'ghost' : 'primary'} disabled={disabled || Boolean(blocked) || over}
+          variant={soft ? undefined : 'primary'} disabled={disabled || Boolean(blocked) || over}
           title={blocked ?? soft ?? t('form.willAsk', { list: asked.map(p => p.label ?? p.key).join(', ') })}
           onClick={() => setOpen(true)}
         >
@@ -184,7 +184,7 @@ export function ActionForm({ system, compendium, actor, targets = [], actionId, 
     <div className="stack stack--tight action-form">
       <div className="inline inline--tight">
         <span className="field__label spacer">{t('form.beforeRoll', { label: heading ?? label })}</span>
-        <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>{t('common:collapse')}</Button>
+        <Button size="sm" onClick={() => setOpen(false)}>{t('common:collapse')}</Button>
       </div>
       {asked.map(param => {
         const base = param.label ?? param.key;
@@ -218,7 +218,7 @@ export function ActionForm({ system, compendium, actor, targets = [], actionId, 
       {count}
       <div className="inline inline--tight">
         {ahead ? <span className="action-forecast">{ahead}</span> : null}
-        <Button variant={unpaid && !hard ? 'ghost' : 'primary'} disabled={disabled || hard || over} onClick={() => send()} onMouseEnter={guess} title={unpaid ?? tip ?? undefined}>{label}</Button>
+        <Button variant={unpaid && !hard ? undefined : 'primary'} disabled={disabled || hard || over} onClick={() => send()} onMouseEnter={guess} title={unpaid ?? tip ?? undefined}>{label}</Button>
         {waiver(unpaid)}
       </div>
     </div>

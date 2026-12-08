@@ -141,7 +141,7 @@ export function useModifierRows({ system, modifiers, onEdit, editSystem, table, 
           <CardHead
             title={modifier.kind === 'value' ? t('mod.title.value') : t('mod.title.call')}
             actions={<>
-              <Button size="sm" variant="ghost" ariaLabel={t('common:fold.collapse', { name: modifierSentence(system, modifier, table) })} onClick={() => closeAt(index)}>{t('common:collapse')}</Button>
+              <Button size="sm" ariaLabel={t('common:fold.collapse', { name: modifierSentence(system, modifier, table) })} onClick={() => closeAt(index)}>{t('common:collapse')}</Button>
               <DangerButton size="sm" onConfirm={() => { closeAt(index); onEdit(draft => { draft.splice(index, 1); }); }}>{t('common:delete')}</DangerButton>
             </>}
           />

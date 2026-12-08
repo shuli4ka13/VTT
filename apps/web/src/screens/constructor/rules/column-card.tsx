@@ -182,7 +182,7 @@ export function ColumnCard({ column, kinds, tables, rowsOf, many, formulaHint, w
         actions={<>
           {onDelete ? <DangerButton size="sm" onConfirm={onDelete}>{t('common:delete')}</DangerButton>
             : <Button size="sm" variant="danger" disabled title={t('column.inUse')}>{t('common:delete')}</Button>}
-          <Button size="sm" variant="ghost" title={t('common:collapse')} onClick={onClose}>×</Button>
+          <Button size="sm" title={t('common:collapse')} onClick={onClose}>×</Button>
         </>}
       />
       {body}

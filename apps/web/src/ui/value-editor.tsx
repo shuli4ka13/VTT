@@ -166,7 +166,7 @@ function TableCell({ form, system, value, blank, tools, onChange }: {
         }}
       />
       {tools && value && system.tables?.[value] ? (
-        <Button size="sm" variant="ghost" onClick={() => tools.open(value)}>{t('value.openTable')}</Button>
+        <Button size="sm" onClick={() => tools.open(value)}>{t('value.openTable')}</Button>
       ) : null}
     </div>
   );

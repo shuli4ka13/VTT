@@ -219,7 +219,7 @@ function DiceComposer({ dice, onEdit, driven = false, system }: {
 
             {many ? (
               <Button
-                size="sm" variant="ghost" title={t('dice.dropPart')}
+                size="sm" title={t('dice.dropPart')}
                 onClick={() => onEdit(list => {
                   list.splice(i, 1);
                   if (list.length === 1) { delete list[0]!.name; delete list[0]!.label; }
@@ -233,7 +233,7 @@ function DiceComposer({ dice, onEdit, driven = false, system }: {
       })}
 
       <Button
-        size="sm" variant="ghost"
+        size="sm"
         title={t('dice.addPartTitle')}
         onClick={() => onEdit(list => {
           if (list.length === 1) {

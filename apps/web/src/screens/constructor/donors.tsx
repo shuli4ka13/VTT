@@ -118,7 +118,7 @@ export function FreshNote() {
     <div className="fresh">
       <div className="fresh__head">
         <span><Trans i18nKey="records:donors.added" values={{ label: fresh.label }} components={{ b: <b /> }} /></span>
-        <Button size="sm" variant="ghost" onClick={undoFresh}>{t('donors.undo')}</Button>
+        <Button size="sm" onClick={undoFresh}>{t('donors.undo')}</Button>
       </div>
       <Fold title={t('donors.came')} count={fresh.added.length}>
         <div className="stack stack--tight">

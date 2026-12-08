@@ -85,7 +85,7 @@ export function ButtonEditor({ binding, system, recordKind: ownKind, kindId, onE
         </Field>
         <div className="button-head__actions">
           {effect ? (
-            <Button size="sm" variant="ghost" title={t('button.open')}
+            <Button size="sm" title={t('button.open')}
               onClick={() => useWorld.getState().pick({ activeTab: 'effects', activeEffectId: binding.effect, activeStepIndex: null })}>
               {t('button.openLabel')}
             </Button>
@@ -118,7 +118,7 @@ export function ButtonEditor({ binding, system, recordKind: ownKind, kindId, onE
           />
         </div>
       ) : (
-        <Button size="sm" variant="ghost" title={t('button.ifTitle')} onClick={() => setMore(true)}>{t('common:more')}</Button>
+        <Button size="sm" title={t('button.ifTitle')} onClick={() => setMore(true)}>{t('common:more')}</Button>
       )}
     </Card>
   );

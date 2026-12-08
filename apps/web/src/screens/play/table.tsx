@@ -226,7 +226,7 @@ function useParts(room: RoomState, aim: Aim, narrow: boolean): Parts {
             <span className="sheet-peek__kind">{t('table.peek.kind')}</span>
             {peekPlayer ? <span className="sheet-peek__who">{t('table.peek.plays', { name: peekPlayer })}</span> : null}
             <span className="spacer" />
-            <Button size="sm" variant="ghost" ariaLabel={t('table.peek.close')} onClick={peekClose}>×</Button>
+            <Button size="sm" ariaLabel={t('table.peek.close')} onClick={peekClose}>×</Button>
           </div>
           <div className="sheet-peek__body"><SheetPeek room={room} sheet={peekSheet} /></div>
           <div className="sheet-peek__foot">
@@ -381,7 +381,7 @@ function WideTable({ room, parts }: { room: RoomState; parts: Parts }) {
                 {parts.view}
                 <LangSwitch />
                 <Button size="sm" onClick={() => setOpen(true)}>{t('table.settings.open')}</Button>
-                <Button size="sm" variant="ghost" onClick={parts.leave}>{t('table.leave')}</Button>
+                <Button size="sm" onClick={parts.leave}>{t('table.leave')}</Button>
               </div>
               {parts.scene}
             </>
@@ -420,7 +420,7 @@ function TableSettings({ parts, onClose }: { parts: Parts; onClose: () => void }
           <h2 className="table-settings__title">{t('table.settings.title')}</h2>
           {parts.gm ? <span className="faint">{t('table.settings.gmOnly')}</span> : null}
           <span className="spacer" />
-          <Button size="sm" variant="ghost" aria-label={t('table.settings.close')} onClick={onClose}>×</Button>
+          <Button size="sm" aria-label={t('table.settings.close')} onClick={onClose}>×</Button>
         </div>
         <Badges items={items.map(({ key, label }) => ({ key, label }))} value={shown?.key ?? 'modules'} onChange={setAt} label={t('table.settings.title')}>
           <div className="stack stack--tight table-settings__body">{shown?.body}</div>

@@ -171,8 +171,8 @@ export function FlowActions({ onUp, onDown, onDelete, onKeep, extra, deleteLabel
       {extra}
       {onUp || onDown ? (
         <>
-          <Button size="sm" variant="ghost" title={up} disabled={!onUp} onClick={onUp}>↑</Button>
-          <Button size="sm" variant="ghost" title={down} disabled={!onDown} onClick={onDown}>↓</Button>
+          <Button size="sm" title={up} disabled={!onUp} onClick={onUp}>↑</Button>
+          <Button size="sm" title={down} disabled={!onDown} onClick={onDown}>↓</Button>
         </>
       ) : null}
       {onDelete ? <DangerButton size="sm" onConfirm={onDelete} keep={onKeep ? { label: t('actions.keep'), run: onKeep } : undefined}>{deleteLabel ?? t('common:delete')}</DangerButton> : null}

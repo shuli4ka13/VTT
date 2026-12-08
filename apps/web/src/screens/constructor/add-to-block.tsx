@@ -91,7 +91,7 @@ export function AddToBlock({ name, system, look, onOpen }: { name: string; syste
   return (
     <>
       <button type="button" ref={setAnchor}
-        className={look === 'bar' ? 'block-bar__btn' : look === 'tab' ? 'block-part-tab' : 'btn btn--ghost btn--sm'}
+        className={look === 'bar' ? 'block-bar__btn' : look === 'tab' ? 'block-part-tab' : 'btn btn--secondary btn--sm'}
         aria-haspopup="dialog" aria-expanded={shown}
         onClick={() => { setView('menu'); setShown(on => !on); }}>
         {look === 'tab' ? t('win.moreTable') : <>{t('addTo.button')} <span aria-hidden>▾</span></>}
@@ -197,7 +197,7 @@ function DraftField({ name, onField }: { name: string; onField?: ((tag: string) 
         <Select<string> label={t('addTo.draft.kind')} value={kind} options={FIELD_KINDS} onChange={setKind} />
       </div>
       <div className="add-draft__foot">
-        <Button size="sm" variant="ghost" onClick={clear}>{t('addTo.draft.cancel')}</Button>
+        <Button size="sm" onClick={clear}>{t('addTo.draft.cancel')}</Button>
         <Button size="sm" variant="primary" disabled={!clean} onClick={make}>{t('addTo.draft.create')}</Button>
       </div>
     </div>
@@ -242,12 +242,12 @@ function DraftTable({ name }: { name: string }) {
           ))}
           <Input value={column} onChange={setColumn} placeholder={t('addTo.draft.columnName')}
             onKeyDown={event => { if (event.key === 'Enter') { event.stopPropagation(); add(); } }} />
-          <Button size="sm" variant="ghost" disabled={!column.trim()} onClick={add}>{t('addTo.draft.addColumn')}</Button>
+          <Button size="sm" disabled={!column.trim()} onClick={add}>{t('addTo.draft.addColumn')}</Button>
         </div>
       </div>
       <span className="faint">{t('addTo.draft.note')}</span>
       <div className="add-draft__foot">
-        <Button size="sm" variant="ghost" onClick={clear}>{t('addTo.draft.cancel')}</Button>
+        <Button size="sm" onClick={clear}>{t('addTo.draft.cancel')}</Button>
         <Button size="sm" variant="primary" disabled={!clean} onClick={make}>{t('addTo.draft.create')}</Button>
       </div>
     </div>

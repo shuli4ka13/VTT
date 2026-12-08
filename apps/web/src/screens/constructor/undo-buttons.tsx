@@ -23,7 +23,7 @@ export function UndoButtons() {
   const t = useT('constructor');
   const { canUndo, canRedo } = useEditHistory();
   return <span className="worldbar__undo">
-    <Button size="sm" variant="ghost" title={t('bar.undoTitle')} disabled={!canUndo} onClick={() => { undoEdit(); }}>{t('bar.undo')}</Button>
-    <Button size="sm" variant="ghost" title={t('bar.redoTitle')} disabled={!canRedo} onClick={() => { redoEdit(); }}>{t('bar.redo')}</Button>
+    <Button size="sm" title={t('bar.undoTitle')} disabled={!canUndo} onClick={() => { undoEdit(); }}>{t('bar.undo')}</Button>
+    <Button size="sm" title={t('bar.redoTitle')} disabled={!canRedo} onClick={() => { redoEdit(); }}>{t('bar.redo')}</Button>
   </span>;
 }

@@ -79,8 +79,8 @@ export function CombatBar({ room, onError }: { room: RoomState; onError: (messag
       </span>
     ) : null,
     may('scene') ? <Button key="scene" size="sm" disabled={waiting} title={why} onClick={() => send('scene')}>{t('combat.scene')}</Button> : null,
-    !fighting && heard.has('short-rest') && may('short-rest') ? <Button key="short" size="sm" variant="ghost" disabled={waiting} title={why} onClick={() => send('short-rest')}>{t('combat.shortRest')}</Button> : null,
-    !fighting && heard.has('long-rest') && may('long-rest') ? <Button key="long" size="sm" variant="ghost" disabled={waiting} title={why} onClick={() => send('long-rest')}>{t('combat.longRest')}</Button> : null,
+    !fighting && heard.has('short-rest') && may('short-rest') ? <Button key="short" size="sm" disabled={waiting} title={why} onClick={() => send('short-rest')}>{t('combat.shortRest')}</Button> : null,
+    !fighting && heard.has('long-rest') && may('long-rest') ? <Button key="long" size="sm" disabled={waiting} title={why} onClick={() => send('long-rest')}>{t('combat.longRest')}</Button> : null,
   ].filter(Boolean);
   const rare = tools.length ? tools : null;
 
@@ -160,7 +160,7 @@ function StartDialog({ room, onClose, onStart }: {
       sub={mode === 'roll' ? t('combat.startRollSub') : t('combat.startOrderSub')}
       footer={
         <>
-          <Button onClick={onClose}>{t('combat.cancel')}</Button>
+          <Button variant="secondary" onClick={onClose}>{t('combat.cancel')}</Button>
           <span className="spacer" />
           <Button variant="primary" disabled={!chosen.length} onClick={go}>
             {mode === 'roll' ? t('combat.rollAndStart') : t('combat.startInOrder')}
@@ -184,8 +184,8 @@ function StartDialog({ room, onClose, onStart }: {
             key={row.id} on={row.on} name={row.name} tag={tagOf(row.id)} onFlip={() => flip(row.id)}
             extra={mode === 'order' ? (
               <span className="inline inline--tight pick-list__move">
-                <Button size="sm" variant="ghost" disabled={at === 0} ariaLabel={t('combat.up', { name: row.name })} onClick={() => move(at, -1)}>↑</Button>
-                <Button size="sm" variant="ghost" disabled={at === rows.length - 1} ariaLabel={t('combat.down', { name: row.name })} onClick={() => move(at, 1)}>↓</Button>
+                <Button size="sm" disabled={at === 0} ariaLabel={t('combat.up', { name: row.name })} onClick={() => move(at, -1)}>↑</Button>
+                <Button size="sm" disabled={at === rows.length - 1} ariaLabel={t('combat.down', { name: row.name })} onClick={() => move(at, 1)}>↓</Button>
               </span>
             ) : undefined}
           />
@@ -213,7 +213,7 @@ function PickDialog({ room, title, sub, sheets, go, onClose, onPick }: {
       open title={title} sub={sub} onClose={onClose}
       footer={
         <>
-          <Button onClick={onClose}>{t('combat.cancel')}</Button>
+          <Button variant="secondary" onClick={onClose}>{t('combat.cancel')}</Button>
           <span className="spacer" />
           <Button variant="primary" disabled={!picked.length} onClick={() => onPick(sheets.map(([id]) => id).filter(id => picked.includes(id)))}>{go}</Button>
         </>

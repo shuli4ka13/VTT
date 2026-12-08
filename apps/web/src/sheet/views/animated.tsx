@@ -21,8 +21,8 @@ export function Animated(props: ViewProps) {
       <Lottie src={src} frame={frames[at]!} className="v-animated__art" onFail={() => setFailed(src)} />
       {onChange ? (
         <>
-          <button type="button" className="btn btn--ghost btn--sm" aria-label="−" disabled={(now ?? min) <= min} onClick={() => step(-1)}>−</button>
-          <button type="button" className="btn btn--ghost btn--sm" aria-label="+" disabled={(now ?? min) >= max} onClick={() => step(1)}>+</button>
+          <button type="button" className="btn btn--sm" aria-label="−" disabled={(now ?? min) <= min} onClick={() => step(-1)}>−</button>
+          <button type="button" className="btn btn--sm" aria-label="+" disabled={(now ?? min) >= max} onClick={() => step(1)}>+</button>
         </>
       ) : null}
       <span className="v-count">{now ?? '—'}/{max}</span>

@@ -25,6 +25,7 @@
   },
   "copyPlan": {
     "short": "The copy is waiting ({{n}})",
+    "word": "The copy is waiting",
     "run": "The copy is waiting: publish compendiums ({{books}}) and build worlds ({{worlds}})",
     "done": "Compendiums published, worlds built — they are in the world list"
   },

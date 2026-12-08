@@ -126,7 +126,7 @@ function NarrowSheets({ room }: { room: RoomState }) {
       <Columns main={{
         body: (
           <>
-            {gm ? <div><Button size="sm" variant="ghost" onClick={() => pickSheet(null)}>{t('shell.sheets.back')}</Button></div> : null}
+            {gm ? <div><Button size="sm" onClick={() => pickSheet(null)}>{t('shell.sheets.back')}</Button></div> : null}
             <SheetBody key={shown.id} room={room} sheet={shown} />
             {rest.length ? <SidePanel room={room} sheet={shown} lists={rest} /> : null}
             <BarSpace />
@@ -205,7 +205,7 @@ function SoloSheet({ room }: { room: RoomState }) {
         body: (
           <>
             <div className="solo-head">
-              <Button size="sm" variant="quiet" onClick={leave}>{`← ${t('sheet.solo.back')}`}</Button>
+              <Button size="sm" onClick={leave}>{`← ${t('sheet.solo.back')}`}</Button>
               <div className="solo-head__title">
                 <b>{ts('solo.title', { name: room.title })}</b>
                 <span className="faint">{ts('solo.sub')}</span>
@@ -403,7 +403,7 @@ function ClaimRow({ room, sheet }: { room: RoomState; sheet: Sheet }) {
     return (
       <div className="inline inline--tight">
         <Chip active>{t('sheet.claim.yours')}</Chip>
-        <Button size="sm" variant="ghost" onClick={() => tableSocket.claimSheet(room.id, null)}>{t('sheet.claim.release')}</Button>
+        <Button variant="secondary" size="sm" onClick={() => tableSocket.claimSheet(room.id, null)}>{t('sheet.claim.release')}</Button>
       </div>
     );
   }
@@ -412,7 +412,7 @@ function ClaimRow({ room, sheet }: { room: RoomState; sheet: Sheet }) {
   return (
     <div className="inline inline--tight">
       <span className="faint">{t('sheet.claim.free')}</span>
-      <Button size="sm" onClick={() => tableSocket.claimSheet(room.id, sheet.id)}>{t('sheet.claim.take')}</Button>
+      <Button variant="secondary" size="sm" onClick={() => tableSocket.claimSheet(room.id, sheet.id)}>{t('sheet.claim.take')}</Button>
     </div>
   );
 }
@@ -509,7 +509,7 @@ function useSheetPieces(room: RoomState, sheet: Sheet): { hangingNow: ReactNode;
   const hangList = hangable(system, sheet);
 
   const hangOpen = (
-    <Button size="sm" variant="ghost" ariaLabel={t('states.openOf', { name: sheet.name ?? sheet.id })} onClick={() => aim.setStates(sheet.id, true)}>{t('states.open')}</Button>
+    <Button size="sm" ariaLabel={t('states.openOf', { name: sheet.name ?? sheet.id })} onClick={() => aim.setStates(sheet.id, true)}>{t('states.open')}</Button>
   );
   const hangFold = hangList.length || (sheet.effects ?? []).length ? hangOpen : null;
   const hangingNow = hangFold ? (

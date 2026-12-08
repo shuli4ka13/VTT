@@ -75,7 +75,7 @@ export function BoundFormula({ value, onChange, system, where, table, names, pla
           onCommit={next => onChange(boundOf(next))}
         />
       ) : <NumberBound value={text} placeholder={hint} onChange={onChange} />}
-      <Button size="sm" variant="ghost" disabled={formula && !plain} title={formula && !plain ? t('bound.numberTip') : undefined}
+      <Button size="sm" disabled={formula && !plain} title={formula && !plain ? t('bound.numberTip') : undefined}
         onClick={() => setFormula(!formula)}>{formula ? t('bound.asNumber') : t('bound.asFormula')}</Button>
     </div>
   );

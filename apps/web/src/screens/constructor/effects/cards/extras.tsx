@@ -44,7 +44,7 @@ export function Extras({ items, fold = false }: { items: Extra[]; fold?: boolean
           <div className="inline inline--tight">
             {rest.map(item => (
               <Button
-                key={item.key} size="sm" variant="ghost"
+                key={item.key} size="sm"
                 onClick={() => { setOpened([...opened, item.key]); item.add(); }}
               >
                 + {item.label}
