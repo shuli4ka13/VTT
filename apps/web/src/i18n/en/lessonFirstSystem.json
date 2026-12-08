@@ -33,8 +33,8 @@
   "block": {
     "lead": "A system is the rules of your game. In this lesson we will build a hero with hit points and armor class and a “Strike”: on a hit it takes 5 hit points off the target. The lesson runs on a practice copy — your system does not change.",
     "say": "Create a “Combat” block on the sheet.",
-    "open": "Above the sheet press “blocks and sheet types”.",
-    "add": "In “Sheets” press “+ block”.",
+    "open": "Above the sheet press “Blocks” — the block outline opens on the left.",
+    "add": "In “Blocks” on the left press “+ block” — the new block’s window opens.",
     "name": "Type the name “Combat” and press Enter.",
     "result": "The “Combat” block is on the sheet."
   },
@@ -82,8 +82,8 @@
   },
   "everyone": {
     "say": "So that every hero has “Strike”, on the “Sheet” tab, in the “What it gives all sheets” section, add “Strike”.",
-    "open": "Above the sheet press “blocks and sheet types”.",
-    "all": "In “Sheets” press “all blocks”: the section is shown only on it.",
+    "open": "Above the sheet press “Blocks” — the block outline opens on the left.",
+    "all": "At the bottom of “Blocks” click the rule count after “Gives every sheet”.",
     "pick": "In “What it gives all sheets” choose “Strike”.",
     "result": "The “Strike” button is on every hero."
   },

@@ -20,7 +20,8 @@ describe('таблица прямо на листе', () => {
 
   it('«+ таблица» в блоке заводит таблицу своей у каждого листа, ставит её в блок и открывает тот же редактор таблицы; название не закрывает его', () => {
     renderOpen(<SheetTab />);
-    press('блоки и типы листов');
+    press('Блоки');
+    press(/^Характеристики/);
     press('+ таблица');
 
     const made = () => Object.entries(useWorld.getState().system.tables ?? {}).filter(([, table]) => table.shape !== 'single');
@@ -60,7 +61,8 @@ describe('таблица прямо на листе', () => {
 
   it('строки таблицы на листе становятся полями героя; подпись таблицы в блоке открывает её редактор', () => {
     renderOpen(<SheetTab />);
-    press('блоки и типы листов');
+    press('Блоки');
+    press(/^Характеристики/);
     press('+ таблица');
     const row = screen.getByPlaceholderText('как зовётся строка');
     fireEvent.change(row, { target: { value: 'сила' } });
@@ -70,7 +72,9 @@ describe('таблица прямо на листе', () => {
 
     fireEvent.click(screen.getByTitle('закрыть таблицу'));
     expect(useWorld.getState().activeSheetTable).toBeNull();
-    press('новая таблица:');
+    press(/^Характеристики/);
+    press('Все настройки');
+    press(/^Открыть таблицу/);
     expect(useWorld.getState().activeSheetTable).not.toBeNull();
   });
 

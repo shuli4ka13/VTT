@@ -17,8 +17,8 @@ export const templates: Lesson = lazyLesson('templates', words => {
   const RANK = t('lessonTemplates:name.rank');
   const PRESET = t('lessonTemplates:name.preset');
   const CARD = t('records:sheetKind.fields.title');
-  const SHEETS = t('rolls:character.title');
-  const KINDS = t('sheetTab:tab.viewKinds');
+  const SHEETS = t('sheetTab:outline.title');
+  const KINDS = t('sheetTab:strip.blocks');
   const TARGET = t('fields:mod.target');
   const HOW = t('fields:mod.how');
   const AMOUNT = t('fields:mod.amount');

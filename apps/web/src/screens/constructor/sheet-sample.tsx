@@ -142,6 +142,35 @@ export function SampleSwitches({ mode, system }: { mode: SampleMode; system: Sys
   );
 }
 
+export function SampleOptions({ mode, system }: { mode: SampleMode; system: System }) {
+  const t = useT('sheetTab');
+  const narrow = useNarrow();
+  const kinds = sheetKinds(system);
+  return (
+    <div className="look-pop">
+      <span className="look-pop__label">{t('strip.who')}</span>
+      <Segmented value={mode.who} onChange={mode.setWho}
+        options={[{ key: 'author', label: t('preview.who.author') }, { key: 'player', label: t('preview.who.player') }, { key: 'gm', label: t('preview.who.gm') }]} />
+      {narrow ? null : (
+        <>
+          <span className="look-pop__label">{t('strip.size')}</span>
+          <Segmented value={mode.size} onChange={mode.setSize}
+            options={[{ key: 'desktop', label: t('preview.desktopLow') }, { key: 'phone', label: t('preview.phoneLow') }]} />
+        </>
+      )}
+      {kinds.length ? (
+        <>
+          <span className="look-pop__label">{t('strip.kind')}</span>
+          <Select label={t('sample.sheetKind')} value={mode.of}
+            options={[['', t('sample.allBlocks')], ...kinds.map(([key, k]) => [key, k.label ?? key] as const)] as never}
+            onChange={mode.setOf} />
+        </>
+      ) : null}
+      <p className="look-pop__note">{t('strip.note')}</p>
+    </div>
+  );
+}
+
 export function SheetSample({ system, picked, onPick, onPickBlock, onPickRow, mode: given, author }: {
   system: System; picked?: string | null; onPick?: (tag: string, block?: string) => void;
   onPickBlock?: (name: string) => void; onPickRow?: (table: string, row: string) => void;

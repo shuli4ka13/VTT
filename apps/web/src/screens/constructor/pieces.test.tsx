@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { screen, fireEvent, cleanup, within, act } from '@testing-library/react';
+import { screen, fireEvent, cleanup, within } from '@testing-library/react';
 import { renderOpen } from '../../testing/render-open.tsx';
 import { pickCombo, comboOptions } from '../../testing/cards.ts';
 import { useWorld, emptySystem } from '../../store/world.ts';
@@ -112,14 +112,16 @@ describe('вид поля на листе выбирается в констру
     expect(screen.queryByText(/не хватает: максимум/)).toBeNull();
   });
 
-  it('в «блоках и типах листов» редактор поля открывается окном, а не в общем списке', () => {
+  it('поле на образце листа открывается окном, а не встраивается в лист: короткое «Вид поля», по «Свойства поля →» — полное', () => {
     renderOpen(<SheetTab />);
-    fireEvent.click(screen.getByRole('button', { name: 'блоки и типы листов' }));
-    act(() => { useWorld.setState(state => ({ ...state, activeFieldTag: null })); });
-    fireEvent.click(screen.getAllByRole('button', { name: 'Хиты' }).find(b => !b.closest('[role="dialog"]'))!);
-    const dialog = screen.getByRole('dialog');
-    expect(dialog.querySelector('[role="radiogroup"][aria-label="Вид"]')).toBeTruthy();
-    expect([...document.querySelectorAll('[role="radiogroup"][aria-label="Вид"]')].filter(el => !el.closest('[role="dialog"]'))).toEqual([]);
+    const outside = () => [...document.querySelectorAll('[role="radiogroup"]')].filter(el => !el.closest('[role="dialog"]'));
+    expect(within(pop()).getByRole('radio', { name: 'Крупно' })).toBeTruthy();
+    expect(pop().closest('[role="dialog"]')).toBeTruthy();
+    expect(outside()).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Свойства поля →' }));
+    const full = screen.getByRole('radiogroup', { name: 'Вид' });
+    expect(full.closest('[role="dialog"]')).toBeTruthy();
+    expect(outside()).toEqual([]);
   });
 
   it('посчитанному полю предлагают только виды показа', () => {

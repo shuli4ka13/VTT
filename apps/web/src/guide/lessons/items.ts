@@ -20,9 +20,8 @@ export const items: Lesson = lazyLesson('items', words => {
   const BOOKS = t('records:list.head');
   const LIBRARY = t('effects:tab.library');
   const BACK = t('effects:overview.back');
-  const SHEETS = t('rolls:character.title');
-  const ALL_BLOCKS = t('rolls:character.allBlocks');
-  const GRANTS = t('rolls:character.grantsTitle');
+  const BLOCKS = t('sheetTab:strip.blocks');
+  const GRANTS = t('sheetTab:outline.grantsTitle');
   const AMOUNT = t('stepCards:change.amount.label');
 
   const strike = (view: View) => effectBy(view.system, STRIKE);
@@ -114,8 +113,8 @@ export const items: Lesson = lazyLesson('items', words => {
         tab: 'sheet',
         say: t('lessonItems:given.say'),
         at: [
-          { at: { text: t('sheetTab:tab.viewKinds') }, say: t('lessonItems:given.kinds'), done: () => visible({ text: ALL_BLOCKS, in: SHEETS }), maybe: true },
-          { at: { text: ALL_BLOCKS, in: SHEETS }, say: t('lessonItems:given.all'), done: () => visible({ field: GRANTS }), maybe: true },
+          { at: { text: BLOCKS }, say: t('lessonItems:given.kinds'), done: () => visible({ guide: 'grants' }), maybe: true },
+          { at: { guide: 'grants' }, say: t('lessonItems:given.all'), done: () => visible({ field: GRANTS }), maybe: true },
           { at: { field: GRANTS }, say: t('lessonItems:given.remove') },
         ],
         done: view => {

@@ -102,12 +102,21 @@ export function PageBar({ system, onSettings }: { system: System; onSettings?: (
   const activePage = useWorld(s => s.activePage);
   const activeBlock = useWorld(s => s.activeBlock);
   const pages = pagesOf(system);
-  const tabs = [...pages.filter(page => page.top), ...pages.filter(page => !page.top)];
-  const shown = (activeBlock ? pageOfBlock(system, activeBlock) : activePage) ?? tabs.find(page => !page.top)?.key ?? tabs[0]?.key;
+  const top = pages.find(page => page.top);
+  const tabs = pages.filter(page => !page.top);
+  const shown = (activeBlock ? pageOfBlock(system, activeBlock) : activePage) ?? tabs[0]?.key ?? top?.key;
   const drag = useDragList((key, to, after) => editSystem(draft => movePage(draft, key, to, after)), 'x');
-  if (tabs.length < 2) return null;
+  if (pages.length < 2) return null;
+  const open = (key: string, on: boolean) => { if (on && onSettings) onSettings(); else pick({ ...OPEN_PAGE, activePage: key }); };
   return (
     <div className="page-tabs">
+      {top ? (
+        <button type="button" className={`page-chip${top.key === shown ? ' page-chip--on' : ''}`} aria-pressed={top.key === shown}
+          title={top.key === shown && onSettings ? t('page.settings', { name: pageLabel(system, top.key) }) : undefined}
+          onClick={() => open(top.key, top.key === shown)}>
+          {t('page.chip', { name: pageLabel(system, top.key) })}
+        </button>
+      ) : null}
       <div className="tabs" role="tablist" aria-label={t('page.order')}>
         {tabs.map(page => {
           const on = page.key === shown;
@@ -117,8 +126,8 @@ export function PageBar({ system, onSettings }: { system: System; onSettings?: (
               className={`tabs__item${drag.mark(page.key)}`}
               title={on && onSettings ? t('page.settings', { name }) : undefined}
               {...drag.props(page.key)}
-              onClick={() => { if (on && onSettings) onSettings(); else pick({ ...OPEN_PAGE, activePage: page.key }); }}>
-              {page.top ? t('page.barTop', { name }) : name}
+              onClick={() => open(page.key, on)}>
+              {name}
             </button>
           );
         })}

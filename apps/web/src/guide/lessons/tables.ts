@@ -31,12 +31,11 @@ export const tables: Lesson = lazyLesson('tables', words => {
   const COMBAT = t('lessonTables:name.combat');
   const ARMOR = t('lessonTables:name.armor');
   const VALUE = t('records:table.column.value');
-  const SHEETS = t('rolls:character.title');
-  const ADD_BLOCK = t('rolls:character.addBlock');
-  const ADD_TABLE = t('rolls:character.addTable');
+  const SHEETS = t('sheetTab:outline.title');
+  const ADD_BLOCK = t('sheetTab:outline.add');
+  const ADD_TABLE = t('sheetTab:block.addTable');
   const ADD_ROW = t('tables:rows.add');
-  const KINDS = t('sheetTab:tab.viewKinds');
-  const SAMPLE = t('sheetTab:tab.viewSample');
+  const KINDS = t('sheetTab:strip.blocks');
   const ALL = t('ui:dialog.allSettings');
   const PROPS = t('sheetTab:view.props');
   const NAME_BLOCK = t('common:name.block');
@@ -105,8 +104,8 @@ export const tables: Lesson = lazyLesson('tables', words => {
     return names.every(name => rows.some(row => rowIs(row, name)));
   };
 
-  const sampleShown = (): boolean =>
-    [...document.querySelectorAll('.segmented__item[aria-pressed="true"], .sheet-sub__link[aria-pressed="true"]')].some(el => same(el.textContent, SAMPLE));
+  const outlineShown = (): boolean => Boolean(document.querySelector('.outline'));
+  const OPEN_TABLE = (name: string) => t('sheetTab:row.openTable', { name });
 
   const kindsFirst: Move = { at: { text: KINDS }, say: t('lessonTables:kindsFirst'), done: () => visible({ text: ADD_BLOCK, in: SHEETS }), maybe: true };
 
@@ -114,7 +113,7 @@ export const tables: Lesson = lazyLesson('tables', words => {
     [...document.querySelectorAll<HTMLInputElement>(`input[placeholder="${NAME_TABLE}"]`)].some(el => same(el.value, name));
 
   const tableOpened = (name: string): Move => ({
-    at: [{ text: `${name}:` }, { text: name, in: SHEETS }, { text: KINDS }],
+    at: [{ text: OPEN_TABLE(name) }, { text: name, in: SHEETS }, { text: KINDS }],
     say: t('lessonTables:opened', { name }),
     done: () => openTable(name),
     maybe: true,
@@ -177,7 +176,7 @@ export const tables: Lesson = lazyLesson('tables', words => {
         tab: 'sheet',
         say: t('lessonTables:table.say'),
         at: [
-          { at: { text: ADD_TABLE, in: STATS }, say: t('lessonTables:table.add'), done: view => placedIn(view, STATS) },
+          { at: { text: ADD_TABLE }, say: t('lessonTables:table.add'), done: view => placedIn(view, STATS) },
           { at: { input: NAME_TABLE }, say: t('lessonTables:table.name') },
         ],
         via: [{ text: STATS, in: SHEETS }, { text: KINDS }],
@@ -242,8 +241,8 @@ export const tables: Lesson = lazyLesson('tables', words => {
         chapter: HERO,
         tab: 'sheet',
         say: t('lessonTables:sample.say'),
-        at: { text: SAMPLE },
-        done: view => view.tab === 'sheet' && sampleShown(),
+        at: { text: KINDS },
+        done: view => view.tab === 'sheet' && !outlineShown(),
         result: () => t('lessonTables:sample.result'),
       },
       {
@@ -289,7 +288,7 @@ export const tables: Lesson = lazyLesson('tables', words => {
           kindsFirst,
           { at: { text: ADD_BLOCK, in: SHEETS }, say: t('lessonTables:block.add'), done: view => (view.system.blocks ?? []).length > 2 },
           { at: { input: NAME_BLOCK }, say: t('lessonTables:skills.blockName'), done: view => Boolean(blockNamed(view, SKILLS)) },
-          { at: { text: ADD_TABLE, in: SKILLS }, say: t('lessonTables:skills.add'), done: view => placedIn(view, SKILLS) },
+          { at: { text: ADD_TABLE }, say: t('lessonTables:skills.add'), done: view => placedIn(view, SKILLS) },
           { at: { input: NAME_TABLE }, say: t('lessonTables:skills.tableName'), done: view => Boolean(skills(view)) },
           { at: { input: NAME_ROW }, say: t('lessonTables:skills.row') },
         ],

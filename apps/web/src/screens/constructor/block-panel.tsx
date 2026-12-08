@@ -7,6 +7,7 @@ import { blockNames, blockLabel, labelBlock, pageLabel, onSheet, rowKeyOf, field
 import type { System, SheetBlock, SheetPart, SheetList } from '@vtt/schema';
 import { useT, t } from '../../i18n/author.ts';
 import './block-panel.css';
+import { addSheetField, addSheetTable } from './rules/character-section.tsx';
 
 export const SHEET_TABLE = 'list';
 
@@ -179,7 +180,7 @@ function Line({ label, tip, children }: { label: string; tip?: string | undefine
   );
 }
 
-export function BlockPanel({ name, system }: { name: string; system: System }) {
+export function BlockPanel({ name, system, onField }: { name: string; system: System; onField?: (tag: string) => void }) {
   const t = useT('sheetTab');
   const editSystem = useWorld(s => s.editSystem);
   const pick = useWorld(s => s.pick);
@@ -242,6 +243,11 @@ export function BlockPanel({ name, system }: { name: string; system: System }) {
                 options={tables.map(([id, label]) => [id, label] as const)}
                 onChange={next => choose(next, index)} />
             </Line>
+            {single ? null : (
+              <Button size="sm" variant="ghost" onClick={() => pick({ activeSheetTable: part.table, activeBlock: null, activeFieldTag: null, activeColumn: null, activeRow: null })}>
+                {t('row.openTable', { name: table?.label || part.table })}
+              </Button>
+            )}
             <span className="block-part__head">{t('block.columns')}</span>
             <PickOrder keys={pickable} chosen={chosen}
               labelOf={key => columns.find(c => c.key === key)?.label || key}
@@ -395,6 +401,8 @@ export function BlockPanel({ name, system }: { name: string; system: System }) {
         </Verdict>
       ) : null}
       <div className="inline inline--tight">
+        <Button size="sm" variant="ghost" title={t('block.addFieldTitle')} onClick={() => { const tag = addSheetField(system, editSystem, pick, name); onField?.(tag); }}>{t('block.addField')}</Button>
+        <Button size="sm" variant="ghost" title={t('block.addTableTitle')} onClick={() => addSheetTable(system, editSystem, pick, name)}>{t('block.addTable')}</Button>
         <Select<string> label={t('block.add.aria')} value=""
           options={[['', t('block.add.option')], ...tables.map(([id, label]) => [id, label] as const)]}
           onChange={id => { if (id) choose(id); }} />

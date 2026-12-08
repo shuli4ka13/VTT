@@ -3,8 +3,9 @@ import { Columns } from '../../ui/layout.tsx';
 import { Button, DangerButton, Card, Dialog, Popover, AddDashed } from '../../ui/primitives.tsx';
 import { takesBounds } from '../../sheet/views/index.tsx';
 import { DonorPalette } from './donors.tsx';
-import { CharacterSection, addSheetBlock, addSheetField } from './rules/character-section.tsx';
-import { blockLabel, pageLabel, cellHead, setWidth, widthWords, GRID } from '@vtt/engine';
+import { addSheetBlock, addSheetField } from './rules/character-section.tsx';
+import { BlockOutline } from './block-outline.tsx';
+import { blockLabel, pageLabel, pageOfBlock, cellHead, setWidth, widthWords, GRID } from '@vtt/engine';
 import { removeBlock } from './block-panel.tsx';
 import { FieldViewPop } from './field-view-pop.tsx';
 import { useState, useRef, useEffect, Fragment } from 'react';
@@ -16,14 +17,18 @@ import { BlockPanel } from './block-panel.tsx';
 import { PagePanel, PageBar, PageAdd } from './page-panel.tsx';
 import { ThingPanel } from './thing-panel.tsx';
 import { RowPanel } from './row-panel.tsx';
-import { SheetSample, SampleSwitches, useSampleMode } from './sheet-sample.tsx';
+import { SheetSample, SampleOptions, useSampleMode } from './sheet-sample.tsx';
+import type { SampleMode } from './sheet-sample.tsx';
 import type { System } from '@vtt/schema';
-import { fieldOf, rowKeyOf, isSingle, tableColumnsOf } from '@vtt/engine';
+import { fieldOf, fieldsOf, rowKeyOf, isSingle, tableColumnsOf } from '@vtt/engine';
 import type { Field as FieldModel } from '@vtt/engine';
 import { instanceOf, columnAddress } from './instance.ts';
 import type { InstanceKind } from './instance.ts';
 import { useT } from '../../i18n/author.ts';
 import { useNarrow } from '../../ui/narrow.ts';
+
+const fieldOfBlock = (system: System, name: string): boolean =>
+  fieldsOf(system).some(field => (field.placements ?? []).some(place => place.group === name));
 
 const CLOSED = { activeFieldTag: null, activeBlock: null, activeThing: null, activeRow: null, activeColumn: null, activeSheetTable: null } as const;
 
@@ -49,27 +54,48 @@ export function SheetTab() {
   const activeSheetTable = useWorld(s => s.activeSheetTable);
   const tableOpen = Boolean(activeSheetTable && system.tables?.[activeSheetTable]);
   const kindPicked = useWorld(s => s.activeSheetKind);
-  const [view, setView] = useState<'sample' | 'kinds'>(kindPicked ? 'kinds' : 'sample');
+  const [outline, setOutline] = useState(Boolean(kindPicked));
+  const [viewOpen, setViewOpen] = useState(false);
+  const [viewAnchor, setViewAnchor] = useState<HTMLElement | null>(null);
   const [full, setFull] = useState<string | null>(null);
   const [pageSettings, setPageSettings] = useState(false);
   const [adding, setAdding] = useState<'empty' | 'ready' | null>(null);
-  const mode = useSampleMode();
+  const local = useSampleMode();
+  const mode: SampleMode = { ...local, of: kindPicked ?? '', setOf: key => pick({ activeSheetKind: key || null }) };
   const activeIn = useWorld(s => s.activeIn);
-  const usage = useUsage();
   const narrow = useNarrow();
   const [, setTick] = useState(0);
   useEffect(() => { setTick(n => n + 1); }, [activeTag, activeBlock, system]);
-  useEffect(() => { if (!activeTag) setFull(null); }, [activeTag]);
+  const [seenTag, setSeenTag] = useState(activeTag);
+  if (seenTag !== activeTag) {
+    setSeenTag(activeTag);
+    setFull(now => (!activeTag ? null : now && !now.startsWith('block:') && now !== activeTag ? activeTag : now));
+  }
   useEffect(() => { if (!activePage) setPageSettings(false); }, [activePage]);
+  useEffect(() => {
+    if (!activeBlock) return;
+    [...document.querySelectorAll<HTMLElement>('[data-slot]')].find(el => el.dataset.slot === activeBlock)?.scrollIntoView?.({ block: 'nearest' });
+  }, [activeBlock]);
   useEffect(() => {
     if (narrow && activeTag) document.querySelector('.sheet-pick--on')?.scrollIntoView?.({ block: 'nearest' });
   }, [narrow, activeTag]);
 
+  const pickFromOutline = (name: string) => {
+    setFull(null);
+    const page = system.pages?.length ? pageOfBlock(system, name) : undefined;
+    pick({ activeBlock: name, activeThing: null, activeFieldTag: null, activeColumn: null, activeRow: null, activeSheetTable: null, ...(page ? { activePage: page } : {}) });
+    if (narrow) setOutline(false);
+  };
+  const openFromOutline = (name: string) => {
+    pick({ activeBlock: name, activeThing: null, activeFieldTag: null, activeColumn: null, activeRow: null, activeSheetTable: null });
+    setFull(`block:${name}`);
+    if (narrow) setOutline(false);
+  };
   const close = () => { setFull(null); pick(CLOSED); };
   const settings = t('tab.settings');
   const fieldAnchor = active && full !== active.tag ? anchorOf('.sheet-pick--on') : null;
-  const barBlock = view === 'sample' && mode.who === 'author'
-    ? (blockOpen && full !== `block:${activeBlock}` ? activeBlock : active && activeIn && full !== active.tag ? activeIn : null)
+  const barBlock = mode.who === 'author'
+    ? (blockOpen && full !== `block:${activeBlock}` && fieldOfBlock(system, activeBlock!) ? activeBlock : active && activeIn && full !== active.tag ? activeIn : null)
     : null;
   const pageOpen = pageSettings && Boolean(activePage && system.pages?.some(p => p.key === activePage));
 
@@ -93,7 +119,7 @@ export function SheetTab() {
     if (columnOpen) return dialog(t('tab.columnTitle'), <Docked kind="column" id={columnAddress(activeColumn!.table, activeColumn!.column, isSingle(system.tables?.[activeColumn!.table]))}><ColumnPanel table={activeColumn!.table} column={activeColumn!.column} system={system} /></Docked>, true);
     if (blockOpen) {
       if (barBlock === activeBlock) return null;
-      return dialog(blockLabel(system, activeBlock!), <Docked kind="block" id={activeBlock!}><BlockPanel name={activeBlock!} system={system} /></Docked>, true);
+      return dialog(blockLabel(system, activeBlock!), <Docked kind="block" id={activeBlock!}><BlockPanel name={activeBlock!} system={system} onField={tag => setFull(tag)} /></Docked>, true);
     }
     if (thingOpen) return dialog(system.tables?.[activeThing!]?.label || activeThing!, <Docked kind="kind" id={activeThing!}><ThingPanel table={activeThing!} system={system} /></Docked>, true);
     if (tableOpen) return dialog(system.tables?.[activeSheetTable!]?.label || activeSheetTable!, <Docked kind="table" id={activeSheetTable!}><TablePanel id={activeSheetTable!} system={system} /></Docked>, true);
@@ -101,8 +127,7 @@ export function SheetTab() {
     return null;
   })();
 
-  const hint = view !== 'sample' ? null
-    : mode.who !== 'author' ? t('hint.player')
+  const hint = mode.who !== 'author' ? t('hint.player')
       : barBlock ? t('hint.picked') : t('hint.idle');
   const bar = barBlock ? (
     <BlockBar name={barBlock} system={system}
@@ -112,39 +137,39 @@ export function SheetTab() {
 
   return (
     <Columns main={{ body: (
-    <div className="sheet-tab" onClick={event => { if (event.target === event.currentTarget) close(); }}>
-      {view === 'sample' ? (
-        <div className="sheet-strip">
-          <SampleSwitches mode={mode} system={system} />
-          <PageAdd onSettings={() => setPageSettings(true)} />
-        </div>
-      ) : null}
-      <div className="sheet-title">
-        <h2 className="sheet-title__head">{view === 'sample' ? t('tab.titleSample') : t('tab.titleKinds')}</h2>
-        {view === 'sample' ? <span className="sheet-title__note">{t('tab.seenBy', { who: t(`preview.who.${mode.who}`) })}</span> : null}
-        <div className="sheet-sub__views">
-          {(['sample', 'kinds'] as const).map(key => (
-            <button key={key} type="button" aria-pressed={view === key}
-              className={`sheet-sub__link${view === key ? ' sheet-sub__link--on' : ''}`}
-              onClick={() => setView(key)}>{key === 'sample' ? t('tab.viewSample') : t('tab.viewKinds')}</button>
-          ))}
-        </div>
+    <div className="sheet-tab">
+      <div className="sheet-strip">
+        {mode.who === 'author' ? <PageBar system={system} onSettings={() => setPageSettings(true)} /> : null}
+        <PageAdd onSettings={() => setPageSettings(true)} />
+        <span className="spacer" />
+        <button type="button" className={`strip-btn${outline ? ' strip-btn--on' : ''}`} aria-pressed={outline} onClick={() => setOutline(on => !on)}>{t('strip.blocks')}</button>
+        <button type="button" ref={setViewAnchor} className="strip-btn strip-btn--wide" aria-haspopup="dialog" aria-expanded={viewOpen} onClick={() => setViewOpen(on => !on)}>
+          {t('strip.view', { who: t(`preview.who.${mode.who}`), size: t(mode.size === 'phone' ? 'preview.phoneLow' : 'preview.desktopLow'), kind: kindPicked && system.sheets?.[kindPicked] ? system.sheets[kindPicked]!.label ?? kindPicked : t('sample.allBlocks') })} <span aria-hidden>▾</span>
+        </button>
       </div>
-      {view === 'sample' && mode.who === 'author' ? <PageBar system={system} onSettings={() => setPageSettings(true)} /> : null}
+      <Popover anchor={viewAnchor} open={viewOpen} onClose={() => setViewOpen(false)} title={t('strip.viewTitle')}>
+        <SampleOptions mode={mode} system={system} />
+      </Popover>
+      <div className="sheet-tab__body">
+        {outline && !narrow ? <BlockOutline system={system} shown={activeBlock ?? (active ? activeIn : null)} onPick={pickFromOutline} onOpen={openFromOutline} /> : null}
+        <Dialog open={outline && narrow} title={t('outline.title')} label={t('outline.title')} onClose={() => setOutline(false)}>
+          <BlockOutline system={system} shown={activeBlock ?? (active ? activeIn : null)} onPick={pickFromOutline} onOpen={openFromOutline} />
+        </Dialog>
+        <div className="sheet-tab__main" onClick={event => { if (event.target === event.currentTarget) close(); }}>
       {hint ? <p className="sheet-hint">{hint}</p> : null}
-      {view === 'sample'
-        ? <SheetSample system={system} picked={activeTag} mode={mode}
-            author={{ block: barBlock, bar }}
-            onPick={(tag, block) => { setFull(null); pick({ activeFieldTag: tag, activeIn: block ?? null, activeThing: null, activeGroupName: null, activeColumn: null, activeBlock: null, activeRow: null, activeSheetTable: null }); }}
-            onPickBlock={name => { setFull(null); pick({ activeBlock: name, activeThing: null, activeFieldTag: null, activeColumn: null, activeRow: null, activeSheetTable: null }); }}
-            onPickRow={(table, row) => pick({ activeRow: { table, row }, activeThing: null, activeFieldTag: null, activeColumn: null, activeBlock: null, activeSheetTable: null })} />
-        : <CharacterSection docked system={system} editSystem={editSystem} usage={usage} onTable={id => pick({ activeTab: 'dictionaries', activeTableId: id })} />}
-      {view === 'sample' && mode.who === 'author' ? (
+      <SheetSample system={system} picked={activeTag} mode={mode}
+        author={{ block: barBlock, bar }}
+        onPick={(tag, block) => { setFull(null); pick({ activeFieldTag: tag, activeIn: block ?? null, activeThing: null, activeGroupName: null, activeColumn: null, activeBlock: null, activeRow: null, activeSheetTable: null }); }}
+        onPickBlock={name => { setFull(null); pick({ activeBlock: name, activeThing: null, activeFieldTag: null, activeColumn: null, activeRow: null, activeSheetTable: null }); }}
+        onPickRow={(table, row) => pick({ activeRow: { table, row }, activeThing: null, activeFieldTag: null, activeColumn: null, activeBlock: null, activeSheetTable: null })} />
+      {mode.who === 'author' ? (
         <>
           {!(system.blocks ?? []).length ? <p className="sheet-hint">{t('tab.emptyHint')}</p> : null}
           <div className="sheet-add"><AddDashed onClick={() => setAdding('empty')}>{t('tab.addBlock')}</AddDashed></div>
         </>
       ) : null}
+        </div>
+      </div>
       <Dialog open={adding !== null} title={t('add.title')} sub={t('add.sub')} label={t('tab.lookup')} onClose={() => setAdding(null)} wide>
         <div className="under-tabs" role="tablist">
           {(['empty', 'ready'] as const).map(key => (

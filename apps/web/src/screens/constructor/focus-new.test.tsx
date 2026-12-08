@@ -41,10 +41,10 @@ describe('новая сущность — фокус в поле её назва
     useWorld.setState({ activeTab: 'sheet' });
     mount();
     openAll();
-    press('блоки и типы листов');
-    press('+ блок', 'Листы');
+    press('Блоки');
+    press('+ блок', 'Блоки');
     expectNameFocused('как зовётся блок');
-    press('+ таблица', 'Новый блок');
+    press('+ таблица', 'Настройка на листе');
     expectNameFocused('как зовётся таблица');
     press('+ строка');
     expect(focused().tagName).toBe('INPUT');

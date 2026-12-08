@@ -63,20 +63,22 @@ const system = () => useWorld.getState().system;
 const labels = () => fieldsOf(system()).map(field => field.label);
 const tables = (): Table[] => Object.values(system().tables ?? {}).filter(table => table.shape !== 'single');
 const rowsOf = (table: Table | undefined) => (table?.rows ?? []).map(row => row.label ?? row.value);
-const openFold = (name: string) => {
-  const fold = [...document.querySelectorAll<HTMLElement>('.block-fold__name')].find(el => el.textContent === name)!.closest('details')!;
-  if (!fold.open) click(fold.querySelector<HTMLElement>('.block-fold__count')!);
-  expect(fold.open, `блок «${name}» раскрыт`).toBe(true);
+const SETTINGS = 'Настройка на листе';
+const openBlock = (name: string) => {
+  press(name, 'Блоки');
+  const more = document.querySelector<HTMLElement>('button[aria-label="Все настройки"]');
+  if (more) click(more);
+  expect(findAnchor({ text: '+ таблица', in: SETTINGS }), `окно блока «${name}» открыто`).not.toBeNull();
 };
 
 const start = (tab: 'sheet' | 'dictionaries' = 'sheet') => {
   useWorld.setState({ activeTab: tab });
   mount();
-  if (tab === 'sheet') press('блоки и типы листов');
+  if (tab === 'sheet') press('Блоки');
 };
 
 const block = (name: string) => {
-  press('+ блок', 'Листы');
+  press('+ блок', 'Блоки');
   expectTyping('как зовётся блок');
   type(name);
   enter();
@@ -93,22 +95,24 @@ describe('ввод не пропадает: редактор живёт у су�
   it('«+ поле» при открытом поле: набор идёт в название нового поля, пробел не заводит ещё одно', () => {
     start();
     block('Бой');
-    press('+ поле', 'Листы');
+    press('+ поле', SETTINGS);
     expectTyping('как зовётся поле');
     type('Хиты');
     enter();
     expect(labels()).toEqual(['Хиты']);
 
-    openFold('Бой');
-    press('+ поле', 'Листы');
+    openBlock('Бой');
+    press('+ поле', SETTINGS);
     expectTyping('как зовётся поле');
     type('Класс брони');
     enter();
     expect(labels()).toEqual(['Хиты', 'Класс брони']);
 
-    press('+ поле', 'Листы');
+    openBlock('Бой');
+    press('+ поле', SETTINGS);
     type('Скорость');
-    press('+ поле', 'Листы');
+    press('Бой', 'Блоки');
+    press('+ поле', 'блок «Бой»');
     expectTyping('как зовётся поле');
     expect(labels()).toEqual(['Хиты', 'Класс брони', 'Скорость', 'Новое поле']);
   });
@@ -116,7 +120,7 @@ describe('ввод не пропадает: редактор живёт у су�
   it('название таблицы подтверждено щелчком в её первую строку: набранное «Сила» остаётся после Enter', () => {
     start();
     block('Характеристики');
-    press('+ таблица', 'Характеристики');
+    press('+ таблица', SETTINGS);
     expectTyping('как зовётся таблица');
     type('Характеристики');
     click(inputs('как зовётся строка')[0]!);
@@ -131,7 +135,7 @@ describe('ввод не пропадает: редактор живёт у су�
   it('название таблицы подтверждено нажатием «+ строка»: строка добавлена, набор идёт в неё', () => {
     start();
     block('Характеристики');
-    press('+ таблица', 'Характеристики');
+    press('+ таблица', SETTINGS);
     type('Характеристики');
     press('+ строка');
     expect(tables()[0]!.label).toBe('Характеристики');
@@ -145,7 +149,7 @@ describe('ввод не пропадает: редактор живёт у су�
   it('Enter сохраняет название таблицы и строк; после «+ строка» набор идёт в новую строку', () => {
     start();
     block('Характеристики');
-    press('+ таблица', 'Характеристики');
+    press('+ таблица', SETTINGS);
     type('Характеристики');
     enter();
     expect(tables()[0]!.label).toBe('Характеристики');
@@ -164,7 +168,7 @@ describe('ввод не пропадает: редактор живёт у су�
   it('переименование по Enter не пересоздаёт редактор таблицы: поле строки остаётся тем же', () => {
     start();
     block('Характеристики');
-    press('+ таблица', 'Характеристики');
+    press('+ таблица', SETTINGS);
     const row = inputs('как зовётся строка')[0]!;
     type('Характеристики');
     enter();
@@ -178,9 +182,9 @@ describe('ввод не пропадает: редактор живёт у су�
 
   it('название блока подтверждено нажатием «+ поле» в нём: поле заведено, набор идёт в его название', () => {
     start();
-    press('+ блок', 'Листы');
+    press('+ блок', 'Блоки');
     type('Бой');
-    press('+ поле', 'Листы');
+    press('+ поле', SETTINGS);
     expect((system().blocks ?? []).map(one => one.label)).toEqual(['Бой']);
     expect(labels()).toEqual(['Новое поле']);
     expectTyping('как зовётся поле');
@@ -189,23 +193,29 @@ describe('ввод не пропадает: редактор живёт у су�
     expect(labels()).toEqual(['Хиты']);
   });
 
-  it('название подтверждено щелчком по кнопке того же редактора — щелчок срабатывает: блок, поле, колонка таблицы', () => {
+  it('название блока подтверждено щелчком по кнопке того же редактора — щелчок срабатывает', () => {
     start();
-    press('+ блок', 'Листы');
+    press('+ блок', 'Блоки');
     type('Бой');
     click(focused().closest('.card')!.querySelector<HTMLElement>('.card__head button')!);
     expect((system().blocks ?? []).map(one => one.label)).toEqual(['Бой']);
     expect(inputs('как зовётся блок'), 'панель блока закрыта своей кнопкой').toHaveLength(0);
+  });
 
-    openFold('Бой');
-    press('+ поле', 'Листы');
+  it('название поля подтверждено щелчком по кнопке того же редактора — щелчок срабатывает', () => {
+    start();
+    block('Бой');
+    press('+ поле', SETTINGS);
     type('Хиты');
-    click(focused().closest('.card')!.querySelector<HTMLElement>('button[title="свернуть"]')!);
+    press('Готово', SETTINGS);
     expect(labels()).toEqual(['Хиты']);
     expect(inputs('как зовётся поле'), 'панель поля закрыта своей кнопкой').toHaveLength(0);
+  });
 
-    openFold('Бой');
-    press('+ таблица', 'Бой');
+  it('название колонки таблицы подтверждено щелчком по кнопке того же редактора — щелчок срабатывает', () => {
+    start();
+    block('Бой');
+    press('+ таблица', SETTINGS);
     click(findAnchor({ guide: 'add-column' })!.querySelector('button')!);
     expectTyping('как зовётся колонка');
     type('Модификатор');
@@ -217,19 +227,20 @@ describe('ввод не пропадает: редактор живёт у су�
   it('взведённое «Удалить» не переходит на другое поле', () => {
     start();
     block('Бой');
-    press('+ поле', 'Листы');
+    press('+ поле', SETTINGS);
     type('Хиты');
     enter();
-    press('Бой', 'Листы');
-    press('+ поле', 'Листы');
+    openBlock('Бой');
+    press('+ поле', SETTINGS);
     type('Броня');
     enter();
     expect(labels()).toEqual(['Хиты', 'Броня']);
-    openFold('Бой');
     press('Хиты', 'Бой');
-    press('Удалить', 'Настройка на листе');
+    press('Свойства поля →');
+    press('Удалить', SETTINGS);
     expect(findAnchor({ text: 'точно убрать' }), 'удаление «Хитов» взведено').not.toBeNull();
     press('Броня', 'Бой');
+    press('Свойства поля →');
     expect(inputs('как зовётся поле').map(el => el.value)).toEqual(['Броня']);
     expect(findAnchor({ text: 'точно убрать' }), 'у «Брони» удаление не взведено').toBeNull();
     expect(labels()).toEqual(['Хиты', 'Броня']);
@@ -237,26 +248,25 @@ describe('ввод не пропадает: редактор живёт у су�
 
   it('вторая подряд новая сущность того же вида: набор идёт в её название — блок, таблица, тип листа, страница', () => {
     start();
-    press('+ блок', 'Листы');
+    press('+ блок', 'Блоки');
     expectTyping('как зовётся блок');
-    press('+ блок', 'Листы');
+    press('+ блок', 'Блоки');
     expectTyping('как зовётся блок');
     expect(focused()).toHaveProperty('value', 'Новый блок 2');
 
-    press('+ таблица', 'Новый блок 2');
+    press('+ таблица', SETTINGS);
     expectTyping('как зовётся таблица');
-    openFold('Новый блок 2');
-    press('+ таблица', 'Новый блок 2');
+    openBlock('Новый блок 2');
+    press('+ таблица', SETTINGS);
     expectTyping('как зовётся таблица');
     expect(tables()).toHaveLength(2);
 
-    press('+ тип листа', 'Листы');
+    press('+ тип', 'Блоки');
     expectTyping('как зовётся тип листа');
-    press('+ тип листа', 'Листы');
+    press('+ тип', 'Блоки');
     expectTyping('как зовётся тип листа');
     expect(Object.keys(system().sheets ?? {})).toHaveLength(2);
 
-    press('образец листа');
     press('+ Страница');
     expectTyping('как зовётся страница');
     press('+ Страница');

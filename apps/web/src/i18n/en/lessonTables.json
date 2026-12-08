@@ -16,8 +16,8 @@
   "sub": "Abilities and skills as tables right on the sheet, a column formula, and armor class from dexterity.",
   "start": "on the sheet, the “Combat” block has “Hit points” and “Armor class”, there is a “Check die” and a “Strike” effect that takes 5 hit points off the target by itself. There are no tables yet.",
   "formulaHint": "The formula opens in the bar at the top of the screen. Do not type the whole name — start typing it and pick it from the suggestions. “done” or Enter saves.",
-  "kindsFirst": "Above the sheet press “blocks and sheet types”.",
-  "opened": "If the table is closed: in the “blocks and sheet types” view expand the block “{{name}}” and click “{{name}}” with the colon after it — the table opens above the sheet.",
+  "kindsFirst": "Above the sheet press “Blocks” — the block outline opens on the left.",
+  "opened": "If the table is closed: click any of its rows on the sheet (while it has no rows — the block “{{name}}” in “Blocks”) and in the window that opens press “Open the table “{{name}}””.",
   "chapter": {
     "onSheet": {
       "title": "A table on the sheet",
@@ -39,13 +39,13 @@
   "block": {
     "lead": "A table is like a spreadsheet: rows and columns. A hero's abilities are a table: the rows “strength” and “dexterity”, the columns “Value” and “Modifier”. Let us create it right on the sheet.",
     "say": "Create an “Abilities” block on the sheet.",
-    "add": "In “Sheets” press “+ block”.",
+    "add": "In “Blocks” on the left press “+ block” — the new block’s window opens.",
     "name": "Type the name “Abilities” and press Enter.",
     "result": "The “Abilities” block is on the sheet."
   },
   "table": {
     "say": "Create an “Abilities” table in the block.",
-    "add": "In the “Abilities” block press “+ table”.",
+    "add": "In the “Abilities” block window press “+ table”.",
     "name": "The table opens above the sheet. Type its name “Abilities” and press Enter.",
     "result": "The “Abilities” table is in the block. The “Value” column is already there — the player enters it."
   },
@@ -69,8 +69,8 @@
     "result": "The modifier is calculated in every row: for strength from the strength value, for dexterity from the dexterity value."
   },
   "sample": {
-    "say": "Press “sheet sample”: strength and dexterity each have an input for “Value” and a calculated “Modifier”.",
-    "result": "The sheet sample is open: strength and dexterity show “Value” and “Modifier”."
+    "say": "Press “Blocks” above the sheet to close the outline and see the whole sheet: strength and dexterity each have an input for “Value” and a calculated “Modifier”.",
+    "result": "The whole sheet is visible: strength and dexterity show “Value” and “Modifier”."
   },
   "armor": {
     "lead": "A sheet field can take a number from any cell of a table — for example, the dexterity modifier.",
@@ -88,7 +88,7 @@
     "lead": "A skill rests on an ability: athletics on strength. Let us make skills a table on the sheet too.",
     "say": "Create a “Skills” block on the sheet with a “Skills” table and an “athletics” row.",
     "blockName": "Type the name “Skills” and press Enter.",
-    "add": "In the “Skills” block press “+ table”.",
+    "add": "In the “Skills” block window press “+ table”.",
     "tableName": "Type the table name “Skills” and press Enter.",
     "row": "In the empty row type “athletics” and press Enter.",
     "result": "The “Skills” table is on the sheet, with the row “athletics”. The skill's “Value” is entered by the player — these are the points invested."
@@ -121,7 +121,7 @@
   "save": {
     "say": "Add a “Save” column to the “Abilities” table, equal to the modifier.",
     "goal": "the “Abilities” table has a “Save” column that in every row equals the “Modifier” of the same row, and “Problems” shows no errors.",
-    "hint": "Open the table: expand the “Abilities” block and click “Abilities” with the colon after it. Then “+” in its header, in the formula start typing “modifier” and pick “Modifier”.",
+    "hint": "Open the table: on the sheet click the row “strength” and in its window press “Open the table “Abilities””. Then “+” in its header, in the formula start typing “modifier” and pick “Modifier”.",
     "trap": "“Save” ended up as a separate sheet field, but it must be a column of the “Abilities” table. Delete the field and add a column with “+” in the table header.",
     "result": "“Save” = the modifier."
   }

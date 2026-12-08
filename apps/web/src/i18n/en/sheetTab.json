@@ -84,7 +84,11 @@
     },
     "more": "more",
     "minorShort": "on tap",
-    "pinShort": "in view"
+    "pinShort": "in view",
+    "addField": "+ field",
+    "addFieldTitle": "one value: hit points, level, name",
+    "addTable": "+ table",
+    "addTableTitle": "rows and columns: abilities, skills"
   },
   "blockPick": {
     "placeholder": "name the block",
@@ -100,9 +104,9 @@
     "order": "Page order",
     "reorder": "drag to change the order of the tabs",
     "remove": "Delete page",
-    "barTop": "above the tabs: {{name}}",
     "add": "+ Page",
-    "settings": "Set up page “{{name}}”"
+    "settings": "Set up page “{{name}}”",
+    "chip": "above the tabs · {{name}}"
   },
   "new": {
     "pageFirst": "Main",
@@ -130,15 +134,10 @@
     "clickHint": "Its view, settings and formula will open here.",
     "emptyTitle": "The sheet is empty",
     "emptyHint": "The sheet is empty. Click «+ Block»: «Empty» for fields or a table, «From samples» for ready pieces.",
-    "viewSample": "sheet sample",
-    "viewKinds": "blocks and sheet types",
     "addBlock": "+ Block",
     "settings": "Sheet settings",
     "rowTitle": "Table row",
-    "columnTitle": "Table column",
-    "titleSample": "Sheet sample",
-    "titleKinds": "Blocks and sheet types",
-    "seenBy": "as the {{who}} will see it"
+    "columnTitle": "Table column"
   },
   "view": {
     "alsoIn": "The field is also in other blocks: {{blocks}} — each has its own view.",
@@ -214,7 +213,9 @@
       "author": "author",
       "player": "player",
       "gm": "GM"
-    }
+    },
+    "desktopLow": "computer",
+    "phoneLow": "phone"
   },
   "add": {
     "title": "New block",
@@ -241,5 +242,42 @@
     "remove": "Delete",
     "sure": "Really delete?",
     "more": "All settings"
+  },
+  "strip": {
+    "blocks": "Blocks",
+    "view": "View: {{who}} · {{size}} · {{kind}}",
+    "viewTitle": "How to show the sample",
+    "who": "View as",
+    "size": "Screen",
+    "kind": "Sheet type",
+    "note": "Players and the GM do not see service fields; the phone shows the sheet in one column."
+  },
+  "outline": {
+    "title": "Blocks",
+    "add": "+ block",
+    "allKinds": "all sheet types",
+    "fields": "fields: {{n}}",
+    "underPrev": "under the previous",
+    "on": "on this type",
+    "off": "not on this type",
+    "drag": "drag up or down to place the block on the sheet",
+    "desk": "Table only",
+    "loose": "No block",
+    "toBlock": "“{{label}}”: to block",
+    "toBlockEmpty": "to block…",
+    "kinds": "Sheet types:",
+    "addKind": "+ type",
+    "addDesk": "+ table type",
+    "deskTitle": "What the table is given: rules that fire once for the whole room, for example once per round",
+    "grants": "Gives every sheet —",
+    "grantsCount_one": "{{count}} rule",
+    "grantsCount_other": "{{count}} rules",
+    "grantsTitle": "What every sheet gets",
+    "grantsSub": "Applies to any sheet, whatever its type, and to a sheet without a type",
+    "dropKind": "Delete type",
+    "addIn": "+ block in “{{name}}”",
+    "empty": "No blocks yet",
+    "kindTitle": "Sheet type “{{name}}”",
+    "close": "Close"
   }
 }

@@ -47,8 +47,8 @@
   },
   "given": {
     "say": "So that a weapon gives “Strike”, not everyone, on the “Sheet” tab in the “What it gives all sheets” section remove “Strike” with the cross.",
-    "kinds": "Above the sheet press “blocks and sheet types”.",
-    "all": "In “Sheets” press “all blocks”: the section is shown only on it.",
+    "kinds": "Above the sheet press “Blocks” — the block outline opens on the left.",
+    "all": "At the bottom of “Blocks” click the rule count after “Gives every sheet”.",
     "remove": "In “What it gives all sheets” remove “Strike” with the cross.",
     "result": "“Strike” is no longer on everyone: an item will give it."
   },

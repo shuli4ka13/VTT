@@ -929,7 +929,7 @@ function Rows({ id, table, system, edit, editSystem, picked, onPick, mark, plain
     })),
   ];
   const addRow = () => {
-    if (!byRange) focusNew();
+    if (!byRange) focusNew(t('common:name.row'));
     edit(draft => {
       const list = (draft.rows ??= []);
       if (byRange) {
