@@ -1697,8 +1697,8 @@
             ]
           },
           {
-            "id": "uron",
-            "label": "урон",
+            "id": "brosok_urona",
+            "label": "бросок урона",
             "type": "roll",
             "die": {
               "expr": "@damage_dice"
@@ -1707,7 +1707,7 @@
           {
             "type": "branch",
             "if": {
-              "expr": "@uron.atMax >= 2"
+              "expr": "@brosok_urona.atMax >= 2"
             }
           },
           {
@@ -1758,7 +1758,7 @@
             "effect": "damage",
             "args": {
               "amount": {
-                "expr": "@uron.total"
+                "expr": "@brosok_urona.total"
               },
               "list": {
                 "expr": "@cel"
@@ -1777,7 +1777,7 @@
           {
             "type": "branch",
             "if": {
-              "expr": "@uron.atMax >= 2"
+              "expr": "@brosok_urona.atMax >= 2"
             }
           },
           {

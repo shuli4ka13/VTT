@@ -344,10 +344,10 @@ describe('эффекты пресетов собираются в констру
     card = stepCard(/^5 · /);
     within(card).select('Кто бросает', '');
     within(card).select('Что бросает', 'expr:@damage_dice');
-    nameStep(stepCard(/^5 · /), 'урон');
+    nameStep(stepCard(/^5 · /), 'бросок урона');
     within(stepCard(/^5 · /)).click('↑');
     const boom = number(6, '5', 'взрыв');
-    wrapIf(boom, '=@урон.atMax >= 2');
+    wrapIf(boom, '=@бросок_урона.atMax >= 2');
     within(headOf(block(0))).click('↑');
 
     ui.click('+ таблица');
@@ -379,8 +379,8 @@ describe('эффекты пресетов собираются в констру
         wrapIf(made, `=${when}`);
       }
     };
-    send(9, [['Сколько урона', '@урон.total']]);
-    send(10, [['Сколько урона', '@взрыв'], ['Тип урона', '"kriticheskiy"']], '@урон.atMax >= 2');
+    send(9, [['Сколько урона', '@бросок_урона.total']]);
+    send(10, [['Сколько урона', '@взрыв'], ['Тип урона', '"kriticheskiy"']], '@бросок_урона.atMax >= 2');
 
     dump({ got: built('shoot') ?? useWorld.getState().system.effects, goal });
     expect(built('shoot')).toEqual(folded(goal));
