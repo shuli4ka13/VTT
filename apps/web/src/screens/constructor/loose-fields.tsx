@@ -18,7 +18,7 @@ export function looseFields(system: System): LooseField[] {
     const column = field.cell?.column ?? field.tag;
     const id = `${field.home}.${column}`;
     if (placed.has(id) || out.some(l => `${l.table}.${l.column}` === id)) continue;
-    const spec = system.tables?.[field.home]?.columns?.find(c => c.key === column);
+    const spec = tableColumnsOf(system, system.tables?.[field.home]).find(c => c.key === column);
     out.push({ table: field.home, column, label: spec?.label || field.label, single: !field.cell });
   }
   return out;
@@ -69,7 +69,7 @@ export function nearField(system: System, fields: ReturnType<typeof fieldsOf>, i
   const inBlock = fields.filter(f => (f.cell?.column ?? f.tag) !== item.column && (f.placements ?? []).some(place => place.group === block));
   if (!item.single) {
     const kin = inBlock.find(f => f.home === item.table);
-    if (kin) return system.tables?.[item.table]?.columns?.find(c => c.key === kin.cell?.column)?.label ?? kin.label;
+    if (kin) return tableColumnsOf(system, system.tables?.[item.table]).find(c => c.key === kin.cell?.column)?.label ?? kin.label;
   }
   const mine = new Set(stems(item.label));
   return inBlock.find(f => stems(f.label).some(stem => mine.has(stem)))?.label;
