@@ -197,11 +197,6 @@
     "desktopLow": "computer",
     "phoneLow": "phone"
   },
-  "hint": {
-    "idle": "Click a block to set it up. Click an empty spot to clear the selection.",
-    "picked": "Drag fields by their row and blocks by ⋮⋮ to reorder. Click a field to pick its view.",
-    "player": "This is how a player or the GM sees the sheet: changes here are not saved."
-  },
   "bar": {
     "aria": "block «{{name}}»",
     "width": "Width",

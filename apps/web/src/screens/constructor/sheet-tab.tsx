@@ -167,8 +167,6 @@ export function SheetTab() {
     return null;
   })();
 
-  const hint = mode.who !== 'author' ? t('hint.player')
-      : barBlock ? t('hint.picked') : t('hint.idle');
   const bar = barBlock ? (
     <BlockBar name={barBlock} system={system}
       onMore={() => { pick({ activeBlock: barBlock, activeFieldTag: null, activeColumn: null, activeRow: null, activeSheetTable: null }); setFull(`block:${barBlock}`); }} />
@@ -195,7 +193,6 @@ export function SheetTab() {
           <BlockOutline system={system} shown={activeBlock ?? (active ? activeIn : null)} onPick={pickFromOutline} onOpen={openFromOutline} />
         </Dialog>
         <div className="sheet-tab__main" onClick={event => { if (event.target === event.currentTarget) close(); }}>
-      {hint ? <p className="sheet-hint">{hint}</p> : null}
       <SheetSample system={system} picked={activeTag} mode={mode} {...(mode.who === 'author' ? { add } : {})}
         author={{ block: barBlock, bar }}
         onPick={(tag, block) => { setFull(null); pick({ activeFieldTag: tag, activeIn: block ?? null, activeThing: null, activeGroupName: null, activeColumn: null, activeBlock: null, activeRow: null, activeSheetTable: null }); }}
