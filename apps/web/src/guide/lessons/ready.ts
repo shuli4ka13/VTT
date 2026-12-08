@@ -17,9 +17,8 @@ export const ready: Lesson = lazyLesson('ready', words => {
   const WOUND = t('lessonReady:name.woundMod');
   const STATES = t('lessonReady:name.statesMod');
   const ABILITIES = t('lessonReady:name.abilities');
-  const LOOKUP = t('sheetTab:tab.lookup');
-  const READY = t('sheetTab:add.ready');
-  const ADD = t('sheetTab:tab.addBlock');
+  const READY = t('sheetTab:place.samples.title');
+  const ADD = t('sheetTab:place.any');
   const ALL = t('ui:dialog.allSettings');
   const PROPS = t('sheetTab:view.props');
   const NEAR = t('effects:tab.near');
@@ -54,7 +53,7 @@ export const ready: Lesson = lazyLesson('ready', words => {
         chapter: PIECE,
         lead: t('lessonReady:take.lead'),
         tab: 'sheet',
-        via: [{ text: READY, in: LOOKUP }, { text: ADD }],
+        via: [{ text: READY }, { text: ADD }],
         say: t('lessonReady:take.say'),
         hint: t('lessonReady:take.hint'),
         at: { text: ABILITIES },
@@ -65,7 +64,7 @@ export const ready: Lesson = lazyLesson('ready', words => {
         id: 'seen',
         chapter: PIECE,
         tab: 'sheet',
-        via: [{ text: READY, in: LOOKUP }, { text: ADD }],
+        via: [{ text: READY }, { text: ADD }],
         say: t('lessonReady:seen.say'),
         at: { text: CAME },
         done: view => view.tab === 'sheet' && foldOpen(CAME),

@@ -63,8 +63,8 @@ describe('пустой лист: у пустого состояния есть �
     const fold = document.querySelector('.column--side.column--folded .column__fold');
     if (fold) fireEvent.click(fold);
     expect(screen.getByText(/Лист пока пуст/)).toBeTruthy();
-    fireEvent.click(screen.getAllByRole('button', { name: '+ Блок' })[0]!);
-    fireEvent.click(screen.getByText('Из таблицы').closest('button')!);
+    fireEvent.click(screen.getByRole('button', { name: /^\+ блок/ }));
+    fireEvent.click(screen.getByText('Пустой').closest('button')!);
     expect(useWorld.getState().system.blocks).toHaveLength(1);
     expect(useWorld.getState().activeBlock).toBe(useWorld.getState().system.blocks![0]!.key);
   });

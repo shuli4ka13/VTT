@@ -9,9 +9,13 @@ import type { Part } from '@vtt/engine';
 import { useT, t as tr, Trans } from '../../i18n/author.ts';
 import { partLabel, partWord, PART_ORDER } from './part-label.ts';
 import { CoreSetButton } from './core-set.tsx';
+import { putBlock } from './block-place.ts';
+import { freshKey } from '../play/fresh-key.ts';
+import type { Place } from './block-place.ts';
 import { defaultDonor, effectStanding, fieldsStanding, ownWords, piecesStanding } from './donor-compare.ts';
+import type { Standing } from './donor-compare.ts';
 
-const DONORS = SAMPLE_SYSTEMS as System[];
+export const DONORS = SAMPLE_SYSTEMS as System[];
 
 export function DonorPalette({ kind }: { kind: 'blocks' | 'effects' }) {
   const t = useT('records');
@@ -56,11 +60,50 @@ export function findDonorBlock(tag: string): { donor: System; group: string } | 
   return null;
 }
 
-export function copyDonorBlock(donor: System, group: string): void {
-  bring(tr('records:donors.blockBrought', { name: blockLabel(donor, group) }), system => bringIn(system, donor, blockParts(donor, group)));
+function apart(system: System, donor: System, group: string): { donor: System; group: string } {
+  const taken = new Set((system.blocks ?? []).map(block => block.key));
+  const line = (donor.blocks ?? []).filter(block => blockLine(donor, block.key).includes(group) && taken.has(block.key));
+  if (!line.length) return { donor, group };
+  const all = new Set([...taken, ...(donor.blocks ?? []).map(block => block.key)]);
+  const renamed = new Map<string, string>();
+  for (const block of line) {
+    const key = freshKey(block.key, all, 'blok');
+    all.add(key);
+    renamed.set(block.key, key);
+  }
+  const blocks = (donor.blocks ?? []).map(block => {
+    const key = renamed.get(block.key);
+    const parent = block.parent !== undefined ? renamed.get(block.parent) : undefined;
+    return key || parent ? { ...block, ...(key ? { key } : {}), ...(parent ? { parent } : {}) } : block;
+  });
+  return { donor: { ...donor, tables: { ...donor.tables }, blocks }, group: renamed.get(group) ?? group };
 }
 
-function FreshNote() {
+export function copyDonorBlock(from: System, taken: string, place?: Place): void {
+  bring(tr('records:donors.blockBrought', { name: blockLabel(from, taken) }), system => {
+    const { donor, group } = apart(system, from, taken);
+    const out = bringIn(system, donor, blockParts(donor, group));
+    if (place) {
+      const had = new Set((system.blocks ?? []).map(block => block.key));
+      const made = (out.system.blocks ?? []).filter(block => !had.has(block.key));
+      const key = made.find(block => block.key === group)?.key ?? made.find(block => !block.parent)?.key;
+      if (key) putBlock(out.system, key, place);
+    }
+    return out;
+  });
+}
+
+export function blockTake(system: System, donor: System, group: string): { standing: Standing; count: number; brings: string[]; parts: Part[] } {
+  const fields = fieldsOf(donor).filter(f => (f.placements ?? []).some(place => blockLine(donor, place.group).includes(group)));
+  const parts = closure(donor, blockParts(donor, group));
+  const brings = [...new Set(
+    parts.filter(part => part.kind === 'field')
+      .flatMap(part => (fieldOf(donor, part.key)?.placements ?? []).map(place => blockLine(donor, place.group).at(-1)!)),
+  )];
+  return { standing: fieldsStanding(system, donor, fields), count: fields.length, brings, parts };
+}
+
+export function FreshNote() {
   const t = useT('records');
   const fresh = useCurrentFresh();
   const pick = useWorld(s => s.pick);
@@ -102,7 +145,7 @@ function FreshNote() {
   );
 }
 
-function Pieces({ donor }: { donor: System }) {
+export function Pieces({ donor }: { donor: System }) {
   const t = useT('records');
   const system = useWorld(s => s.system);
   const pieces = useMemo(
@@ -157,14 +200,8 @@ function Blocks({ donor }: { donor: System }) {
   return (
     <div className="palette palette--rows">
       {blocks.map(([group, count]) => {
-        const fields = fieldsOf(donor).filter(f => (f.placements ?? []).some(place => blockLine(donor, place.group).includes(group)));
-        const standing = fieldsStanding(system, donor, fields);
+        const { standing, brings } = blockTake(system, donor, group);
         const already = standing !== 'new';
-        const brings = [...new Set(
-          closure(donor, blockParts(donor, group))
-            .filter(part => part.kind === 'field')
-            .flatMap(part => (fieldOf(donor, part.key)?.placements ?? []).map(place => blockLine(donor, place.group).at(-1)!)),
-        )];
 
         return (
           <button

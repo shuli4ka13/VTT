@@ -14,12 +14,21 @@ import { SheetGrid } from './sheet-grid.tsx';
 import { t as say, useT } from '../i18n/index.ts';
 import { useNarrow } from '../ui/narrow.ts';
 import type { GridEdit } from './sheet-grid.tsx';
+
+export interface BlockLift {
+  can: (group: string) => boolean;
+  picked: string | null;
+  onPick: (group: string) => void;
+  onStart: (event: DragEvent<HTMLElement>, group: string) => void;
+  onEnd: () => void;
+}
 import { GrowthBar } from './growth-bar.tsx';
 import { useDragList } from '../ui/drag-list.ts';
 import { useFieldDrag } from '../ui/field-drag.tsx';
 import type { GrowthControls } from './growth-bar.tsx';
 
-export function SheetView({ system, sheet, reader, onChange, onShift, mayEdit, marks, onRoll, badge, only, fields, onPick, picked, onPickBlock, onPickRow, pages, lists, edit, editing, onLook, grow, author }: {
+export function SheetView({ system, sheet, reader, onChange, onShift, mayEdit, marks, onRoll, badge, only, fields, onPick, picked, onPickBlock, onPickRow, pages, lists, edit, editing, onLook, grow, author, lift }: {
+  lift?: BlockLift;
   author?: { block: string | null; bar?: ReactNode };
   grow?: GrowthControls;
   onLook?: (id: string) => void;
@@ -156,7 +165,11 @@ export function SheetView({ system, sheet, reader, onChange, onShift, mayEdit, m
         {own?.list && lists?.[own.list] != null ? lists[own.list] : null}
       </>
     );
-    const title = onPickBlock ? <button type="button" className="sheet-pick__head" data-block={group} title={t('view.blockSettings')} onClick={() => onPickBlock(group)}>{blockLabel(system, group)}</button> : blockLabel(system, group);
+    const lifted = lift && lift.can(group) ? (
+      <span className={`sheet-lift${lift.picked === group ? ' sheet-lift--on' : ''}`} draggable onClick={() => lift.onPick(group)}
+        onDragStart={event => lift.onStart(event, group)} onDragEnd={lift.onEnd}>{blockLabel(system, group)}</span>
+    ) : null;
+    const title = lifted ?? (onPickBlock ? <button type="button" className="sheet-pick__head" data-block={group} title={t('view.blockSettings')} onClick={() => onPickBlock(group)}>{blockLabel(system, group)}</button> : blockLabel(system, group));
     if (phoning && phone === 'fold') return <PhoneFold key={group} title={blockLabel(system, group)}>{body}</PhoneFold>;
     const drawn = (
     <Card key={group} {...(author?.block === group ? { className: 'card--picked' } : {})}>
@@ -271,7 +284,7 @@ export function SheetView({ system, sheet, reader, onChange, onShift, mayEdit, m
   const body = (page: NonNullable<typeof top>) => grid(page.key, blocksOn(page.key).map(([group]) => group));
 
   const choices = visible.map(page => ({ key: page.key, label: pageLabel(system, page.key) }));
-  const page = current ? <div className="sheet-page">{filled(current.key) ? body(current) : <span className="faint">{t('view.emptyPage')}</span>}</div> : null;
+  const page = current ? <div className="sheet-page">{filled(current.key) || edit ? body(current) : <span className="faint">{t('view.emptyPage')}</span>}</div> : null;
 
   if (phoning && choices.length) {
     return (

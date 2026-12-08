@@ -150,7 +150,7 @@ const spokenPhrases = (lesson: Lesson, step: LessonStep): string[] =>
 
 const SCREEN_EXCEPTIONS: Record<string, string> = {
   'first-system/problems/Открыть': 'кнопка рядом с ошибкой: в чистой системе ошибок нет',
-  'ready/other/Из образцов': 'вкладка окна «+ Блок»: окно открывается кнопкой, задание «Сами» решается без подсказки хода',
+  'ready/other/Из образцов': 'пункт меню «+ блок»: меню открывается кнопкой, задание «Сами» решается без подсказки хода',
   'tables/block/Значение': 'вступление называет колонку, которая появится вместе с таблицей на шаге «Таблица»',
   'tables/block/Модификатор': 'вступление называет колонку, которую урок заведёт шагом «Модификатор»',
   'tables/modifier/готово': 'кнопка строки формулы: строка открывается щелчком по полю формулы',
@@ -167,7 +167,7 @@ const SCREEN_EXCEPTIONS: Record<string, string> = {
   'templates/when/частых условиях': 'название группы подсказки строки формул, список строится по набранному',
   'items/armor/Автор книги': 'роль на экране входа: другой экран, сверено с screens/gate/gate.tsx',
   'items/armor/Завести запись': 'кнопка экрана компендиума: другой экран, сверено с screens/compendium/compendium.tsx',
-  'ready/other/Счётчики здоровья и оглушения': 'кусок виден после раскрытия системы Shadowrun в «Готовое из образцов»',
+  'ready/other/Счётчики здоровья и оглушения': 'кусок виден в панели «Образец» после выбора системы Shadowrun',
 };
 const spoken = { total: 0 };
 const toggleProblems = () => { act(() => { fireEvent.click(findAnchor({ guide: 'problems' })!.querySelector('button')!); }); };

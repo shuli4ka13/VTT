@@ -4,14 +4,39 @@ import type { System } from '@vtt/schema';
 import { cellsOf, pageOfBlock, pagesOf, GRID, HEIGHT_STEP, widthWords } from '@vtt/engine';
 import type { BlockPlace as Place } from '@vtt/engine';
 import { useT } from '../i18n/index.ts';
+import { useFieldDrag } from '../ui/field-drag.tsx';
+
+export interface GridSpot { target: string; where: 'before' | 'after' }
+
+export interface GridAdd {
+  gap: string;
+  end: (page: string | undefined) => string;
+  onAdd: (anchor: HTMLElement, page: string | undefined, spot: GridSpot | null) => void;
+  onDrop: (page: string | undefined, spot: GridSpot | null) => void;
+}
 
 export interface GridEdit {
+  add?: GridAdd;
   onPlace: (name: string, target: string, where: Place) => void;
   onWidth: (name: string, width: number) => void;
   onHeight: (name: string, height: number | undefined) => void;
   onField?: (block: string, table: string, key: string, target: string, after: boolean) => void;
   onDropField?: (block: string, field: { table: string; column: string }, target: string | null, after: boolean) => void;
   hint?: (block: string, target: string | null, after: boolean) => string;
+}
+
+function Landing({ add, page, spot, className, children }: { add: GridAdd; page: string | undefined; spot: GridSpot | null; className: string; children?: ReactNode }) {
+  const carrying = useFieldDrag(s => s.field?.origin === 'donor');
+  const [over, setOver] = useState(false);
+  return (
+    <button type="button" {...(children ? {} : { 'aria-label': add.gap })} className={`${className}${carrying ? ' sheet-gap--ready' : ''}${over ? ' sheet-gap--over' : ''}`}
+      onClick={event => { event.stopPropagation(); add.onAdd(event.currentTarget, page, spot); }}
+      onDragOver={event => { if (!carrying) return; event.preventDefault(); event.stopPropagation(); setOver(true); }}
+      onDragLeave={() => setOver(false)}
+      onDrop={event => { if (!carrying) return; event.preventDefault(); event.stopPropagation(); setOver(false); add.onDrop(page, spot); }}>
+      {children ?? <span className="sheet-gap__plus" aria-hidden>+</span>}
+    </button>
+  );
 }
 
 export function SheetGrid({ system, page, names, render, edit }: {
@@ -115,12 +140,15 @@ export function SheetGrid({ system, page, names, render, edit }: {
     target.addEventListener('pointerup', up);
   };
 
+  const add = edit?.add;
   return (
+    <>
     <div ref={grid} className={`sheet-layout${edit ? ' sheet-layout--edit' : ''}`}>
-      {all.map(cell => {
+      {all.map((cell, order) => {
         const width = sizing?.head === cell.head ? sizing.width : cell.width;
         return (
           <div key={cell.head} className="sheet-cell" style={{ '--w': width } as CSSProperties}>
+            {add && order === 0 ? <Landing add={add} page={page} spot={{ target: cell.names[0]!, where: 'before' }} className="sheet-gap sheet-gap--before" /> : null}
             {cell.names.map(name => {
               const own = blocks.find(block => block.key === name)?.height;
               const height = lifting?.name === name ? lifting.height : own;
@@ -143,6 +171,7 @@ export function SheetGrid({ system, page, names, render, edit }: {
               </div>
               );
             })}
+            {add ? <Landing add={add} page={page} spot={{ target: cell.names[0]!, where: 'after' }} className="sheet-gap sheet-gap--after" /> : null}
             {edit ? (
               <span className="sheet-resize" title={t('grid.width')} onPointerDown={resize(cell.head, cell.width)}>
                 {sizing?.head === cell.head ? <span className="sheet-resize__label">{widthWords(width)}</span> : null}
@@ -152,5 +181,7 @@ export function SheetGrid({ system, page, names, render, edit }: {
         );
       })}
     </div>
+    {add ? <Landing add={add} page={page} spot={null} className="add-dashed sheet-end">{add.end(page)}</Landing> : null}
+    </>
   );
 }

@@ -804,8 +804,23 @@ button.origin:hover { border-color: var(--accent); color: var(--text); }
 .sheet-hint { margin: 0; padding: 10px 0 0; min-height: 20px; font-size: var(--fs-2); color: var(--text-muted); }
 .sheet-tab > .sheet, .sheet-tab > .stack { margin-top: 22px; }
 .sheet-tab .sheet-layout--edit { gap: 28px 20px; }
-.sheet-add { margin-top: 28px; }
-.sheet-add > .add-dashed { height: 56px; border-radius: var(--r-4); }
+button.sheet-end { height: 56px; margin-top: 28px; border-radius: var(--r-4); }
+.sheet-gap { position: absolute; left: 0; right: 0; height: 20px; z-index: 3; display: flex; align-items: center; justify-content: center; padding: 0; border: 0; background: transparent; cursor: pointer; opacity: 0; }
+.sheet-gap--after { bottom: -24px; }
+.sheet-gap--before { top: -24px; }
+.sheet-gap::before { content: ''; position: absolute; left: 0; right: 0; top: 9px; height: 2px; background: var(--accent); border-radius: 1px; }
+.sheet-gap__plus { position: relative; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: var(--surface); font-size: var(--fs-3); line-height: 20px; text-align: center; }
+.sheet-gap:hover, .sheet-gap:focus-visible, .sheet-gap--over { opacity: 1; }
+.sheet-gap--ready { opacity: 0.45; }
+.sheet-gap--over { opacity: 1; }
+.sheet-lift { cursor: grab; border-bottom: 1px dashed var(--accent); }
+.sheet-lift--on { color: var(--accent-strong); }
+.donor-side { width: 340px; flex: none; box-sizing: border-box; display: flex; flex-direction: column; gap: var(--s-3); padding: 14px 12px; background: var(--surface-sunken); border: 1px solid var(--border); border-radius: var(--r-3); max-height: calc(100vh - 220px); overflow-y: auto; position: sticky; top: 0; }
+.donor-side__top { display: flex; align-items: center; gap: var(--s-3); }
+.donor-side__top > .field, .donor-side__top > select { flex: 1; min-width: 0; }
+.donor-side__close { margin-left: auto; border: 0; background: transparent; color: var(--text-muted); font-size: var(--fs-4); cursor: pointer; }
+.donor-side__sub { margin: 0; font-size: var(--fs-2); color: var(--text-muted); }
+.donor-side__take { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
 .sheet-block { position: relative; height: 100%; }
 .sheet-block > .card { cursor: default; }
 .sheet-slot > .sheet-block > .card { background: var(--surface); border: 0; border-radius: var(--r-4); box-shadow: var(--shadow-1); padding: 16px 20px; gap: 10px; overflow-x: auto; }

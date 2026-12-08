@@ -178,7 +178,7 @@ export function BlockOutline({ system, shown, onPick, onOpen }: { system: System
 
   return (
     <aside className="outline" aria-label={t('outline.title')}>
-      <DragHint />
+      <DragHint only="field" />
       <div className="outline__top">
         <b>{t('outline.title')}</b>
         <button type="button" className="outline__link outline__link--end" onClick={addBlock}>{t('outline.add')}</button>

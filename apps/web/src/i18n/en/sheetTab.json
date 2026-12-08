@@ -110,13 +110,11 @@
     "service": "service fields"
   },
   "tab": {
-    "lookup": "Ready-made from samples",
     "head": "Sheet",
     "clickTitle": "Click a field on the sheet",
     "clickHint": "Its view, settings and formula will open here.",
     "emptyTitle": "The sheet is empty",
-    "emptyHint": "The sheet is empty. Click «+ Block»: «Empty» for fields or a table, «From samples» for ready pieces.",
-    "addBlock": "+ Block",
+    "emptyHint": "The sheet is empty. Click “+ block”: “Empty” for your own fields or a table, “From samples” for a ready block of another system.",
     "settings": "Sheet settings",
     "rowTitle": "Table row",
     "columnTitle": "Table column"
@@ -199,18 +197,6 @@
     "desktopLow": "computer",
     "phoneLow": "phone"
   },
-  "add": {
-    "title": "New block",
-    "empty": "Empty",
-    "ready": "From samples",
-    "emptyTitle": "Empty block",
-    "emptyHint": "A block with no fields: its “+ into block” adds a new field, a new table or fields from a ready table.",
-    "fields": "Fields",
-    "fieldsHint": "One value each: hit points, level, name",
-    "table": "From a table",
-    "tableHint": "Table rows on the sheet: skills, attributes",
-    "sub": "«Empty» — your own fields or a table. «From samples» — a ready piece of another system with everything it reads."
-  },
   "hint": {
     "idle": "Click a block to set it up. Click an empty spot to clear the selection.",
     "picked": "Drag fields by their row and blocks by ⋮⋮ to reorder. Click a field to pick its view.",
@@ -291,8 +277,7 @@
     },
     "samples": {
       "title": "From samples",
-      "hint": "a ready piece of another system",
-      "note": "A sample goes on the sheet as a separate block, not into this block."
+      "hint": "a ready piece of another system"
     },
     "back": "← back",
     "search": "find a table",
@@ -351,5 +336,39 @@
     "inside": "Inside the block",
     "sample": "On the sheet",
     "removeTable": "Remove the table from the block"
+  },
+  "place": {
+    "title": "New block here",
+    "gap": "New block here",
+    "at": "+ block on “{{page}}”",
+    "any": "+ block",
+    "empty": {
+      "title": "Empty",
+      "hint": "a name — then “+ into block”"
+    },
+    "ready": {
+      "title": "From a ready table",
+      "hint": "table rows on the sheet: skills, attributes"
+    },
+    "samples": {
+      "title": "From samples",
+      "hint": "a ready block of another system"
+    }
+  },
+  "donorSide": {
+    "title": "Sample",
+    "from": "Sample system",
+    "close": "Close the sample",
+    "sub": "page “{{page}}”",
+    "subBare": "the sample sheet has no pages",
+    "fields_one": "+ {{count}} field",
+    "fields_other": "+ {{count}} fields",
+    "tables_one": "table {{names}}",
+    "tables_other": "tables {{names}}",
+    "effects_one": "effect {{names}}",
+    "effects_other": "effects {{names}}",
+    "take": "Take the block",
+    "note": "Drag a block by its title onto your sheet — to the blue line between blocks or to the end of a page.",
+    "noteNarrow": "Tap a block title, then “Take the block”: it lands at the end of the page."
   }
 }

@@ -8,6 +8,7 @@ import { Chip, Select, Button, Fold, Segmented } from '../../ui/primitives.tsx';
 import { recordDetails } from '../../sheet/record-view.tsx';
 import { ThingsList, ThingLine } from '../../sheet/things-list.tsx';
 import { shows, sheetKinds, shownOn, recordKinds, recordKindOf, availableActions, pageOfBlock, placeBlock, setWidth, setHeight, SHEET_LISTS, dice, fieldsOf, fieldOf, listOf, optionsOf, freshSheet, tableColumnsOf } from '@vtt/engine';
+import type { GridAdd } from '../../sheet/sheet-grid.tsx';
 import { OPEN_PAGE } from './page-panel.tsx';
 import { moveFieldIn } from './block-panel.tsx';
 import { hintOf, putFieldIn } from './loose-fields.tsx';
@@ -172,7 +173,8 @@ export function SampleOptions({ mode, system }: { mode: SampleMode; system: Syst
   );
 }
 
-export function SheetSample({ system, picked, onPick, onPickBlock, onPickRow, mode: given, author }: {
+export function SheetSample({ system, picked, onPick, onPickBlock, onPickRow, mode: given, author, add }: {
+  add?: GridAdd;
   system: System; picked?: string | null; onPick?: (tag: string, block?: string) => void;
   onPickBlock?: (name: string) => void; onPickRow?: (table: string, row: string) => void;
   mode?: SampleMode; author?: { block: string | null; bar?: ReactNode };
@@ -261,6 +263,7 @@ export function SheetSample({ system, picked, onPick, onPickBlock, onPickRow, mo
         pages={{ at: at ?? null, onAt: name => pick({ ...OPEN_PAGE, activePage: name }), all: true }}
         lists={lists}
         edit={{
+          ...(add ? { add } : {}),
           onPlace: (block, target, where) => editSystem(draft => placeBlock(draft, block, target, where)),
           onWidth: (block, width) => editSystem(draft => setWidth(draft, block, width)),
           onHeight: (block, height) => editSystem(draft => setHeight(draft, block, height)),

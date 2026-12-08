@@ -31,8 +31,8 @@
   },
   "take": {
     "lead": "A copy of a sample takes everything: races, classes, dozens of other people's effects. Cleaning that up later is hard. It is easier to start from scratch and take only the pieces you need from the samples.",
-    "say": "Press “+ Block”, then “From samples” and the first piece in the list. It is six abilities with modifiers.",
-    "hint": "Pieces are laid out by system, and the abilities piece is first in the list. A grey piece is already in the system.",
+    "say": "Press “+ block” at the bottom of the sheet, then “From samples”. On the right, in “Sets”, press the first piece. It is six abilities with modifiers.",
+    "hint": "Pieces are laid out by system, and the abilities piece is first in “Sets”. A grey piece is already in the system.",
     "result": "The abilities are brought onto the sheet."
   },
   "seen": {
@@ -73,7 +73,7 @@
     "lead": "The last task is without hints, with a piece from another system.",
     "goal": "the sheet has “Physical damage” from the piece “Health and stun tracks”, one of the fields “Wound penalty” and “Condition penalty” is removed, and “Problems” shows no errors.",
     "say": "Bring “Health and stun tracks” to the sheet and remove one unneeded field from them.",
-    "hint": "The piece is under “+ Block” → “From samples”, in Shadowrun. You can remove “Wound penalty” or “Condition penalty”.",
+    "hint": "The piece is under “+ block” → “From samples”, in the “Sets” of Shadowrun. You can remove “Wound penalty” or “Condition penalty”.",
     "result": "A piece from another system is brought, the extra is removed."
   }
 }

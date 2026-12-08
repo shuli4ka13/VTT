@@ -6,8 +6,9 @@ export interface DraggedField {
   table: string;
   column: string;
   label: string;
-  origin: 'outline' | 'sheet';
+  origin: 'outline' | 'sheet' | 'donor';
   block?: string;
+  from?: string;
 }
 
 interface FieldDragState {
@@ -26,9 +27,9 @@ export const useFieldDrag = create<FieldDragState>(set => ({
   end: () => set(state => (state.field === null && state.hint === null ? state : { field: null, hint: null })),
 }));
 
-export function DragHint() {
+export function DragHint({ only }: { only?: 'donor' | 'field' }) {
   const hint = useFieldDrag(s => s.hint);
-  const carried = useFieldDrag(s => s.field !== null);
+  const carried = useFieldDrag(s => s.field !== null && (only === undefined || (only === 'donor') === (s.field.origin === 'donor')));
   const [at, setAt] = useState<{ x: number; y: number } | null>(null);
   useEffect(() => {
     if (!carried) return undefined;
@@ -36,6 +37,6 @@ export function DragHint() {
     document.addEventListener('dragover', follow, true);
     return () => document.removeEventListener('dragover', follow, true);
   }, [carried]);
-  if (hint === null || !at) return null;
+  if (!carried || hint === null || !at) return null;
   return createPortal(<div className="drag-hint" role="status" ref={node => { if (node) { node.style.left = `${at.x + 14}px`; node.style.top = `${at.y + 16}px`; } }}>{hint}</div>, document.body);
 }

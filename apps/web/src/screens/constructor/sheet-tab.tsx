@@ -1,9 +1,12 @@
 import { useWorld } from '../../store/world.ts';
 import { Columns } from '../../ui/layout.tsx';
-import { Button, DangerButton, Card, Dialog, Popover, AddDashed } from '../../ui/primitives.tsx';
+import { Button, DangerButton, Card, Dialog, Popover } from '../../ui/primitives.tsx';
 import { takesBounds } from '../../sheet/views/index.tsx';
-import { DonorPalette } from './donors.tsx';
-import { addSheetBlock, addSheetField } from './rules/character-section.tsx';
+import { DonorSide, dropDonorBlock } from './donor-sheet.tsx';
+import { useDonorSide } from './donor-side.ts';
+import { putBlock } from './block-place.ts';
+import type { Place, Spot } from './block-place.ts';
+import { addSheetBlock } from './rules/character-section.tsx';
 import { AddToBlock, useAddition } from './add-to-block.tsx';
 import { BlockOutline } from './block-outline.tsx';
 import { blockLabel, pageLabel, pageOfBlock, cellHead, setWidth, widthWords, GRID } from '@vtt/engine';
@@ -19,6 +22,7 @@ import { PagePanel, PageBar, PageAdd } from './page-panel.tsx';
 import { ThingPanel } from './thing-panel.tsx';
 import { RowPanel } from './row-panel.tsx';
 import { SheetSample, SampleOptions, useSampleMode } from './sheet-sample.tsx';
+import type { GridAdd } from '../../sheet/sheet-grid.tsx';
 import type { SampleMode } from './sheet-sample.tsx';
 import type { System } from '@vtt/schema';
 import { fieldOf, fieldsOf, rowKeyOf, isSingle, tableColumnsOf } from '@vtt/engine';
@@ -60,7 +64,9 @@ export function SheetTab() {
   const [viewAnchor, setViewAnchor] = useState<HTMLElement | null>(null);
   const [full, setFull] = useState<string | null>(null);
   const [pageSettings, setPageSettings] = useState(false);
-  const [adding, setAdding] = useState<'empty' | 'ready' | null>(null);
+  const [placing, setPlacing] = useState<{ anchor: HTMLElement; page: string | undefined; spot: Spot | null } | null>(null);
+  const side = useDonorSide(s => s.open);
+  const setSide = useDonorSide(s => s.setOpen);
   const local = useSampleMode();
   const mode: SampleMode = { ...local, of: kindPicked ?? '', setOf: key => pick({ activeSheetKind: key || null }) };
   const activeIn = useWorld(s => s.activeIn);
@@ -73,7 +79,10 @@ export function SheetTab() {
     setFull(now => (!activeTag ? null : now && !now.startsWith('block:') && now !== activeTag ? activeTag : now));
   }
   useEffect(() => { if (!activePage) setPageSettings(false); }, [activePage]);
-  useEffect(() => { useAddition.getState().clear(); }, [activeBlock]);
+  useEffect(() => {
+    const now = useAddition.getState();
+    if (now.block !== activeBlock) now.clear();
+  }, [activeBlock]);
   useEffect(() => {
     if (!activeBlock) return;
     [...document.querySelectorAll<HTMLElement>('[data-slot]')].find(el => el.dataset.slot === activeBlock)?.scrollIntoView?.({ block: 'nearest' });
@@ -92,6 +101,33 @@ export function SheetTab() {
     pick({ activeBlock: name, activeThing: null, activeFieldTag: null, activeColumn: null, activeRow: null, activeSheetTable: null });
     setFull(`block:${name}`);
     if (narrow) setOutline(false);
+  };
+  const makeBlock = (place: Place): string | null => {
+    addSheetBlock(system, editSystem, pick);
+    const key = useWorld.getState().activeBlock;
+    if (key) editSystem(draft => putBlock(draft, key, place));
+    return key;
+  };
+  const here = (): Place => {
+    const state = useWorld.getState();
+    const page = (state.activeBlock ? pageOfBlock(state.system, state.activeBlock) : undefined) ?? state.activePage ?? undefined;
+    return { page: state.system.pages?.length ? page : undefined, spot: null };
+  };
+  const add: GridAdd = {
+    gap: t('place.gap'),
+    end: page => (page ? t('place.at', { page: pageLabel(system, page) }) : t('place.any')),
+    onAdd: (anchor, page, spot) => setPlacing({ anchor, page, spot }),
+    onDrop: (page, spot) => dropDonorBlock({ page, spot }),
+  };
+  const choose = (kind: 'empty' | 'ready' | 'samples') => {
+    const at = placing;
+    setPlacing(null);
+    if (!at) return;
+    if (kind === 'samples') { setSide(true); return; }
+    const key = makeBlock({ page: at.page, spot: at.spot });
+    if (!key) return;
+    openFromOutline(key);
+    if (kind === 'ready') useAddition.getState().openReady(key);
   };
   const close = () => { useAddition.getState().clear(); setFull(null); pick(CLOSED); };
   const settings = t('tab.settings');
@@ -147,7 +183,6 @@ export function SheetTab() {
         <button type="button" ref={setViewAnchor} className="strip-btn strip-btn--wide" aria-haspopup="dialog" aria-expanded={viewOpen} onClick={() => setViewOpen(on => !on)}>
           {t('strip.view', { who: t(`preview.who.${mode.who}`), size: t(mode.size === 'phone' ? 'preview.phoneLow' : 'preview.desktopLow'), kind: kindPicked && system.sheets?.[kindPicked] ? system.sheets[kindPicked]!.label ?? kindPicked : t('sample.allBlocks') })} <span aria-hidden>▾</span>
         </button>
-        {mode.who === 'author' ? <button type="button" className="strip-btn" onClick={() => setAdding('empty')}>{t('tab.addBlock')}</button> : null}
       </div>
       <Popover anchor={viewAnchor} open={viewOpen} onClose={() => setViewOpen(false)} title={t('strip.viewTitle')}>
         <SampleOptions mode={mode} system={system} />
@@ -159,49 +194,27 @@ export function SheetTab() {
         </Dialog>
         <div className="sheet-tab__main" onClick={event => { if (event.target === event.currentTarget) close(); }}>
       {hint ? <p className="sheet-hint">{hint}</p> : null}
-      <SheetSample system={system} picked={activeTag} mode={mode}
+      <SheetSample system={system} picked={activeTag} mode={mode} {...(mode.who === 'author' ? { add } : {})}
         author={{ block: barBlock, bar }}
         onPick={(tag, block) => { setFull(null); pick({ activeFieldTag: tag, activeIn: block ?? null, activeThing: null, activeGroupName: null, activeColumn: null, activeBlock: null, activeRow: null, activeSheetTable: null }); }}
         onPickBlock={name => { setFull(null); pick({ activeBlock: name, activeThing: null, activeFieldTag: null, activeColumn: null, activeRow: null, activeSheetTable: null }); }}
         onPickRow={(table, row) => pick({ activeRow: { table, row }, activeThing: null, activeFieldTag: null, activeColumn: null, activeBlock: null, activeSheetTable: null })} />
-      {mode.who === 'author' ? (
-        <>
-          {!(system.blocks ?? []).length ? <p className="sheet-hint">{t('tab.emptyHint')}</p> : null}
-          <div className="sheet-add"><AddDashed onClick={() => setAdding('empty')}>{t('tab.addBlock')}</AddDashed></div>
-        </>
-      ) : null}
+      {mode.who === 'author' && !(system.blocks ?? []).length ? <p className="sheet-hint">{t('tab.emptyHint')}</p> : null}
         </div>
+        {side && !narrow && mode.who === 'author' ? <DonorSide place={here} onClose={() => setSide(false)} /> : null}
       </div>
-      <Dialog open={adding !== null} title={t('add.title')} sub={t('add.sub')} label={t('tab.lookup')} onClose={() => setAdding(null)} wide>
-        <div className="under-tabs" role="tablist">
-          {(['empty', 'ready'] as const).map(key => (
-            <button key={key} type="button" role="tab" aria-selected={adding === key}
-              className={`under-tabs__tab${adding === key ? ' under-tabs__tab--on' : ''}`}
-              onClick={() => setAdding(key)}>{t(`add.${key}`)}</button>
+      <Popover anchor={placing?.anchor ?? null} open={placing !== null} onClose={() => setPlacing(null)} title={t('place.title')}>
+        <div className="add-menu">
+          {(['empty', 'ready', 'samples'] as const).map(kind => (
+            <button key={kind} type="button" className="add-menu__item" onClick={() => choose(kind)}>
+              <span className="add-card__title">{t(`place.${kind}.title`)}</span>
+              <span className="add-card__hint">{t(`place.${kind}.hint`)}</span>
+            </button>
           ))}
         </div>
-        {adding === 'ready' ? <DonorPalette kind="blocks" /> : (
-          <div className="add-cards">
-            <button type="button" className="add-card" onClick={() => {
-              setAdding(null);
-              addSheetBlock(system, editSystem, pick);
-              const made = useWorld.getState().activeBlock;
-              if (made) setFull(addSheetField(useWorld.getState().system, editSystem, pick, made));
-            }}>
-              <span className="add-card__title">{t('add.fields')}</span>
-              <span className="add-card__hint">{t('add.fieldsHint')}</span>
-            </button>
-            <button type="button" className="add-card" onClick={() => {
-              setAdding(null);
-              addSheetBlock(system, editSystem, pick);
-              const made = useWorld.getState().activeBlock;
-              if (made) setFull(`block:${made}`);
-            }}>
-              <span className="add-card__title">{t('add.table')}</span>
-              <span className="add-card__hint">{t('add.tableHint')}</span>
-            </button>
-          </div>
-        )}
+      </Popover>
+      <Dialog open={side && narrow && mode.who === 'author'} title={t('donorSide.title')} label={t('donorSide.title')} onClose={() => setSide(false)}>
+        <DonorSide place={here} onClose={() => setSide(false)} />
       </Dialog>
       {overlay}
     </div>

@@ -5,13 +5,14 @@ import { renderOpen } from '../../testing/render-open.tsx';
 import { pickCombo, comboOptions } from '../../testing/cards.ts';
 import { useWorld, emptySystem } from '../../store/world.ts';
 import { SheetTab } from './sheet-tab.tsx';
+import { useDonorSide } from './donor-side.ts';
 import { world as W } from '@vtt/schema';
 import { PIECES } from '@vtt/engine/samples';
 import { lintSystem, errorsOf, fieldsOf, blockLabel } from '@vtt/engine';
 
 const openPieces = () => {
-  fireEvent.click(screen.getAllByRole('button', { name: '+ Блок' })[0]!);
-  fireEvent.click(screen.getByRole('tab', { name: 'Из образцов' }));
+  fireEvent.click(screen.getByRole('button', { name: /^\+ блок/ }));
+  fireEvent.click(screen.getByRole('button', { name: /^Из образцов/ }));
 };
 const allSettings = () => {
   const more = screen.queryByRole('button', { name: 'Свойства поля →' }) ?? screen.queryByRole('button', { name: 'Все настройки' });
@@ -22,15 +23,17 @@ describe('куски на пустом листе', () => {
   beforeEach(() => {
     useWorld.setState(state => ({ ...state, system: emptySystem(), activeFieldTag: null, activeGroupName: null }));
   });
-  afterEach(() => { cleanup(); });
+  afterEach(() => { cleanup(); useDonorSide.getState().setOpen(false); });
 
   it('пустой лист предлагает все куски систем', () => {
     renderOpen(<SheetTab />);
     openPieces();
-    const donors = screen.getAllByRole('combobox').find(node => comboOptions(node).some(option => option.value === '*'))!;
-    pickCombo(donors, '*');
-    const titles = [...document.querySelectorAll('.card--pick .card__title')].map(node => node.textContent ?? '');
-    for (const piece of PIECES) expect(titles, piece.label).toContain(piece.label);
+    const donors = screen.getAllByRole('combobox').find(node => comboOptions(node).some(option => option.value === PIECES[0]!.donor))!;
+    for (const id of new Set(PIECES.map(piece => piece.donor))) {
+      pickCombo(donors, id);
+      const titles = [...document.querySelectorAll('.card--pick .card__title')].map(node => node.textContent ?? '');
+      for (const piece of PIECES.filter(one => one.donor === id)) expect(titles, piece.label).toContain(piece.label);
+    }
   });
 
   it('после вставки видно, что пришло, и вставку можно отменить', () => {
@@ -59,7 +62,10 @@ describe('куски на пустом листе', () => {
   it('образец показывает посчитанное, а не формулы', () => {
     renderOpen(<SheetTab />);
     openPieces();
-    fireEvent.click(screen.getAllByText('Защита')[0]!);
+    const head = [...document.querySelectorAll('.sheet-lift')].find(node => node.textContent === 'Защита')!;
+    const dataTransfer = { setData: () => {}, getData: () => '', effectAllowed: '', dropEffect: '' };
+    fireEvent.dragStart(head, { dataTransfer });
+    fireEvent.drop(screen.getByRole('button', { name: /^\+ блок/ }), { dataTransfer });
     expect(fieldsOf(useWorld.getState().system).some(f => f.value.kind === 'formula')).toBe(true);
     expect(screen.getAllByText('Класс брони').length).toBeGreaterThan(0);
     expect(document.body.textContent).not.toContain('@');

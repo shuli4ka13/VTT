@@ -1,8 +1,8 @@
 import { useState, useRef, useEffect } from 'react';
 import { create } from 'zustand';
 import { useWorld } from '../../store/world.ts';
-import { Button, Dialog, Input, Popover, Select } from '../../ui/primitives.tsx';
-import { DonorPalette } from './donors.tsx';
+import { Button, Input, Popover, Select } from '../../ui/primitives.tsx';
+import { useDonorSide } from './donor-side.ts';
 import { addSheetField, addSheetTable } from './rules/character-section.tsx';
 import { partTableIds, placeTable } from './block-panel.tsx';
 import { fieldsOf, isSingle, kindsFor, onSheet, tableColumnsOf } from '@vtt/engine';
@@ -23,7 +23,9 @@ interface Addition {
   draft: Draft | null;
   serial: number;
   ask: { table: string; index?: number } | null;
+  ready: boolean;
   open: (block: string, draft: Draft) => void;
+  openReady: (block: string) => void;
   askAbout: (block: string, table: string, index?: number) => void;
   setAsk: (ask: { table: string; index?: number } | null) => void;
   clear: () => void;
@@ -34,10 +36,12 @@ export const useAddition = create<Addition>(set => ({
   draft: null,
   serial: 0,
   ask: null,
-  open: (block, draft) => set(now => ({ block, draft, ask: null, serial: now.serial + 1 })),
+  ready: false,
+  open: (block, draft) => set(now => ({ block, draft, ask: null, ready: false, serial: now.serial + 1 })),
+  openReady: block => set({ block, draft: null, ask: null, ready: true }),
   askAbout: (block, table, index) => set({ block, draft: null, ask: { table, ...(index === undefined ? {} : { index }) } }),
   setAsk: ask => set({ ask }),
-  clear: () => set({ block: null, draft: null, ask: null }),
+  clear: () => set({ block: null, draft: null, ask: null, ready: false }),
 }));
 
 const FIELD_KINDS = kindsFor('field');
@@ -59,9 +63,15 @@ export function AddToBlock({ name, system, look, onOpen }: { name: string; syste
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [shown, setShown] = useState(false);
   const [view, setView] = useState<'menu' | 'tables'>('menu');
-  const [samples, setSamples] = useState(false);
+  const wanted = useAddition(s => s.block === name && s.ready);
   const ready = readyIds(system, name);
   const close = () => { setShown(false); setView('menu'); };
+  useEffect(() => {
+    if (!wanted || !anchor || look !== 'panel') return;
+    useAddition.setState({ ready: false });
+    setView('tables');
+    setShown(true);
+  }, [wanted, anchor, look]);
 
   const begin = (draft: Draft) => {
     close();
@@ -101,7 +111,7 @@ export function AddToBlock({ name, system, look, onOpen }: { name: string; syste
               <span className="add-card__title">{t('addTo.ready.title')}</span>
               <span className="add-card__hint">{ready.length ? `${ready.slice(0, 3).map(id => labelOf(system, id)).join(', ')}${ready.length > 3 ? '…' : ''}` : t('addTo.ready.none')}</span>
             </button>
-            <button type="button" className="add-menu__item" onClick={() => { close(); setSamples(true); }}>
+            <button type="button" className="add-menu__item" onClick={() => { close(); useDonorSide.getState().setOpen(true); }}>
               <span className="add-card__title">{t('addTo.samples.title')}</span>
               <span className="add-card__hint">{t('addTo.samples.hint')}</span>
             </button>
@@ -110,9 +120,6 @@ export function AddToBlock({ name, system, look, onOpen }: { name: string; syste
           <ReadyTables system={system} ids={ready} onBack={() => setView('menu')} onTake={take} />
         )}
       </Popover>
-      <Dialog open={samples} title={t('addTo.samples.title')} sub={t('addTo.samples.note')} label={t('addTo.samples.title')} onClose={() => setSamples(false)} wide>
-        <DonorPalette kind="blocks" />
-      </Dialog>
     </>
   );
 }
