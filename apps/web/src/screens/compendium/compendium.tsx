@@ -2,9 +2,10 @@ import { useMemo, useState } from 'react';
 import type { CellValue } from '@vtt/schema';
 import { ButtonEditor, namesOf } from '../constructor/button-editor.tsx';
 import { newBinding, newEffect } from '../constructor/factory.ts';
-import { chainOf, bookView, bindingsOf, bindingsShown, recordsOf, isItem, propsNeeded, recordKindOf, recordKinds, flattenSystem, tableColumnsOf, blockLabel } from '@vtt/engine';
+import { chainOf, bookView, bindingsOf, bindingsShown, recordsOf, isItem, propsNeeded, recordKindOf, recordKinds, flattenSystem, tableColumnsOf, blockLabel, launchOf } from '@vtt/engine';
 import type { RecordKind, LaunchKind } from '@vtt/engine';
 import { EffectEditor } from '../constructor/effects/effect-editor.tsx';
+import { TrialAside } from '../constructor/effects/trial-aside.tsx';
 import { roleOf, plateOf, plateWord } from '../constructor/effects/roles.ts';
 import { GrantsEditor } from '../constructor/grants-editor.tsx';
 import { CallSummary } from '../constructor/call-editor.tsx';
@@ -224,11 +225,13 @@ function BookEffectScreen({ id, effect, system: rules, compendium, record, back,
         <button type="button" className="effects-crumbs__back" onClick={() => pick({ activeEffectId: null, activeStepIndex: null })}>{t('effect.back', { name: back })}</button>
         <span className="effects-crumbs__sep" aria-hidden>/</span>
         <span className="effects-crumbs__group">{group}</span>
+        <span className="effects-crumbs__note">{record ? t('effect.own') : t('shelf.sub')}</span>
       </div>
       <div className="effect-split">
         <div className="effect-split__main">
           <EffectEditor key={id} id={id} effect={effect} system={system} />
         </div>
+        {launchOf(effect).kind === 'manual' ? null : <TrialAside effectId={id} system={system} />}
       </div>
     </>
   );

@@ -4,14 +4,15 @@ import { useWorld, useBook } from '../../../store/world.ts';
 import { Button, Field, Select, Verdict } from '../../../ui/primitives.tsx';
 import { useDryRun, mannequinsOf, DICE_MODES } from '../../../engine/dry-run.ts';
 import type { DiceMode } from '../../../engine/dry-run.ts';
-import type { Sheet } from '@vtt/schema';
+import type { Sheet, System } from '@vtt/schema';
 import { useT } from '../../../i18n/author.ts';
 
 const diceOptions = () => (Object.keys(DICE_MODES) as DiceMode[]).map(key => [key, DICE_MODES[key].label] as const);
 
-export function TrialAside({ effectId }: { effectId: string }) {
+export function TrialAside({ effectId, system: shown }: { effectId: string; system?: System }) {
   const t = useT('effects');
-  const system = useWorld(s => s.system);
+  const stored = useWorld(s => s.system);
+  const system = shown ?? stored;
   const compendium = useBook();
   const [dice, setDice] = useState<DiceMode>('avg');
   const [round, setRound] = useState(0);

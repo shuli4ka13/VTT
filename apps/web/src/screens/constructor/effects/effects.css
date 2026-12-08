@@ -26,6 +26,7 @@ button.effects-table__row:hover { background: var(--accent-faint); }
 .effects-crumbs__back { height: 28px; padding: 0; border: 0; background: transparent; color: var(--accent-strong); font-weight: 500; }
 .effects-crumbs__sep { color: var(--text-faint); }
 .effects-crumbs__group { color: var(--text-muted); }
+.effects-crumbs__note { color: var(--text-muted); font-size: var(--fs-1); margin-left: var(--s-3); }
 
 .effect-head--page { background: transparent; box-shadow: none; border: 0; padding: 0; }
 .effect-head--page .effect-head__top { align-items: baseline; gap: var(--s-4); }

@@ -117,7 +117,8 @@
     "kindNote": "<b>The type «{{name}}»</b> is set by the system author: which properties to ask and which button to give. Here you only fill it in."
   },
   "effect": {
-    "back": "← {{name}}"
+    "back": "← {{name}}",
+    "own": "only this record sees it; system effects stay as they are"
   },
   "shelf": {
     "head": "Book",

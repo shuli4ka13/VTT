@@ -57,7 +57,7 @@ describe('список шагов «Выстрела»: строки, один �
     const before = steps().map(step => step.type);
     const gap = [...document.querySelectorAll<HTMLElement>('.step-gap')].find(one => one.nextElementSibling === rowAt(4) || one.nextElementSibling?.contains(rowAt(4)))!;
     act(() => { fireEvent.click(gap.querySelector('.step-gap__add')!); });
-    expect(document.querySelector('.step-menu__sub')!.textContent).toBe('шаг встанет между 3 «попадание бросок» и 4 «урон»');
+    expect(document.querySelector('.step-menu__sub')!.textContent).toBe('шаг встанет между 3 «попадание бросок» и 4 «бросок урона»');
     const item = [...document.querySelectorAll<HTMLElement>('.step-menu__item')].find(one => one.querySelector('.step-plate')!.textContent === 'Число')!;
     act(() => { fireEvent.click(item); });
     const after = steps();
