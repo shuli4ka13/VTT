@@ -213,7 +213,7 @@ describe('ввод не пропадает: редактор живёт у су�
     start();
     press('+ блок', 'Блоки');
     type('Бой');
-    click(focused().closest('.card')!.querySelector<HTMLElement>('.card__head button')!);
+    click([...focused().closest('.card')!.querySelectorAll<HTMLElement>('button')].find(one => one.textContent === 'Готово')!);
     expect((system().blocks ?? []).map(one => one.label)).toEqual(['Бой']);
     expect(inputs('как зовётся блок'), 'панель блока закрыта своей кнопкой').toHaveLength(0);
   });

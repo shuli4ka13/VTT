@@ -223,7 +223,7 @@ describe('окно блока: части и свойства', () => {
       { key: 'Богатство', parts: [{ table: 'лист', columns: ['gold'] }] },
     ] } }));
     render(<Panel name="Здоровье" />);
-    const drop = screen.getAllByText('Убрать поля этой таблицы');
+    const drop = screen.getAllByText('×');
     expect(drop).toHaveLength(2);
     fireEvent.click(drop[1]!);
     fireEvent.click(screen.getByText('точно убрать'));
@@ -235,6 +235,7 @@ describe('окно блока: части и свойства', () => {
     useWorld.setState(state => ({ ...state, system: { ...system(), blocks: [{ key: 'novyy_blok', parts: [] }] } }));
     render(<Panel name="novyy_blok" />);
     addFromTable('Навыки');
+    fireEvent.click(screen.getByText('Изменить'));
     pickCombo(screen.getByLabelText('группировать по'), 'ability');
     const block = blocksNow().find(b => b.key === 'novyy_blok')!;
     expect(block.parts[0]!.table).toBe('навыки');

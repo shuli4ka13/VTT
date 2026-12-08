@@ -4,3 +4,27 @@
 .block-part { padding-top: var(--s-2); }
 .block-part__head { font-size: var(--fs-2); color: var(--text-muted); }
 .pick__mark { display: inline-flex; align-items: center; gap: var(--s-1); font-size: var(--fs-2); white-space: nowrap; }
+.block-win { gap: var(--s-3); }
+.block-win__head { display: flex; align-items: baseline; gap: var(--s-2); border-top: 1px solid var(--border); padding-top: var(--s-3); }
+.block-win__cap { font-size: var(--fs-2); color: var(--text-muted); }
+.block-win__foot { display: flex; align-items: center; gap: var(--s-2); border-top: 1px solid var(--border); padding-top: var(--s-3); }
+.block-win__grow { flex: 1 1 auto; }
+.block-card { display: flex; align-items: center; gap: var(--s-3); border: 1px solid var(--border); border-radius: var(--r-2); padding: var(--s-2) var(--s-3); }
+.block-card__text { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
+.block-card__text .faint { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-2); }
+.block-part-bar { display: flex; align-items: center; gap: var(--s-3); }
+.block-part-bar__title { flex: 1 1 auto; }
+.block-part-body { display: flex; gap: var(--s-4); align-items: flex-start; }
+.block-part-main { flex: 1 1 0; min-width: 0; }
+.block-part-side { flex: 0 0 340px; display: flex; flex-direction: column; gap: var(--s-2); max-height: 520px; overflow: auto; }
+@media (max-width: 1100px) { .block-part-body { flex-direction: column; } .block-part-side { flex-basis: auto; width: 100%; } }
+.block-grid { border: 1px solid var(--border); border-radius: var(--r-2); overflow: auto; max-height: 420px; }
+.block-grid__row { display: grid; grid-template-columns: var(--grid-cols); gap: var(--s-2); align-items: center; padding: 4px var(--s-3); border-bottom: 1px solid var(--border); font-size: var(--fs-2); }
+.block-grid__row--head { align-items: end; background: var(--surface-sunken); position: sticky; top: 0; }
+.block-grid__row--off { opacity: 0.55; }
+.block-grid__col { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.block-grid__sub { font-size: var(--fs-1); min-height: 1em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.block-grid__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.block-grid__cell { color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dialog__panel--wide:has(.block-win--part) { width: min(1240px, 100%); }
+.block-part-side .sheet__top { display: none; }

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
 import { pickCombo, comboOptions } from '../../testing/cards.ts';
 import { BlockPanel } from './block-panel.tsx';
 import { useWorld } from '../../store/world.ts';
@@ -58,10 +58,74 @@ describe('раскладка блока', () => {
 
   it('«Без заголовка на листе» пишет bare, снятая галочка удаляет ключ', () => {
     panel('Навыки');
-    fireEvent.click(screen.getByLabelText('Без заголовка на листе'));
+    fireEvent.click(screen.getByRole('button', { name: 'без заголовка' }));
     expect(sys().blocks![0]!.bare).toBe(true);
-    fireEvent.click(screen.getByLabelText('Без заголовка на листе'));
+    fireEvent.click(screen.getByRole('button', { name: 'есть' }));
     expect(sys().blocks![0]).not.toHaveProperty('bare');
+  });
+
+  it('«На телефоне»: свернуть и скрыть пишут phone, «показать» снимает ключ', () => {
+    panel('Навыки');
+    const phone = () => within(screen.getByRole('group', { name: 'блок на телефоне' }));
+    fireEvent.click(phone().getByText('свернуть'));
+    expect(sys().blocks![0]!.phone).toBe('fold');
+    fireEvent.click(phone().getByText('скрыть'));
+    expect(sys().blocks![0]!.phone).toBe('hide');
+    fireEvent.click(phone().getByText('показать'));
+    expect(sys().blocks![0]).not.toHaveProperty('phone');
+  });
+
+  it('части блока переставляются перетаскиванием за ⋮⋮', () => {
+    useWorld.setState(state => ({ ...state, system: { ...state.system, blocks: [{ key: 'Навыки', parts: [{ table: 'навыки' }, { table: 'лист' }] }] } as unknown as System }));
+    panel('Навыки');
+    const cards = () => [...document.querySelectorAll<HTMLElement>('.block-card')];
+    const dataTransfer = { setData: () => {}, effectAllowed: '' };
+    fireEvent.dragStart(cards()[1]!, { dataTransfer });
+    fireEvent.dragOver(cards()[0]!, { dataTransfer, clientY: -10 });
+    fireEvent.drop(cards()[0]!, { dataTransfer });
+    expect(sys().blocks![0]!.parts.map(p => p.table)).toEqual(['лист', 'навыки']);
+  });
+
+  it('«×» у части убирает часть из блока, таблица остаётся', () => {
+    panel('Навыки');
+    fireEvent.click(screen.getByText('×'));
+    fireEvent.click(screen.getByText('точно убрать'));
+    expect(sys().blocks![0]!.parts).toEqual([]);
+    expect(sys().tables!.навыки).toBeDefined();
+  });
+
+  it('вид части: снятая строка пишет rows без неё, «отметить все» снимает ключ, последнюю строку снять нельзя', () => {
+    useWorld.setState(state => ({
+      ...state,
+      system: {
+        ...state.system,
+        tables: { ...state.system.tables, навыки: { owner: 'sheet', key: 'word', label: 'Навыки', columns: [{ key: 'ранг', label: 'Ранг', kind: 'number' }], rows: [{ value: 'атлетика' }, { value: 'магия' }] } },
+      } as unknown as System,
+    }));
+    panel('Навыки');
+    fireEvent.click(screen.getByText('Изменить'));
+    fireEvent.click(screen.getByLabelText('атлетика'));
+    expect(sys().blocks![0]!.parts[0]!.rows).toEqual(['магия']);
+    fireEvent.click(screen.getByLabelText('магия'));
+    expect(sys().blocks![0]!.parts[0]!.rows).toEqual(['магия']);
+    fireEvent.click(screen.getByText('отметить все'));
+    expect(sys().blocks![0]!.parts[0]).not.toHaveProperty('rows');
+  });
+
+  it('вид части: колонка, уже стоящая в другом блоке, подписана; «назад» возвращает к блоку', () => {
+    useWorld.setState(state => ({
+      ...state,
+      system: {
+        ...state.system,
+        tables: { ...state.system.tables, навыки: { owner: 'sheet', key: 'word', label: 'Навыки', columns: [{ key: 'ранг', label: 'Ранг', kind: 'number' }, { key: 'бонус', label: 'Бонус', kind: 'number' }], rows: [{ value: 'атлетика' }] } },
+        blocks: [{ key: 'Навыки', parts: [{ table: 'навыки', columns: ['ранг'] }] }, { key: 'Другой', parts: [{ table: 'навыки', columns: ['бонус'] }] }],
+      } as unknown as System,
+    }));
+    panel('Навыки');
+    fireEvent.click(screen.getByText('Изменить'));
+    expect(screen.getByText('уже в «Другой»')).toBeTruthy();
+    fireEvent.click(screen.getByText('← Навыки'));
+    expect(screen.getByText('Что в блоке')).toBeTruthy();
   });
 
   it('«Ширина» пишет ширину ячейке, 12 снимает ключ; «Под предыдущим блоком» ставит under и снимает свою ширину', () => {
@@ -78,6 +142,7 @@ describe('раскладка блока', () => {
 
   it('«Строки таблицы» — у блока с таблицей, «Поля внутри блока» — у блока с полями листа', () => {
     panel('Навыки');
+    fireEvent.click(screen.getByText('Изменить'));
     expect(screen.queryByLabelText('поля внутри блока')).toBeNull();
     pickCombo(screen.getByLabelText('строки таблицы'), '2');
     expect(sys().blocks![0]!.split).toBe(2);
@@ -85,6 +150,7 @@ describe('раскладка блока', () => {
     expect(sys().blocks![0]).not.toHaveProperty('split');
     cleanup();
     panel('Внутри');
+    fireEvent.click(screen.getByText('Изменить'));
     expect(screen.queryByLabelText('строки таблицы')).toBeNull();
     pickCombo(screen.getByLabelText('поля внутри блока'), '2');
     expect(sys().blocks![1]!.per).toBe(2);

@@ -98,6 +98,7 @@ describe('таблица прямо на листе', () => {
     expect(useWorld.getState().activeSheetTable).toBeNull();
     press(/^Характеристики/);
     press('Все настройки');
+    press('Изменить');
     press(/^Открыть таблицу/);
     expect(useWorld.getState().activeSheetTable).not.toBeNull();
   });

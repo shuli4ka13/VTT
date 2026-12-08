@@ -120,7 +120,7 @@ describe('«+ в блок»: четыре пути, новое — чернов�
     render(<Panel name="Бой" />);
     openMenu(/^Новое поле/);
     expect(useAddition.getState().draft).toBe('field');
-    fireEvent.click(button('×'));
+    fireEvent.click(button('Готово'));
     expect(useAddition.getState().draft).toBeNull();
   });
 
