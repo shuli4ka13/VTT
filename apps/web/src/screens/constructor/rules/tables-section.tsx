@@ -469,7 +469,8 @@ export function TableCard({ id, table, system, editSystem, usage, opened, onReke
   const rows = table.rows ?? [];
   const columns = tableColumnsOf(system, table);
   const blocks = (system.blocks ?? []).filter(block => block.parts.some(part => part.table === id)).map(block => t('card.block', { name: blockLabel(system, block.key) }));
-  const users = [...new Set([...listUsers(system, id), ...usersOf(usage, 'table', id, system, insideTable(id)), ...blocks])];
+  const readers = [...new Set([...listUsers(system, id), ...usersOf(usage, 'table', id, system, insideTable(id))])];
+  const users = [...new Set([...readers, ...blocks])];
   const wanted = useWorld(s => s.activeTableId) === id;
   const [openAtStart] = useState(wanted || Boolean(opened));
   const ref = useRef<HTMLDivElement>(null);
@@ -478,7 +479,7 @@ export function TableCard({ id, table, system, editSystem, usage, opened, onReke
     ref.current?.scrollIntoView?.({ block: 'start' });
     useWorld.getState().pick({ activeTableId: null });
   }, [wanted]);
-  const held = users.length > 0;
+  const held = readers.length > 0;
   const [picked, setPicked] = useState<string | null>(null);
   const [general, setGeneral] = useState(false);
   const pick = (key: string | null, toGeneral = false) => { setPicked(key); setGeneral(toGeneral); };
@@ -516,7 +517,7 @@ export function TableCard({ id, table, system, editSystem, usage, opened, onReke
 
   const span = (row: TableRow) => (row.from === undefined ? '' : row.from === row.to || row.to === undefined ? String(row.from) : `${row.from}–${row.to}`);
   const names = rows.map(row => row.label ?? (span(row) || String(row.value ?? ''))).filter(Boolean);
-  const readers = users.length ? t('card.usedShort', { list: users.length > 2 ? `${users.slice(0, 2).join(', ')}, …` : users.join(', ') }) : '';
+  const usedLine = users.length ? t('card.usedShort', { list: users.length > 2 ? `${users.slice(0, 2).join(', ')}, …` : users.join(', ') }) : '';
 
   return (
     <div ref={ref} className="table-line">
@@ -526,7 +527,7 @@ export function TableCard({ id, table, system, editSystem, usage, opened, onReke
         <>
           <span className="table-line__size">{[t('size.rows', { count: rows.length }), ...(columns.length ? [t('size.cols', { count: columns.length })] : [])].join(' · ')}</span>
           <span className="table-line__inside">{names.slice(0, 4).map(name => <span key={name} className="table-line__chip">{name}</span>)}{names.length > 4 ? <span className="faint">…</span> : null}</span>
-          <span className="table-line__used">{readers}</span>
+          <span className="table-line__used">{usedLine}</span>
         </>
       )}
       rename={{ value: table.label ?? '', placeholder: t('common:name.table'), onCommit: relabel }}
@@ -535,7 +536,10 @@ export function TableCard({ id, table, system, editSystem, usage, opened, onReke
           {held ? (
             <Button size="sm" variant="danger" disabled title={t('card.cannotDelete', { why: summary })}>{t('common:delete')}</Button>
           ) : (
-            <DangerButton size="sm" title={t('card.deleteTitle')} onConfirm={() => editSystem(draft => { delete draft.tables?.[id]; })}>
+            <DangerButton size="sm" title={blocks.length ? t('card.deleteFromBlocks', { list: blocks.join(', ') }) : t('card.deleteTitle')} onConfirm={() => editSystem(draft => {
+              delete draft.tables?.[id];
+              for (const block of draft.blocks ?? []) block.parts = block.parts.filter(part => part.table !== id);
+            })}>
               {t('common:delete')}
             </DangerButton>
           )}

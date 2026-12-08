@@ -495,7 +495,7 @@ describe('Словари: кости, правки броска, таблицы'
     expect(guarded.disabled).toBe(true);
   });
 
-  it('таблицу, которая стоит в блоке листа, удалить нельзя — подсказка называет блок', () => {
+  it('таблицу, которая стоит только в блоке листа, удалить можно — подсказка называет блок, откуда она уйдёт', () => {
     useWorld.setState(state => ({
       ...state,
       system: { ...emptySystem(), tables: { броня: { label: 'Броня', owner: 'sheet', key: 'word', columns: [{ key: 'класс', label: 'Класс', kind: 'number' }], rows: [{ value: 'голова' }] } },
@@ -504,8 +504,8 @@ describe('Словари: кости, правки броска, таблицы'
     }));
     renderOpen(<RulesTab />);
     открыть('Таблицы');
-    const guarded = screen.getByTitle(/^нельзя удалить: берут отсюда: .*блок «Бой»/) as HTMLButtonElement;
-    expect(guarded.disabled).toBe(true);
+    const remove = screen.getByTitle(/^удалить таблицу из системы и убрать из блоков: блок «Бой»/) as HTMLButtonElement;
+    expect(remove.disabled).toBe(false);
   });
 
   it('таблицу, которую никто не берёт, удаляют кнопкой в её шапке', () => {

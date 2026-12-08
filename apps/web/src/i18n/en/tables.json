@@ -97,6 +97,7 @@
     "nobody": "nobody uses it yet",
     "cannotDelete": "cannot delete: {{why}}",
     "deleteTitle": "delete the table from the system",
+    "deleteFromBlocks": "delete the table from the system and take it out of {{list}}",
     "closeTitle": "close the table",
     "moreSummary": "whose values, row key, hint · {{summary}}",
     "rowKey": "Row key",

@@ -43,6 +43,21 @@ describe('таблица прямо на листе', () => {
     expect(screen.getByDisplayValue('Характеристики')).toBeTruthy();
   });
 
+  it('таблицу, которую держит только блок, «Удалить» убирает из системы и из блока', () => {
+    useWorld.getState().replaceWorld({
+      system: { ...emptySystem(), tables: { vvv: { label: 'ввв', owner: 'sheet', rows: [{ value: '' }], columns: [] } } as never,
+        blocks: [{ key: 'novyy_blok', label: 'Новый блок', parts: [{ table: 'vvv' }] }] },
+      compendium: { records: [] },
+      sheets: [],
+    });
+    useWorld.getState().pick({ activeSheetTable: 'vvv' });
+    renderOpen(<SheetTab />);
+    press('Удалить');
+    press(/^точно/);
+    expect(useWorld.getState().system.tables?.vvv).toBeUndefined();
+    expect(useWorld.getState().system.blocks![0]!.parts).toEqual([]);
+  });
+
   it('колонка, которая читает свою же таблицу, не делает таблицу «занятой»: её можно удалить', () => {
     useWorld.getState().replaceWorld({
       system: { ...emptySystem(), tables: { характеристики: { label: 'Характеристики', key: 'word', owner: 'sheet', rows: [{ value: 'сила' }], columns: [
