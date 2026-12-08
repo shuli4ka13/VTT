@@ -244,21 +244,24 @@
     "empty": "No blocks yet",
     "kindTitle": "Sheet type “{{name}}”",
     "close": "Close",
-    "looseSub": "not shown on the sheet",
+    "looseSub": "not shown on the sheet, still counted",
     "table": "table · {{what}}",
     "hint": {
       "end": "into “{{block}}”, at the end",
       "after": "into “{{block}}”, after “{{field}}”",
       "before": "into “{{block}}”, before “{{field}}”",
-      "remove": "take off the sheet"
+      "remove": "take off the sheet",
+      "column": "into “{{block}}” — as a table column"
     },
     "put": {
-      "title": "Put in a block",
+      "title": "“{{name}}” — into a block",
       "search": "find a block",
-      "has": "“{{table}}” is already there",
       "nothing": "Nothing found",
-      "props": "Field properties →"
-    }
+      "props": "Field properties →",
+      "near": "“{{field}}” is there too",
+      "foot": "It goes to the end of the block; drag it later if needed."
+    },
+    "looseNote": "Drag into a block — here or on the sheet. Click to pick a block from a list."
   },
   "addTo": {
     "button": "+ into block",
@@ -370,5 +373,11 @@
     "take": "Take the block",
     "note": "Drag a block by its title onto your sheet — to the blue line between blocks or to the end of a page.",
     "noteNarrow": "Tap a block title, then “Take the block”: it lands at the end of the page."
+  },
+  "tray": {
+    "sub_one": "{{count}} field is not shown on the sheet, still counted",
+    "sub_other": "{{count}} fields are not shown on the sheet, still counted",
+    "fold": "collapse",
+    "unfold": "show"
   }
 }

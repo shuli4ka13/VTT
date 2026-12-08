@@ -12,7 +12,7 @@ import { SheetKindEditor } from './records-tab.tsx';
 import { GrantsEditor } from './grants-editor.tsx';
 import { createEffect } from './effects/factory.ts';
 import { moveBlockTo, addColumnToBlock } from './block-panel.tsx';
-import { LooseGroup } from './loose-fields.tsx';
+import { LooseGroup, hintOf } from './loose-fields.tsx';
 import { addSheetBlock } from './rules/character-section.tsx';
 
 interface BlockNode { block: SheetBlock; children: BlockNode[] }
@@ -106,7 +106,7 @@ export function BlockOutline({ system, shown, onPick, onOpen }: { system: System
         event.preventDefault();
         event.stopPropagation();
         setInto(key);
-        sayHint(tPlain('sheetTab:outline.hint.end', { block: blockLabel(system, key) }));
+        sayHint(hintOf(system, key, undefined, true, carrying.table));
       },
       onDragLeave: () => setInto(now => (now === key ? null : now)),
       onDrop: (event: DragEvent<HTMLElement>) => {

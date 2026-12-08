@@ -776,6 +776,24 @@ button.origin:hover { border-color: var(--accent); color: var(--text); }
 .outline__group--into { box-shadow: inset 0 0 0 2px var(--accent); border-radius: 7px; }
 .outline__sub { margin-left: 8px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--text-faint); }
 .outline__row--loose[draggable="true"] { cursor: grab; }
+.outline__row--loose { border: 1px dashed var(--border-strong); background: var(--surface); margin-top: 4px; }
+.outline__head--loose { display: block; }
+.outline__head--loose .outline__sub { margin-left: 0; }
+.outline__head--loose .outline__sub::before { content: ' · '; }
+.outline__note { margin: 6px 8px 0; font-size: var(--fs-1); line-height: 1.4; color: var(--text-muted); }
+.outline-put__row--near { background: var(--accent-soft); font-weight: 600; }
+.outline-put__row--near .outline-put__note { font-weight: 400; }
+.outline-put__foot { padding: 2px 8px 0; font-size: var(--fs-1); color: var(--text-muted); }
+.loose-tray { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-3); margin-top: var(--s-4); padding: 12px 24px; background: var(--surface-2); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.loose-tray--into { box-shadow: inset 0 0 0 2px var(--accent); }
+.loose-tray__title { font-size: var(--fs-3); }
+.loose-tray__sub { font-size: var(--fs-1); color: var(--text-muted); }
+.loose-tray__chips { display: flex; flex-wrap: wrap; gap: 8px; margin-left: 12px; }
+.loose-tray__fold { margin-left: auto; }
+.loose-chip { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border-radius: 9px; background: var(--surface); border: 1px dashed var(--border-strong); font-size: var(--fs-3); cursor: grab; }
+.loose-chip:hover { border: 1px solid var(--accent); }
+.loose-chip__name { border: 0; background: transparent; padding: 0; font: inherit; font-weight: 600; color: inherit; cursor: pointer; }
+.loose-chip__meta { font-size: var(--fs-1); color: var(--text-muted); }
 .outline-put { display: flex; flex-direction: column; gap: 8px; }
 .outline-put__list { display: flex; flex-direction: column; gap: 2px; max-height: 260px; overflow-y: auto; }
 .outline-put__row { display: flex; align-items: baseline; gap: var(--s-3); padding: 6px 8px; border: 0; border-radius: 7px; background: transparent; color: inherit; font: inherit; font-size: var(--fs-3); text-align: left; cursor: pointer; }

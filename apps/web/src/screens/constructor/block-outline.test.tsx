@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
 import { useWorld, emptySystem, undoEdit } from '../../store/world.ts';
 import { SheetSample } from './sheet-sample.tsx';
-import { putFieldIn, removeFieldFrom } from './loose-fields.tsx';
+import { putFieldIn, removeFieldFrom, hintOf, nearField } from './loose-fields.tsx';
 import { pickCombo } from '../../testing/cards.ts';
 import { BlockOutline, moveInOutline } from './block-outline.tsx';
 import { BlockPanel } from './block-panel.tsx';
@@ -108,27 +108,27 @@ describe('оглавление блоков: блоки и типы листов
     expect('page' in blocksNow().at(-1)!).toBe(false);
   });
 
-  it('поле без блока показано внизу; щелчок открывает «Поставить в блок», выбор дописывает колонку в часть', () => {
+  it('поле без блока показано внизу; щелчок открывает «… — в блок», выбор дописывает колонку в часть', () => {
     useWorld.setState(state => ({ ...state, system: { ...system(), blocks: [{ key: 'Пустой', parts: [] }, ...system().blocks!] } as System }));
     useWorld.setState(state => ({ ...state, system: { ...state.system, tables: { ...state.system.tables, лист: { ...state.system.tables!['лист']!, label: 'Характеристики' } } } as System }));
     render(<Outline />);
     expect(screen.getByText('Без блока')).toBeTruthy();
-    expect(screen.getByText('не видны на листе')).toBeTruthy();
+    expect(screen.getByText('не видны на листе, но считаются')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Ничьё' }));
-    const dialog = screen.getByRole('dialog', { name: 'Поставить в блок' });
+    const dialog = screen.getByRole('dialog', { name: '«Ничьё» — в блок' });
     const rows = [...dialog.querySelectorAll('.outline-put__row')].map(el => el.textContent);
-    expect(rows).toEqual(['Здоровьеуже есть «Характеристики»', 'Богатствоуже есть «Характеристики»', 'Пустой']);
+    expect(rows).toEqual(['Пустой', 'Здоровье', 'Богатство']);
     fireEvent.click(within(dialog).getByText('Здоровье'));
     expect(blocksNow().find(b => b.key === 'Здоровье')!.parts).toEqual([{ table: 'лист', columns: ['hp', 'loose'] }]);
     expect(screen.queryByRole('button', { name: 'Ничьё' })).toBeNull();
   });
 
-  it('в окошке «Поставить в блок» ссылка «Свойства поля →» открывает поле', () => {
+  it('в окошке «в блок» ссылка «Свойства поля →» открывает поле', () => {
     render(<Outline />);
     fireEvent.click(screen.getByRole('button', { name: 'Ничьё' }));
     fireEvent.click(screen.getByText('Свойства поля →'));
     expect(useWorld.getState().activeFieldTag).toBe('loose');
-    expect(screen.queryByRole('dialog', { name: 'Поставить в блок' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: '«Ничьё» — в блок' })).toBeNull();
   });
 
   it('брошенная таблица листа без колонок видна в «Без блока» и открывает свой редактор', () => {
@@ -406,5 +406,29 @@ describe('поля без блока перетаскиваются', () => {
     expect(screen.getByRole('button', { name: 'Золото' })).toBeTruthy();
     expect(undoEdit()).toBe(true);
     expect(useWorld.getState().system).toEqual(before);
+  });
+
+  it('подпись у курсора: в блок с той же таблицей строк поле встаёт колонкой таблицы', () => {
+    const now = { ...system(), blocks: [{ key: 'Умения', parts: [{ table: 'навыки' }] }, ...system().blocks!] } as System;
+    expect(hintOf(now, 'Умения', undefined, true, 'навыки')).toBe('в «Умения» — колонкой таблицы');
+    expect(hintOf(now, 'Здоровье', undefined, true, 'лист')).toBe('в «Здоровье», в конец');
+    expect(hintOf(now, 'Умения', undefined, true, 'лист')).toBe('в «Умения», в конец');
+  });
+
+  it('похожий блок для окна «в блок»: общее слово в названии, у таблицы строк — поле той же таблицы', () => {
+    const now = {
+      ...system(),
+      tables: { ...system().tables, лист: { shape: 'single', columns: [
+        { key: 'hp', label: 'Хиты', kind: 'number' },
+        { key: 'gold', label: 'Крит на костях от', kind: 'number' },
+        { key: 'loose', label: 'Крит при попадании вплотную', kind: 'number' },
+      ] }, навыки: { ...system().tables!['навыки']!, rows: [{ value: 'воля', label: 'Воля' }] } },
+      blocks: [...system().blocks!, { key: 'Умения', parts: [{ table: 'навыки', columns: ['ability'] }] }],
+    } as System;
+    const fields = fieldsOf(now);
+    const crit = { table: 'лист', column: 'loose', label: 'Крит при попадании вплотную', single: true };
+    expect(nearField(now, fields, crit, 'Богатство')).toBe('Крит на костях от');
+    expect(nearField(now, fields, crit, 'Здоровье')).toBeUndefined();
+    expect(nearField(now, fields, { table: 'навыки', column: 'bonus', label: 'Бонус', single: false }, 'Умения')).toBe('Характеристика');
   });
 });

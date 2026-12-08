@@ -12,6 +12,7 @@ import type { GridAdd } from '../../sheet/sheet-grid.tsx';
 import { OPEN_PAGE } from './page-panel.tsx';
 import { moveFieldIn } from './block-panel.tsx';
 import { hintOf, putFieldIn } from './loose-fields.tsx';
+import { useFieldDrag } from '../../ui/field-drag.tsx';
 import type { SheetList } from '@vtt/schema';
 import type { Sheet, StoredValue, System, CompendiumRecord, Column } from '@vtt/schema';
 import { useT, t } from '../../i18n/author.ts';
@@ -269,7 +270,7 @@ export function SheetSample({ system, picked, onPick, onPickBlock, onPickRow, mo
           onHeight: (block, height) => editSystem(draft => setHeight(draft, block, height)),
           onField: (block, table, key, target, after) => editSystem(draft => moveFieldIn(draft, block, table, key, target, after)),
           onDropField: (block, field, target, after) => editSystem(draft => putFieldIn(draft, block, field.table, field.column, target && fieldOf(draft, target)?.home === field.table ? target : undefined, after)),
-          hint: (block, target, after) => hintOf(system, block, target ?? undefined, after),
+          hint: (block, target, after) => hintOf(system, block, target ?? undefined, after, useFieldDrag.getState().field?.table),
         }}
         {...(onPick ? { onPick } : {})}
         {...(onPickBlock ? { onPickBlock } : {})}

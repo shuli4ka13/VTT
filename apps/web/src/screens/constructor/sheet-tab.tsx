@@ -9,6 +9,7 @@ import type { Place, Spot } from './block-place.ts';
 import { addSheetBlock } from './rules/character-section.tsx';
 import { AddToBlock, useAddition } from './add-to-block.tsx';
 import { BlockOutline } from './block-outline.tsx';
+import { LooseTray } from './loose-fields.tsx';
 import { blockLabel, pageLabel, pageOfBlock, cellHead, setWidth, widthWords, GRID } from '@vtt/engine';
 import { removeBlock } from './block-panel.tsx';
 import { FieldViewPop } from './field-view-pop.tsx';
@@ -200,6 +201,7 @@ export function SheetTab() {
         onPickBlock={name => { setFull(null); pick({ activeBlock: name, activeThing: null, activeFieldTag: null, activeColumn: null, activeRow: null, activeSheetTable: null }); }}
         onPickRow={(table, row) => pick({ activeRow: { table, row }, activeThing: null, activeFieldTag: null, activeColumn: null, activeBlock: null, activeSheetTable: null })} />
       {mode.who === 'author' && !(system.blocks ?? []).length ? <p className="sheet-hint">{t('tab.emptyHint')}</p> : null}
+      {mode.who === 'author' && !(outline && !narrow) ? <LooseTray system={system} /> : null}
         </div>
         {side && !narrow && mode.who === 'author' ? <DonorSide place={here} onClose={() => setSide(false)} /> : null}
       </div>

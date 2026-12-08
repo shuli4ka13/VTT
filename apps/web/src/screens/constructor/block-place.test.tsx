@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { screen, fireEvent, cleanup } from '@testing-library/react';
+import { screen, fireEvent, cleanup, within } from '@testing-library/react';
 import { renderOpen } from '../../testing/render-open.tsx';
 import { useWorld, emptySystem } from '../../store/world.ts';
 import { useAddition } from './add-to-block.tsx';
@@ -70,7 +70,7 @@ describe('«+ блок» там, где он появится', () => {
     fireEvent.click(screen.getByText('Из готовой таблицы').closest('button')!);
     expect(keys()).toHaveLength(3);
     expect(screen.getByPlaceholderText('найти таблицу')).toBeTruthy();
-    expect(screen.getByText('Навыки')).toBeTruthy();
+    expect(screen.getAllByText('Навыки').some(el => !el.closest('.loose-tray'))).toBe(true);
   });
 
   it('«Из образцов» открывает панель образца с блоками донора', () => {
@@ -108,5 +108,27 @@ describe('«+ блок» там, где он появится', () => {
     fireEvent.drop(end(), { dataTransfer });
     expect(keys().slice(0, 2)).toEqual(['А', 'Б']);
     expect(keys().length).toBeGreaterThan(2);
+  });
+
+  it('лоток «Без блока» под листом: фишка открывает «в блок», выбор ставит поле, лоток уходит; при открытом оглавлении лотка нет', () => {
+    renderOpen(<SheetTab />);
+    const tray = screen.getByRole('region', { name: 'Без блока' });
+    expect(within(tray).getByText('1 поле не видно на листе, но считается')).toBeTruthy();
+    fireEvent.click(within(tray).getByRole('button', { name: 'Бонус' }));
+    const dialog = screen.getByRole('dialog', { name: '«Бонус» — в блок' });
+    expect(within(dialog).getByText('Встанет в конец блока; потом можно перетащить.')).toBeTruthy();
+    fireEvent.click(within(dialog).getByText('Б'));
+    expect(useWorld.getState().system.blocks!.find(b => b.key === 'Б')!.parts).toEqual([{ table: 'лист', columns: ['b'] }, { table: 'навыки' }]);
+    expect(screen.queryByRole('region', { name: 'Без блока' })).toBeNull();
+  });
+
+  it('лоток сворачивается и прячется, пока открыто оглавление «Блоки»', () => {
+    renderOpen(<SheetTab />);
+    fireEvent.click(screen.getByRole('button', { name: 'свернуть' }));
+    expect(screen.queryByRole('button', { name: 'Бонус' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'показать' }));
+    expect(screen.getByRole('button', { name: 'Бонус' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Блоки' }));
+    expect(screen.queryByRole('region', { name: 'Без блока' })).toBeNull();
   });
 });
