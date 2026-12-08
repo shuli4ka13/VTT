@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { useWorld, freeId } from '../../store/world.ts';
 import { PickOrder } from '../../ui/pick-order.tsx';
-import { Card, Select, Button, DangerButton, LabelInput, Verdict, Segmented } from '../../ui/primitives.tsx';
+import { Card, Select, Button, DangerButton, LabelInput, Verdict, Segmented, Toggle } from '../../ui/primitives.tsx';
 import { useDragList } from '../../ui/drag-list.ts';
 import { readyForSheet } from './table-field.tsx';
 import { blockNames, blockLabel, labelBlock, pageLabel, onSheet, rowKeyOf, fieldsOf, recordKinds, pagesOf, topPage, pageOfBlock, cellHead, setWidth, setHeight, GRID, SHEET_LIST_KEYS, SHEET_LISTS, widthWords, isRange, tableColumnsOf } from '@vtt/engine';
@@ -198,13 +198,22 @@ export function rowGroups(system: System, table: string): { title: string; keys:
   return out;
 }
 
-export function Line({ label, tip, children }: { label: string; tip?: string | undefined; children: ReactNode }) {
+export function Line({ label, note, children }: { label: string; note?: string | undefined; children: ReactNode }) {
   return (
-    <div className="block-line" {...(tip ? { title: tip } : {})}>
+    <div className="block-line">
       <span className="block-line__label">{label}</span>
-      <div className="block-line__value">{children}</div>
+      <div className="block-line__value">
+        {children}
+        {note ? <span className="block-line__note">{note}</span> : null}
+      </div>
     </div>
   );
+}
+
+function blockSummary(system: System, block: SheetBlock, t: Say): string {
+  const parts = block.parts.map(part => partTitle(system, part, t));
+  const list = block.list ? [t('win.listCard', { name: SHEET_LISTS[block.list] })] : [];
+  return [...parts, ...list].join(' · ');
 }
 
 
@@ -237,6 +246,8 @@ export function BlockPanel({ name, system, onField }: { name: string; system: Sy
   const setAsking = useAddition(s => s.setAsk);
   const clearAddition = useAddition(s => s.clear);
   const [partAt, setPartAt] = useState<number | null>(null);
+  const [listOpen, setListOpen] = useState(false);
+  const [placeOpen, setPlaceOpen] = useState(false);
   const drag = useDragList((from, to, after) => editSystem(draft => {
     const target = (draft.blocks ?? []).find(b => b.key === name);
     if (target) movePart(target.parts, Number(from), Number(to), after);
@@ -261,30 +272,46 @@ export function BlockPanel({ name, system, onField }: { name: string; system: Sy
 
   if (open !== null) return <BlockPartView name={name} system={system} index={open} onBack={() => setPartAt(null)} />;
 
+  const summary = blockSummary(system, block, t);
+  const listOptions = SHEET_LIST_KEYS.map(list => [list, SHEET_LISTS[list]] as const);
+  const setList = (next: string) => editSystem(draft => {
+    for (const other of draft.blocks ?? []) {
+      if (other.key === name) { if (next) other.list = next as SheetList; else delete other.list; }
+      else if (next && other.list === next) delete other.list;
+    }
+  });
+  const where = [
+    pages.length ? (block.page ? pageLabel(system, block.page) : firstTab ? pageLabel(system, firstTab.key) : '') : '',
+    block.parent ? t('win.insideOf', { name: blockLabel(system, block.parent) }) : t('block.parent.top'),
+    ...(block.under ? [t('win.under').toLowerCase()] : []),
+  ].filter(Boolean).join(' · ');
+
   return (
     <Card>
       <div className="stack block-win">
+        {summary ? <span className="block-win__sub">{summary}</span> : null}
         <Line label={t('win.name')}>
-          <LabelInput value={blockLabel(system, name)} placeholder={t('common:name.block')}
-            onCommit={next => {
-              const clean = next.trim();
-              if (!clean || clean === blockLabel(system, name) || titleTaken(system, name, clean)) return;
-              editSystem(draft => labelBlock(draft, name, clean));
-            }} />
+          <span className="block-line__field">
+            <LabelInput value={blockLabel(system, name)} placeholder={t('common:name.block')}
+              onCommit={next => {
+                const clean = next.trim();
+                if (!clean || clean === blockLabel(system, name) || titleTaken(system, name, clean)) return;
+                editSystem(draft => labelBlock(draft, name, clean));
+              }} />
+          </span>
         </Line>
-        <Line label={t('block.width.label')} tip={block.under ? t('block.width.hintUnder', { name: head ? blockLabel(system, head.key) : '' }) : t('block.width.hint')}>
-          <span className="inline inline--tight">
+        <Line label={t('block.width.label')} note={block.under ? t('block.width.hintUnder', { name: head ? blockLabel(system, head.key) : '' }) : t('win.widthNote')}>
+          <span className="block-line__field">
             <Select<string> label={t('block.width.aria')} value={String(head?.width ?? GRID)}
               options={Array.from({ length: GRID }, (_, at) => [String(at + 1), widthWords(at + 1)] as const).reverse()}
               onChange={next => editSystem(draft => setWidth(draft, name, Number(next)))} />
-            <span className="faint">{t('win.widthNote')}</span>
           </span>
         </Line>
         <div className="block-win__head">
           <b>{t('win.contents')}</b>
           <span className="faint">{t('win.contentsHint')}</span>
         </div>
-        {block.parts.length === 0 ? <span className="faint">{t('win.empty')}</span> : null}
+        {block.parts.length === 0 && !block.list ? <span className="faint">{t('win.empty')}</span> : null}
         {block.parts.map((part, index) => (
           <div key={index} className={`block-card drag-item${drag.mark(String(index))}`} {...drag.props(String(index))}>
             <span className="drag-grip" aria-hidden>⋮⋮</span>
@@ -292,10 +319,42 @@ export function BlockPanel({ name, system, onField }: { name: string; system: Sy
               <b>{partTitle(system, part, t)}</b>
               <span className="faint">{partSummary(system, part, t)}</span>
             </div>
-            <Button size="sm" variant="ghost" onClick={() => setPartAt(index)}>{t('win.change')}</Button>
+            <Button size="sm" onClick={() => setPartAt(index)}>{t('win.change')}</Button>
             <DangerButton size="sm" title={t('win.drop')} onConfirm={() => edit(target => { target.parts.splice(index, 1); })}>×</DangerButton>
           </div>
         ))}
+        {block.list ? (
+          <div className="block-card">
+            <span className="drag-grip drag-grip--still" aria-hidden>⋮⋮</span>
+            <div className="block-card__text">
+              <b>{t('win.listCard', { name: SHEET_LISTS[block.list] })}</b>
+              <span className="faint">{t(`win.listNote.${block.list}`)}</span>
+            </div>
+            <Button size="sm" onClick={() => setListOpen(on => !on)}>{t('win.change')}</Button>
+            <DangerButton size="sm" title={t('win.listDrop')} onConfirm={() => setList('')}>×</DangerButton>
+          </div>
+        ) : null}
+        {block.list && listOpen ? (
+          <div className="block-card__more stack stack--tight">
+            <Line label={t('block.list.label')} note={t('block.list.hint')}>
+              <span className="block-line__field">
+                <Select<string> label={t('block.list.aria')} value={block.list} options={listOptions} onChange={setList} />
+              </span>
+            </Line>
+            {block.list === 'things' ? (() => {
+              const kinds = recordKinds(system).filter(([, kind]) => kind.use === 'item').map(([key]) => key);
+              return (
+                <>
+                  <span className="block-part__head">{t('block.kinds')}</span>
+                  <PickOrder keys={kinds} chosen={block.kinds ?? kinds} labelOf={key => system.tables?.[key]?.label || key}
+                    onChange={next => edit(target => {
+                      if (next.length === kinds.length && next.every((key, at) => key === kinds[at])) delete target.kinds; else target.kinds = next;
+                    })} />
+                </>
+              );
+            })() : null}
+          </div>
+        ) : null}
         {asking ? (
           <Verdict tone="warn">
             <div className="stack stack--tight">
@@ -309,76 +368,71 @@ export function BlockPanel({ name, system, onField }: { name: string; system: Sy
         ) : null}
         <BlockDraft name={name} onField={onField} />
         <div><AddToBlock name={name} system={system} look="panel" /></div>
-        <div className="block-win__head"><b>{t('win.placed')}</b></div>
-        {pages.length ? (
-          <Line label={t('block.page.label')}>
-            <Select<string> label={t('block.page.aria')} value={block.page ?? ''}
-              options={[['', block.parent ? t('block.page.likeParent', { name: blockLabel(system, block.parent) }) : firstTab ? t('block.page.firstTab', { name: pageLabel(system, firstTab.key) }) : t('block.page.firstTabPlain')], ...pages.map(page => [page.key, page.top ? t('block.page.aboveTabs', { name: pageLabel(system, page.key) }) : pageLabel(system, page.key)] as const)]}
-              onChange={next => edit(target => { if (next) target.page = next; else delete target.page; })} />
-          </Line>
-        ) : null}
-        <Line label={t('block.parent.label')}>
-          <Select<string> label={t('block.parent.aria')} value={block.parent ?? ''}
-            options={[['', t('block.parent.top')], ...parents.map(p => [p, blockLabel(system, p)] as const)]}
-            onChange={next => edit(target => { if (next) target.parent = next; else delete target.parent; })} />
-        </Line>
-        <Line label={t('win.under')}>
-          <label className="inline inline--tight">
-            <input type="checkbox" aria-label={t('block.under')} checked={block.under === true}
-              onChange={event => { const on = event.currentTarget.checked; edit(target => { if (on) { target.under = true; delete target.width; } else delete target.under; }); }} />
-            <span className="faint">{t('win.underNote')}</span>
-          </label>
-        </Line>
-        <Line label={t('block.height.label')} tip={t('block.height.hint')}>
-          <span className="inline inline--tight">
-            <LabelInput value={block.height ? String(block.height) : ''} placeholder={t('block.height.placeholder')}
-              onCommit={text => {
-                const clean = text.trim();
-                const n = Number(clean);
-                if (clean && !Number.isFinite(n)) return;
-                editSystem(draft => setHeight(draft, name, clean ? n : undefined));
-              }} />
-            <span className="faint">{t('win.heightNote')}</span>
-          </span>
-        </Line>
-        {phoneApplies(system, name) ? (
-          <Line label={t('block.phone.label')} tip={t('block.phone.hint')}>
-            <Segmented<PhoneMode> label={t('block.phone.aria')} value={block.phone ?? ''}
-              options={[{ key: '', label: t('block.phone.show') }, { key: 'fold', label: t('block.phone.fold') }, { key: 'hide', label: t('block.phone.hide') }]}
-              onChange={next => editSystem(draft => setPhone(draft, name, next))} />
-          </Line>
-        ) : null}
-        <Line label={t('win.title')}>
-          <Segmented<'on' | 'off'> label={t('block.bare')} value={block.bare === true ? 'off' : 'on'}
-            options={[{ key: 'on', label: t('win.titleOn') }, { key: 'off', label: t('win.titleOff') }]}
-            onChange={next => edit(target => { if (next === 'off') target.bare = true; else delete target.bare; })} />
-        </Line>
-        <Line label={t('block.list.label')} tip={t('block.list.hint')}>
-          <Select<string> label={t('block.list.aria')} value={block.list ?? ''}
-            options={[['', t('common:no')], ...SHEET_LIST_KEYS.map(list => [list, SHEET_LISTS[list]] as const)]}
-            onChange={next => editSystem(draft => {
-              for (const other of draft.blocks ?? []) {
-                if (other.key === name) { if (next) other.list = next as SheetList; else delete other.list; }
-                else if (next && other.list === next) delete other.list;
-              }
-            })} />
-        </Line>
-        {block.list === 'things' ? (() => {
-          const kinds = recordKinds(system).filter(([, kind]) => kind.use === 'item').map(([key]) => key);
-          return (
-            <>
-              <span className="block-part__head">{t('block.kinds')}</span>
-              <PickOrder keys={kinds} chosen={block.kinds ?? kinds} labelOf={key => system.tables?.[key]?.label || key}
-                onChange={next => edit(target => {
-                  if (next.length === kinds.length && next.every((key, at) => key === kinds[at])) delete target.kinds; else target.kinds = next;
-                })} />
-            </>
-          );
-        })() : null}
+        <div className="block-win__place">
+          <button type="button" className="block-win__fold" aria-expanded={placeOpen} onClick={() => setPlaceOpen(on => !on)}>
+            <b>{t('win.placed')}</b>
+            {placeOpen ? null : <span className="faint">{where}</span>}
+            <span className="block-win__more">{placeOpen ? t('win.less') : t('win.more')}</span>
+          </button>
+          {placeOpen ? (
+            <div className="stack stack--tight">
+              {pages.length ? (
+                <Line label={t('block.page.label')}>
+                  <span className="block-line__field">
+                    <Select<string> label={t('block.page.aria')} value={block.page ?? ''}
+                      options={[['', block.parent ? t('block.page.likeParent', { name: blockLabel(system, block.parent) }) : firstTab ? t('block.page.firstTab', { name: pageLabel(system, firstTab.key) }) : t('block.page.firstTabPlain')], ...pages.map(page => [page.key, page.top ? t('block.page.aboveTabs', { name: pageLabel(system, page.key) }) : pageLabel(system, page.key)] as const)]}
+                      onChange={next => edit(target => { if (next) target.page = next; else delete target.page; })} />
+                  </span>
+                </Line>
+              ) : null}
+              <Line label={t('block.parent.label')}>
+                <span className="block-line__field">
+                  <Select<string> label={t('block.parent.aria')} value={block.parent ?? ''}
+                    options={[['', t('block.parent.top')], ...parents.map(p => [p, blockLabel(system, p)] as const)]}
+                    onChange={next => edit(target => { if (next) target.parent = next; else delete target.parent; })} />
+                </span>
+              </Line>
+              <Line label={t('win.under')} note={t('win.underNote')}>
+                <Toggle label={t('block.under')} on={block.under === true}
+                  onChange={on => edit(target => { if (on) { target.under = true; delete target.width; } else delete target.under; })} />
+              </Line>
+              <Line label={t('block.height.label')} note={t('win.heightNote')}>
+                <span className="block-line__field">
+                  <LabelInput value={block.height ? String(block.height) : ''} placeholder={t('block.height.placeholder')}
+                    onCommit={text => {
+                      const clean = text.trim();
+                      const n = Number(clean);
+                      if (clean && !Number.isFinite(n)) return;
+                      editSystem(draft => setHeight(draft, name, clean ? n : undefined));
+                    }} />
+                </span>
+              </Line>
+              {phoneApplies(system, name) ? (
+                <Line label={t('block.phone.label')}>
+                  <Segmented<PhoneMode> label={t('block.phone.aria')} value={block.phone ?? ''}
+                    options={[{ key: '', label: t('block.phone.show') }, { key: 'fold', label: t('block.phone.fold') }, { key: 'hide', label: t('block.phone.hide') }]}
+                    onChange={next => editSystem(draft => setPhone(draft, name, next))} />
+                </Line>
+              ) : null}
+              <Line label={t('win.title')}>
+                <Segmented<'on' | 'off'> label={t('block.bare')} value={block.bare === true ? 'off' : 'on'}
+                  options={[{ key: 'on', label: t('win.titleOn') }, { key: 'off', label: t('win.titleOff') }]}
+                  onChange={next => edit(target => { if (next === 'off') target.bare = true; else delete target.bare; })} />
+              </Line>
+              {block.list ? null : (
+                <Line label={t('block.list.label')} note={t('block.list.hint')}>
+                  <span className="block-line__field">
+                    <Select<string> label={t('block.list.aria')} value="" options={[['', t('common:no')], ...listOptions]} onChange={setList} />
+                  </span>
+                </Line>
+              )}
+            </div>
+          ) : null}
+        </div>
         <div className="block-win__foot">
-          <Button size="sm" variant="ghost" disabled={!neighbourOf(system, name, -1)}
+          <Button size="sm" variant="quiet" disabled={!neighbourOf(system, name, -1)}
             onClick={() => editSystem(draft => stepBlock(draft, name, -1))}>↑ {t('block.up')}</Button>
-          <Button size="sm" variant="ghost" disabled={!neighbourOf(system, name, 1)}
+          <Button size="sm" variant="quiet" disabled={!neighbourOf(system, name, 1)}
             onClick={() => editSystem(draft => stepBlock(draft, name, 1))}>↓ {t('block.down')}</Button>
           <DangerButton size="sm" onConfirm={() => { editSystem(draft => removeBlock(draft, name)); pick({ activeBlock: null }); }}>{t('block.remove')}</DangerButton>
           <span className="block-win__grow" />

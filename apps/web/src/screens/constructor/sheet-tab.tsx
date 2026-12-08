@@ -33,8 +33,9 @@ import type { InstanceKind } from './instance.ts';
 import { useT } from '../../i18n/author.ts';
 import { useNarrow } from '../../ui/narrow.ts';
 
-const fieldOfBlock = (system: System, name: string): boolean =>
-  fieldsOf(system).some(field => (field.placements ?? []).some(place => place.group === name));
+const onSheet = (system: System, name: string): boolean =>
+  Boolean((system.blocks ?? []).find(block => block.key === name)?.list)
+  || fieldsOf(system).some(field => (field.placements ?? []).some(place => place.group === name));
 
 const CLOSED = { activeFieldTag: null, activeBlock: null, activeThing: null, activeRow: null, activeColumn: null, activeSheetTable: null } as const;
 
@@ -134,7 +135,7 @@ export function SheetTab() {
   const settings = t('tab.settings');
   const fieldAnchor = active && full !== active.tag ? anchorOf('.sheet-pick--on') : null;
   const barBlock = mode.who === 'author'
-    ? (blockOpen && full !== `block:${activeBlock}` && fieldOfBlock(system, activeBlock!) ? activeBlock : active && activeIn && full !== active.tag ? activeIn : null)
+    ? (blockOpen && full !== `block:${activeBlock}` && onSheet(system, activeBlock!) ? activeBlock : active && activeIn && full !== active.tag ? activeIn : null)
     : null;
   const pageOpen = pageSettings && Boolean(activePage && system.pages?.some(p => p.key === activePage));
 

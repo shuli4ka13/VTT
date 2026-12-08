@@ -27,6 +27,7 @@ function Live({ name }: { name: string }) {
 const panel = (name: string) => {
   const out = render(<Live name={name} />);
   document.querySelectorAll('details').forEach(d => { d.open = true; });
+  document.querySelectorAll<HTMLButtonElement>('.block-win__fold[aria-expanded="false"]').forEach(b => fireEvent.click(b));
   return out;
 };
 
@@ -173,7 +174,9 @@ describe('раскладка блока', () => {
     pickCombo(screen.getByLabelText('список в блоке'), 'things');
     expect(sys().blocks![1]!.list).toBe('things');
     expect(sys().blocks![0]).not.toHaveProperty('list');
-    pickCombo(screen.getByLabelText('список в блоке'), '');
+    expect(screen.getByText('Список «Снаряжение»')).toBeTruthy();
+    fireEvent.click(screen.getByTitle('убрать список из блока'));
+    fireEvent.click(screen.getByRole('button', { name: 'точно убрать' }));
     expect(sys().blocks![1]).not.toHaveProperty('list');
   });
 
@@ -190,6 +193,7 @@ describe('раскладка блока', () => {
       } as unknown as System,
     }));
     panel('Снаряжение');
+    fireEvent.click(screen.getByRole('button', { name: 'Изменить' }));
     fireEvent.click(screen.getByLabelText('Оружие'));
     expect(sys().blocks![0]!.kinds).toEqual(['доспех']);
     fireEvent.click(screen.getByLabelText('Оружие'));

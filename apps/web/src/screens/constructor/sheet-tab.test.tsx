@@ -107,3 +107,16 @@ describe('узкий экран: открытое поле остаётся на
     expect(scrolled).toContain(on);
   });
 });
+
+describe('выбранный блок: панель над листом у любого блока', () => {
+  it('блок-список без полей открывает ту же панель, что блок с полями, а не окно', () => {
+    useWorld.setState(state => ({
+      ...state,
+      system: { ...state.system, blocks: [{ key: 'Висит', list: 'hanging', parts: [] }], tables: {}, effects: {} },
+      activeFieldTag: null, activeBlock: 'Висит',
+    }));
+    render(<SheetTab />);
+    expect(screen.getByRole('toolbar')).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+});
