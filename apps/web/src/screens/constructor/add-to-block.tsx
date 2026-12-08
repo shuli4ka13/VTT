@@ -56,7 +56,7 @@ const readyIds = (system: System, name: string): string[] => {
   return partTableIds(system).filter(id => !here.has(id));
 };
 
-export function AddToBlock({ name, system, look, onOpen }: { name: string; system: System; look: 'bar' | 'panel'; onOpen?: () => void }) {
+export function AddToBlock({ name, system, look, onOpen }: { name: string; system: System; look: 'bar' | 'panel' | 'tab'; onOpen?: () => void }) {
   const t = useT('sheetTab');
   const open = useAddition(s => s.open);
   const askAbout = useAddition(s => s.askAbout);
@@ -91,10 +91,10 @@ export function AddToBlock({ name, system, look, onOpen }: { name: string; syste
   return (
     <>
       <button type="button" ref={setAnchor}
-        className={look === 'bar' ? 'block-bar__btn' : 'btn btn--ghost btn--sm'}
+        className={look === 'bar' ? 'block-bar__btn' : look === 'tab' ? 'block-part-tab' : 'btn btn--ghost btn--sm'}
         aria-haspopup="dialog" aria-expanded={shown}
         onClick={() => { setView('menu'); setShown(on => !on); }}>
-        {t('addTo.button')} <span aria-hidden>▾</span>
+        {look === 'tab' ? t('win.moreTable') : <>{t('addTo.button')} <span aria-hidden>▾</span></>}
       </button>
       <Popover anchor={anchor} open={shown} onClose={close} title={view === 'menu' ? t('addTo.title') : t('addTo.ready.title')}>
         {view === 'menu' ? (

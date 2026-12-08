@@ -95,7 +95,7 @@ describe('раскладка блока', () => {
     expect(sys().tables!.навыки).toBeDefined();
   });
 
-  it('вид части: снятая строка пишет rows без неё, «отметить все» снимает ключ, последнюю строку снять нельзя', () => {
+  it('вид части: снятая строка пишет rows без неё, «снять все» оставляет первую, последнюю не снять, «отметить все» снимает ключ', () => {
     useWorld.setState(state => ({
       ...state,
       system: {
@@ -107,8 +107,11 @@ describe('раскладка блока', () => {
     fireEvent.click(screen.getByText('Изменить'));
     fireEvent.click(screen.getByLabelText('атлетика'));
     expect(sys().blocks![0]!.parts[0]!.rows).toEqual(['магия']);
-    fireEvent.click(screen.getByLabelText('магия'));
-    expect(sys().blocks![0]!.parts[0]!.rows).toEqual(['магия']);
+    fireEvent.click(screen.getByText('отметить все'));
+    fireEvent.click(screen.getByText('снять все'));
+    expect(sys().blocks![0]!.parts[0]!.rows).toEqual(['атлетика']);
+    fireEvent.click(screen.getByLabelText('атлетика'));
+    expect(sys().blocks![0]!.parts[0]!.rows).toEqual(['атлетика']);
     fireEvent.click(screen.getByText('отметить все'));
     expect(sys().blocks![0]!.parts[0]).not.toHaveProperty('rows');
   });

@@ -270,7 +270,7 @@ export function BlockPanel({ name, system, onField }: { name: string; system: Sy
   const head = cellHead(system, name);
   const open = partAt !== null && block.parts[partAt] ? partAt : null;
 
-  if (open !== null) return <BlockPartView name={name} system={system} index={open} onBack={() => setPartAt(null)} />;
+  if (open !== null) return <BlockPartView name={name} system={system} index={open} onBack={() => setPartAt(null)} onPart={setPartAt} />;
 
   const summary = blockSummary(system, block, t);
   const listOptions = SHEET_LIST_KEYS.map(list => [list, SHEET_LISTS[list]] as const);
