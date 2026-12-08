@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
-import { useWorld, emptySystem } from '../../store/world.ts';
+import { useWorld, emptySystem, undoEdit } from '../../store/world.ts';
+import { SheetSample } from './sheet-sample.tsx';
+import { putFieldIn, removeFieldFrom } from './loose-fields.tsx';
 import { pickCombo } from '../../testing/cards.ts';
 import { BlockOutline, moveInOutline } from './block-outline.tsx';
 import { BlockPanel } from './block-panel.tsx';
@@ -106,12 +108,36 @@ describe('оглавление блоков: блоки и типы листов
     expect('page' in blocksNow().at(-1)!).toBe(false);
   });
 
-  it('поле без блока показано внизу, «в блок…» дописывает колонку в часть', () => {
+  it('поле без блока показано внизу; щелчок открывает «Поставить в блок», выбор дописывает колонку в часть', () => {
+    useWorld.setState(state => ({ ...state, system: { ...system(), blocks: [{ key: 'Пустой', parts: [] }, ...system().blocks!] } as System }));
+    useWorld.setState(state => ({ ...state, system: { ...state.system, tables: { ...state.system.tables, лист: { ...state.system.tables!['лист']!, label: 'Характеристики' } } } as System }));
     render(<Outline />);
     expect(screen.getByText('Без блока')).toBeTruthy();
-    pickCombo(screen.getByLabelText('«Ничьё»: в блок'), 'Здоровье');
-    expect(blocksNow()[0]!.parts).toEqual([{ table: 'лист', columns: ['hp', 'loose'] }]);
-    expect(screen.queryByLabelText('«Ничьё»: в блок')).toBeNull();
+    expect(screen.getByText('не видны на листе')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Ничьё' }));
+    const dialog = screen.getByRole('dialog', { name: 'Поставить в блок' });
+    const rows = [...dialog.querySelectorAll('.outline-put__row')].map(el => el.textContent);
+    expect(rows).toEqual(['Здоровьеуже есть «Характеристики»', 'Богатствоуже есть «Характеристики»', 'Пустой']);
+    fireEvent.click(within(dialog).getByText('Здоровье'));
+    expect(blocksNow().find(b => b.key === 'Здоровье')!.parts).toEqual([{ table: 'лист', columns: ['hp', 'loose'] }]);
+    expect(screen.queryByRole('button', { name: 'Ничьё' })).toBeNull();
+  });
+
+  it('в окошке «Поставить в блок» ссылка «Свойства поля →» открывает поле', () => {
+    render(<Outline />);
+    fireEvent.click(screen.getByRole('button', { name: 'Ничьё' }));
+    fireEvent.click(screen.getByText('Свойства поля →'));
+    expect(useWorld.getState().activeFieldTag).toBe('loose');
+    expect(screen.queryByRole('dialog', { name: 'Поставить в блок' })).toBeNull();
+  });
+
+  it('брошенная таблица листа без колонок видна в «Без блока» и открывает свой редактор', () => {
+    useWorld.setState(state => ({ ...state, system: { ...system(), tables: { ...system().tables, ресурсы: { label: 'Ресурсы', owner: 'sheet', columns: [], rows: [] } } } as unknown as System }));
+    render(<Outline />);
+    const row = screen.getByRole('button', { name: 'Ресурсы' }).closest('.outline__row')!;
+    expect(row.textContent).toContain('таблица · 0 строк');
+    fireEvent.click(screen.getByRole('button', { name: 'Ресурсы' }));
+    expect(useWorld.getState().activeSheetTable).toBe('ресурсы');
   });
 
   it('пустой блок листа виден, а группа эффектов без полей — нет', () => {
@@ -310,5 +336,74 @@ describe('«Даёт всем листам» в оглавлении', () => {
       expect(screen.getByText('Что даёт всем листам'), name).toBeTruthy();
       view.unmount();
     }
+  });
+});
+
+
+describe('поля без блока перетаскиваются', () => {
+  const dataTransfer = { setData: () => {}, getData: () => '', effectAllowed: '', dropEffect: '' };
+  const laid = (): System => ({
+    ...system(),
+    blocks: [
+      { key: 'Здоровье', parts: [{ table: 'лист', columns: ['hp', 'gold'] }] },
+      { key: 'Пусто', parts: [] },
+    ],
+  } as System);
+  const row = (name: string) => [...document.querySelectorAll('.outline__row')].find(el => el.textContent?.includes(name))! as HTMLElement;
+
+  beforeEach(() => {
+    useWorld.setState(state => ({ ...state, system: laid(), activeFieldTag: null, activeBlock: null, activeColumn: null, activePage: null, activeSheetTable: null, activeSheetKind: null }));
+  });
+  afterEach(() => { cleanup(); });
+
+  it('бросок строки на блок оглавления — поле в конце блока, одна правка, «Отменить» возвращает как было', () => {
+    render(<Outline />);
+    const before = useWorld.getState().system;
+    fireEvent.dragStart(row('Ничьё'), { dataTransfer });
+    fireEvent.dragOver(row('Пусто'), { dataTransfer });
+    expect(document.querySelector('.outline__row--into')?.textContent).toContain('Пусто');
+    expect(document.querySelector('.drag-hint')?.textContent).toBe('в «Пусто», в конец');
+    fireEvent.drop(row('Пусто'), { dataTransfer });
+    expect(blocksNow().find(b => b.key === 'Пусто')!.parts).toEqual([{ table: 'лист', columns: ['loose'] }]);
+    expect(screen.queryByRole('button', { name: 'Ничьё' })).toBeNull();
+    expect(undoEdit()).toBe(true);
+    expect(useWorld.getState().system).toEqual(before);
+  });
+
+  it('putFieldIn: «после» целевого поля, чужая таблица — в конец, removeFieldFrom без columns записывает остальные, пустая часть уходит', () => {
+    const draft = laid();
+    putFieldIn(draft, 'Здоровье', 'лист', 'loose', 'hp', true);
+    expect(draft.blocks![0]!.parts[0]!.columns).toEqual(['hp', 'loose', 'gold']);
+    const whole = { ...laid(), blocks: [{ key: 'Все', parts: [{ table: 'лист' }] }] } as System;
+    removeFieldFrom(whole, 'Все', 'лист', 'hp');
+    expect(whole.blocks![0]!.parts).toEqual([{ table: 'лист', columns: ['gold', 'loose'] }]);
+    const one = laid();
+    removeFieldFrom(one, 'Здоровье', 'лист', 'hp');
+    removeFieldFrom(one, 'Здоровье', 'лист', 'gold');
+    expect(one.blocks![0]!.parts).toEqual([]);
+  });
+
+  it('бросок на поле листа ставит после него, подпись говорит куда; поле листа можно бросить в «Без блока»', () => {
+    render(<><Outline /><SheetSample system={useWorld.getState().system} author={{ block: null }} onPick={() => {}} /></>);
+    const pick = (label: string) => screen.getAllByText(label).map(el => el.closest('.sheet-pick')).find(Boolean) as HTMLElement;
+    fireEvent.dragStart(row('Ничьё'), { dataTransfer });
+    fireEvent.dragOver(pick('Золото'), { dataTransfer });
+    expect(pick('Золото').className).toContain('drag--before');
+    expect(document.querySelector('.drag-hint')?.textContent).toBe('в «Здоровье», перед «Золото»');
+    fireEvent.drop(pick('Золото'), { dataTransfer });
+    expect(blocksNow()[0]!.parts).toEqual([{ table: 'лист', columns: ['hp', 'loose', 'gold'] }]);
+    expect(screen.queryByRole('button', { name: 'Ничьё' })).toBeNull();
+
+    const before = useWorld.getState().system;
+    fireEvent.dragStart(pick('Золото'), { dataTransfer });
+    const head = [...document.querySelectorAll('.outline__head')].find(el => el.textContent?.includes('Без блока'))!;
+    fireEvent.dragOver(head, { dataTransfer });
+    expect(document.querySelector('.drag-hint')?.textContent).toBe('убрать с листа');
+    fireEvent.drop(head, { dataTransfer });
+    expect(blocksNow()[0]!.parts).toEqual([{ table: 'лист', columns: ['hp', 'loose'] }]);
+    expect(useWorld.getState().system.tables!['лист']!.columns!.map(c => c.key)).toEqual(['hp', 'gold', 'loose']);
+    expect(screen.getByRole('button', { name: 'Золото' })).toBeTruthy();
+    expect(undoEdit()).toBe(true);
+    expect(useWorld.getState().system).toEqual(before);
   });
 });

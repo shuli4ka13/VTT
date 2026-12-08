@@ -254,8 +254,6 @@
     "drag": "drag up or down to place the block on the sheet",
     "desk": "Table only",
     "loose": "No block",
-    "toBlock": "“{{label}}”: to block",
-    "toBlockEmpty": "to block…",
     "kinds": "Sheet types:",
     "addKind": "+ type",
     "addDesk": "+ table type",
@@ -269,7 +267,22 @@
     "addIn": "+ block in “{{name}}”",
     "empty": "No blocks yet",
     "kindTitle": "Sheet type “{{name}}”",
-    "close": "Close"
+    "close": "Close",
+    "looseSub": "not shown on the sheet",
+    "table": "table · {{what}}",
+    "hint": {
+      "end": "into “{{block}}”, at the end",
+      "after": "into “{{block}}”, after “{{field}}”",
+      "before": "into “{{block}}”, before “{{field}}”",
+      "remove": "take off the sheet"
+    },
+    "put": {
+      "title": "Put in a block",
+      "search": "find a block",
+      "has": "“{{table}}” is already there",
+      "nothing": "Nothing found",
+      "props": "Field properties →"
+    }
   },
   "addTo": {
     "button": "+ into block",

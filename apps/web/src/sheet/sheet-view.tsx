@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react';
-import type { CSSProperties, ReactNode } from 'react';
+import type { CSSProperties, DragEvent, ReactNode } from 'react';
 import { Card, CardHead, Chip, Select } from '../ui/primitives.tsx';
 import { Face, useShownLook } from '../ui/face.tsx';
 import { ArtView } from './art-view.tsx';
@@ -16,6 +16,7 @@ import { useNarrow } from '../ui/narrow.ts';
 import type { GridEdit } from './sheet-grid.tsx';
 import { GrowthBar } from './growth-bar.tsx';
 import { useDragList } from '../ui/drag-list.ts';
+import { useFieldDrag } from '../ui/field-drag.tsx';
 import type { GrowthControls } from './growth-bar.tsx';
 
 export function SheetView({ system, sheet, reader, onChange, onShift, mayEdit, marks, onRoll, badge, only, fields, onPick, picked, onPickBlock, onPickRow, pages, lists, edit, editing, onLook, grow, author }: {
@@ -72,6 +73,12 @@ export function SheetView({ system, sheet, reader, onChange, onShift, mayEdit, m
   const shown = phoning ? joined.filter(([group]) => phoneOf(group) !== 'hide') : joined;
 
   const byKey = new Map(all.map(field => [field.tag, field]));
+  const carried = useFieldDrag(s => s.field);
+  const beginField = useFieldDrag(s => s.begin);
+  const sayHint = useFieldDrag(s => s.say);
+  const endField = useFieldDrag(s => s.end);
+  const [into, setInto] = useState<string | null>(null);
+  const foreign = Boolean(author && edit?.onDropField && carried?.origin === 'outline');
   const fieldDrag = useDragList((from, to, after) => {
     const [block, tag] = from.split('|');
     const [other, aim] = to.split('|');
@@ -79,11 +86,33 @@ export function SheetView({ system, sheet, reader, onChange, onShift, mayEdit, m
     const target = byKey.get(aim!);
     if (!edit?.onField || !moving || !target || block !== other || moving.cell || target.cell || moving.home !== target.home) return;
     edit.onField(block!, moving.home, moving.tag, target.tag, after);
-  }, 'auto');
+  }, 'auto', {
+    foreign,
+    idle: !carried,
+    onOver: (key, after) => {
+      const [block, tag] = key.split('|');
+      if (edit?.hint) sayHint(edit.hint(block!, tag!, after));
+    },
+    onDrop: (key, after) => {
+      const [block, tag] = key.split('|');
+      const field = useFieldDrag.getState().field;
+      endField();
+      if (field) edit?.onDropField?.(block!, field, tag!, after);
+    },
+  });
   const dragOf = (field: FieldModel) => {
     if (!author || !edit?.onField || field.cell || !field.group) return null;
     const key = `${field.group}|${field.tag}`;
-    return { props: fieldDrag.props(key), mark: fieldDrag.mark(key) };
+    const base = fieldDrag.props(key);
+    const props = {
+      ...base,
+      onDragStart: (event: DragEvent<HTMLElement>) => {
+        base.onDragStart(event);
+        beginField({ table: field.home, column: field.tag, label: field.label, origin: 'sheet', block: field.group! });
+      },
+      onDragEnd: () => { base.onDragEnd(); endField(); },
+    };
+    return { props, mark: fieldDrag.mark(key) };
   };
 
   const cell = (field: FieldModel, bare = false) => {
@@ -141,7 +170,22 @@ export function SheetView({ system, sheet, reader, onChange, onShift, mayEdit, m
     );
     if (!author) return drawn;
     return (
-      <div key={group} className="sheet-block" onClick={event => { event.stopPropagation(); onPickBlock?.(group); }}>
+      <div key={group} className={`sheet-block${into === group ? ' sheet-block--into' : ''}`} onClick={event => { event.stopPropagation(); onPickBlock?.(group); }}
+        {...(foreign ? {
+          onDragOver: (event: DragEvent<HTMLElement>) => {
+            event.preventDefault();
+            setInto(group);
+            if (edit?.hint) sayHint(edit.hint(group, null, true));
+          },
+          onDragLeave: () => setInto(now => (now === group ? null : now)),
+          onDrop: (event: DragEvent<HTMLElement>) => {
+            event.preventDefault();
+            const field = useFieldDrag.getState().field;
+            setInto(null);
+            endField();
+            if (field) edit?.onDropField?.(group, field, null, true);
+          },
+        } : {})}>
         {author.block === group ? author.bar : null}
         {drawn}
       </div>

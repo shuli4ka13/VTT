@@ -772,6 +772,18 @@ button.origin:hover { border-color: var(--accent); color: var(--text); }
 .outline__row.drag--before { box-shadow: inset 0 2px 0 var(--accent); }
 .outline__row.drag--after { box-shadow: inset 0 -2px 0 var(--accent); }
 .outline__row.drag--dragging { opacity: .4; }
+.outline__row--into { box-shadow: inset 0 0 0 2px var(--accent); background: var(--accent-soft); }
+.outline__group--into { box-shadow: inset 0 0 0 2px var(--accent); border-radius: 7px; }
+.outline__sub { margin-left: 8px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--text-faint); }
+.outline__row--loose[draggable="true"] { cursor: grab; }
+.outline-put { display: flex; flex-direction: column; gap: 8px; }
+.outline-put__list { display: flex; flex-direction: column; gap: 2px; max-height: 260px; overflow-y: auto; }
+.outline-put__row { display: flex; align-items: baseline; gap: var(--s-3); padding: 6px 8px; border: 0; border-radius: 7px; background: transparent; color: inherit; font: inherit; font-size: var(--fs-3); text-align: left; cursor: pointer; }
+.outline-put__row:hover { background: var(--accent-soft); }
+.outline-put__name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.outline-put__note { flex: none; font-size: var(--fs-1); color: var(--text-muted); }
+.drag-hint { position: fixed; z-index: 90; pointer-events: none; max-width: 320px; padding: 4px 10px; border-radius: 7px; background: var(--surface); border: 1px solid var(--accent); color: var(--accent-strong); font-size: var(--fs-2); box-shadow: var(--shadow-2); }
+.sheet-block--into > .card { outline: 2px solid var(--accent); }
 .outline__grip { color: var(--text-faint); letter-spacing: -2px; cursor: grab; }
 .outline__name { flex: 1 1 auto; min-width: 0; border: 0; padding: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .outline__meta { margin-left: auto; font-size: var(--fs-1); color: var(--text-muted); white-space: nowrap; }

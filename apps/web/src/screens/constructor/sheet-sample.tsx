@@ -10,6 +10,7 @@ import { ThingsList, ThingLine } from '../../sheet/things-list.tsx';
 import { shows, sheetKinds, shownOn, recordKinds, recordKindOf, availableActions, pageOfBlock, placeBlock, setWidth, setHeight, SHEET_LISTS, dice, fieldsOf, fieldOf, listOf, optionsOf, freshSheet, tableColumnsOf } from '@vtt/engine';
 import { OPEN_PAGE } from './page-panel.tsx';
 import { moveFieldIn } from './block-panel.tsx';
+import { hintOf, putFieldIn } from './loose-fields.tsx';
 import type { SheetList } from '@vtt/schema';
 import type { Sheet, StoredValue, System, CompendiumRecord, Column } from '@vtt/schema';
 import { useT, t } from '../../i18n/author.ts';
@@ -264,6 +265,8 @@ export function SheetSample({ system, picked, onPick, onPickBlock, onPickRow, mo
           onWidth: (block, width) => editSystem(draft => setWidth(draft, block, width)),
           onHeight: (block, height) => editSystem(draft => setHeight(draft, block, height)),
           onField: (block, table, key, target, after) => editSystem(draft => moveFieldIn(draft, block, table, key, target, after)),
+          onDropField: (block, field, target, after) => editSystem(draft => putFieldIn(draft, block, field.table, field.column, target && fieldOf(draft, target)?.home === field.table ? target : undefined, after)),
+          hint: (block, target, after) => hintOf(system, block, target ?? undefined, after),
         }}
         {...(onPick ? { onPick } : {})}
         {...(onPickBlock ? { onPickBlock } : {})}

@@ -10,6 +10,8 @@ export interface GridEdit {
   onWidth: (name: string, width: number) => void;
   onHeight: (name: string, height: number | undefined) => void;
   onField?: (block: string, table: string, key: string, target: string, after: boolean) => void;
+  onDropField?: (block: string, field: { table: string; column: string }, target: string | null, after: boolean) => void;
+  hint?: (block: string, target: string | null, after: boolean) => string;
 }
 
 export function SheetGrid({ system, page, names, render, edit }: {

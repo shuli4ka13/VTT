@@ -1,16 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
-import { noBlockLabel, blockLabel, sheetKinds, hasDesk, DESK_ID, fieldsOf, livesOn, pagesOf, pageOfBlock, pageLabel, cellHead } from '@vtt/engine';
+import type { DragEvent, ReactNode } from 'react';
+import { blockLabel, sheetKinds, hasDesk, DESK_ID, fieldsOf, livesOn, pagesOf, pageOfBlock, pageLabel, cellHead } from '@vtt/engine';
 import type { System, SheetBlock } from '@vtt/schema';
 import { useWorld, freeId } from '../../store/world.ts';
 import { DangerButton, Dialog, LabelInput, Select } from '../../ui/primitives.tsx';
 import { useDragList } from '../../ui/drag-list.ts';
+import { DragHint, useFieldDrag } from '../../ui/field-drag.tsx';
 import { focusNew } from '../../ui/focus-new.ts';
 import { useT, dataT, t as tPlain } from '../../i18n/author.ts';
 import { SheetKindEditor } from './records-tab.tsx';
 import { GrantsEditor } from './grants-editor.tsx';
 import { createEffect } from './effects/factory.ts';
-import { addColumnToBlock, moveBlockTo } from './block-panel.tsx';
+import { moveBlockTo, addColumnToBlock } from './block-panel.tsx';
+import { LooseGroup } from './loose-fields.tsx';
 import { addSheetBlock } from './rules/character-section.tsx';
 
 interface BlockNode { block: SheetBlock; children: BlockNode[] }
@@ -90,6 +92,33 @@ export function BlockOutline({ system, shown, onPick, onOpen }: { system: System
   };
 
   const drag = useDragList((from, to, after) => editSystem(draft => moveInOutline(draft, from, to, after)));
+  const dragged = useFieldDrag(s => s.field);
+  const sayHint = useFieldDrag(s => s.say);
+  const endField = useFieldDrag(s => s.end);
+  const [into, setInto] = useState<string | null>(null);
+  const carrying = dragged?.origin === 'outline' ? dragged : null;
+  const rowProps = (key: string) => {
+    const base = drag.props(key);
+    if (!carrying) return base;
+    return {
+      ...base,
+      onDragOver: (event: DragEvent<HTMLElement>) => {
+        event.preventDefault();
+        event.stopPropagation();
+        setInto(key);
+        sayHint(tPlain('sheetTab:outline.hint.end', { block: blockLabel(system, key) }));
+      },
+      onDragLeave: () => setInto(now => (now === key ? null : now)),
+      onDrop: (event: DragEvent<HTMLElement>) => {
+        event.preventDefault();
+        event.stopPropagation();
+        const { table, column } = carrying;
+        setInto(null);
+        endField();
+        editSystem(draft => addColumnToBlock(draft, key, table, column));
+      },
+    };
+  };
   const countOf = (block: SheetBlock): number => fields.filter(f => (f.placements ?? []).some(place => place.group === block.key)).length;
   const deskOnly = (block: SheetBlock): boolean => {
     if (!hasDesk(system) || block.parent) return false;
@@ -102,9 +131,9 @@ export function BlockOutline({ system, shown, onPick, onOpen }: { system: System
     const under = !block.parent && cellHead(system, block.key)?.key !== block.key;
     return (
       <div key={block.key}>
-        <div className={`outline__row${shown === block.key ? ' outline__row--on' : ''}${on ? '' : ' outline__row--dim'}${drag.mark(block.key)}`}
+        <div className={`outline__row${shown === block.key ? ' outline__row--on' : ''}${on ? '' : ' outline__row--dim'}${carrying ? '' : drag.mark(block.key)}${into === block.key && carrying ? ' outline__row--into' : ''}`}
           style={depth ? { paddingLeft: `${8 + depth * 18}px` } : undefined}
-          title={t('outline.drag')} {...drag.props(block.key)}>
+          title={t('outline.drag')} {...rowProps(block.key)}>
           <span className="outline__grip" aria-hidden>⋮⋮</span>
           {kind ? (
             <input type="checkbox" checked={on} title={on ? t('outline.on') : t('outline.off')} onChange={() => toggle(block.key)} />
@@ -128,7 +157,7 @@ export function BlockOutline({ system, shown, onPick, onOpen }: { system: System
               if (!page) return;
               event.preventDefault();
               const from = event.dataTransfer.getData('text/plain');
-              if (from) editSystem(draft => moveInOutline(draft, from, `${PAGE}${page}`, true));
+              if (from && !dragged) editSystem(draft => moveInOutline(draft, from, `${PAGE}${page}`, true));
             }}>
             <span>{title}</span>
           </div>
@@ -144,20 +173,12 @@ export function BlockOutline({ system, shown, onPick, onOpen }: { system: System
   };
 
   const desk = tree.filter(node => deskOnly(node.block));
-  const placed = new Set(fields.filter(f => f.placements?.length).map(f => `${f.home}.${f.cell?.column ?? f.tag}`));
-  const loose: { table: string; column: string; label: string; single: boolean }[] = [];
-  for (const field of fields) {
-    const column = field.cell?.column ?? field.tag;
-    const id = `${field.home}.${column}`;
-    if (placed.has(id) || loose.some(l => `${l.table}.${l.column}` === id)) continue;
-    const spec = system.tables?.[field.home]?.columns?.find(c => c.key === column);
-    loose.push({ table: field.home, column, label: spec?.label || field.label, single: !field.cell });
-  }
   const grants = (system.grants ?? []).length;
   const kindEdit = kindOpen ? system.sheets?.[kindOpen] : undefined;
 
   return (
     <aside className="outline" aria-label={t('outline.title')}>
+      <DragHint />
       <div className="outline__top">
         <b>{t('outline.title')}</b>
         <button type="button" className="outline__link outline__link--end" onClick={addBlock}>{t('outline.add')}</button>
@@ -178,19 +199,7 @@ export function BlockOutline({ system, shown, onPick, onOpen }: { system: System
           </div>
         ) : null}
         {!blocks.length ? <p className="faint">{t('outline.empty')}</p> : null}
-        {loose.length ? (
-          <div className="outline__group">
-            <div className="outline__head"><span>{noBlockLabel()}</span></div>
-            {loose.map(item => (
-              <div key={`${item.table}.${item.column}`} className="outline__row outline__row--loose">
-                <button type="button" className="outline__name"
-                  onClick={() => pick({ activeBlock: null, activeRow: null, activeSheetTable: null, activeIn: null, activeFieldTag: item.single ? item.column : null, activeColumn: item.single ? null : { table: item.table, column: item.column } })}>{item.label}</button>
-                <Select<string> label={t('outline.toBlock', { label: item.label })} value="" options={[['', t('outline.toBlockEmpty')], ...names.map(n => [n, blockLabel(system, n)] as const)]}
-                  onChange={name => name && editSystem(draft => addColumnToBlock(draft, name, item.table, item.column))} />
-              </div>
-            ))}
-          </div>
-        ) : null}
+        <LooseGroup system={system} />
       </div>
       <div className="outline__foot">
         <div>
