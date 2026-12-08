@@ -84,14 +84,14 @@ export function PageAdd({ onSettings }: { onSettings?: () => void }) {
   const editSystem = useWorld(s => s.editSystem);
   const pick = useWorld(s => s.pick);
   return (
-    <Button onClick={() => {
+    <button type="button" className="strip-link" onClick={() => {
       focusNew(t('common:name.page'));
       const title = freePageTitle(useWorld.getState().system);
       let key = '';
       editSystem(draft => { key = addPage(draft, title); });
       pick({ ...OPEN_PAGE, activePage: key });
       onSettings?.();
-    }}>{t('page.add')}</Button>
+    }}>{t('page.add')}</button>
   );
 }
 

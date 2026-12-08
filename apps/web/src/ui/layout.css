@@ -753,6 +753,8 @@ button.origin:hover { border-color: var(--accent); color: var(--text); }
 .page-chip { display: inline-flex; align-items: center; height: 30px; padding: 0 10px; margin-right: var(--s-3); border-radius: var(--r-2); border: 1px dashed var(--field-line); background: var(--surface); color: var(--text); font: inherit; font-size: var(--fs-3); white-space: nowrap; cursor: pointer; }
 .page-chip--on { border-color: var(--accent); }
 .strip-btn { box-sizing: border-box; height: var(--control-h, 36px); padding: 0 12px; display: inline-flex; align-items: center; gap: var(--s-3); border-radius: var(--r-2); border: 1px solid var(--field-line); background: var(--surface); color: var(--text); font: inherit; font-size: var(--fs-4); font-weight: 500; white-space: nowrap; cursor: pointer; }
+.strip-link { flex: none; height: 44px; padding: 0 12px; border: 0; background: transparent; color: var(--accent-strong); font: inherit; font-size: var(--fs-4); font-weight: 500; white-space: nowrap; cursor: pointer; }
+.strip-link:hover { text-decoration: underline; }
 .strip-btn--on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-strong); }
 .look-pop { display: grid; grid-template-columns: 96px 1fr; gap: 10px; align-items: center; font-size: var(--fs-3); }
 .look-pop__label { color: var(--text-muted); }

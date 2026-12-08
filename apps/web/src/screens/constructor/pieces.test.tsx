@@ -10,7 +10,7 @@ import { PIECES } from '@vtt/engine/samples';
 import { lintSystem, errorsOf, fieldsOf, blockLabel } from '@vtt/engine';
 
 const openPieces = () => {
-  fireEvent.click(screen.getByRole('button', { name: '+ Блок' }));
+  fireEvent.click(screen.getAllByRole('button', { name: '+ Блок' })[0]!);
   fireEvent.click(screen.getByRole('tab', { name: 'Из образцов' }));
 };
 const allSettings = () => {

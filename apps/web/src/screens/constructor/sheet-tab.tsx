@@ -140,12 +140,13 @@ export function SheetTab() {
     <div className="sheet-tab">
       <div className="sheet-strip">
         {mode.who === 'author' ? <PageBar system={system} onSettings={() => setPageSettings(true)} /> : null}
-        <PageAdd onSettings={() => setPageSettings(true)} />
+        {mode.who === 'author' ? <PageAdd onSettings={() => setPageSettings(true)} /> : null}
         <span className="spacer" />
         <button type="button" className={`strip-btn${outline ? ' strip-btn--on' : ''}`} aria-pressed={outline} onClick={() => setOutline(on => !on)}>{t('strip.blocks')}</button>
         <button type="button" ref={setViewAnchor} className="strip-btn strip-btn--wide" aria-haspopup="dialog" aria-expanded={viewOpen} onClick={() => setViewOpen(on => !on)}>
           {t('strip.view', { who: t(`preview.who.${mode.who}`), size: t(mode.size === 'phone' ? 'preview.phoneLow' : 'preview.desktopLow'), kind: kindPicked && system.sheets?.[kindPicked] ? system.sheets[kindPicked]!.label ?? kindPicked : t('sample.allBlocks') })} <span aria-hidden>▾</span>
         </button>
+        {mode.who === 'author' ? <button type="button" className="strip-btn" onClick={() => setAdding('empty')}>{t('tab.addBlock')}</button> : null}
       </div>
       <Popover anchor={viewAnchor} open={viewOpen} onClose={() => setViewOpen(false)} title={t('strip.viewTitle')}>
         <SampleOptions mode={mode} system={system} />
