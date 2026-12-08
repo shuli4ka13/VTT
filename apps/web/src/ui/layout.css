@@ -157,7 +157,7 @@
 }
 .column--side { background: var(--surface); border-right: 1px solid var(--border); }
 .column--right { background: var(--surface); border-right: 0; border-left: 1px solid var(--border); }
-.column--main { padding: var(--s-5) var(--s-6); }
+.column--main { --main-y: var(--s-5); --main-x: var(--s-6); padding: var(--main-y) var(--main-x); }
 
 .column__inner {
   width: 100%;
@@ -333,7 +333,7 @@
   }
   .column { overflow: visible; }
   .column--side, .column--right { border: 0; border-bottom: 1px solid var(--border); }
-  .column--main { padding: var(--s-5); }
+  .column--main { --main-x: var(--s-5); padding: var(--s-5); }
 
   .column--side .list,
   .palette {
@@ -599,7 +599,7 @@ button.origin:hover { border-color: var(--accent); color: var(--text); }
   .problems { left: 0; right: 0; width: auto; max-height: 75vh; border-radius: 0; border-inline: 0; }
 
   .column { padding: var(--s-4) var(--s-5); }
-  .column--main { padding: var(--s-5); }
+  .column--main { --main-x: var(--s-5); padding: var(--s-5); }
   .columns:has(.tokens) > .column--side { order: 1; }
   .column--folded { position: relative; flex-direction: row; align-items: center; padding: var(--s-3) var(--s-5); }
   .column--folded .column__spine { flex: 1; min-width: 0; writing-mode: horizontal-tb; overflow: hidden; text-overflow: ellipsis; }
@@ -746,7 +746,7 @@ button.origin:hover { border-color: var(--accent); color: var(--text); }
 .sheet-tab__main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .sheet-sub { display: flex; align-items: center; gap: var(--s-4); flex-wrap: wrap; margin: calc(-1 * var(--s-6)) calc(-1 * var(--s-6)) 0; padding: 8px 32px; background: var(--surface-sunken); border-bottom: 1px solid var(--border); }
 .sheet-sub .segmented { background: var(--surface); }
-.sheet-strip { display: flex; align-items: center; gap: var(--s-4); flex-wrap: nowrap; min-height: 52px; margin: calc(-1 * var(--s-6)) calc(-1 * var(--s-6)) var(--s-5); padding: 0 32px; background: var(--surface-sunken); border-bottom: 1px solid var(--border); }
+.sheet-strip { display: flex; align-items: center; gap: var(--s-4); flex-wrap: nowrap; min-height: 52px; margin: calc(-1 * var(--main-y, var(--s-5))) calc(-1 * var(--main-x, var(--s-6))) var(--s-5); padding: 0 32px; background: var(--surface-sunken); border-bottom: 1px solid var(--border); }
 .sheet-strip .spacer { flex: 1; }
 .sheet-strip .page-tabs { border-bottom: 0; align-items: center; flex-wrap: nowrap; min-width: 0; overflow-x: auto; }
 .sheet-strip .page-tabs .tabs__item { height: 50px; }
