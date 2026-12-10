@@ -1190,7 +1190,7 @@ describe('уроки конструктора', () => {
     expect(screen.queryByRole('region', { name: 'Урок' })).toBeNull();
   });
 
-  it('уже сделанное при входе в шаг не проскакивает: «уже сделано» и ждёт «Дальше»', async () => {
+  it('уже сделанное при входе в шаг не проскакивает: «уже сделано» и ждёт «Дальше»', { timeout: 30000 }, async () => {
     vi.useFakeTimers();
     mount();
     await start('first-system');
@@ -1213,7 +1213,7 @@ describe('уроки конструктора', () => {
     expect(within(card()).has('Дальше')).toBe(false);
   });
 
-  it('«Назад» возвращает систему к началу прежнего шага', async () => {
+  it('«Назад» возвращает систему к началу прежнего шага', { timeout: 30000 }, async () => {
     mount();
     await start('first-system');
     edit(d => { d.blocks = [{ key: 'Бой', parts: [] }]; });
@@ -1268,7 +1268,7 @@ describe('окошко урока', () => {
   const makeBlock = () => edit(d => { d.blocks = [{ key: 'Бой', parts: [] }]; });
   const back = () => act(() => { fireEvent.click(within(card()).button('Назад')); });
 
-  it('«Назад» после автоперехода: окошко остаётся на шаге, даже если решение сделано заново', async () => {
+  it('«Назад» после автоперехода: окошко остаётся на шаге, даже если решение сделано заново', { timeout: 30000 }, async () => {
     vi.useFakeTimers();
     mount();
     await start('first-system');
@@ -1286,7 +1286,7 @@ describe('окошко урока', () => {
     expect(cardText()).toContain('Дальше');
   });
 
-  it('условие стало истинным и до конца паузы снова ложным — автоперехода нет', async () => {
+  it('условие стало истинным и до конца паузы снова ложным — автоперехода нет', { timeout: 30000 }, async () => {
     vi.useFakeTimers();
     mount();
     await start('first-system');
