@@ -125,6 +125,7 @@ export interface RollEdits {
   canceled: string[];
   counts: (RollEdit & { label: string })[];
   bonuses: string[];
+  used: Held[];
 }
 
 
@@ -216,20 +217,22 @@ export function rollEdits(held: Held[], claims: readonly string[], roller: Pass,
   const words = keys.flatMap(key => [...given.get(key)!.values()].slice(0, left.get(key)!).map(mod => ({
     view: mod.view, edit: withValues({ ...dictionary[key]!, label: dictionary[key]!.label || key }, mod.view),
   })));
-  const dice = held.filter(mod => !mod.edit && (mod as { param?: string }).param === COUNT_PARAM).map(mod => {
+  const usedWords = keys.flatMap(key => [...given.get(key)!.values()].slice(0, start.get(key)!));
+  const dicePairs = held.filter(mod => !mod.edit && (mod as { param?: string }).param === COUNT_PARAM).map(mod => {
     const op = (mod as { op?: unknown }).op;
     if (op !== 'add' && op !== 'mul') throw new EngineError(tr`правка «${who(mod)}»: кубики к броску прибавляются или умножаются, а здесь «${String(op ?? tr`не задано`)}»`);
     const amount = amountOf(mod);
     const count = Math.trunc(amount);
     if (op === 'mul') {
       if (count < 0 || count !== amount) throw new EngineError(tr`правка «${who(mod)}»: число костей умножают на целое не меньше нуля, а вышло ${amount}`);
-      return { label: who(mod), ops: [{ op: MUL_OP, by: count }] } as RollEdit & { label: string };
+      return { mod, edit: { label: who(mod), ops: [{ op: MUL_OP, by: count }] } as RollEdit & { label: string } };
     }
-    return { label: who(mod), ops: [{ op: 'addDie', count }] } as RollEdit & { label: string };
-  }).filter(edit => {
+    return { mod, edit: { label: who(mod), ops: [{ op: 'addDie', count }] } as RollEdit & { label: string } };
+  }).filter(({ edit }) => {
     const made = edit.ops![0] as unknown as { op: string; count?: number; by?: number };
     return made.op === MUL_OP ? made.by !== 1 : Number(made.count) !== 0;
   });
+  const dice = dicePairs.map(pair => pair.edit);
   const bonuses = held.filter(mod => !mod.edit && (mod as { param?: string }).param !== COUNT_PARAM);
   return {
     edits: [...dice, ...words.map(word => word.edit)],
@@ -241,25 +244,40 @@ export function rollEdits(held: Held[], claims: readonly string[], roller: Pass,
     canceled,
     counts: dice,
     bonuses: bonuses.map(who),
+    used: [...usedWords, ...dicePairs.map(pair => pair.mod), ...bonuses],
   };
 }
 
-export function rollMarks(holders: readonly Holder[], rollerId: string, againstId: string | null, tags: readonly string[], values: Record<string, unknown> = {}): string[] {
+export function rollMarksHeld(holders: readonly Holder[], rollerId: string, againstId: string | null, tags: readonly string[], values: Record<string, unknown> = {}): { marks: string[]; used: Held[] } {
   const view = (id: string): Pass => {
     const found = holders.find(holder => holder.id === id);
     if (!found) throw new EngineError(tr`бросок: листа «${id}» нет среди носителей`);
     return found.view;
   };
   const names: Record<string, Bound> = { [NAMES.roller]: rollerId, [NAMES.against]: againstId };
-  const marks = gather(holders, { call: ROLL_CALL, param: 'tags', tags, names, values, view }).flatMap(held => {
+  const used: Held[] = [];
+  const seen = new Set(tags);
+  const marks: string[] = [];
+  for (const held of gather(holders, { call: ROLL_CALL, param: 'tags', tags, names, values, view })) {
     const raw = (held as { value?: { expr: string } }).value;
-    if (!raw?.expr?.trim()) return [];
+    if (!raw?.expr?.trim()) continue;
     const value = resolveRef(raw, held.ref);
     const list = Array.isArray(value) ? value : [value];
     if (list.some(one => typeof one !== 'string' || !one)) throw new EngineError(tr`правка «${who(held)}»: метка броска — текст, а пришло ${JSON.stringify(value)}`);
-    return list as string[];
-  });
-  return [...new Set(marks)].filter(mark => !tags.includes(mark));
+    let added = false;
+    for (const mark of list as string[]) {
+      if (seen.has(mark)) continue;
+      seen.add(mark);
+      marks.push(mark);
+      added = true;
+    }
+    if (added) used.push(held);
+  }
+  return { marks, used };
+}
+
+export function rollMarks(holders: readonly Holder[], rollerId: string, againstId: string | null, tags: readonly string[], values: Record<string, unknown> = {}): string[] {
+  return rollMarksHeld(holders, rollerId, againstId, tags, values).marks;
 }
 
 export function rollHeld(holders: readonly Holder[], rollerId: string, againstId: string | null, tags: readonly string[], values: Record<string, unknown> = {}): Held[] {

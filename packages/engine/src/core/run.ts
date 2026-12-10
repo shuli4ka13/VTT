@@ -27,11 +27,11 @@ import { isDesk, isNobody, DESK_ID, NOBODY } from '../engine/owners.ts';
 import { Views } from './view.ts';
 import { State } from './state.ts';
 import { limitsOf, cutWords, probesWords } from './limits.ts';
-import { gather, stack, rollHeld, rollMarks, amountOf, wordApplies, THRESHOLD_PARAM } from './edits.ts';
+import { gather, stack, rollHeld, rollMarksHeld, amountOf, wordApplies, THRESHOLD_PARAM } from './edits.ts';
 import { ROLL_CALL, CALL_WORDS } from '../words/calls.ts';
 import { recordOf, retarget, opponentIn, mentions } from './against.ts';
 import type { Faced, Names } from './against.ts';
-import type { Holder } from './edits.ts';
+import type { Held, Holder } from './edits.ts';
 import { throwDice } from './roll.ts';
 import { result, parse, withCount, withSides, withKeep, start, addendsText } from './dice.ts';
 import { dieConstant } from '../engine/lead-die.ts';
@@ -507,6 +507,9 @@ export class Run {
     };
     let rollsMade = 0;
     let asksMade = 0;
+    const doRoll = (spec: Spec, tags: string[], by: string | null, against: string | null, bonus?: { ref: unknown; value: number }, values?: Record<string, unknown>, extraUsed?: (holders: readonly Holder[], tags: readonly string[]) => Held[]): Thrown =>
+      this.roll(frame, spec, tags, by, against, path.phase('roll').nth(rollsMade++), sink,
+        bonus ? { label: this.bonusLabel(frame, bonus.ref), value: bonus.value } : undefined, values, extraUsed);
     const ctx = {
       system: this.system,
       owner: frame.owner,
@@ -563,11 +566,10 @@ export class Run {
         if (lazy && !(name in results)) this.lazyValue(lazy, name, results, rolls, sink);
         return (rolls[name] as unknown as Record<string, unknown> | undefined) ?? null;
       },
-      roll: (spec, tags, by, against, bonus, values) => this.roll(frame, spec, tags, by, against, path.phase('roll').nth(rollsMade++), sink,
-        bonus ? { label: this.bonusLabel(frame, bonus.ref), value: bonus.value } : undefined, values),
-      fieldRoll: (sheetId, check, extra) => this.throwField(frame, ctx as Ctx, path, sink, sheetId, check, extra),
+      roll: (spec, tags, by, against, bonus, values) => doRoll(spec, tags, by, against, bonus, values),
+      fieldRoll: (sheetId, check, extra) => this.throwField(frame, doRoll, path, sink, sheetId, check, extra),
       ahead: () => (at ? this.ahead(frame, at.steps, at.index, rolls) : null),
-      faced: (name, other) => this.faced(frame, name, other, rolls),
+      faced: (name, other) => this.faced(frame, name, other, rolls, sink),
       read: (sheetId, tag) => this.read(sheetId, tag),
       write: (sheetId, tag, value) => this.write(sheetId, tag, value, sink),
       attach: (sheetId, effectId, args, unbound) => this.attach(frame, sheetId, effectId, args, sink, path, unbound === true),
@@ -580,7 +582,7 @@ export class Run {
         } } : {}),
         ...(pick.one ? { one: true } : {}),
       }),
-      edited: (call, param, base, tags, args) => this.edited(call, param, base, tags, args),
+      edited: (call, param, base, tags, args) => this.edited(call, param, base, tags, args, sink),
       call: (event, args, payload) => this.callEvent(frame, event, payload, args, sink, path),
       question: (sheetId, label, offers) => this.question(sheetId ?? DESK_ID, label, offers, path.ask('step', sheetId ?? DESK_ID).nth(asksMade++), rolls, frame.effectId),
       ...(frame.seenRoll ? { seenRoll: frame.seenRoll } : {}),
@@ -829,7 +831,7 @@ export class Run {
     return onSheet ? findField(this.system, onSheet[1]!)?.label ?? null : null;
   }
 
-  private roll(frame: Frame, spec: Spec, tags: string[], by: string | null, against: string | null, path: Path, sink: Sink, shown?: ShownBonus, values: Record<string, unknown> = { [NUMBER_NAME]: null }): Thrown {
+  private roll(frame: Frame, spec: Spec, tags: string[], by: string | null, against: string | null, path: Path, sink: Sink, shown?: ShownBonus, values: Record<string, unknown> = { [NUMBER_NAME]: null }, extraUsed?: (holders: readonly Holder[], tags: readonly string[]) => Held[]): Thrown {
     const die = this.ext.dice(path);
     if (!by) {
       const roll = start(spec, [], die, tags);
@@ -846,17 +848,20 @@ export class Run {
       tags = [...tags, ...marks];
     }
     const holders = this.holderViews();
-    const added = rollMarks(holders, by, opponent, tags, values);
+    const { marks: added, used: markUsed } = rollMarksHeld(holders, by, opponent, tags, values);
     if (added.length) tags = [...tags, ...added];
     const spent = (word: string): string => `claim\u0000${by}\u0000${word}`;
     const claims = claimed.filter(claim => words[claim] && !(words[claim]!.once && this.state.memo(spent(claim))));
     for (const word of claims) if (words[word]!.once && wordApplies(this.system, word, tags)) this.state.remember(spent(word), true);
     const roller = this.view(by);
+    const more = extraUsed ? extraUsed(holders, tags) : [];
     const thrown = throwDice({
       spec, tags, claims, held: rollHeld(holders, by, opponent, tags, values), roller, die,
+      beforeSeen: used => this.burnEdits([...markUsed, ...used, ...more], sink, path.key),
       seen: roll => this.seen(by, opponent, roll, tags, path, frame.hop, sink, shown),
     });
-    return { ...thrown, thrower: { path, by, against: opponent, spec, tags, claims, roller, holders, roll: thrown.roll, values } };
+    const used = [...markUsed, ...(thrown.used ?? []), ...more];
+    return { ...thrown, used, thrower: { path, by, against: opponent, spec, tags, claims, roller, holders, roll: thrown.roll, values } };
   }
 
   private loneSheet(frame: Frame, ref: unknown): string | null {
@@ -912,23 +917,27 @@ export class Run {
     return found.size === 1 ? [...found][0]! : null;
   }
 
-  private faced(frame: Frame, name: string, other: unknown, rolls: Record<string, RollResult>): Faced | null {
+  private faced(frame: Frame, name: string, other: unknown, rolls: Record<string, RollResult>, sink: Sink): Faced | null {
     const record = recordOf(rolls[name]);
     if (!record) return null;
     const met = opponentIn(other, record.by, this.namesAt(frame, [], rolls));
     const opponent = met.known ? met.id : null;
     if (!opponent || opponent === record.against || !record.holders.some(holder => holder.id === opponent)) return null;
     const dice = (key: string): Die => this.ext.dice(record.path.phase(NAMES.against).item(key));
-    return retarget(record, opponent, this.sheet(opponent)?.name ?? opponent, dice, this.system);
+    const out = retarget(record, opponent, this.sheet(opponent)?.name ?? opponent, dice, this.system);
+    if (out?.used?.length) this.burnEdits(out.used, sink, record.path.key);
+    return out;
   }
 
-  private edited(call: string, param: string, base: number, tags: string[], args: Record<string, unknown>): number {
+  private edited(call: string, param: string, base: number, tags: string[], args: Record<string, unknown>, sink: Sink): number {
     const callee = this.system.effects[call];
     const names = namesOf(callee?.params, args);
     const rolls = rollsOf(callee?.params, args);
     const values = { ...valuesOf(callee?.params, args), ...totalsOf(rolls) };
     const held = gather(this.holderViews(), { call, param, tags, names, values, rolls, view: id => this.view(id) });
-    return stack(held, base, `${call}.${param}`, paramStages(callee?.params, param));
+    const out = stack(held, base, `${call}.${param}`, paramStages(callee?.params, param));
+    this.burnEdits(held.filter(mod => mod.op), sink);
+    return out;
   }
 
   private holder(sheetId: string, tag: string): string {
@@ -1014,8 +1023,15 @@ export class Run {
     };
     const max = usesMax(effect, counted);
     if (max !== null) fresh.usesLeft = max;
-    if (at < 0) worn.push(fresh);
-    else if (reapplyOf(effect) === 'refresh') {
+    if (at < 0) {
+      if (!fresh.inst) {
+        const used = new Set(worn.filter(other => other.effectId === effectId).map((other, idx) => this.instOf(other, false, idx)));
+        let nth = 0;
+        while (used.has(`${effectId}@${nth}`)) nth += 1;
+        this.insts.set(fresh, `${effectId}@${nth}`);
+      }
+      worn.push(fresh);
+    } else if (reapplyOf(effect) === 'refresh') {
       const inst = this.insts.get(worn[at]!);
       if (inst) this.insts.set(fresh, inst);
       worn[at] = fresh;
@@ -1484,23 +1500,59 @@ export class Run {
   }
 
   private burn(sub: Sub): Entry[] {
-    const sheet = this.sheet(sub.sheetId);
-    if (!sheet) return [];
+    return this.burnInst(sub.sheetId, sub.effectId, sub.inst).entries;
+  }
+
+  private burnInst(sheetId: string, effectId: string, inst: string): { spent: boolean; entries: Entry[] } {
+    const sheet = this.sheet(sheetId);
+    if (!sheet) return { spent: false, entries: [] };
     const counts = new Map<string, number>();
     const effects: WornEffect[] = [];
+    let matched = false;
     let spent: WornEffect['bond'];
     for (const entry of sheet.effects ?? []) {
       const nth = counts.get(entry.effectId) ?? 0;
       counts.set(entry.effectId, nth + 1);
-      if (entry.effectId !== sub.effectId || this.instOf(entry, false, nth) !== sub.inst) { effects.push(entry); continue; }
+      if (entry.effectId !== effectId || this.instOf(entry, false, nth) !== inst) { effects.push(entry); continue; }
+      matched = true;
       const left = Number(entry.usesLeft ?? 1) - 1;
       if (left <= 0) { spent = entry.bond; continue; }
       const next = { ...entry, usesLeft: left };
-      this.insts.set(next, sub.inst);
+      this.insts.set(next, inst);
       effects.push(next);
     }
+    if (!matched) return { spent: false, entries: [] };
     this.state.put({ ...sheet, effects });
-    return spent ? this.letGo(spent) : [];
+    return { spent: true, entries: spent ? this.letGo(spent) : [] };
+  }
+
+  private burnEdits(used: readonly Held[], sink: Sink, scope?: string): void {
+    if (!used.length) return;
+    const seen = new Set<string>();
+    for (const mod of used) {
+      if (mod.source.type !== 'effect' || !mod.source.worn) continue;
+      const effectId = mod.source.id;
+      if (!burnsUse(this.system.effects?.[effectId])) continue;
+      const sheetId = mod.view.sheet.id;
+      const worn = mod.source.worn;
+      const list = mod.view.sheet.effects ?? [];
+      const nth = list.filter(other => other.effectId === effectId).indexOf(worn);
+      if (nth < 0) continue;
+      const inst = this.instOf(worn, false, nth);
+      const key = `${sheetId}\u0000${effectId}\u0000${inst}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      if (scope) {
+        const cell = `burn\u0000${scope}\u0000${key}`;
+        if (this.state.memo(cell)) continue;
+        this.state.remember(cell, true);
+      }
+      const out = this.burnInst(sheetId, effectId, inst);
+      if (out.spent) {
+        sink.spent.push(effectId);
+        sink.after.push(...out.entries);
+      }
+    }
   }
 
   private letGo(bond: NonNullable<WornEffect['bond']>): Entry[] {
@@ -1695,11 +1747,11 @@ export class Run {
     };
     const sink = newSink();
     const ctx = this.ctx(frame, {}, {}, path, sink, new Set());
-    const made = this.throwField(frame, ctx, path, sink, sheetId, check, { shift: 0, tags: [], against: null, versus });
+    const made = ctx.fieldRoll(sheetId, check, { shift: 0, tags: [], against: null, versus });
     return { ...made, entries: sink.after };
   }
 
-  private throwField(frame: Frame, ctx: Ctx, path: Path, sink: Sink, sheetId: string, check: Check,
+  private throwField(frame: Frame, doRoll: (spec: Spec, tags: string[], by: string | null, against: string | null, bonus?: { ref: unknown; value: number }, values?: Record<string, unknown>, extraUsed?: (holders: readonly Holder[], tags: readonly string[]) => Held[]) => Thrown, path: Path, sink: Sink, sheetId: string, check: Check,
     extra: { shift: number; tags: readonly string[]; against: string | null; versus?: number | null }): FieldThrow {
     const owner = frame.owner;
     const plain: Frame = { path: frame.path, effectId: '', label: frame.label, owner, home: sheetId, bound: null, args: {}, paramDefs: [], props: null, claims: {}, hop: frame.hop, inSub: frame.inSub };
@@ -1724,17 +1776,20 @@ export class Run {
     const tags = [...new Set([...(check.tags ?? []), ...extra.tags])];
     const asked = count !== null ? Math.max(0, count + plus('count')) : sides !== null ? sides : check.bonus ? bonus
       : check.threshold !== undefined && check.threshold !== null ? num(check.threshold, tr`${owner} · порог`) + plus('threshold') : null;
-    const thrown = ctx.roll(sized, tags, sheetId, extra.against, check.bonus ? { ref: check.bonus, value: bonus } : undefined, { [NUMBER_NAME]: asked });
-    let threshold: number | null = null;
-    let base: number | null = null;
     const own = check.threshold !== undefined && check.threshold !== null;
     const given = extra.versus ?? null;
     if (own && given !== null) throw new EngineError(tr`${owner}: у броска свой порог — сложность меняют словом правки, а не числом`);
+    let shiftHeld: Held[] = [];
+    const thrown = doRoll(sized, tags, sheetId, extra.against, check.bonus ? { ref: check.bonus, value: bonus } : undefined, { [NUMBER_NAME]: asked },
+      own || given !== null ? (holders, finalTags) => {
+        const view = (id: string) => holders.find(holder => holder.id === id)!.view;
+        shiftHeld = gather(holders, { call: ROLL_CALL, param: THRESHOLD_PARAM, tags: finalTags, names: { [NAMES.roller]: sheetId, [NAMES.against]: extra.against }, values: { [NUMBER_NAME]: asked }, view });
+        return shiftHeld;
+      } : undefined);
+    let threshold: number | null = null;
+    let base: number | null = null;
     if (own || given !== null) {
-      const holders = this.holderViews();
-      const view = (id: string) => holders.find(holder => holder.id === id)!.view;
-      const shift = gather(holders, { call: ROLL_CALL, param: THRESHOLD_PARAM, tags: thrown.thrower?.tags ?? tags, names: { [NAMES.roller]: sheetId, [NAMES.against]: extra.against }, values: { [NUMBER_NAME]: asked }, view })
-        .reduce((sum, held) => sum + amountOf(held), 0);
+      const shift = shiftHeld.reduce((sum, held) => sum + amountOf(held), 0);
       const versus = thrown.roll.claim.versusShift * (check.under ? -1 : 1);
       base = own ? num(check.threshold, tr`${owner} · порог`) : given!;
       threshold = Math.max(0, base + plus('threshold') + shift + versus);

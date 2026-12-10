@@ -14,6 +14,7 @@ export interface Throw {
   tags: readonly string[];
   claims: readonly string[];
   die: Die;
+  beforeSeen?: (used: Held[]) => void;
   seen?: (roll: Roll) => Roll;
 }
 
@@ -21,16 +22,18 @@ export interface Thrown {
   roll: Roll;
   result: RollResult;
   thrower?: Thrower;
+  used?: Held[];
 }
 
 export function throwDice(t: Throw): Thrown {
-  const { edits, addends, canceled, words } = rollEdits(t.held, t.claims, t.roller, t.tags);
+  const { edits, addends, canceled, words, used } = rollEdits(t.held, t.claims, t.roller, t.tags);
   const dictionary = t.roller.system.roll_edits ?? {};
   const gone = [...new Set(canceled)].map(key => dictionary[key]?.label || key);
   const started = { ...start(t.spec, edits, t.die, t.tags), words: [...new Set(words)] };
   const thrown = addTo(gone.length ? { ...started, canceled: gone } : started, addends, t.die);
+  t.beforeSeen?.(used);
   const roll = t.seen ? t.seen(thrown) : thrown;
-  return { roll, result: result(roll) };
+  return { roll, result: result(roll), used };
 }
 
 export function diceTools(): Pick<Tools, 'peak'> {

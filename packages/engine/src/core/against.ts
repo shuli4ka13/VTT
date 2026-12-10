@@ -107,11 +107,13 @@ export interface Faced {
   made: RollResult & { versusShift: number; degreeShift: number };
   total: number;
   trace: FacedTrace;
+  used?: Held[];
 }
 
 const signature = (set: RollEdits): string => JSON.stringify([
   set.edits.map(edit => `${edit.label}:${JSON.stringify(edit.ops ?? [])}`).sort(),
   set.addends.map(one => one.label).sort(),
+  [...set.canceled].sort(),
 ]);
 
 const termKey = (term: Term): string => `${term.part ?? ''}|${term.sides}`;
@@ -265,5 +267,8 @@ export function retarget(record: RollRecord, opponent: string, name: string, die
     dice, addends: [...left, ...fromSeen], results, edits: shown,
     ...(gone.length ? { canceled: gone } : {}),
   };
-  return facedOf(roll, record.add, { against: name, edits, dropped, dice: thrownDice });
+  const wasUsed = (mod: Held): boolean => before.used.some(old =>
+    old.view.sheet.id === mod.view.sheet.id && old.source.type === mod.source.type && old.source.id === mod.source.id && old.source.worn === mod.source.worn);
+  const used = after.used.filter(mod => !wasUsed(mod));
+  return { ...facedOf(roll, record.add, { against: name, edits, dropped, dice: thrownDice }), used };
 }
