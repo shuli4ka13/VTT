@@ -23,6 +23,8 @@ export const bookEffects: Lesson = lazyLesson('book-effects', words => {
   const SHELF_CHAPTER = t('lessonBookEffects:chapter.shelf.title');
   const ALONE = t('lessonBookEffects:chapter.alone.title');
   const SHELF = t('book:shelf.title');
+  const BACK_OATH = t('book:effect.back', { name: OATH_RECORD });
+  const BACK_SHELF = t('book:effect.back', { name: t('book:shelf.head') });
   const ADD_EFFECT = t('book:record.effects.addButton');
   const ADD_BUTTON = t('book:record.buttons.add');
   const CALLS = t('records:button.effect');
@@ -129,6 +131,7 @@ export const bookEffects: Lesson = lazyLesson('book-effects', words => {
           { at: { text: ADD_EFFECT }, say: t('lessonBookEffects:shelf.add'), done: view => Object.keys(view.compendium.effects ?? {}).length > 0 },
           { at: { input: NAME }, say: t('lessonBookEffects:shelf.name') },
         ],
+        via: { text: BACK_OATH },
         done: view => Boolean(fatigue(view)) && (fatigue(view)?.[1].activation ?? 'manual') !== 'passive',
         traps: [{
           when: view => (view.compendium.records ?? []).some(record => Object.values(record.effects ?? {}).some(effect => same(effect.label, FATIGUE))),
@@ -155,6 +158,7 @@ export const bookEffects: Lesson = lazyLesson('book-effects', words => {
           { at: { text: ADD_BUTTON }, say: t('lessonBookEffects:use.add'), done: view => (recordOf(view, DASH)?.bindings ?? []).length > 0 },
           { at: { text: CALLS }, say: t('lessonBookEffects:use.effect') },
         ],
+        via: { text: BACK_SHELF },
         done: view => calls(view, DASH, fatigue(view)),
         result: () => t('lessonBookEffects:use.result'),
       },

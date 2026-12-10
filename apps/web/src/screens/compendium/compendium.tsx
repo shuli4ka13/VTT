@@ -149,7 +149,7 @@ export function CompendiumScreen() {
 
   return (
     <Columns
-      left={{ head: t('list.head'), pinned: true, body: list }}
+      left={screen ? undefined : { head: t('list.head'), pinned: true, body: list }}
       main={{
         body: screen ?? (shelfOpen
           ? <ShelfEditor system={system} compendium={compendium} />

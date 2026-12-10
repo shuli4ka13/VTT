@@ -426,4 +426,13 @@ describe('CompendiumScreen: свои эффекты записи', () => {
     expect(state.compendium.records!.find(r => r.id === 'sword')!.effects).toBeUndefined();
     expect(Object.keys(state.system.effects)).toHaveLength(0);
   });
+
+  it('при открытой панели эффекта в книге левая панель записей скрыта, по «←» возвращается', () => {
+    renderOpen(<CompendiumScreen />);
+    expect(document.querySelector('.book-list')).toBeTruthy();
+    fireEvent.click(screen.getByText('+ новый — только у этой записи'));
+    expect(document.querySelector('.book-list')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /←/ }));
+    expect(document.querySelector('.book-list')).toBeTruthy();
+  });
 });
