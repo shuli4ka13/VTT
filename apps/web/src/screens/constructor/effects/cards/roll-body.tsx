@@ -13,8 +13,7 @@ import type { Extra } from './extras.tsx';
 import { RollTags } from './roll-line.tsx';
 import { useStepName } from './step-name.tsx';
 import { dieSaid } from '../../readback.ts';
-import { resultsOf, stepSaid, withoutYesNo } from '@vtt/engine';
-import { ResultChips } from './result-chips.tsx';
+import { BodyNote, BodyRow, NameRow, SegPick } from './body-parts.tsx';
 import { rollSaid } from '../../rules/rolls.ts';
 import { t as tg, useT } from '../../../../i18n/author.ts';
 import {
@@ -47,9 +46,9 @@ export function RollBody({ step, context, edit, takenNames }: {
 }) {
   const t = useT('rollCards');
   const read = loose(step);
-  const current = typeof read.id === 'string' ? read.id : '';
   const name = useStepName({ step: read, context, edit, takenNames });
   const [hand, setHand] = useState<typeof OWN_DIE | typeof OWN_FIELD | null>(null);
+  const [seg, setSeg] = useState<'field' | 'die' | null>(null);
 
   const fielded = read.field !== undefined;
   const { singles } = sheetChoices(context);
@@ -67,15 +66,22 @@ export function RollBody({ step, context, edit, takenNames }: {
   const options = useMemo(() => whatOptions(context.system, context.effect), [context.system, context.effect, t]);
   const stored = whatOf(read, options);
   const what = hand ?? stored;
+  const isField = (key: string): boolean => key.startsWith(FIELD) || key === OWN_FIELD;
+  const hasFields = options.some(([key]) => isField(key));
+  const kind: 'field' | 'die' = seg ?? (what ? (isField(what) ? 'field' : 'die') : hasFields ? 'field' : 'die');
+  const shownOptions = options.filter(([key]) => isField(key) === (kind === 'field'));
+  const comboValue = what && isField(what) === (kind === 'field') ? what : '';
   const set = (change: (it: Loose) => void) => edit(0, target => change(loose(target)));
 
   const pickWhat = (next: string) => {
     if (next === OWN_DIE || next === OWN_FIELD) {
       setHand(next);
+      setSeg(null);
       if (next === OWN_FIELD && !fielded) set(it => setField(it, '', firstSheet));
       return;
     }
     setHand(null);
+    setSeg(null);
     if (next.startsWith(FIELD)) {
       const tail = next.slice(FIELD.length);
       set(it => { setField(it, tail, firstSheet); if (!isPair(context.system, context.effect, tail)) delete it.second; });
@@ -137,68 +143,78 @@ export function RollBody({ step, context, edit, takenNames }: {
   const extras: Extra[] = fielded
     ? [
       slot('shift', t('slot.shift.label'), t('slot.shift.where'), t('slot.shift.placeholder')),
-      slot('bonus', t('slot.bonusTotal.label'), t('slot.bonus.where'), t('slot.bonus.placeholder')),
     ]
     : [
       ...(several && (read.count === undefined || read.count === null) ? [] : [slot('count', t('slot.count.label'), t('slot.count.where'), t('slot.count.placeholder'))]),
       ...(read.die !== undefined && read.die !== null ? [slot('times', t('slot.times.label'), t('slot.times.where'), t('slot.times.placeholder')), keepExtra] : []),
-      slot('bonus', t('slot.bonus.label'), t('slot.bonus.where'), t('slot.bonus.placeholder')),
     ];
+
+  const bonusLabel = fielded ? t('slot.bonusTotal.label') : t('slot.bonus.label');
+  const hint = picked && rule ? t('rule', { rule: picked.rule, said: rollSaid(context.system, rule, `«${picked.label}»`) })
+    : constant && die ? t('constant', { name: constant.label || String(read.die), said: die })
+      : !fielded && !constant && read.die && typeof read.die === 'object' ? ownDieSaid(context, exprOf(read.die))
+        : null;
 
   return (
     <>
-      <div className="inline inline--tight number-line">
-        {name.input}
-        <span className="number-line__eq">=</span>
-        <div data-field={t('roll.field')} className={`number-line__formula roll-formula${pairing ? ' roll-formula--pair' : ''}`}>
-          <span data-field={t('who.label')} className="roll-who">
-            <Combo
-              className={`roll-by${who === '' ? ' roll-by--none' : ''}`}
-              label={t('who.label')}
-              title={t('who.title')}
-              value={who}
-              blank={people.find(([value]) => value === '')?.[1] ?? nobody()}
-              options={asCombo(people)}
-              onFocus={() => useFormulaBar.getState().commit()}
-              onChange={next => { if (next !== who) set(it => setWho(it, next)); }}
-            />
-          </span>
-          <span className="number-line__eq">{t('roll.verb')}</span>
-          <span data-field={t('what.label')} className="roll-what"><Combo label={t('what.label')} value={what} blank={t('what.blank')} options={asCombo(options)} onChange={pickWhat} /></span>
-          {what === OWN_DIE ? (
-            <SlotFormula value={read.die && typeof read.die === 'object' ? read.die : undefined} label={t('own.die.label')} system={context.system} where={t('own.die.where')} placeholder={t('own.die.placeholder')} context={context}
-              onSet={text => { if (text) { setHand(null); set(it => setDie(it, { expr: text })); } }} />
-          ) : null}
-          {what === OWN_FIELD ? (
-            <SlotFormula value={read.field} label={t('own.field.label')} system={context.system} where={t('own.field.where')} placeholder={t('own.field.placeholder')} context={context}
-              onSet={text => { if (text) { setHand(null); set(it => { it.field = { expr: text }; }); } }} />
-          ) : null}
-          {pairing ? (
-            <div className="roll-second">
-              <span className="number-line__eq">{t('roll.and')}</span>
-              <span data-field={t('second.label')} className="roll-what">
-                <Combo label={t('second.label')} value={secondShown} blank={t('second.same')} options={asCombo([['', t('second.same')], ...fieldOptions, [OWN_FIELD, t('what.ownField'), t('what.group.other')]])} onChange={pickSecond} />
-              </span>
-              {secondShown === OWN_FIELD ? (
-                <SlotFormula value={read.second} label={t('second.address.label')} system={context.system} where={t('second.address.where')} placeholder={t('own.field.placeholder')} context={context}
-                  onSet={text => { setSecondHand(false); set(it => { if (text) it.second = { expr: text }; else delete it.second; }); }} />
-              ) : null}
-            </div>
-          ) : null}
-        </div>
-      </div>
-      {name.trouble}
-      {read.fixed !== undefined && read.fixed !== null ? <span className="field__error">{t('fixed', { expr: exprOf(read.fixed) })}</span> : null}
-      {picked && rule ? <span className="faint">{t('rule', { rule: picked.rule, said: rollSaid(context.system, rule, `«${picked.label}»`) })}</span> : null}
-      {constant && die ? <span className="faint">{t('constant', { name: constant.label || String(read.die), said: die })}</span> : null}
-      {!fielded && !constant && read.die && typeof read.die === 'object' ? <span className="faint">{ownDieSaid(context, exprOf(read.die))}</span> : null}
-      {!fielded && who === '' ? <span className="faint">{t('nobodyNote')}</span> : null}
-      <div className="roll-extras"><Extras items={extras} /></div>
-      {current ? (
-        <ResultChips name={stepSaid(read)} system={context.system} nameSlot={<span className="result-row__name" title={t('result.nameTitle')}>{stepSaid(read)}</span>}
-          outputs={resultsOf(context.system, context.effect.params ?? [], step as never).map(one => ({ key: one.path.slice(1) || 'whole', label: withoutYesNo(one.label), kind: one.kind }))} />
+      <BodyRow label={t('who.label')}>
+        <span data-field={t('who.label')} className="roll-who">
+          <Combo
+            className={`roll-by${who === '' ? ' roll-by--none' : ''}`}
+            label={t('who.label')}
+            title={t('who.title')}
+            value={who}
+            blank={people.find(([value]) => value === '')?.[1] ?? nobody()}
+            options={asCombo(people)}
+            onFocus={() => useFormulaBar.getState().commit()}
+            onChange={next => { if (next !== who) set(it => setWho(it, next)); }}
+          />
+        </span>
+      </BodyRow>
+      <BodyRow label={t('body.what')} hint={hint}>
+        <span data-field={t('what.label')} className="roll-what">
+          <SegPick<'field' | 'die'>
+            value={kind}
+            options={[{ key: 'field', label: t('body.seg.field'), disabled: !hasFields }, { key: 'die', label: t('body.seg.die') }]}
+            onChange={next => { setHand(null); setSeg(next); }}
+          />
+          <Combo className="roll-pick" label={t('what.label')} value={comboValue} blank={t('what.blank')} options={asCombo(shownOptions)} onChange={pickWhat} />
+        </span>
+      </BodyRow>
+      {what === OWN_DIE ? (
+        <BodyRow label={t('own.die.label')}>
+          <SlotFormula value={read.die && typeof read.die === 'object' ? read.die : undefined} label={t('own.die.label')} system={context.system} where={t('own.die.where')} placeholder={t('own.die.placeholder')} context={context}
+            onSet={text => { if (text) { setHand(null); set(it => setDie(it, { expr: text })); } }} />
+        </BodyRow>
       ) : null}
+      {what === OWN_FIELD ? (
+        <BodyRow label={t('own.field.label')}>
+          <SlotFormula value={read.field} label={t('own.field.label')} system={context.system} where={t('own.field.where')} placeholder={t('own.field.placeholder')} context={context}
+            onSet={text => { if (text) { setHand(null); set(it => { it.field = { expr: text }; }); } }} />
+        </BodyRow>
+      ) : null}
+      {pairing ? (
+        <BodyRow label={t('roll.and')}>
+          <span data-field={t('second.label')} className="roll-what">
+            <Combo className="roll-pick" label={t('second.label')} value={secondShown} blank={t('second.same')} options={asCombo([['', t('second.same')], ...fieldOptions, [OWN_FIELD, t('what.ownField'), t('what.group.other')]])} onChange={pickSecond} />
+          </span>
+        </BodyRow>
+      ) : null}
+      {pairing && secondShown === OWN_FIELD ? (
+        <BodyRow label={t('second.address.label')}>
+          <SlotFormula value={read.second} label={t('second.address.label')} system={context.system} where={t('second.address.where')} placeholder={t('own.field.placeholder')} context={context}
+            onSet={text => { setSecondHand(false); set(it => { if (text) it.second = { expr: text }; else delete it.second; }); }} />
+        </BodyRow>
+      ) : null}
+      {read.fixed !== undefined && read.fixed !== null ? <span className="field__error body-note">{t('fixed', { expr: exprOf(read.fixed) })}</span> : null}
+      {!fielded && who === '' ? <BodyNote>{t('nobodyNote')}</BodyNote> : null}
+      <BodyRow label={t('body.addend')}>
+        <SlotFormula value={read.bonus} label={bonusLabel} system={context.system} where={t('slot.bonus.where')} placeholder={t('slot.bonus.placeholder')} context={context}
+          onSet={text => set(it => { if (text) it.bonus = { expr: text }; else delete it.bonus; })} />
+      </BodyRow>
       <RollTags label={fielded ? t('tags.more') : t('tags.label')} roll={read} system={context.system} {...(context.names ? { names: context.names } : {})} onRoll={change => set(change)} />
+      <div className="roll-extras"><Extras items={extras} fold /></div>
+      <NameRow input={name.input} trouble={name.trouble} />
     </>
   );
 }

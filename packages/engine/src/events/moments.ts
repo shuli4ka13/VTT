@@ -1,3 +1,4 @@
+import { veiled, turnWord } from '../words/veil.ts';
 import { effectLabelOf } from './actions.ts';
 import { itemCellWords } from '../model/item-ref.ts';
 import { isShared, isDesk } from './desk.ts';
@@ -89,12 +90,13 @@ export const describeMoment = (
 ): string => {
   const who = sheets.find(s => s.id === entry.sheetId)?.name ?? entry.sheetId;
   const what = entry.report.label || effectLabelOf(world.system, entry.report.effect);
-  const changes = (entry.report.changes as { tag: string; from: unknown; to: unknown }[])
+  const changes = (entry.report.changes as { tag: string; from: unknown; to: unknown; sheetId?: string }[])
     .filter(change => !isSecret(columnField(world.system, change.tag)))
     .map(change => {
       const field = columnField(world.system, change.tag);
       const said = itemCellWords(world.system, world.compendium, sheets, change.tag) ?? field?.label ?? change.tag;
-      return `${said}: ${valueWord(change.from)} → ${valueWord(change.to)}`;
+      return veiled(change.sheetId ?? entry.sheetId, change.tag,
+        `${said}: ${valueWord(change.from)} → ${valueWord(change.to)}`, `${said}: ${turnWord(change.from, change.to)}`);
     });
   return changes.length ? `${who}: «${what}» — ${changes.join(', ')}` : `${who}: «${what}»`;
 };

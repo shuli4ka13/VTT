@@ -9,7 +9,7 @@ import { ConditionField } from '../condition-field.tsx';
 import { RollsPick } from '../rolls-pick.tsx';
 import { WhileWhenRow } from './while-when.tsx';
 import { cardTitle } from './words.ts';
-import { outcomeRefs, fieldedOf } from '../slots.tsx';
+import { outcomeRefs, factsOf } from '../slots.tsx';
 import type { System, Handler } from '@vtt/schema';
 import { tagSaid } from '../tag-said.ts';
 import { useT, t as tt } from '../../../i18n/author.ts';
@@ -65,7 +65,7 @@ function outcomesOf(system: System, listened: string, phase: Phase): (readonly [
   const cards = groupSteps(steps);
   const earlier = steps.flatMap((step, index) => {
     const title = cardTitle(cards, index, system, source);
-    return step.id ? [{ id: String(step.id), ...(step.label ? { label: step.label } : {}), type: step.type, ...fieldedOf(system, source.params ?? [], step), ...(title ? { title } : {}) }] : [];
+    return step.id ? [{ id: String(step.id), ...(step.label ? { label: step.label } : {}), type: step.type, ...factsOf(system, source.params ?? [], step, steps), ...(title ? { title } : {}) }] : [];
   });
   return outcomeRefs(earlier).filter(output => output.kind === 'boolean').map(output => {
     const index = steps.findIndex(step => step.id && output.ref.startsWith(`${step.id}.`));
@@ -188,7 +188,7 @@ export function HandlerCard({ id, index, handler, system, edit, onRemove, startO
       <CardHead
         title={t('handler.title', { n: index + 1, sentence })}
         actions={<>
-          <Button size="sm" variant="ghost" ariaLabel={t('common:fold.collapse', { name: t('handler.when', { sentence }) })} onClick={() => setOpen(false)}>{t('common:collapse')}</Button>
+          <Button size="sm" ariaLabel={t('common:fold.collapse', { name: t('handler.when', { sentence }) })} onClick={() => setOpen(false)}>{t('common:collapse')}</Button>
           <DangerButton size="sm" onConfirm={onRemove}>{t('common:delete')}</DangerButton>
         </>}
       />

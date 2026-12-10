@@ -1,6 +1,6 @@
 import { EngineError } from '../engine/errors.ts';
 import { readingOf } from '../engine/readings.ts';
-import { DICE_TEXT, dieLetter, asDice } from '../words/glossary.ts';
+import { DICE_TEXT, dieLetter, asDice, diceSaid } from '../words/glossary.ts';
 import type { ReadSpec } from '../engine/readings.ts';
 import type { DieConstant, Die, RollEdit, RollEditOp } from '../model/types.ts';
 import { tr } from '../words/tongue.ts';
@@ -127,6 +127,12 @@ export function withKeep(spec: Spec, n: number, owner: string, from: Keep['from'
 export function times(spec: Spec, n: number): Spec {
   const k = Math.max(0, Math.floor(n));
   return { ...spec, terms: spec.terms.map(term => ({ ...term, count: term.count * k })) };
+}
+
+export function claimSaid(claim: Pick<Claim, 'terms'> & { keeps?: readonly Keep[] }): string {
+  const dice = claim.terms.filter(term => term.count > 0).map(term => (term.count === 1 ? `${dieLetter()}${term.sides}` : diceSaid(term.count, term.sides))).join(' + ');
+  const kept = (claim.keeps ?? []).map(one => (one.n === 1 ? (one.from === 'best' ? tr`лучшая` : tr`худшая`) : one.from === 'best' ? tr`оставить ${one.n} лучших` : tr`оставить ${one.n} худших`));
+  return [dice, ...kept].filter(Boolean).join(', ');
 }
 
 export function notationOf(spec: Spec): string {

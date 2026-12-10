@@ -218,4 +218,12 @@ export const TABLES_A: Record<string, string> = {
   "Ветка выполняется, если ни одна ветка выше не подошла; с условием — «иначе, если».": "The branch runs if no branch above fit; with a condition — “else if”.",
   "Конец «Если»": "End of “If”",
   "Закрывает блок «Если».": "Closes the “If” block.",
+  "Показать": "Show",
+  "Проиграть анимацию у всех за столом: попадание, промах, лечение, снаряд. Листы не меняет. Анимация модуля, если модуль включён, — иначе встроенная.": "Play an animation for everyone at the table: hit, miss, healing, missile. Changes no sheets. The module animation if the module is enabled, otherwise the built-in one.",
+  "Анимация": "Animation",
+  "попадание": "hit",
+  "промах": "miss",
+  "крит": "crit",
+  "лечение": "healing",
+  "снаряд": "missile",
 };

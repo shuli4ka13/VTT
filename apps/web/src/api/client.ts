@@ -1,11 +1,11 @@
 import { api } from '@vtt/schema';
-import type { Session, SystemSummary, PublishedSystem, CompendiumSummary, PublishedCompendium, WorldSummary, RoomSummary, RoomState, ActIntent, RoomDelta, System, Compendium, Sheet, SavedRef, BookMisfit } from '@vtt/schema';
+import type { Session, SystemSummary, PublishedSystem, CompendiumSummary, PublishedCompendium, WorldSummary, RoomSummary, CreateRoomRequest, WorldSheets, RoomState, ActIntent, RoomDelta, System, Compendium, Sheet, SavedRef, UpgradePlan, LogPage, BookMisfit } from '@vtt/schema';
 import { z } from 'zod';
 import type { ZodType } from 'zod';
 import { t } from '../i18n/index.ts';
 import { useLocale } from '../store/locale.ts';
 
-const BASE = '/api';
+export const BASE = '/api';
 
 let token: string | null = localStorage.getItem('vtt.token');
 
@@ -38,12 +38,13 @@ export class ApiError extends Error {
 }
 
 async function call<S extends ZodType>(path: string, schema: S, init?: RequestInit): Promise<z.infer<S>> {
+  const sent = token;
   const response = await fetch(BASE + path, {
     ...init,
     headers: {
       'content-type': 'application/json',
       'accept-language': useLocale.getState().lang,
-      ...(token ? { authorization: `Bearer ${token}` } : {}),
+      ...(sent ? { authorization: `Bearer ${sent}` } : {}),
       ...init?.headers,
     },
   }).catch(() => { throw new ApiError(t('app:net.offline'), 0); });
@@ -52,7 +53,7 @@ async function call<S extends ZodType>(path: string, schema: S, init?: RequestIn
 
   if (!response.ok) {
 
-    if (response.status === 401) { setToken(null); lost?.(); }
+    if (response.status === 401 && token === sent) { setToken(null); lost?.(); }
     const message = typeof body?.message === 'string' ? body.message : t('app:net.failed', { status: response.status });
     throw new ApiError(message, response.status, body?.issues ?? [], typeof body?.code === 'string' ? body.code : null);
   }
@@ -94,11 +95,17 @@ export const saveSystem = (
   id: string, title: string, system: System, since?: string,
 ): Promise<SavedRef> => put(`/systems/${id}`, api.savedRef, { title, system, since });
 
-export const publishSystem = (id: string): Promise<SavedRef> =>
-  post(`/systems/${id}/publish`, api.savedRef, {});
+export const publishSystem = (id: string, since?: string): Promise<SavedRef & { version?: number }> =>
+  post(`/systems/${id}/publish`, api.savedRef.extend({ version: z.number().int().positive().optional() }), { since });
 
 export const misfitBooks = (systemId: string): Promise<BookMisfit[]> =>
   call(`/systems/${systemId}/books`, api.bookMisfit.array());
+
+export const getUpgradePlan = (roomId: string): Promise<UpgradePlan> =>
+  call(`/rooms/${roomId}/upgrade`, api.upgradePlan);
+
+export const upgradeRoom = (roomId: string, to: number): Promise<UpgradePlan> =>
+  post(`/rooms/${roomId}/upgrade`, api.upgradePlan, { to });
 
 export const listCompendiums = (systemId?: string): Promise<CompendiumSummary[]> =>
   call(`/compendiums${systemId ? `?systemId=${encodeURIComponent(systemId)}` : ''}`,
@@ -116,8 +123,8 @@ export const saveCompendium = (
 ): Promise<SavedRef> =>
   put(`/compendiums/${id}`, api.savedRef, { title, systemId, compendium, since });
 
-export const publishCompendium = (id: string): Promise<SavedRef> =>
-  post(`/compendiums/${id}/publish`, api.savedRef, {});
+export const publishCompendium = (id: string, since?: string): Promise<SavedRef> =>
+  post(`/compendiums/${id}/publish`, api.savedRef, { since });
 
 export const copyCompendium = (id: string, title: string, systemId: string): Promise<SavedRef> =>
   post(`/compendiums/${id}/copy`, api.savedRef, { title, systemId });
@@ -139,8 +146,11 @@ export const copyWorld = (id: string, title: string, systemId: string, compendiu
 export const listRooms = (): Promise<RoomSummary[]> =>
   call('/rooms', api.roomSummary.array());
 
-export const createRoom = (worldId: string, title: string): Promise<RoomSummary> =>
-  post('/rooms', api.roomSummary, { worldId, title });
+export const listWorldSheets = (worldId: string): Promise<WorldSheets> =>
+  call(`/worlds/${worldId}/sheets`, api.worldSheets);
+
+export const createRoom = (worldId: string, title: string, solo?: CreateRoomRequest['solo']): Promise<RoomSummary> =>
+  post('/rooms', api.roomSummary, { worldId, title, ...(solo ? { solo } : {}) });
 
 export const closeRoom = (roomId: string): Promise<{ ok: boolean }> =>
   call(`/rooms/${roomId}`, z.object({ ok: z.boolean() }), { method: 'DELETE' });
@@ -159,7 +169,12 @@ export const deleteWorld = (id: string): Promise<{ ok: boolean }> =>
 export const roomState = (roomId: string): Promise<RoomState> =>
   call(`/rooms/${roomId}`, api.roomState);
 
+export const getLogPage = (roomId: string, before: number): Promise<LogPage> =>
+  call(`/rooms/${roomId}/log?before=${before}`, api.logPage);
+
 export const act = (intent: ActIntent): Promise<RoomDelta> =>
   post(`/rooms/${intent.roomId}/act`, api.roomDelta, intent);
 
 const publishedId = z.object({ id: z.string() });
+
+export const getJson = <S extends ZodType>(path: string, schema: S): Promise<z.infer<S>> => call(path, schema);

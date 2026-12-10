@@ -1,10 +1,10 @@
 import { describe, it, expect } from 'vitest';
 import { namesAt, sheetNamesAt, stepSaid } from '../src/model/names-at.ts';
 import { loopParam } from '../src/engine/steps/each.ts';
-import { SAMPLE_SYSTEMS } from '../src/model/systems.ts';
+import { PLAYABLE_SYSTEMS } from '../src/model/systems.ts';
 import type { System } from '../src/model/types.ts';
 
-const dnd = SAMPLE_SYSTEMS[0] as System;
+const dnd = PLAYABLE_SYSTEMS[0] as System;
 const names = (list: { name: string }[]) => list.map(one => one.name);
 
 describe('namesAt: что видно в каждом месте эффекта', () => {

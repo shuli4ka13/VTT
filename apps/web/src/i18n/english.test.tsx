@@ -81,22 +81,25 @@ describe('пилотные экраны на английском: русски�
     expect(russian()).toEqual([]);
   });
 
-  it('старт автора: три пути, список и копия', async () => {
+  it('старт автора: мои системы, поиск, копия образца и новая система', async () => {
     render(<MemoryRouter><SystemStart /></MemoryRouter>);
-    expect(russian()).toEqual([]);
-    fireEvent.click(screen.getByText('Start from scratch'));
-    expect(russian()).toEqual([]);
-    fireEvent.click(screen.getByText('Continue working'));
     await waitFor(() => expect(screen.getByText('Alpha')).toBeTruthy());
     expect(screen.getByText('published · has changes')).toBeTruthy();
     expect(russian()).toEqual([]);
-    fireEvent.click(screen.getByText('Make a copy'));
-    await waitFor(() => expect(screen.getByText('Your drafts')).toBeTruthy());
+    fireEvent.change(screen.getByPlaceholderText('Find: title, author'), { target: { value: 'zzz' } });
+    expect(screen.getByText('Nothing found')).toBeTruthy();
+    expect(russian()).toEqual([]);
+    fireEvent.click(screen.getByText('Clear search'));
+    fireEvent.click(screen.getByText('+ System from scratch'));
+    expect(russian()).toEqual([]);
+    fireEvent.click(screen.getByText('Copy a sample'));
+    await waitFor(() => expect(screen.getAllByRole('button', { name: 'Make a copy' }).length).toBeGreaterThan(0));
     expect(russian()).toEqual([]);
   });
 
   it('шапка конструктора: только свои слова; чужие части шапки перечислены с причиной', () => {
     render(<MemoryRouter><SystemBar /></MemoryRouter>);
+    fireEvent.click(screen.getByRole('button', { name: 'more' }));
     expect(screen.getByText('language: English')).toBeTruthy();
     expect(screen.getByText('Publish')).toBeTruthy();
     expect(russian(SHELL_OF_OTHERS)).toEqual([]);
@@ -104,10 +107,13 @@ describe('пилотные экраны на английском: русски�
 
   it('шапка: кнопка языка переключает интерфейс и обратно', () => {
     render(<MemoryRouter><SystemBar /></MemoryRouter>);
+    fireEvent.click(screen.getByRole('button', { name: 'more' }));
     fireEvent.click(screen.getByText('language: English'));
     expect(useLocale.getState().lang).toBe('ru');
+    fireEvent.click(screen.getByRole('button', { name: 'ещё' }));
     expect(screen.getByText('язык: русский')).toBeTruthy();
     fireEvent.click(screen.getByText('язык: русский'));
+    fireEvent.click(screen.getByRole('button', { name: 'more' }));
     expect(useLocale.getState().lang).toBe('en');
     expect(screen.getByText('language: English')).toBeTruthy();
   });

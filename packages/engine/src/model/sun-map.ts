@@ -1,13 +1,13 @@
 import type { Compendium, Effect, Step, System, TagContract } from './types.ts';
-import { grantIds, mergeGrants } from './grants.ts';
+import { grantOf, mergeGrants } from './grants.ts';
 import type { StepData } from '../engine/steps/index.ts';
-import { flattenSystem } from './inherit.ts';
 import { listenerOf } from './references.ts';
 import { emittedChoices } from './payments.ts';
 import { stepTagReach } from './roll-reach.ts';
 import { keysOf } from '../core/subs.ts';
 import { tagSaid } from '../engine/roll-tags.ts';
-import { kindOfRecord, findRecord, withLibrary } from './owned.ts';
+import { kindOfRecord, findRecord } from './owned.ts';
+import { withBook } from './book-view.ts';
 import { bindingsOf } from '../events/actions.ts';
 import { launchOf, type LaunchKind } from './effect-kinds.ts';
 import { blockLabel } from './blocks.ts';
@@ -94,8 +94,7 @@ function nodeOf(system: System, compendium: Compendium | undefined, id: string, 
 }
 
 export function chainOf(raw: System, book: Compendium | null | undefined, recordId: string): RecordChain | null {
-  const system = flattenSystem(raw, true);
-  const compendium = withLibrary(system, book);
+  const { system, compendium } = withBook(raw, book, true);
   const record = findRecord(compendium, recordId);
   if (!record) return null;
   const nodes: ChainNode[] = [];
@@ -117,13 +116,17 @@ export function chainOf(raw: System, book: Compendium | null | undefined, record
     const sun = sunOf(system, id, own);
     if (sun) buttons.push({ effect: id, label: effect.label ?? id, via: 'button', ...(binding.label ? { said: binding.label } : {}), sun, fills, shared: sharedBy(id), node });
   }
-  for (const id of grantIds(mergeGrants(kindOfRecord(system, record)?.grants, record.grants))) {
+  for (const grant of mergeGrants(kindOfRecord(system, record)?.grants, record.grants).map(grantOf)) {
+    const id = grant.effect;
     const effect = system.effects?.[id];
     if (!effect) continue;
     const node = nodeOf(system, own, id, 'grant', null, new Set(), 0);
     nodes.push(node);
+    const fills = Object.entries(grant.args ?? {}).map(([key, value]) => ({
+      key, label: (effect.params ?? []).find(param => param.key === key)?.label ?? key, value,
+    }));
     const sun = sunOf(system, id, own);
-    if (sun) buttons.push({ effect: id, label: effect.label ?? id, via: 'grant', sun, fills: [], shared: [], node });
+    if (sun) buttons.push({ effect: id, label: effect.label ?? id, via: 'grant', sun, fills, shared: [], node });
   }
   const tableId = record.table ?? '';
   const table = system.tables?.[tableId] as { label?: string } | undefined;
@@ -158,7 +161,7 @@ function marksOf(system: System, effect: Effect, compendium?: Compendium): Set<s
 }
 
 export function tagLinks(raw: System, tag: string, compendium?: Compendium): TagLinks {
-  const system = flattenSystem(raw, true);
+  const system = withBook(raw, compendium, true).system;
   const effects = Object.entries(system.effects ?? {});
   return {
     tag,
@@ -199,7 +202,7 @@ export interface SunMap {
 }
 
 export function mapOf(raw: System, compendium?: Compendium): SunMap {
-  const system = flattenSystem(raw, true);
+  const system = withBook(raw, compendium, true).system;
   const effects = Object.entries(system.effects ?? {});
   const links: MapLink[] = [];
   const leaks: MapLeak[] = [];

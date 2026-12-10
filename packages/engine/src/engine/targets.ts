@@ -1,9 +1,10 @@
 import { UnknownTagError } from './errors.ts';
 import { cellTagOf, columnTagOf } from './cells.ts';
 import { isRange, columnsOf } from '../model/tables.ts';
-import type { System } from '../model/types.ts';
+import type { Field, System } from '../model/types.ts';
 import { fieldsOf } from '../model/sheet-columns.ts';
-import { tr } from '../words/tongue.ts';
+import { tr, tongue } from '../words/tongue.ts';
+import type { Tongue } from '../words/tongue.ts';
 
 export type TargetKind = 'value' | 'cell';
 
@@ -55,8 +56,24 @@ function cellTargets(system: System): Target[] {
   return out;
 }
 
+const INDEX = new WeakMap<readonly Field[], Map<Tongue, Map<string, Target>>>();
+
+function indexOf(system: System): Map<string, Target> {
+  const fields = fieldsOf(system);
+  let spoken = INDEX.get(fields);
+  if (!spoken) { spoken = new Map(); INDEX.set(fields, spoken); }
+  const lang = tongue();
+  let index = spoken.get(lang);
+  if (!index) {
+    index = new Map();
+    for (const target of targets(system)) if (!index.has(target.tag)) index.set(target.tag, target);
+    spoken.set(lang, index);
+  }
+  return index;
+}
+
 export function findTarget(system: System, tag: string): Target | null {
-  return targets(system).find(t => t.tag === tag) || null;
+  return indexOf(system).get(tag) ?? null;
 }
 
 export function assertTarget(system: System, tag: string, fromLabel?: string): Target {

@@ -2,7 +2,7 @@ name: Проверки и выкатка стенда
 
 on:
   push:
-    branches: [cdm]
+    branches: [cdm, dev]
   workflow_dispatch:
     inputs:
       heavy:
@@ -11,7 +11,7 @@ on:
         default: false
 
 concurrency:
-  group: vtt-stand
+  group: vtt-stand-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -93,7 +93,9 @@ jobs:
           TARGET: ${{ secrets.VPS_USER }}@${{ secrets.VPS_HOST }}
           IMAGE: ${{ needs.image.outputs.image }}
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NAME: ${{ github.ref_name == 'dev' && 'vtt-dev' || 'vtt-poligon' }}
+          HOME_DIR: ${{ github.ref_name == 'dev' && '/opt/vtt-dev' || '/opt/vtt' }}
         run: |
-          printf '%s' "$TOKEN" | ssh "$TARGET" "DOCKER_CONFIG=/opt/vtt/.docker docker login ghcr.io -u ${{ github.actor }} --password-stdin"
-          ssh "$TARGET" sh -s -- "$IMAGE" < deploy/remote-deploy.sh
-          ssh "$TARGET" "DOCKER_CONFIG=/opt/vtt/.docker docker logout ghcr.io"
+          printf '%s' "$TOKEN" | ssh "$TARGET" "DOCKER_CONFIG=$HOME_DIR/.docker docker login ghcr.io -u ${{ github.actor }} --password-stdin"
+          ssh "$TARGET" sh -s -- "$IMAGE" "$NAME" "$HOME_DIR" < deploy/remote-deploy.sh
+          ssh "$TARGET" "DOCKER_CONFIG=$HOME_DIR/.docker docker logout ghcr.io"

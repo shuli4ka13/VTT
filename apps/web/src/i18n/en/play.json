@@ -9,7 +9,9 @@
     "perTargetFirst": "asks for each target — choose targets first",
     "aimCount": "chosen {{n}} of {{max}}",
     "pickOption": "— which option —",
-    "waive": "Run without the cost"
+    "waive": "Run without the cost",
+    "forecast": "Will roll: {{text}}",
+    "versus": "vs: {{what}}"
   },
   "col": {
     "system": "System",
@@ -27,9 +29,13 @@
     "built": "World “{{name}}” is built — it is in the list below.",
     "noSystems": {
       "title": "No published systems",
-      "hint": "A world is built from a published system — someone has to publish one first."
+      "hint": "A world is built from a published system — someone has to publish one first.",
+      "action": "Build a system"
     },
     "fromSystem": "From which system",
+    "find": "Find: system, author",
+    "count_one": "{{count}} system",
+    "count_other": "{{count}} systems",
     "otherSystem": "another system",
     "system": "System: <b>{{title}}</b>",
     "books": "Which books to take",
@@ -41,6 +47,7 @@
     "edit": { "title": "Edit world", "sub": "Title and compendiums. The system and the world's characters stay as they were; tables already created are not affected.", "submit": "Save world", "busy": "saving…", "saved": "World “{{name}}” saved.", "cancel": "cancel" }
   },
   "combat": {
+    "more": "more",
     "waiting": "the table is waiting for an answer",
     "turnOf": "Round {{round}} · {{name}}'s turn",
     "idle": "No combat",
@@ -68,18 +75,79 @@
     "startInOrder": "Start in this order",
     "setOrder": "Set the order",
     "up": "{{name}} up",
-    "down": "{{name}} down"
+    "down": "{{name}} down",
+    "cancel": "Cancel",
+    "player": "player · {{name}}",
+    "rollAndStart": "Roll initiative and start",
+    "bySystem": "by the system rules",
+    "startNote": "They go in descending order of the roll; anyone not marked stays on the scene but does not take a turn."
+  },
+  "states": {
+    "open": "conditions",
+    "openOf": "Conditions: {{name}}",
+    "hanging": "active: {{n}}",
+    "hint": "Active: {{n}}. Remove — on the right of the row; add — from the list below.",
+    "hintNone": "Add — from the list below.",
+    "hintLook": "Active: {{n}}.",
+    "remove": "remove",
+    "none": "Nothing is active right now.",
+    "heldBy": "held by: {{name}}",
+    "readOnly": "Conditions cannot be set here — you can only look.",
+    "nothing": "Nothing found.",
+    "other": "other",
+    "find": "find by name",
+    "recent": "recent",
+    "folders": "condition folders",
+    "lasts": {
+      "label": "length of the next one",
+      "rules": "as in the rules",
+      "turn": "until end of turn",
+      "rounds": "rounds",
+      "forever": "until removed",
+      "count": "how many rounds",
+      "notInOrder": "this sheet is not in the turn order — end of turn cannot be counted"
+    }
   },
   "hanging": {
     "none": "Nothing is hanging.",
+    "rule": {
+      "by": "by the rules: {{span}}",
+      "some": "by the rules: duration set by the effect",
+      "combat": "until the end of combat",
+      "scene": "until the end of the scene",
+      "rounds_one": "{{count}} round",
+      "rounds_other": "{{count}} rounds",
+      "turns_one": "{{count}} turn",
+      "turns_other": "{{count}} turns",
+      "uses_one": "{{count}} use",
+      "uses_other": "{{count}} uses",
+      "minutes_one": "{{count}} minute",
+      "minutes_other": "{{count}} minutes",
+      "hours_one": "{{count}} hour",
+      "hours_other": "{{count}} hours",
+      "days_one": "{{count}} day",
+      "days_other": "{{count}} days"
+    },
     "forever": "until removed",
     "remove": "remove",
     "removeNamed": "remove “{{name}}”"
   },
+  "turn": {
+    "label": "What is spent this turn",
+    "table": "What is spent this turn",
+    "who": "Participant",
+    "spent": "spent",
+    "free": "not spent"
+  },
   "journal": {
     "empty": "Everything that happens at the table will appear here.",
     "secret": "visible to the game master only",
-    "secretLabel": "secret"
+    "secretLabel": "secret",
+    "earlier": "Show previous session",
+    "session": "Session · {{date}}",
+    "sessionLast": "Latest session · {{date}}",
+    "earlierBusy": "Loading…",
+    "earlierFailed": "Could not load: {{message}}"
   },
   "pending": {
     "mine": "Waiting for your answer · <b>{{question}}</b>",
@@ -92,25 +160,42 @@
       "worlds": "Worlds",
       "build": "Build a world"
     },
-    "order": {
-      "time": "by time",
-      "world": "by world",
-      "system": "by system"
+    "page": {
+      "title": "Play",
+      "lead": "A table is a world plus a party. A world is built from a published system and compendiums.",
+      "crumb": "At the table"
     },
     "rooms": {
-      "title": "Tables",
       "refresh": "Refresh",
+      "find": "Find: table, world, system, game master",
+      "count_one": "{{count}} table",
+      "count_other": "{{count}} tables",
+      "you": "you",
       "none": "No tables yet",
       "noneHint": "Create a table from a built world — in the “Worlds” tab.",
-      "gmDeletes": "Only its game master can delete a table",
-      "enter": "Enter"
+      "enter": "Enter →",
+      "continue": "Continue →",
+      "behind": "a new version of the rules is out"
     },
     "worlds": {
-      "title": "Built worlds",
+      "find": "Find: world, system, author",
+      "count_one": "{{count}} world",
+      "count_other": "{{count}} worlds",
       "none": "No worlds. Build the first one in the “Build a world” tab — from a published system and its books.",
       "createRoom": "Create a table",
       "roomTitle": "Table “{{title}}”",
       "edit": "Edit"
+    },
+    "mine": { "title": "My sheets", "sheet": "Sheet", "open": "Open", "gone": "The sheet goes away with its journal" },
+    "solo": {
+      "start": "Sheet without a table",
+      "title": "Sheet without a table: {{world}}",
+      "name": "sheet name",
+      "kind": "sheet type",
+      "create": "Create sheet",
+      "close": "cancel",
+      "ready": "Ready-made sheets of the world",
+      "fresh": "A new sheet"
     }
   },
   "sheet": {
@@ -138,6 +223,11 @@
     "groupLabel": "Group",
     "noGroup": "— not in a group —",
     "kind": "Sheet type",
+    "onScene": {
+      "label": "on the scene",
+      "hidden": "hidden",
+      "reserve": "in reserve"
+    },
     "claim": {
       "playing": "played by: {{name}}",
       "unclaimed": "the sheet is not taken by anyone — the game master edits any",
@@ -148,8 +238,6 @@
       "take": "I play this sheet"
     },
     "hangingNow": "Hanging now",
-    "hang": "Hang…",
-    "noHangable": "The system has no effects that can be hung.",
     "noItems": "The world's book has no items.",
     "values": "Values",
     "bag": "in the bag",
@@ -159,6 +247,8 @@
     "standsAlone": "stands alone",
     "inside": "in: {{name}}",
     "addItem": "Add an item",
+    "noGear": "No items",
+    "closePick": "Close picker",
     "findByName": "find by name",
     "nothingFound": "Nothing found.",
     "gear": "Gear",
@@ -166,9 +256,28 @@
     "nothingToApply": "Nothing: wear an item or learn an action below.",
     "appliesAtTable": "used at the table",
     "known": "Known actions",
-    "noActions": "The world's book has no actions."
+    "noActions": "The world's book has no actions.",
+    "solo": {
+      "back": "My sheets",
+      "go": "Roll",
+      "aim": "Target",
+      "nobody": "no target",
+      "self": "on myself",
+      "resultTitle": "Result",
+      "resultClose": "close",
+      "cardKept": "counted in the total",
+      "cardHits": "hits: {{n}}",
+      "cardBonus": "bonus",
+      "cardLanded": "Would land on the target",
+      "journal": "Sheet journal",
+      "journalEmpty": "Everything you do with this sheet will show up here.",
+      "offline": "no connection — the sheet is read-only",
+      "payTrust": "You confirm it yourself"
+    }
   },
   "table": {
+    "settings": { "open": "Table settings", "title": "Table settings", "gmOnly": "only the GM sees this", "close": "Close settings", "people": "Members" },
+    "peek": { "open": "Sheet", "close": "Close sheet", "kind": "sheet", "plays": "played by {{name}}", "whole": "Open in full", "stays": "the table stays visible" },
     "tab": {
       "table": "Table",
       "log": "Journal",
@@ -177,42 +286,59 @@
     "leave": "leave",
     "atTable": "At the table",
     "tokens": "Tokens",
+    "map": "Map",
     "show": "show:",
     "nothing": "— nothing —",
     "nobody": "Nobody at the table yet",
     "nobodyHint": "Add the first sheet below.",
-    "offField": "not on the field — drag to a cell; drag here to take off the field",
+    "offField": "not on the field — place with the Move button",
     "journal": "Journal",
     "piece": {
-      "turnOf": "{{name}} — has the turn",
       "actor": "actor",
       "target": "target — click to remove",
       "click": "click: target; if nobody acts — becomes the actor",
-      "turn": "turn"
+      "turn": "turn",
+      "you": "you",
+      "aimed": "target"
     },
     "field": {
+      "cell": "cell = {{words}} · Ctrl/⌘ + wheel — zoom, drag — pan",
+      "zoomGroup": "Zoom",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "zoomFit": "Whole map",
       "aim": "{{name}}: to {{from}} — {{words}}",
       "where": "Where to put {{name}}? Click a cell",
       "move": "Move {{name}}",
       "remove": "Take off the field",
-      "label": "Field"
+      "label": "Field",
+      "zoom": "Zoom — pinch on the trackpad or Ctrl/⌘ + wheel"
     },
     "newSheet": {
       "name": "name",
       "kind": "sheet type",
       "create": "Add",
-      "done": "done"
+      "done": "Cancel",
+      "title": "New sheet",
+      "sub": "A character or an enemy straight onto the scene.",
+      "nameLabel": "Name",
+      "kindLabel": "Sheet type",
+      "word": "Sheet",
+      "only": "type: {{kind}}",
+      "as": "put on the scene as",
+      "reserve": "in reserve",
+      "player": "new character",
+      "plus": "+"
     },
-    "desk": {
-      "title": "Table",
-      "mine": "shared by all — you edit it",
-      "gm": "shared by all — the game master edits it"
-    },
+    "desk": { "title": "Table", "mine": "shared by all — you edit it", "gm": "shared by all — the game master edits it" },
     "prompt": {
       "who": "the sheet owner or the game master answers",
       "cancel": "Cancel the action",
       "apply": "Apply",
-      "skip": "Skip"
+      "skip": "Skip",
+      "answers": "{{name}} answers",
+      "kindSeen": "seeing the dice",
+      "kindReaction": "reaction"
     },
     "actions": {
       "who": "Who acts?",
@@ -235,6 +361,25 @@
       "payAsk": "The request goes to the GM",
       "payTrust": "You will confirm it yourself"
     },
+    "dock": {
+      "label": "Actions",
+      "open": "actions",
+      "to": "→",
+      "nobody": "no targets chosen",
+      "noActor": "Who acts?",
+      "pickTarget": "pick a target ({{n}} more)",
+      "aimed": "target chosen",
+      "tooMany": "{{n}} too many targets — remove some",
+      "apply": "Apply",
+      "more": "more",
+      "unselect": "drop the chosen action",
+      "dropTarget": "remove target: {{name}}",
+      "group": {
+        "gear": "Gear",
+        "skills": "Abilities",
+        "common": "General"
+      }
+    },
     "items": {
       "byGm": "items edited by: game master",
       "toggle": "allow or forbid editing item values",
@@ -243,17 +388,56 @@
     },
     "rules": {
       "title": "Table rules",
-      "reactionRolls": "Show the roll in reaction questions",
-      "reactionUseful": "Offer a reaction only when it changes the outcome",
-      "payment": "Cost strictness",
-      "payAsk": "ask the GM",
-      "payTrust": "on trust — the player confirms",
-      "payStrict": "strict — refuse with the reason",
-      "paymentHint": "What to do when an action cannot be paid for."
+      "system": "System rules"
     },
     "aim": {
       "drop": "remove choice: {{name}}"
     }
+  },
+  "scene": {
+    "title": "Scene",
+    "none": "Until the scene is built, players see every sheet and the enemies' hit points",
+    "build": "Build the scene",
+    "party": "Party: {{names}}",
+    "empty": "Nobody on the scene besides the party",
+    "side": { "foe": "enemy", "npc": "NPC", "pc": "for a player" },
+    "sideOf": "Who is this: {{name}}",
+    "hidden": "hidden from players",
+    "cast": "Tokens",
+    "hiddenMark": "hidden",
+    "moreOf": "Details: {{name}}",
+    "hiddenOf": "Hidden from players: {{name}}",
+    "up": "Move up: {{name}}",
+    "down": "Move down: {{name}}",
+    "remove": "remove from scene",
+    "removeOf": "Remove from scene: {{name}}",
+    "reserve": "In reserve",
+    "reserveNone": "Nobody in reserve",
+    "add": "to the scene",
+    "addOf": "To the scene: {{name}}",
+    "disband": "Disband the scene",
+    "mode": { "everyone": "scene view for everyone", "label": "Scene view", "tokens": "tokens", "novel": "novel", "map": "map", "first": "build the scene first", "noGrid": "the rules have no field grid", "noGridWhere": "the map opens once the author sets a field grid: “Rules”, section “Combat”" },
+    "frame": { "label": "frame", "of": "Frame: {{name}}", "auto": "auto", "left": "left", "right": "right", "out": "out of frame" },
+    "chosen": { "title": "Who stays in the frame", "of": "In frame: {{name}}", "show": "Show the chosen", "none": "Clear all", "cancel": "Cancel" },
+    "framePresets": "Frame layout",
+    "preset": { "party": "Party left, the rest right", "mixed": "Mixed", "chosen": "Only the chosen…" }
+  },
+  "novel": {
+    "sides": "party on the left · foes on the right",
+    "title": "Scene",
+    "more": "{{n}} more",
+    "empty": "Nobody in the frame",
+    "openChat": "Open chats"
+  },
+  "health": {
+    "title": "What players see of health",
+    "afterScene": "takes effect after \"Build the scene\"",
+    "side": { "foe": "Enemies", "npc": "NPCs", "ally": "Allies" },
+    "way": { "number": "number", "bar": "bar", "words": "words", "dot": "dot" },
+    "wayOf": "{{side}}: {{way}}",
+    "of": "{{value}} of {{max}}",
+    "share": "about {{n}}%",
+    "line": "Health: {{words}}"
   },
   "clock": {
     "day": "Day {{day}}, {{time}}",
@@ -283,5 +467,123 @@
       "hours": "hours",
       "days": "days"
     }
+  },
+  "archive": {
+    "title": "Archive",
+    "hint": "values of fields the new rules version does not have; nothing returns from the archive on its own",
+    "drop": "remove",
+    "yes": "yes",
+    "no": "no",
+    "why": {
+      "removed": "the field is gone",
+      "retyped": "the field changed type",
+      "computed": "now worked out on its own",
+      "effect": "the effect is gone"
+    }
+  },
+  "upgrade": {
+    "newer": "A new version of the rules is out",
+    "what": "What will change",
+    "titleFromTo": "Rules version {{from}} → {{to}}",
+    "titleTo": "Rules version {{to}}",
+    "loading": "counting…",
+    "added": "New fields",
+    "removed": "Going away — values move to the sheet archive",
+    "computed": "now worked out on its own",
+    "retyped": "Changing type — previous values move to the archive",
+    "was": "{{label}}: {{was}} → {{now}}",
+    "bySheet": "By sheet",
+    "problems": "Will break",
+    "breaks": "Will break:",
+    "nothing": "nothing.",
+    "computedHead": "Now worked out on its own",
+    "sub": "A new version of the rules is out. The table does not move on its own: first you see what will change.",
+    "same": "Sheet fields do not change",
+    "go": "Move the table over",
+    "later": "Not now",
+    "yes": "yes",
+    "no": "no",
+    "solo": {
+      "newer": "A new version of the sheet rules is out",
+      "sub": "A new version of the sheet rules is out. The sheet does not move on its own: first you see what will change.",
+      "go": "Update the sheet rules"
+    }
+  },
+  "backdrop": {
+    "title": "Table backdrop",
+    "none": "no backdrop",
+    "remove": "remove",
+    "empty": "No backdrops yet — add the first one below.",
+    "labelPh": "name",
+    "label": "Backdrop name",
+    "linkPh": "https://… picture link",
+    "link": "Picture link",
+    "add": "add backdrop",
+    "full": "The library already has 24 backdrops — remove one",
+    "badLink": "The link must start with http:// or https://",
+    "untitled": "Backdrop",
+    "cell": "cell, picture dots",
+    "cellOf": "Cell, picture dots: {{name}}",
+    "cellHint": "the grid will lie over the picture"
+  },
+  "modules": {
+    "title": "Modules",
+    "inSystem": "Enabled in the system",
+    "systemTag": "in the system",
+    "inRoom": "Enabled at the table",
+    "mine": "My modules",
+    "none": "No modules yet.",
+    "noneMine": "No personal modules.",
+    "add": "+ module",
+    "close": "close",
+    "search": "Search by name",
+    "point": "What it gives",
+    "allPoints": "all",
+    "version": "Version",
+    "latest": "latest",
+    "enable": "Enable",
+    "remove": "Remove",
+    "save": "Save settings",
+    "settings": "Settings",
+    "by": "by {{name}}",
+    "loading": "Loading…",
+    "catalogFailed": "The catalog did not open: {{message}}",
+    "empty": "No matching modules.",
+    "badValue": "The value of “{{name}}” does not fit.",
+    "failed": "The module failed the check: {{why}}",
+    "gone": "The author withdrew this version.",
+    "other": "This module is made for another system.",
+    "update": "Update to {{version}}",
+    "resetOne": "The setting “{{name}}” was reset: its old value did not fit the new module version. Set it again.",
+    "resetAny": "One of the settings was reset: its old value did not fit the new module version. Set it again.",
+    "sound": "Animation sound",
+    "soundHint": "Personal setting: sounds of module animations on this device.",
+    "yes": "yes",
+    "no": "no",
+    "pickFile": "— no file chosen —",
+    "pickField": "— no field chosen —",
+    "pickOne": "— not chosen —",
+    "color": "colour of {{name}}",
+    "minus": "less",
+    "plus": "more",
+    "from": "From the catalog",
+    "points_": {
+      "fx": "animations",
+      "dice-skins": "dice",
+      "token-style": "tokens",
+      "counter-icons": "dot icons",
+      "value-animation": "animation by value",
+      "table-widgets": "table widgets",
+      "content": "content",
+      "backdrops": "backdrops"
+    },
+    "backdropFrom": "from module “{{name}}”"
+  },
+  "shell": {
+    "bar": { "label": "Table sections", "scene": "Scene", "chat": "Chats", "sheet": "Character", "sheets": "Sheets", "desk": "Table" },
+    "chat": { "system": "System" },
+    "desk": { "scene": "Scene", "backdrop": "Backdrop", "health": "Health", "rules": "Rules", "modules": "Modules" },
+    "sheets": { "noKind": "no type", "back": "to the list", "shared": "shared table", "none": "No sheets yet" },
+    "mine": { "pick": "You have no sheet yet — choose who to play", "none": "No free sheets — the game master has not opened any yet" }
   }
 }

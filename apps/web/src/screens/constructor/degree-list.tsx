@@ -3,6 +3,7 @@ import { FormulaField } from '../../ui/formula-field.tsx';
 import type { FormulaFieldProps } from '../../ui/formula-field.tsx';
 import type { System } from '@vtt/schema';
 import { useT, dataT } from '../../i18n/author.ts';
+import { useDragList } from '../../ui/drag-list.ts';
 
 export interface Degree { label: string; if: { expr: string } }
 
@@ -10,8 +11,9 @@ export const OTHERWISE = 'true';
 
 type Shared = Pick<FormulaFieldProps, 'extraNames' | 'meanings' | 'badges' | 'sheets'>;
 
-export function DegreeList({ list, change, system, where, shared, placeholder: given }: {
+export function DegreeList({ list, change, system, where, shared, placeholder: given, caught }: {
   list: readonly Degree[];
+  caught?: { counts: readonly number[]; of: number };
   change: (apply: (draft: Degree[]) => void) => void;
   system: System;
   where: string;
@@ -23,17 +25,26 @@ export function DegreeList({ list, change, system, where, shared, placeholder: g
   const placeholder = given ?? t('degree.placeholder');
   const written = given ?? td('fields:degree.expr');
   const last = list[list.length - 1];
+  const drag = useDragList((from, to, after) => change(draft => {
+    const moving = draft.splice(Number(from), 1)[0];
+    if (!moving) return;
+    const target = Number(to) - (Number(from) < Number(to) ? 1 : 0) + (after ? 1 : 0);
+    draft.splice(target, 0, moving);
+  }));
+  const dropOnly = (key: string) => { const { draggable: _d, onDragStart: _s, ...rest } = drag.props(key); return rest; };
+  const grip = (key: string) => { const { draggable, onDragStart, onDragEnd } = drag.props(key); return { draggable, onDragStart, onDragEnd }; };
   return (
     <>
       {list.length > 1 ? <span className="faint">{t('degree.first')}</span> : null}
       {list.map((degree, at) => {
         const otherwise = at > 0 && at === list.length - 1 && degree.if.expr.trim() === OTHERWISE;
         return (
-          <div key={at} className="roll-degree">
+          <div key={at} className={`roll-degree${caught ? ' roll-degree--caught' : ''}${drag.mark(String(at))}`} {...(list.length > 1 ? dropOnly(String(at)) : {})}>
+            {list.length > 1 ? <span className="roll-degree__grip" aria-hidden="true" {...grip(String(at))}>⋮⋮</span> : null}
             <Input value={degree.label} placeholder={t('common:name.degree')}
               onChange={label => change(draft => { const one = draft[at]; if (one) one.label = label; })} />
             {otherwise ? (
-              <span className="roll-degree__if roll-degree__if--else" title={t('degree.elseTip')}>{t('degree.else')}</span>
+              <span className="roll-degree__if roll-degree__if--else" title={t('degree.elseTip')}>{t('degree.else')}<span className="faint"> — {t('degree.elseRest')}</span></span>
             ) : (
               <>
                 <span className="roll-degree__if">{t('degree.if')}</span>
@@ -41,6 +52,11 @@ export function DegreeList({ list, change, system, where, shared, placeholder: g
                   onCommit={text => change(draft => { const one = draft[at]; if (one) one.if = { expr: text.trim() }; })} />
               </>
             )}
+            {caught ? (
+              <span className={`roll-degree__caught${caught.counts[at] ? '' : ' roll-degree__caught--none'}`} title={t('degree.caughtTip')}>
+                {caught.counts[at] ? t('degree.caught', { n: caught.counts[at], of: caught.of }) : t('degree.missed')}
+              </span>
+            ) : null}
             <button type="button" className="chips__x" aria-label={t('degree.remove')}
               onClick={() => change(draft => { draft.splice(at, 1); })}>×</button>
           </div>

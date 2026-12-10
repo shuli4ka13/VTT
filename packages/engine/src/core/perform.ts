@@ -5,9 +5,10 @@ import { availableActions, actionOf } from '../events/actions.ts';
 import { asksOf, checkInputs, normalizeInputs } from '../model/asks.ts';
 import { findRecord, sheetKindOf, keyOf } from '../model/owned.ts';
 import { findEffect, usesMax, reapplyOf } from '../engine/effects.ts';
-import { expiryOf, inCombat, startCombat, nextTurn, stopCombat, passTime, spanText, joinCombat, leaveCombat } from '../engine/clock.ts';
+import { expiryOf, lastingOf, inCombat, startCombat, nextTurn, stopCombat, passTime, spanText, joinCombat, leaveCombat } from '../engine/clock.ts';
 import { momentsOfTurn } from '../events/moments.ts';
 import type { MomentEvent } from '../events/moments.ts';
+import type { Lasts } from '../engine/clock.ts';
 import { fieldCheck } from '../engine/check.ts';
 import { newBreaches } from '../engine/limits.ts';
 import { fieldOf, misfit, same } from '../model/sheet-columns.ts';
@@ -15,31 +16,39 @@ import { itemCell, parseItemTag, withItemValue, withoutItemValue } from '../mode
 import { isBlank } from '../model/blank.ts';
 import { freshSheet } from '../model/fresh.ts';
 import { isSecret } from '../model/roles.ts';
+import { looksProblem, withLooks } from '../model/looks.ts';
+import { noArchived, withoutArchived } from '../model/versions.ts';
+import { noSheetHere } from './authorize.ts';
 import { DESK_ID, isDesk, isNobody } from '../engine/owners.ts';
+import { isGroup } from '../events/desk.ts';
 import { External, Pause, emptyJournal } from './external.ts';
 import { Path } from './path.ts';
 import { addendsText, verdictText } from './dice.ts';
 import { Run } from './run.ts';
 import { runAct } from './act.ts';
-import { render, renderLines } from './render.ts';
+import { render, renderLines, renderCards } from './render.ts';
 import type { ActIntent } from './act.ts';
 import type { Journal, Mode, Question, TableRules } from './external.ts';
-import type { Entry } from './log.ts';
+import type { Entry, Card, CardRoll } from './log.ts';
 import type { Clock } from '../engine/clock.ts';
 import type { TurnOp } from '../events/moments.ts';
-import type { System, Sheet, Compendium, Die, StoredValue, WornEffect, Owned, Field } from '../model/types.ts';
+import type { System, Sheet, SheetLook, Compendium, Die, StoredValue, WornEffect, Owned, Field } from '../model/types.ts';
 import { CALL_WORDS } from '../words/calls.ts';
 import { tr } from '../words/tongue.ts';
+import { pickProblem } from '../model/grow.ts';
 import { inSystemTongue } from '../model/localize.ts';
+import { veiling } from '../words/veil.ts';
 
 export type Op =
   | { op: 'act'; intent: ActIntent }
   | { op: 'roll'; sheetId: string; tag: string; claims?: string[]; second?: string; versus?: number }
   | { op: 'set'; sheetId: string; tag: string; value: StoredValue }
   | { op: 'shift'; sheetId: string; tag: string; by: number }
-  | { op: 'belonging'; sheetId: string; list: 'has' | 'effects'; id: string; on: boolean; off?: boolean; inst?: string; add?: boolean; in?: string | null }
+  | { op: 'belonging'; sheetId: string; list: 'has' | 'effects'; id: string; on: boolean; off?: boolean; inst?: string; add?: boolean; in?: string | null; lasts?: Lasts; pick?: string }
   | { op: 'kind'; sheetId: string; of: string | null }
   | { op: 'group'; sheetId: string; group: string | null }
+  | { op: 'look'; sheetId: string; looks: SheetLook[]; look?: string }
+  | { op: 'archive'; sheetId: string; tag: string }
   | { op: 'turn'; turn: TurnOp; order?: string[]; who?: string[]; seconds?: number }
   | { op: 'sheet'; name: string; of?: string }
   | { op: 'drop'; sheetId: string };
@@ -54,14 +63,15 @@ export interface PerformWorld {
   journal?: Partial<Journal>;
   mode?: Mode;
   table?: TableRules;
+  veil?: ReadonlySet<string>;
 }
 
 export type Performed =
-  | { kind: 'done'; sheets: Sheet[]; clock: Clock | null; log: string[]; lines: (string[] | null)[]; entries: Entry[]; journal: Journal; fresh: number[] }
-  | { kind: 'paused'; sheets: Sheet[]; clock: Clock | null; log: string[]; lines: (string[] | null)[]; entries: Entry[]; journal: Journal; fresh: number[]; question: Question };
+  | { kind: 'done'; sheets: Sheet[]; clock: Clock | null; log: string[]; lines: (string[] | null)[]; cards: (Card | null)[]; entries: Entry[]; journal: Journal; fresh: number[] }
+  | { kind: 'paused'; sheets: Sheet[]; clock: Clock | null; log: string[]; lines: (string[] | null)[]; cards: (Card | null)[]; entries: Entry[]; journal: Journal; fresh: number[]; question: Question };
 
 export function perform(world: PerformWorld, op: Op): Performed {
-  return inSystemTongue(world.system, () => performIn(world, op));
+  return veiling(world.veil, () => inSystemTongue(world.system, () => performIn(world, op)));
 }
 
 function performIn(world: PerformWorld, op: Op): Performed {
@@ -75,21 +85,21 @@ function performIn(world: PerformWorld, op: Op): Performed {
     if (settles) run.settle(before, root);
     const log = [...run.state.log];
     return {
-      kind: 'done', sheets: [...run.state.sheets], clock: run.clock, log: render(log, world.system, run.state.sheets, world.compendium), lines: renderLines(log, world.system, run.state.sheets, world.compendium),
+      kind: 'done', sheets: [...run.state.sheets], clock: run.clock, log: render(log, world.system, run.state.sheets, world.compendium), lines: renderLines(log, world.system, run.state.sheets, world.compendium), cards: renderCards(log, world.system, run.state.sheets, world.compendium),
       entries: log, journal: ext.settled(), fresh: ext.fresh,
     };
   } catch (err) {
     if (err instanceof Declined) {
       const log = [...run.state.log];
       return {
-        kind: 'done', sheets: [...world.sheets], clock: world.clock, log: render(log, world.system, world.sheets, world.compendium), lines: renderLines(log, world.system, world.sheets, world.compendium),
+        kind: 'done', sheets: [...world.sheets], clock: world.clock, log: render(log, world.system, world.sheets, world.compendium), lines: renderLines(log, world.system, world.sheets, world.compendium), cards: renderCards(log, world.system, world.sheets, world.compendium),
         entries: log, journal: ext.settled(), fresh: ext.fresh,
       };
     }
     if (!(err instanceof Pause)) throw err;
     const log = [...run.state.log];
     return {
-      kind: 'paused', sheets: [...run.state.sheets], clock: world.clock, log: render(log, world.system, run.state.sheets, world.compendium), lines: renderLines(log, world.system, run.state.sheets, world.compendium),
+      kind: 'paused', sheets: [...run.state.sheets], clock: world.clock, log: render(log, world.system, run.state.sheets, world.compendium), lines: renderLines(log, world.system, run.state.sheets, world.compendium), cards: renderCards(log, world.system, run.state.sheets, world.compendium),
       entries: log, journal: ext.snapshot(), fresh: ext.fresh, question: err.question,
     };
   }
@@ -99,7 +109,7 @@ type Handler<K extends Op['op']> = (run: Run, op: Extract<Op, { op: K }>, root: 
 
 const sheetOf = (run: Run, id: string): Sheet => {
   const sheet = run.sheet(id);
-  if (!sheet) throw new EngineError(tr`в комнате нет листа «${id}»`, NO_SHEET);
+  if (!sheet) throw new EngineError(noSheetHere(id), NO_SHEET);
   return sheet;
 };
 
@@ -221,7 +231,29 @@ const OPS: { [K in Op['op']]: Handler<K> } = {
       ? `[${rolled.dice.rolls.join(', ')}] → ${rolled.dice.kept}` : `[${rolled.dice.rolls.join(', ')}]`;
     const closed = [tag, ...(second ? [second] : [])].some(name => isSecret(fieldOf(run.system, name)));
     const plain = verdictText({ success, degree });
+    const counted = thrown.roll.claim.read.kind === 'count';
+    const judgedParts = {
+      ...(threshold === null ? {} : { threshold }),
+      ...(success === null ? {} : { success }),
+      ...(margin === null ? {} : { margin }),
+      ...(degree ? { degree } : {}),
+    };
+    const judged = Object.keys(judgedParts).length ? judgedParts : null;
+    const row: CardRoll = {
+      kind: 'roll', title: check.label,
+      dice: rolled.dice.rolls.map(value => ({ value })),
+      ...(!counted && rolled.dice.kept != null && rolled.dice.rolls.length > 1 ? { kept: rolled.dice.kept } : {}),
+      ...(counted ? { hits: total } : {}),
+      edits: [...thrown.roll.edits],
+      adds: thrown.roll.addends.map(one => ({ label: one.label, value: one.value, ...(one.dice.length ? { dice: one.dice.map(die => ({ sides: die.sides, value: die.value })) } : {}) })),
+      ...(!counted && check.bonus ? { bonus: { value: bonus } } : {}),
+      total, parts: [],
+      ...(verdict.trim() ? { verdict } : {}),
+      ...(judged ? { judged } : {}),
+      ...(gone ? { gone } : {}),
+    };
     run.state.write({
+      ...(closed ? {} : { card: { rows: [row] } }),
       text: closed
         ? tr`${sheet.name} бросает «${check.label}»: ${shown}${named}${plain}${gone}`
         : thrown.roll.claim.read.kind === 'count'
@@ -259,7 +291,7 @@ const OPS: { [K in Op['op']]: Handler<K> } = {
     return value === was ? false : putValue(run, holder, tag, value);
   },
 
-  belonging(run, { sheetId, list, id, on, off, inst, add, in: host }, root) {
+  belonging(run, { sheetId, list, id, on, off, inst, add, in: host, lasts, pick }, root) {
     const sheet = sheetOf(run, sheetId);
     const { system, compendium } = run.world;
     let next: Sheet;
@@ -270,7 +302,7 @@ const OPS: { [K in Op['op']]: Handler<K> } = {
       if (host && !keys.has(host)) throw new EngineError(tr`у листа нет вещи «${host}» — ставить некуда`);
       if (inst && !keys.has(inst)) throw new EngineError(tr`у листа нет вещи «${inst}»`);
       const mine = (entry: Owned): boolean => (inst ? keyOf(entry) === inst : entry.of === id);
-      if (!inst && owned.filter(entry => entry.of === id).length > 1 && !(on && add)) {
+      if (!inst && owned.filter(entry => entry.of === id).length > 1 && !(on && (add || pick !== undefined))) {
         throw new EngineError(tr`у листа несколько «${findRecord(compendium, id)!.label}» — укажите, какой экземпляр`);
       }
       if (!on) {
@@ -281,8 +313,15 @@ const OPS: { [K in Op['op']]: Handler<K> } = {
         }
         next = { ...sheet, has: owned.filter(entry => !gone.has(keyOf(entry))) };
       } else {
-        const was = add ? undefined : owned.find(mine);
-        const fresh: Owned = was ? { ...was } : { of: id };
+        if (pick !== undefined) {
+          const why = pickProblem(system, compendium, sheet, pick, id);
+          if (why === 'closed') throw new EngineError(tr`выбора «${pick}» у листа сейчас нет — уровень или класс не те`);
+          if (why === 'foreign') throw new EngineError(tr`«${findRecord(compendium, id)!.label}» в этот выбор не входит`);
+          if (why === 'full') throw new EngineError(tr`этот выбор уже сделан`);
+          if (why === 'same') throw new EngineError(tr`«${findRecord(compendium, id)!.label}» здесь уже выбрано`);
+        }
+        const was = add || pick !== undefined ? undefined : owned.find(mine);
+        const fresh: Owned = was ? { ...was } : { of: id, ...(pick !== undefined ? { pick } : {}) };
         if (!was && (add || owned.some(entry => entry.of === id))) fresh.id = run.ext.id(root.phase('item').phase(id));
         if (off) fresh.off = true; else delete fresh.off;
         if (host !== undefined) {
@@ -305,17 +344,24 @@ const OPS: { [K in Op['op']]: Handler<K> } = {
       if (on && (effect.activation ?? 'manual') === 'manual') throw new EngineError(tr`активируемый эффект не вешают — его применяют действием`);
       const worn: WornEffect[] = [...(sheet.effects ?? [])];
       if (!on) {
-        next = { ...sheet, effects: worn.filter(entry => entry.effectId !== id) };
+        if (inst && !worn.some(entry => entry.effectId === id && entry.inst === inst)) throw new EngineError(tr`на листе нет такого «${effect.label ?? id}»`);
+        next = { ...sheet, effects: worn.filter(entry => entry.effectId !== id || (inst !== undefined && entry.inst !== inst)) };
       } else {
         const counted = run.durationOf(effect, sheet.id, {}, root.phase('belonging'), `«${effect.label ?? id}»`);
         const max = usesMax(effect, counted);
+        if (lasts && lasts !== 'forever' && isGroup(sheet, run.state.sheets)) throw new EngineError(tr`у листа группы срок не считается — состояние висит, пока его не снимут`);
+        const span = lasts ? lastingOf(lasts, run.clock, sheet.id) : null;
         const fresh: WornEffect = {
-          effectId: id, ...expiryOf(effect, run.clock, counted), ...(max === null ? {} : { usesLeft: max }),
+          effectId: id, ...(span ?? expiryOf(effect, run.clock, counted)), ...(max === null ? {} : { usesLeft: max }),
           ...(reapplyOf(effect) === 'stack' ? { inst: run.ext.id(root.phase('inst')) } : {}),
         };
         const at = worn.findIndex(entry => entry.effectId === id);
         if (at < 0 || reapplyOf(effect) === 'stack') worn.push(fresh);
         else if (reapplyOf(effect) === 'refresh') worn[at] = fresh;
+        else if (span) {
+          const { turnsLeft: _turns, ends: _ends, until: _until, atSec: _at, combat: _combat, scene: _scene, ...kept } = worn[at]!;
+          worn[at] = { ...kept, ...span };
+        }
         next = { ...sheet, effects: worn };
       }
     }
@@ -333,6 +379,23 @@ const OPS: { [K in Op['op']]: Handler<K> } = {
     const next: Sheet = of === null ? rest : { ...rest, of };
     withinLimits(run, sheet, next);
     run.state.put(next);
+    return true;
+  },
+
+  look(run, { sheetId, looks, look }) {
+    const sheet = sheetOf(run, sheetId);
+    if (isDesk(sheet)) throw new EngineError(tr`у стола обликов нет`);
+    const why = looksProblem(looks);
+    if (why) throw new EngineError(why);
+    if (look !== undefined && !looks.some(one => one.id === look)) throw new EngineError(tr`активного облика нет среди обликов листа`);
+    run.state.put(withLooks(sheet, looks, look));
+    return true;
+  },
+
+  archive(run, { sheetId, tag }) {
+    const sheet = sheetOf(run, sheetId);
+    if (!(sheet.archive ?? []).some(entry => entry.tag === tag)) throw new EngineError(noArchived(sheet.name));
+    run.state.put(withoutArchived(sheet, tag));
     return true;
   },
 
@@ -444,6 +507,7 @@ const OPS: { [K in Op['op']]: Handler<K> } = {
   },
 
   sheet(run, { name, of }, root) {
+    if (of && isDesk({ id: of })) throw new EngineError(tr`тип «стол» только у стола комнаты`);
     if (of && !sheetKindOf(run.system, { of } as Sheet)) throw new EngineError(tr`в системе нет типа листа «${of}»`);
     const sheet = freshSheet(run.system, { id: run.ext.id(root.phase('id')), name, ...(of ? { of } : {}) });
     run.state.put(sheet);

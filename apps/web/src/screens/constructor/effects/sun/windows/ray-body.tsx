@@ -1,11 +1,9 @@
-import { useMemo } from 'react';
 import type { Sun, SunRay } from '@vtt/engine';
 import type { System } from '@vtt/schema';
 import { useT } from '../../../../../i18n/author.ts';
 import { Link, Pill, Section, nameOf, uniq } from './parts.tsx';
 import { MeddleSummary, mergeMeddle } from './meddle.tsx';
-import { StepWords, namesBefore, wordsOf } from './step-words.tsx';
-import { chainOf, sliceOf } from './chain.ts';
+import { StepWords, raySaid } from './step-words.tsx';
 
 export function RayBody({ system, effectId, ray, onOpenEffect }: {
   system: System;
@@ -16,11 +14,8 @@ export function RayBody({ system, effectId, ray, onOpenEffect }: {
 }) {
   const t = useT('sunWindow');
   const effect = system.effects?.[effectId];
-  const chain = useMemo(() => (effect ? chainOf(effect, ray.span) : []), [effect, ray.span]);
   if (!effect) return null;
-  const steps = sliceOf(chain, ray.span, Boolean(ray.condition));
-  const names = namesBefore(system, effect, chain, ray.span?.from ?? 0);
-  const condition = ray.condition ? wordsOf(system, ray.condition, names) : '';
+  const { steps, names, condition } = raySaid(system, effect, ray);
   const made = uniq(ray.bubbles.filter(one => one.role === 'reads' || one.role === 'calls'));
   const sets = uniq(ray.bubbles.filter(one => one.role === 'sets'));
   const gives = uniq(ray.bubbles.filter(one => one.role === 'gives'));

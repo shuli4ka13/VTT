@@ -136,7 +136,7 @@ export function BlockBranches<T>({ list, nodes, depth = 0, onPickBlock, activeBl
                   : node.items.map(render)}
 
                 {addTo ? (
-                  <Button size="sm" variant="ghost" wide onClick={() => addTo(node.name)}>
+                  <Button size="sm" wide onClick={() => addTo(node.name)}>
                     {t('tree.addTo', { name: node.label })}
                   </Button>
                 ) : null}

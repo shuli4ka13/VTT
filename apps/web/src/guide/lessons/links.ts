@@ -1,13 +1,16 @@
 import type { System, Param, Effect } from '@vtt/schema';
 import type { Lesson, View } from '../types.ts';
 import { effectBy, aimKey, fieldBy, stepsOf, is, subtracts, adds, numberOf, armOf, errorsOf, same, isArm, FORMULA_DONE, barOpen, barText, problemsClean, trialShows } from '../find.ts';
-import { armsOf, stepSaid, LAUNCHES } from '@vtt/engine';
+import { armsOf, stepSaid } from '@vtt/engine';
 import { visible } from '../anchor.ts';
 import { lazyLesson, seedIn } from '../lazy.ts';
 import base from '../seeds/base.json' with { type: 'json' };
 
 const rowOpen = (name: string): boolean =>
-  [...document.querySelectorAll('.param-item')].some(item => same(item.querySelector('.param-line__name')?.textContent, name) && item.querySelector('.param-form') !== null);
+  [...document.querySelectorAll('.popover__title, .dialog__title')].some(title => (title.textContent ?? '').includes(name));
+
+const dialogOpen = (name: string): boolean =>
+  [...document.querySelectorAll('.dialog__title')].some(title => (title.textContent ?? '').includes(name));
 
 const sheetOf = (effect: Effect | undefined) => (effect?.params ?? []).find(param => param.kind === 'sheet' && !param.many);
 
@@ -24,10 +27,12 @@ export const links: Lesson = lazyLesson('links', words => {
   const AMOUNT_NAME = t('lessonLinks:name.amount');
   const LEFT = t('lessonLinks:name.left');
   const LIBRARY = t('effects:tab.library');
+  const BACK = t('effects:overview.back');
+  const ADD = t('effects:overview.add');
+  const BY_BUTTON = t('effects:tab.addButton');
   const WHAT_IN = t('params:card.title');
   const WHAT_BACK = t('params:card.returnsTitle');
   const FIELD_NAME = t('params:field.name');
-  const NEARBY = t('effects:tab.near');
   const HOW_MUCH = t('stepCards:change.amount.label');
   const WHICH_EFFECT = t('records:call.effect');
   const CALLED = t('lessonLinks:chapter.called.title');
@@ -35,9 +40,7 @@ export const links: Lesson = lazyLesson('links', words => {
   const ALONE = t('lessonLinks:chapter.alone.title');
   const CHANGE_HEAD = t('lessonLinks:head.change', { field: HP });
   const CALL_HEAD = t('lessonLinks:head.call', { name: DAMAGE });
-  const TRIAL_LINE = `${t('app:mannequin.b')} · ${HP}: 10 → 5`;
-
-  const trialShown = (view: View): boolean => trialShows(view, TRIAL_LINE);
+  const trialShown = (view: View): boolean => trialShows(view, effectBy(view.system, STRIKE)?.[0], HP);
 
   const damage = (view: View) => effectBy(view.system, DAMAGE);
   const strike = (view: View) => effectBy(view.system, STRIKE);
@@ -100,8 +103,13 @@ export const links: Lesson = lazyLesson('links', words => {
         say: t('lessonLinks:called.say'),
         at: [
           {
-            at: { text: `+ ${LAUNCHES.manual.label.toLowerCase()}`, in: LIBRARY },
+            at: [{ text: ADD, in: LIBRARY }, { text: BACK }],
             say: t('lessonLinks:called.add'),
+            done: view => visible({ text: BY_BUTTON, in: LIBRARY }) || Object.values(view.system.effects ?? {}).some(effect => !same(effect.label, STRIKE)),
+          },
+          {
+            at: { text: BY_BUTTON, in: LIBRARY },
+            say: t('lessonLinks:called.kind'),
             done: view => Object.values(view.system.effects ?? {}).some(effect => !same(effect.label, STRIKE)),
           },
           { at: { input: t('common:name.effect') }, say: t('lessonLinks:called.type') },
@@ -116,22 +124,22 @@ export const links: Lesson = lazyLesson('links', words => {
         say: t('lessonLinks:amount.say'),
         at: [
           {
-            at: { text: t('params:add.more'), in: WHAT_IN },
+            at: { text: t('params:add.first'), in: WHAT_IN },
             say: t('lessonLinks:amount.more'),
             done: view => paramsOf(view).length > 1,
           },
           {
-            at: { text: FIELD_NAME, in: WHAT_IN },
+            at: { text: FIELD_NAME },
             say: t('lessonLinks:amount.name'),
             done: view => paramsOf(view).some(param => param.kind === 'number' && same(param.label, AMOUNT_NAME)),
           },
           {
-            at: { text: t('params:amount.label'), in: WHAT_IN },
+            at: { text: t('params:amount.label') },
             say: t('lessonLinks:amount.mark'),
             hint: t('lessonLinks:amount.hint'),
           },
         ],
-        via: [{ text: t('common:more'), in: WHAT_IN }, { text: AMOUNT_NAME, in: WHAT_IN }],
+        via: [{ text: t('ui:dialog.allSettings') }, { text: AMOUNT_NAME, in: WHAT_IN }],
         done: view => paramsOf(view).some(param => param.role === 'amount' && param.kind === 'number' && same(param.label, AMOUNT_NAME)),
         result: () => t('lessonLinks:amount.result'),
       },
@@ -143,6 +151,7 @@ export const links: Lesson = lazyLesson('links', words => {
         hint: t('lessonLinks:target.hint'),
         at: [
           { at: { text: ACTOR, in: WHAT_IN }, say: t('lessonLinks:target.open'), done: () => rowOpen(ACTOR) },
+          { at: { text: t('ui:dialog.allSettings') }, say: t('lessonLinks:target.full'), done: () => dialogOpen(ACTOR) },
           { at: { text: t('params:who.label') }, say: t('lessonLinks:target.pick') },
         ],
         done: view => sheetParam(view)?.role === 'target',
@@ -155,7 +164,7 @@ export const links: Lesson = lazyLesson('links', words => {
         say: t('lessonLinks:apply.say'),
         hint: t('lessonLinks:apply.hint'),
         at: [
-          { at: { text: t('constructor:brick.change.label') }, say: t('lessonLinks:apply.add'), done: view => stepsOf(damage(view)?.[1]).some(step => step.type === 'apply') },
+          { at: [{ guide: 'add-step-change' }, { guide: 'add-step-end' }], say: t('lessonLinks:apply.add'), done: view => stepsOf(damage(view)?.[1]).some(step => step.type === 'apply') },
           {
             at: { text: t('fields:target.field') },
             say: t('lessonLinks:apply.field'),
@@ -216,7 +225,7 @@ export const links: Lesson = lazyLesson('links', words => {
         say: t('lessonLinks:call.say'),
         hint: t('lessonLinks:call.hint'),
         at: [
-          { at: { text: t('effects:chain.addStep') }, say: t('lessonLinks:call.add'), done: view => stepsOf(strike(view)?.[1]).some(step => step.type === 'emit') },
+          { at: [{ guide: 'add-step-call' }, { guide: 'arm-add' }], say: t('lessonLinks:call.add'), done: view => stepsOf(strike(view)?.[1]).some(step => step.type === 'emit') },
           {
             at: { text: WHICH_EFFECT },
             say: t('lessonLinks:call.five'),
@@ -224,7 +233,7 @@ export const links: Lesson = lazyLesson('links', words => {
           },
           { at: [FORMULA_DONE, { text: WHICH_EFFECT }], say: t('lessonLinks:call.enter') },
         ],
-        via: { text: STRIKE, in: LIBRARY },
+        via: [{ text: STRIKE, in: LIBRARY }, { text: BACK }],
         done: view => {
           const amount = amountParam(view)?.key;
           const sheet = sheetParam(view)?.key;
@@ -242,7 +251,7 @@ export const links: Lesson = lazyLesson('links', words => {
         tab: 'effects',
         say: t('lessonLinks:drop.say'),
         at: [
-          { at: [{ text: t('common:delete'), in: CHANGE_HEAD }, { text: t('common:delete') }], say: t('lessonLinks:drop.delete'), done: () => visible({ text: t('ui:danger.sure') }) },
+          { at: [{ text: t('stepCards:shell.delete'), in: CHANGE_HEAD }, { text: CHANGE_HEAD }, { text: t('stepCards:shell.delete') }], say: t('lessonLinks:drop.delete'), done: () => visible({ text: t('ui:danger.sure') }) },
           { at: { text: t('ui:danger.sure') }, say: t('lessonLinks:drop.confirm') },
         ],
         done: view => calls(view).length > 0 && !stepsOf(strike(view)?.[1]).some(step => step.type === 'apply'),
@@ -255,7 +264,7 @@ export const links: Lesson = lazyLesson('links', words => {
         say: t('lessonLinks:callName.say'),
         hint: t('lessonLinks:callName.hint'),
         at: [
-          { at: [{ text: t('rollCards:result.name') }, { text: CALL_HEAD }], say: t('lessonLinks:callName.open'), done: () => visible({ guide: 'step-name' }) },
+          { at: [{ text: t('rollCards:result.name'), in: CALL_HEAD }, { text: CALL_HEAD }], say: t('lessonLinks:callName.open'), done: () => visible({ guide: 'step-name' }) },
           { at: { guide: 'step-name' }, say: t('lessonLinks:callName.type') },
         ],
         done: view => calls(view).some(step => typeof step.id === 'string' && step.id.trim() !== ''),
@@ -265,12 +274,11 @@ export const links: Lesson = lazyLesson('links', words => {
         id: 'trial',
         chapter: CALL,
         tab: 'effects',
-        panel: NEARBY,
-        say: t('lessonLinks:trial.say', { line: TRIAL_LINE }),
+        say: t('lessonLinks:trial.say'),
         at: [
-          { at: { text: t('effects:preview.trial'), in: NEARBY }, say: t('lessonLinks:trial.open'), done: () => visible({ text: t('effects:preview.result') }) },
-          { at: { text: t('effects:preview.die') }, say: t('lessonLinks:trial.die'), done: view => trialShown(view) },
+          { at: { text: t('effects:trial.again') }, say: t('lessonLinks:trial.again'), hint: t('lessonLinks:trial.hint'), done: view => trialShown(view) },
         ],
+        via: { text: t('effects:trial.show') },
         done: view => trialShown(view),
         result: () => t('lessonLinks:trial.result'),
       },

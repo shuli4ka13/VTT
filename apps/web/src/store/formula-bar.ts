@@ -2,6 +2,8 @@ import type { SheetNames } from '../ui/formula-chips.tsx';
 import { create } from 'zustand';
 import type { ReactNode } from 'react';
 import type { System } from '@vtt/schema';
+import { choiceMiss } from '../ui/formula-values.ts';
+import { tablesOf } from '../ui/formula-words.ts';
 
 export interface BarApi {
   write: (text: string) => void;
@@ -46,19 +48,24 @@ const quiet = (run: () => void): void => {
 const settle = (target: Opened | null) => {
   if (!target) return;
   const value = target.final ?? target.value;
+  if (value === target.initial) return;
   quiet(() => {
-    if (value !== target.value) target.onChange?.(value);
-    if (value !== target.initial) target.onCommit?.(value);
+    target.onChange?.(value);
+    target.onCommit?.(value);
   });
 };
+
+const missing = (target: Opened | null): boolean =>
+  Boolean(target && choiceMiss(target.system, target.final ?? target.value, tablesOf(target.extraNames)));
 
 export interface FormulaBarState {
   target: Opened | null;
   hosts: number;
+  refused: boolean;
   open: (target: FormulaTarget) => void;
   write: (text: string) => void;
   settleAs: (text: string) => void;
-  commit: () => void;
+  commit: () => boolean;
   flush: () => void;
   cancel: () => void;
   dismiss: () => void;
@@ -68,18 +75,19 @@ export interface FormulaBarState {
 export const useFormulaBar = create<FormulaBarState>()((set, get) => ({
   target: null,
   hosts: 0,
+  refused: false,
   open: target => {
     const previous = get().target;
     if (previous?.id === target.id) return;
-    set({ target: { ...target, initial: target.value } });
+    if (missing(previous)) { set({ refused: true }); return; }
+    set({ target: { ...target, initial: target.value }, refused: false });
     settle(previous);
   },
   write: text => {
     const target = get().target;
     if (!target) return;
-    quiet(() => target.onChange?.(text));
     const { final: _final, ...rest } = target;
-    set({ target: { ...rest, value: text } });
+    set({ target: { ...rest, value: text }, refused: false });
   },
   settleAs: text => {
     const target = get().target;
@@ -87,8 +95,10 @@ export const useFormulaBar = create<FormulaBarState>()((set, get) => ({
   },
   commit: () => {
     const target = get().target;
-    set({ target: null });
+    if (missing(target)) { set({ refused: true }); return false; }
+    set({ target: null, refused: false });
     settle(target);
+    return true;
   },
   flush: () => {
     if (busy) return;
@@ -96,10 +106,10 @@ export const useFormulaBar = create<FormulaBarState>()((set, get) => ({
   },
   cancel: () => {
     const target = get().target;
-    set({ target: null });
+    set({ target: null, refused: false });
     quiet(() => target?.onCancel?.());
   },
-  dismiss: () => set({ target: null }),
+  dismiss: () => set({ target: null, refused: false }),
   host: () => {
     set(state => ({ hosts: state.hosts + 1 }));
     return () => set(state => ({ hosts: state.hosts - 1, target: state.hosts <= 1 ? null : state.target }));

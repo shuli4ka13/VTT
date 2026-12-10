@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
-import { PagePanel, PageBar, movePage } from './page-panel.tsx';
+import { PagePanel, PageAdd, PageBar, movePage } from './page-panel.tsx';
 import { useWorld } from '../../store/world.ts';
 import type { System } from '@vtt/schema';
 
@@ -22,7 +22,7 @@ function Live({ name }: { name: string }) {
 }
 function LiveBar() {
   const system = useWorld(s => s.system);
-  return <PageBar system={system} />;
+  return <PageAdd />;
 }
 const panel = (name: string) => render(<Live name={name} />);
 
@@ -33,12 +33,12 @@ describe('страницы листа в конструкторе', () => {
   it('«+ страница»: первая зовётся «Основное», дальше «Страница N», новая открывается', () => {
     load(undefined);
     render(<LiveBar />);
-    fireEvent.click(screen.getByText('+ страница'));
+    fireEvent.click(screen.getByText('+ Страница'));
     expect(sys().pages).toEqual([{ key: 'osnovnoe', label: 'Основное' }]);
     expect(useWorld.getState().activePage).toBe('osnovnoe');
     cleanup();
     render(<LiveBar />);
-    fireEvent.click(screen.getByText('+ страница'));
+    fireEvent.click(screen.getByText('+ Страница'));
     expect(sys().pages!.map(p => p.key)).toEqual(['osnovnoe', 'stranica_2']);
     expect(sys().pages!.map(p => p.label)).toEqual(['Основное', 'Страница 2']);
   });

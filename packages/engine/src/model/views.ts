@@ -4,19 +4,19 @@ import { tr, live } from '../words/tongue.ts';
 
 export type ValueFamily = 'number' | 'boolean' | 'choice' | 'many' | 'dice' | 'text' | 'note';
 
-export const VIEW_KINDS: ControlKind[] = ['signed', 'big', 'stepper', 'slider', 'pips', 'charges', 'bar', 'toggle', 'ring', 'choice', 'chips', 'die'];
+export const VIEW_KINDS: ControlKind[] = ['signed', 'big', 'stepper', 'slider', 'pips', 'charges', 'bar', 'toggle', 'ring', 'choice', 'chips', 'die', 'animated'];
 
 export const VIEW_LABELS: Record<ControlKind, string> = live({
   signed: 'Со знаком', big: 'Крупно', stepper: 'Минус и плюс', slider: 'Ползунок', pips: 'Точки', charges: 'Круг зарядов',
-  bar: 'Полоса', toggle: 'Переключатель', ring: 'Кружок ступеней', choice: 'Кнопки выбора', chips: 'Метки', die: 'Кость',
+  bar: 'Полоса', toggle: 'Переключатель', ring: 'Кружок ступеней', choice: 'Кнопки выбора', chips: 'Метки', die: 'Кость', animated: 'Анимация по значению',
 });
 
-export const SHOWS_ONLY: ControlKind[] = ['signed', 'big', 'pips', 'charges', 'bar', 'toggle', 'ring', 'choice', 'chips'];
+export const SHOWS_ONLY: ControlKind[] = ['signed', 'big', 'pips', 'charges', 'bar', 'toggle', 'ring', 'choice', 'chips', 'animated'];
 
 export const MOST_STEPS = 8;
 
 export const FITTING: Record<ValueFamily, ControlKind[]> = {
-  number: ['signed', 'big', 'stepper', 'slider', 'pips', 'charges', 'bar', 'ring', 'choice'],
+  number: ['signed', 'big', 'stepper', 'slider', 'pips', 'charges', 'bar', 'ring', 'choice', 'animated'],
   boolean: ['toggle', 'ring', 'choice'],
   choice: ['ring', 'choice'],
   many: ['chips'],
@@ -25,7 +25,7 @@ export const FITTING: Record<ValueFamily, ControlKind[]> = {
   note: [],
 };
 
-export const TAKES_BOUNDS: ControlKind[] = ['stepper', 'slider', 'pips', 'charges', 'bar'];
+export const TAKES_BOUNDS: ControlKind[] = ['stepper', 'slider', 'pips', 'charges', 'bar', 'animated'];
 
 export const takesBounds = (kind: ControlKind, column: Pick<TableColumn, 'kind'>): boolean =>
   TAKES_BOUNDS.includes(kind) || ((kind === 'ring' || kind === 'choice') && column.kind !== 'choice' && column.kind !== 'boolean');
@@ -50,13 +50,13 @@ export function columnFamily(column: Pick<TableColumn, 'kind' | 'many' | 'expr'>
 
 export function viewNeeds(kind: ControlKind, column: Pick<TableColumn, 'kind' | 'many' | 'from' | 'min' | 'max'>): string[] {
   const out: string[] = [];
-  if ((kind === 'pips' || kind === 'charges' || kind === 'bar' || kind === 'slider') && column.max === undefined) out.push(tr`верх`);
-  if (kind === 'slider' && column.min === undefined) out.push(tr`низ`);
+  if ((kind === 'pips' || kind === 'charges' || kind === 'bar' || kind === 'slider' || kind === 'animated') && column.max === undefined) out.push(tr`максимум`);
+  if (kind === 'slider' && column.min === undefined) out.push(tr`минимум`);
   if (kind === 'chips' && !column.from) out.push(tr`таблица вариантов`);
   if ((kind === 'ring' || kind === 'choice') && column.kind === 'choice' && !column.from) out.push(tr`таблица вариантов`);
   if ((kind === 'ring' || kind === 'choice') && column.kind !== 'choice' && column.kind !== 'boolean') {
-    if (column.min === undefined) out.push(tr`низ`);
-    if (column.max === undefined) out.push(tr`верх`);
+    if (column.min === undefined) out.push(tr`минимум`);
+    if (column.max === undefined) out.push(tr`максимум`);
     if (typeof column.min === 'number' && typeof column.max === 'number' && column.max - column.min + 1 > MOST_STEPS) out.push(tr`не больше ${MOST_STEPS} ступеней`);
   }
   return out;

@@ -168,9 +168,9 @@ describe('эффекты пресетов собираются руками: Sha
   };
 
   const nameStep = (card: () => HTMLElement, name: string): void => {
-    const own = card().querySelector<HTMLElement>('.number-line input.input');
+    const own = card().querySelector<HTMLElement>('.body-name input.input');
     if (own) { within(card()).type(own, name); return; }
-    within(card()).click(/^имя в формулах/);
+    within(card()).clickName();
     within(card()).type(card().querySelector<HTMLElement>('.step-name input')!, name);
   };
 
@@ -190,7 +190,6 @@ describe('эффекты пресетов собираются руками: Sha
     within(handlerAt(1)).click('+ бросок');
     within(at(1, 1)()).select('Кто бросает', '@holder');
     within(at(1, 1)()).select('Что бросает', 'die:lead_die');
-    within(at(1, 1)()).click('+ прибавка');
     within(at(1, 1)()).formula('Прибавка', '@holder.death_penalty');
     within(at(1, 1)()).select('Метки', 'spasbrosok');
     nameStep(at(1, 1), 'спас_бросок');
@@ -219,7 +218,7 @@ describe('эффекты пресетов собираются руками: Sha
   });
 
   const param = (ui: ReturnType<typeof within>, id: string, row: number, label: string, kind: string, key: string, more: { from?: string; ask?: string; main?: boolean; role?: string } = {}) => {
-    if (row >= (built(id)!.params ?? []).length) ui.click((built(id)!.params ?? []).length ? '+ ещё одно' : '+ вход');
+    if (row >= (built(id)!.params ?? []).length) ui.click('+ вход');
     if (ui.has('ещё')) ui.click('ещё');
     ui.type(ui.cell('Название', row), label);
     ui.select(ui.cell('Вид', row), kind);
@@ -276,40 +275,41 @@ describe('эффекты пресетов собираются руками: Sha
       ui.click('+ если');
       within(headOf(block(flow))).when(`=${expr}`);
     };
-    const check = (flow: number, k: number, formula: [string, string], name: string) => {
-      addToArm(block(flow), 0, 'check');
+    const check = (flow: number, k: number, formula: [string, string], name: string, arm = 0, inner = flow + 1) => {
+      addToArm(block(flow), arm, 'check');
       within(at(k)()).formula('Что проверяем', formula[0]);
       within(at(k)()).select('Знак', 'over');
       within(at(k)()).formula('С чем', formula[1]);
       nameStep(at(k), name);
-      addToArm(block(flow), 0, 'branch');
+      addToArm(block(flow), arm, 'branch');
       const failed = `Проверка «${name.replace(/_/g, ' ')}» — не пройдена`;
-      within(headOf(block(flow + 1))).when(within(headOf(block(flow + 1))).whenOptions().includes(failed) ? failed : 'Проверка — не пройдена');
-      addToArm(block(flow + 1), 0, 'stop');
+      within(headOf(block(inner))).when(within(headOf(block(inner))).whenOptions().includes(failed) ? failed : 'Проверка — не пройдена');
+      addToArm(block(inner), 0, 'stop');
       stopNote(k + 1, 'броня выдержала');
     };
-    const number = (flow: number, k: number, formula: string, name: string) => {
-      addToArm(block(flow), 0, 'number');
+    const number = (flow: number, k: number, formula: string, name: string, arm = 0) => {
+      addToArm(block(flow), arm, 'number');
       within(at(k)()).formula('Формула', formula);
       nameStep(at(k), name);
     };
-    const apply = (flow: number, k: number, field: string, value: string) => {
-      addToArm(block(flow), 0, 'change');
+    const apply = (flow: number, k: number, field: string, value: string, arm = 0) => {
+      addToArm(block(flow), arm, 'change');
       change(at(k), 'list', field, 'subtract', value);
     };
 
     guarded(0, body);
-    check(0, 1, ['@amount', '@лист.sp_body'], 'through_armor');
-    apply(0, 3, 'hp', '@through_armor.margin');
+    check(0, 1, ['@amount', '@лист.sp_body'], 'сквозь_броню');
+    apply(0, 3, 'hp', '@сквозь_броню.margin');
     apply(0, 4, 'sp_body', '1');
-    guarded(2, headshot);
-    check(2, 5, ['@amount', '@лист.sp_head'], 'сквозь_шлем');
-    number(2, 7, '@сквозь_шлем.margin', 'в_голову_всего');
-    number(2, 8, 'if(true, floor((@в_голову_всего) * 2), @в_голову_всего)', 'в_голову');
-    apply(2, 9, 'hp', 'в голову');
-    apply(2, 9, 'sp_head', '1');
-    guarded(4, '@damage_type.armor == "mimo_broni"');
-    apply(4, 10, 'hp', '@amount');
+    within(headOf(block(0))).click('+ иначе, если');
+    within(headOf(block(0), 1)).when(`=${headshot}`);
+    check(0, 5, ['@amount', '@лист.sp_head'], 'сквозь_шлем', 1, 2);
+    number(0, 7, '@сквозь_шлем.margin', 'в_голову_всего', 1);
+    number(0, 8, 'if(true, floor((@в_голову_всего) * 2), @в_голову_всего)', 'в_голову', 1);
+    apply(0, 9, 'hp', 'в голову', 1);
+    apply(0, 9, 'sp_head', '1', 1);
+    guarded(3, '@damage_type.armor == "mimo_broni"');
+    apply(3, 10, 'hp', '@amount');
 
     dump({ got: built('damage'), goal });
     expect(built('damage')).toEqual(folded(goal));

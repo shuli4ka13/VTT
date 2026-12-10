@@ -1,5 +1,6 @@
 import { authorize, shows, holderOf } from '@vtt/engine';
 import type { Room, TurnOp, Viewer, Field } from '@vtt/engine';
+import { actingRules } from './rules.ts';
 import type { RoomState, System } from '@vtt/schema';
 
 const roomOf = (room: RoomState): Room => ({
@@ -7,6 +8,10 @@ const roomOf = (room: RoomState): Room => ({
   sheets: room.sheets,
   members: room.members.map(m => ({ userId: m.userId, role: m.role === 'gm' ? 'gm' : 'player', sheetId: m.sheetId ?? null, ...(m.editsItems ? { editsItems: true } : {}) })),
   clock: room.clock ?? null,
+  ...(room.solo ? { solo: true } : {}),
+  ...(room.scene ? { scene: room.scene } : {}),
+  payment: actingRules(room).payment,
+  states: actingRules(room).states,
 });
 
 export const mayTurn = (room: RoomState, userId: string, turn: TurnOp): boolean =>
@@ -15,8 +20,14 @@ export const mayTurn = (room: RoomState, userId: string, turn: TurnOp): boolean 
 export const mayAnswer = (room: RoomState, userId: string, sheetId: string): boolean =>
   authorize(roomOf(room), userId, { kind: 'answer', sheetId }) === null;
 
+export const mayCancel = (room: RoomState, userId: string): boolean =>
+  authorize(roomOf(room), userId, { kind: 'cancel' }) === null;
+
 export const maySheet = (room: RoomState, userId: string, sheetId: string): boolean =>
   authorize(roomOf(room), userId, { kind: 'world', op: { op: 'kind', sheetId, of: null } }) === null;
+
+export const mayState = (room: RoomState, userId: string, sheetId: string, effectId: string, on: boolean, inst?: string): boolean =>
+  authorize(roomOf(room), userId, { kind: 'world', op: { op: 'belonging', sheetId, list: 'effects', id: effectId, on, ...(inst ? { inst } : {}) } }) === null;
 
 export const mayField = (room: RoomState, userId: string, sheetId: string, tag: string): boolean =>
   authorize(roomOf(room), userId, { kind: 'world', op: { op: 'set', sheetId, tag, value: null } }) === null;
@@ -35,3 +46,15 @@ export const seesField = (room: RoomState, userId: string, sheetId: string, fiel
   return shows(room.sheets, viewerOf(room, userId), { id: holder }, field);
 };
 
+
+export const mayLook = (room: RoomState, userId: string, sheetId: string): boolean =>
+  authorize(roomOf(room), userId, { kind: 'world', op: { op: 'look', sheetId, looks: [] } }) === null;
+
+export const mayArchive = (room: RoomState, userId: string, sheetId: string): boolean =>
+  authorize(roomOf(room), userId, { kind: 'world', op: { op: 'archive', sheetId, tag: '' } }) === null;
+
+export const mayKind = (room: RoomState, userId: string, sheetId: string, of: string | null): boolean =>
+  authorize(roomOf(room), userId, { kind: 'world', op: { op: 'kind', sheetId, of } }) === null;
+
+export const mayMake = (room: RoomState, userId: string, of: string | null): boolean =>
+  authorize(roomOf(room), userId, { kind: 'world', op: { op: 'sheet', name: 'x', ...(of ? { of } : {}) } }) === null;

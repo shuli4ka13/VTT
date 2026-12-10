@@ -23,6 +23,10 @@
     "extends": "Based on",
     "extendsHint": "The base's grants and modifiers pass to this type.",
     "standalone": "— standalone —",
+    "makes": "Who can add",
+    "makesHint": "At the table, a sheet of this type is added by any player or only by the game master.",
+    "makesAll": "everyone",
+    "makesGm": "game master only",
     "icon": "Icon",
     "hint": "Hint for the filler"
   },
@@ -52,7 +56,6 @@
     "basis": "What it is",
     "block": "Block",
     "extendsHint": "The base's properties and buttons pass to this type; its own first button modifies the base's first button.",
-    "iconHint": "One symbol on the buttons of this book's records",
     "props": {
       "title": "Properties",
       "sub": "What is filled in for every record of this type in the book.",
@@ -126,7 +129,8 @@
     "row": "table row",
     "openTable": "open the table",
     "example": "in the book: {{shown}}",
-    "exampleMore": "in the book: {{shown}} · {{n}} more"
+    "exampleMore": "in the book: {{shown}} · {{n}} more",
+    "newOwn": "new — only on this record"
   },
   "call": {
     "fromProp": "taken from the property \"{{name}}\"",
@@ -195,7 +199,11 @@
     "moreBlocks_other": "and {{count}} more blocks",
     "noEffects": "This donor has no effects",
     "mechanics": "Mechanics",
-    "own": "the system already has its own \"{{name}}\" — the ready-made one will not replace it"
+    "own": "the system already has its own \"{{name}}\" — the ready-made one will not replace it",
+    "from": "Take from",
+    "sets": "Sets",
+    "take": "Take",
+    "blocksNote": "The piece goes to the end of the sheet; you can drag it later."
   },
   "effectPick": {
     "empty": "— which effect —",
@@ -264,23 +272,42 @@
     "viewColumn": "View of the column \"{{name}}\" in the block \"{{block}}\"",
     "note": "Text on the sheet — a multi-line field across the full width of the block.",
     "view": "View",
-    "likeColumn": "Like the column",
+    "forColumn": "For the whole column",
+    "forRow": "For this row",
+    "scope": "Applies to",
     "likeColumnHint": "the column's view in this block: {{view}}",
     "noColumnView": "the column has no view in this block — as is",
     "plain": "As is",
     "plainStored": "a box: the player enters a number or text",
     "plainComputed": "a plain value — a formula calculates it, it cannot be entered",
     "lacking": "The view \"{{view}}\" lacks: {{what}}. Until it is set, the sheet shows \"—\" instead.",
-    "low": "Bottom",
+    "low": "Minimum",
     "notBelow": "Not below",
     "notAbove": "Not above",
-    "top": "Top",
-    "topTotal": "Top — the total",
-    "whereLow": "{{table}} · {{column}} · bottom",
-    "whereTop": "{{table}} · {{column}} · top",
+    "top": "Maximum",
+    "topTotal": "Maximum — the total",
+    "whereLow": "{{table}} · {{column}} · minimum",
+    "whereTop": "{{table}} · {{column}} · maximum",
     "topPlaceholder": "a number or a formula: 3 or a field name",
-    "addTop": "+ column for the top",
+    "addTop": "+ column for the maximum",
     "step": "Step",
+    "icons": "Icons",
+    "iconsPlain": "circles",
+    "iconNames": {
+      "heart": "heart",
+      "skull": "skull",
+      "star": "star",
+      "shield": "shield",
+      "drop": "drop",
+      "flame": "flame"
+    },
+    "iconsModule": "Module icons",
+    "iconsModuleHint": "If the icons come from a module — its name and key. Until the module is connected, circles are drawn.",
+    "iconsModulePlaceholder": "author/name:key",
+    "anim": "Module animation",
+    "animHint": "Which module animation shows the value — module name and key.",
+    "animPlaceholder": "author/name:key",
+    "animNeeded": "Needs a module with an animation: until one is connected, dots are drawn.",
     "redWhen": "Red when",
     "worseLow": "low",
     "worseHigh": "high",
@@ -289,8 +316,85 @@
     "yesLabel": "\"yes\" caption",
     "noLabel": "\"no\" caption",
     "stepsBool": "Two steps: \"no\" and \"yes\" — captions above.",
-    "stepsNumbers": "Steps are numbers from the bottom to the top (at most 8). For words, use the \"choice\" type and a table.",
+    "stepsNumbers": "Steps are numbers from the minimum to the maximum (at most 8). For words, use the \"choice\" type and a table.",
     "stepsTable": "Steps are the rows of the table \"{{table}}\" in order; captions come from there.",
     "stepsNone": "Options are set like this: the \"choice\" type → \"From a table\"."
+  },
+  "core": {
+    "title": "Core set for the system “{{name}}”",
+    "sub": "which of the ready-made parts this system needs",
+    "note": "A switched-off part leaves the system and the palette but is not lost: “restore” puts it back. What you changed stays.",
+    "notTaken": "Not taken yet",
+    "open": "core set",
+    "done": "Done",
+    "changedBy": "changed by you:",
+    "missingBy": "removed by you:",
+    "status": {
+      "on": "on",
+      "changed": "changed",
+      "off": "off"
+    },
+    "act": {
+      "drop": "switch off",
+      "return": "restore",
+      "take": "take",
+      "restore": "restore original",
+      "restoreMissing": "restore removed"
+    },
+    "plan": {
+      "goes": "Will go:",
+      "stays": "Will stay:",
+      "needed": "needed by the part “{{name}}”",
+      "changed": "changed by you",
+      "breaks": "Will break:",
+      "safe": "Nothing in the system will break",
+      "nothingToRemove": "Nothing to remove: everything this part brought is needed by other parts or changed by you",
+      "confirm": "Switch off",
+      "cancel": "Cancel",
+      "books": "A record type is going away: check the books that hold records of this type separately — they are not visible from here."
+    }
+  },
+  "overview": {
+    "title": "Items and abilities",
+    "sub": "record types: what properties an item has and what it gives on the sheet. The items themselves are written in the compendium.",
+    "add": "+ Type",
+    "back": "← Items and abilities",
+    "col": {
+      "kind": "Type",
+      "basis": "Is",
+      "props": "Properties",
+      "sheet": "On the sheet",
+      "book": "In the book"
+    },
+    "use": {
+      "item": "item",
+      "action": "action"
+    },
+    "button": "button «{{name}}» → {{effect}}",
+    "ownButtons": "each record has its own button",
+    "noButtons": "no buttons",
+    "noProps": "no properties",
+    "moreProps_one": "+{{count}}",
+    "moreProps_other": "+{{count}}",
+    "inBook_one": "{{count}} record",
+    "inBook_other": "{{count}} records",
+    "delete": "Delete type",
+    "hintHead": "Hint for whoever fills it · written by the author",
+    "madeHead": "Built from the settings · automatic",
+    "made": "Type «{{name}}» · {{use}}",
+    "madeProps": "Properties: {{names}}",
+    "propCol": {
+      "name": "Property",
+      "kind": "Holds",
+      "where": "On the item on the sheet"
+    },
+    "where": {
+      "sheet": "shown on the sheet",
+      "service": "internal"
+    },
+    "bookHead_one": "Records in the book · {{count}}",
+    "bookHead_other": "Records in the book · {{count}}",
+    "bookSub": "written in the compendium",
+    "bookEmpty": "The book of this world has no records of this type."
   }
 }

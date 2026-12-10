@@ -38,7 +38,9 @@ describe('адрес проблемы открывает нужное место
   it('тип записи и правила', () => {
     expect(pickFor({ tab: 'records', kind: 'weapon' })).toMatchObject({ activeTab: 'records', activeRecordKind: 'weapon' });
     expect(pickFor({ tab: 'records', kind: 'персонаж' }, { sheets: { персонаж: { label: 'Персонаж' } } } as never)).toMatchObject({ activeTab: 'sheet', activeSheetKind: 'персонаж' });
-    expect(pickFor({ tab: 'rules', section: 'grants' })).toMatchObject({ activeTab: 'dictionaries' });
+    expect(pickFor({ tab: 'rules', section: 'grants' })).toMatchObject({ activeTab: 'dictionaries', activeRulesSection: 'tables' });
+    expect(pickFor({ tab: 'rules', section: 'desk' })).toMatchObject({ activeTab: 'dictionaries', activeRulesSection: 'desk' });
+    expect(pickFor({ tab: 'rules', section: 'roll_edits' })).toMatchObject({ activeRulesSection: 'rolls' });
   });
 
   it('подпись места — словами системы', () => {

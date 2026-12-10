@@ -17,6 +17,8 @@ export function blankOf(world: SampleWorld): SampleWorld {
     title: world.title,
     system: system as unknown as SampleWorld['system'],
     compendium: { records: [] } as unknown as SampleWorld['compendium'],
+    main: { records: [] } as unknown as SampleWorld['compendium'],
+    books: [],
     sheets: world.sheets.map(sheet => ({ ...sheet, has: [], effects: [] })) as SampleWorld['sheets'],
   };
 }
@@ -42,7 +44,6 @@ export async function seed(url: string, owner: string, mark = ''): Promise<strin
   const done: string[] = [];
   for (const { title: name, world } of sampleWorlds()) {
     const title = mark ? `${name} · ${mark}` : name;
-    const book = `${title} · основная книга`;
 
     const known = systems.find(s => s.mine && s.title === title);
     const systemId = known
@@ -51,13 +52,18 @@ export async function seed(url: string, owner: string, mark = ''): Promise<strin
     await call(`${url}/systems/${systemId}/publish`, 'POST', token, {});
 
     const books = await call(`${url}/compendiums?systemId=${encodeURIComponent(systemId)}`, 'GET', token) as { id: string; title: string; systemId: string }[];
-    const shelf = books.find(c => c.systemId === systemId && c.title === book);
-    const compendiumId = shelf
-      ? (await call(`${url}/compendiums/${shelf.id}`, 'PUT', token, { title: book, systemId, compendium: world.compendium }) as { id: string }).id
-      : (await call(`${url}/compendiums`, 'POST', token, { title: book, systemId, compendium: world.compendium }) as { id: string }).id;
-    await call(`${url}/compendiums/${compendiumId}/publish`, 'POST', token, {});
+    const compendiumIds: string[] = [];
+    for (const one of [{ title: 'основная книга', compendium: world.main }, ...world.books]) {
+      const book = `${title} · ${one.title}`;
+      const shelf = books.find(c => c.systemId === systemId && c.title === book);
+      const compendiumId = shelf
+        ? (await call(`${url}/compendiums/${shelf.id}`, 'PUT', token, { title: book, systemId, compendium: one.compendium }) as { id: string }).id
+        : (await call(`${url}/compendiums`, 'POST', token, { title: book, systemId, compendium: one.compendium }) as { id: string }).id;
+      await call(`${url}/compendiums/${compendiumId}/publish`, 'POST', token, {});
+      compendiumIds.push(compendiumId);
+    }
 
-    const body = { title, systemId, compendiumIds: [compendiumId], sheets: world.sheets };
+    const body = { title, systemId, compendiumIds, sheets: world.sheets };
     const placed = worlds.find(w => w.title === title && w.authorName === owner);
     if (placed) await call(`${url}/worlds/${placed.id}`, 'PUT', token, body);
     else await call(`${url}/worlds`, 'POST', token, body);

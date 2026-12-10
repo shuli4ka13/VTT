@@ -1,0 +1,72 @@
+{
+  "loading": "loading…",
+  "title": "Module catalog",
+  "search": "Search by title",
+  "searchHint": "Module title",
+  "point": "What it gives",
+  "anyPoint": "Anything",
+  "system": "For system",
+  "anySystem": "Any system",
+  "none": "Nothing found",
+  "noneHint": "Try another query or clear the filters.",
+  "by": "by {{author}}",
+  "back": "Back to the catalog",
+  "versions": "Versions",
+  "enable": {
+    "title": "Switch on in a room",
+    "sub": "Pick your table — the modules tab opens.",
+    "none": "You have no table where you are the game master.",
+    "go": "Switch on"
+  },
+  "status": {
+    "published": "released",
+    "withdrawn": "withdrawn"
+  },
+  "pointName": {
+    "fx": "effect animations",
+    "dice-skins": "dice look",
+    "token-style": "token styling",
+    "counter-icons": "counter icons",
+    "value-animation": "value animation",
+    "table-widgets": "table widgets",
+    "content": "content",
+    "backdrops": "backdrops"
+  },
+  "levelName": {
+    "system": "system",
+    "room": "room",
+    "personal": "personal"
+  },
+  "sandbox": {
+    "noModule": "No module given or it was not found",
+    "title": "Module sandbox",
+    "desk": "Computer",
+    "phone": "Phone",
+    "fx": "Animation",
+    "counter": "Dots sample",
+    "fxTitle": "Animations",
+    "play": "Play",
+    "noPreview": "No sample",
+    "noPreviewHint": "These parts have no separate sample here — they show only in a room.",
+    "settings": "Settings",
+    "gmOnly": "A widget marked \"GM only\" is seen only by the GM at the table; it is shown here for checking.",
+    "atTable": "How it looks in motion: see at the table",
+    "testOnly": "Values are for checking only and are not written to the module.",
+    "noFx": "this module has no animations",
+    "atTableNote": "See how it looks in motion at the table.",
+    "sample": {
+      "luck": "Luck in reserve",
+      "action": "Action",
+      "charges": "Charges",
+      "empty": "Empty counter"
+    }
+  },
+  "gives": "What it gives",
+  "settingsAfter": "Settings after enabling",
+  "personal": "each player can set their own",
+  "try": {
+    "title": "Try it",
+    "sub": "In the sandbox: dots, settings, desktop and phone.",
+    "open": "Open the sandbox"
+  }
+}

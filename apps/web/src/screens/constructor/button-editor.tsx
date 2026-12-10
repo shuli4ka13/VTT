@@ -16,7 +16,7 @@ const EMPTY = '';
 const NEW = '+';
 const ownGroup = (): string => tr('records:button.own');
 
-export function ButtonEditor({ binding, system, recordKind: ownKind, kindId, onEdit, onDelete, onFillWithProps }: {
+export function ButtonEditor({ binding, system, recordKind: ownKind, kindId, onEdit, onDelete, onFillWithProps, onNewEffect }: {
   binding: Binding;
   system: System;
 
@@ -26,6 +26,7 @@ export function ButtonEditor({ binding, system, recordKind: ownKind, kindId, onE
   onDelete: () => void;
 
   onFillWithProps?: (params: Param[]) => void;
+  onNewEffect?: () => string;
 }) {
   const t = useT('records');
   const recordKind = useMemo(() => (kindId ? { ...ownKind, columns: typeColumns(system, kindId) } : ownKind), [system, ownKind, kindId]);
@@ -52,8 +53,13 @@ export function ButtonEditor({ binding, system, recordKind: ownKind, kindId, onE
         <Field label={t('button.effect')} needed={!effect}>
           <Select
             value={binding.effect ?? ''}
-            options={[['', t('button.effectEmpty')], ...byRole(system, buttons).map(([id, e, group]) => [id, e.label || id, group] as const)] as never}
+            options={[['', t('button.effectEmpty')], ...(onNewEffect ? [[NEW, t('button.newOwn')] as const] : []), ...byRole(system, buttons).map(([id, e, group]) => [id, e.label || id, group] as const)] as never}
             onChange={next => {
+              if (next === NEW && onNewEffect) {
+                const made = onNewEffect();
+                onEdit(draft => { draft.effect = made; });
+                return;
+              }
               const chosen = system.effects[next];
               const columns = new Set(tableColumnsOf(system, recordKind).map(prop => prop.key));
               const itself = (param: Param): boolean => param.kind === 'record' && Boolean(param.from && kindId && isUnder(system, kindId, param.from));
@@ -79,7 +85,7 @@ export function ButtonEditor({ binding, system, recordKind: ownKind, kindId, onE
         </Field>
         <div className="button-head__actions">
           {effect ? (
-            <Button size="sm" variant="ghost" title={t('button.open')}
+            <Button size="sm" title={t('button.open')}
               onClick={() => useWorld.getState().pick({ activeTab: 'effects', activeEffectId: binding.effect, activeStepIndex: null })}>
               {t('button.openLabel')}
             </Button>
@@ -112,7 +118,7 @@ export function ButtonEditor({ binding, system, recordKind: ownKind, kindId, onE
           />
         </div>
       ) : (
-        <Button size="sm" variant="ghost" title={t('button.ifTitle')} onClick={() => setMore(true)}>{t('common:more')}</Button>
+        <Button size="sm" title={t('button.ifTitle')} onClick={() => setMore(true)}>{t('common:more')}</Button>
       )}
     </Card>
   );

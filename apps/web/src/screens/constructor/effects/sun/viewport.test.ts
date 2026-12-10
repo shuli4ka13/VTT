@@ -72,6 +72,17 @@ describe('панорама и масштаб', () => {
     expect(middle({ x: 0, y: 2 }, { x: 4, y: 6 })).toEqual({ x: 2, y: 4 });
   });
 
+  it('щипок: пальцы расходятся — масштаб растёт, мировая точка под серединой остаётся на месте', () => {
+    const view = { x: 40, y: 30, k: 1 };
+    const from = { a: { x: 100, y: 100 }, b: { x: 200, y: 100 } };
+    const to = { a: { x: 80, y: 100 }, b: { x: 280, y: 100 } };
+    const pivot = middle(from.a, from.b);
+    const world = { x: (pivot.x - view.x) / view.k, y: (pivot.y - view.y) / view.k };
+    const next = zoomAt(view, view.k * (distance(to.a, to.b) / distance(from.a, from.b)), pivot);
+    expect(next.k).toBeCloseTo(2);
+    expect(screenOf(next, world)).toEqual({ x: pivot.x, y: pivot.y });
+  });
+
   it('при открытии большой эффект не мельчится: масштаб читаемый, в середине — центр эффекта', () => {
     const big = { left: -900, top: -400, right: 600, bottom: 1400 };
     const size = { w: 800, h: 500 };

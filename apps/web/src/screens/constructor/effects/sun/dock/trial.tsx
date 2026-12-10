@@ -28,30 +28,47 @@ export function Trial({ system, effectId, sun, onLit }: TrialProps): ReactElemen
   const effect = system.effects[effectId];
   const count = effect?.on?.length ?? 0;
   const hanging = sun.launch !== 'manual';
-  const [handler, setHandler] = useState(0);
-  const at = Math.min(handler, Math.max(0, count - 1));
+  const hooks = useMemo<('attach' | 'detach')[]>(
+    () => (hanging ? (['attach', 'detach'] as const).filter(name => (effect?.[name]?.length ?? 0) > 0) : []),
+    [hanging, effect],
+  );
+  const options = useMemo<string[]>(
+    () => (hanging ? [...Array.from({ length: count }, (_, index) => `on:${index}`), ...hooks] : []),
+    [hanging, count, hooks],
+  );
+  const [chosen, setChosen] = useState<string>('');
+  const picked = options.includes(chosen) ? chosen : (options[0] ?? '');
+  const hook = picked === 'attach' || picked === 'detach' ? picked : undefined;
+  const at = picked.startsWith('on:') ? Number(picked.slice(3)) : 0;
+  const onSubscription = hanging && count > 0 && !hook;
   const defaults = useMemo<Values>(
-    () => (hanging && count ? sampleHeard(system as never, effectId, at, HOLDER, OTHER) : {}),
-    [system, effectId, at, hanging, count],
+    () => (onSubscription ? sampleHeard(system as never, effectId, at, HOLDER, OTHER) : {}),
+    [system, effectId, at, onSubscription],
   );
   const [typed, setTyped] = useState<Values | null>(null);
   const heard = typed ?? defaults;
   const staged = useMemo<Staged | undefined>(
-    () => (hanging && count ? { handler: at, heard } : undefined),
-    [hanging, count, at, heard],
+    () => (hook ? { hook } : onSubscription ? { handler: at, heard } : undefined),
+    [hook, onSubscription, at, heard],
   );
   const names = useMemo<Heard[]>(
-    () => (hanging && count
+    () => (onSubscription
       ? namesAt(system as never, effectId, { part: 'handler-if', handler: at })
         .filter(one => one.group === 'heard' && SHOWN.has(one.kind))
         .map(one => ({ name: one.name, label: one.label, kind: one.kind, many: Boolean(one.many), ...(one.from ? { from: one.from } : {}) }))
       : []),
-    [system, effectId, at, hanging, count],
+    [system, effectId, at, onSubscription],
   );
-  const handlerLabels = useMemo(() => {
-    const whens = sun.rays.filter(ray => ray.stage === 'when');
-    return Array.from({ length: count }, (_, index) => whens[index]?.label || t('which', { n: index + 1 }));
-  }, [sun, count, t]);
+  const optionLabels = useMemo<(readonly [string, string])[]>(() => {
+    const whens = sun.rays.filter(ray => ray.span?.part === 'handler-on');
+    return options.map(key => {
+      if (key === 'attach' || key === 'detach') {
+        return [key, sun.rays.find(ray => ray.key === `${key}:when`)?.label || key] as const;
+      }
+      const index = Number(key.slice(3));
+      return [key, whens[index]?.label || t('which', { n: index + 1 })] as const;
+    });
+  }, [sun, options, t]);
 
   const hold = useRef(onLit);
   hold.current = onLit;
@@ -59,7 +76,7 @@ export function Trial({ system, effectId, sun, onLit }: TrialProps): ReactElemen
   const lit = (run: DryRun | null) => {
     if (!run || run.trouble || !effect) { hold.current?.(null); return; }
     try {
-      hold.current?.(litOf(sun, effect as never, run.reports.map(one => one.report) as never, hanging ? at : undefined));
+      hold.current?.(litOf(sun, effect as never, run.reports.map(one => one.report) as never, hook ?? (hanging ? at : undefined)));
     } catch {
       hold.current?.(null);
     }
@@ -72,22 +89,24 @@ export function Trial({ system, effectId, sun, onLit }: TrialProps): ReactElemen
     setTyped(next);
   };
 
-  if (hanging && !count) return <p className="faint">{t('nothing')}</p>;
+  if (hanging && !options.length) return <p className="faint">{t('nothing')}</p>;
 
   return (
     <>
       {hanging ? (
         <div className="sundock__case">
-          <div className="sundock__case-head">
-            <span className="sundock__case-title">{t('happened')}</span>
-            <Button size="sm" onClick={() => setTyped(null)}>{t('reset')}</Button>
-          </div>
-          {count > 1 ? (
+          {onSubscription ? (
+            <div className="sundock__case-head">
+              <span className="sundock__case-title">{t('happened')}</span>
+              <Button size="sm" onClick={() => setTyped(null)}>{t('reset')}</Button>
+            </div>
+          ) : null}
+          {options.length > 1 ? (
             <Field label={t('whichLabel')}>
               <Select
-                value={String(at)} label={t('whichLabel')}
-                options={handlerLabels.map((label, index) => [String(index), label] as const)}
-                onChange={next => { setHandler(Number(next)); setTyped(null); }}
+                value={picked} label={t('whichLabel')}
+                options={optionLabels}
+                onChange={next => { setChosen(next); setTyped(null); }}
               />
             </Field>
           ) : null}

@@ -34,9 +34,10 @@ describe('CompendiumScreen: запись говорит, что даст вла�
     }));
   });
 
-  it('показывает «владелец получит: Удар» для рода с привязкой', () => {
+  it('кнопку типа показывает плашкой «от типа»', () => {
     renderOpen(<CompendiumScreen />);
-    expect(screen.getByText('владелец получит: Удар')).toBeTruthy();
+    expect(screen.getByText('от типа')).toBeTruthy();
+    expect(screen.getAllByText('Удар').length).toBeGreaterThan(0);
   });
 
   it('свою кнопку записи можно завести и назвать тем же редактором, что у типа', () => {
@@ -44,14 +45,14 @@ describe('CompendiumScreen: запись говорит, что даст вла�
     fireEvent.click(screen.getByText('+ кнопка'));
     const record = useWorld.getState().compendium.records!.find(r => r.id === 'sword')!;
     expect(record.bindings).toHaveLength(1);
-    expect(screen.getByText('Свои кнопки')).toBeTruthy();
+    expect(screen.getByText('Кнопки у владельца')).toBeTruthy();
     expect(screen.getAllByPlaceholderText('как назвать кнопку').length).toBeGreaterThan(0);
   });
 
   it('ничего не показывает у рода без привязок', () => {
     useWorld.setState({ activeRecordId: 'bauble' });
     renderOpen(<CompendiumScreen />);
-    expect(screen.queryByText(/владелец получит/)).toBeNull();
+    expect(screen.queryByText('от типа')).toBeNull();
   });
 });
 
@@ -144,8 +145,12 @@ describe('CompendiumScreen: id новой записи не завязан то�
   });
 
   it('первая запись рода в двух разных компендиумах получает разные id', () => {
-    const { container } = renderOpen(<CompendiumScreen />);
-    const pick = () => fireEvent.click(container.querySelector('.card--pick')!);
+    renderOpen(<CompendiumScreen />);
+    const pick = () => {
+      fireEvent.click(screen.getByRole('button', { name: '+ Запись' }));
+      const kinds = screen.queryAllByRole('group', { name: 'Завести запись' });
+      if (kinds.length) fireEvent.click(kinds[0]!.querySelector('button')!);
+    };
 
     pick();
     const first = useWorld.getState().compendium.records![0]!.id;
@@ -187,7 +192,7 @@ describe('CompendiumScreen: превью «как увидит игрок»', ()
 
   it('показывает подпись, описание, циферки «на лист» и кнопки; служебное скрыто, ссылка на запись подписана', () => {
     renderOpen(<CompendiumScreen />);
-    expect(screen.getByText('Как увидит игрок')).toBeTruthy();
+    expect(screen.getByText('Так увидит игрок')).toBeTruthy();
     const view = document.querySelector('.record-view')!;
     expect(view.textContent).toContain('Пистолет');
     expect(view.textContent).toContain('Тяжёлый.');
@@ -316,5 +321,118 @@ describe('свойство основы — у записи-наследника
     expect(поле, 'колонка основы стоит среди циферок записи').toBeTruthy();
     expect(document.querySelector('.record-view')!.textContent).toContain('Вес, фунтов');
     expect(useWorld.getState().system.tables!.weapon!.columns!.map(c => c.key)).toEqual(['damage_dice']);
+  });
+});
+
+describe('CompendiumScreen: свои эффекты записи', () => {
+  beforeEach(() => {
+    useWorld.setState(state => ({
+      ...state,
+      system: {
+        ...state.system,
+        effects: {},
+        tables: {
+          weapon: { shape: 'book', use: 'item', label: 'Оружие', block: 'Снаряжение', columns: [] },
+        },
+      },
+      compendium: {
+        records: [
+          { id: 'sword', table: 'weapon', label: 'Меч', cells: {} },
+          { id: 'axe', table: 'weapon', label: 'Топор', cells: {}, effects: { axe_fury: { label: 'Ярость топора', activation: 'passive', duration: { kind: 'permanent' } } } },
+        ],
+      },
+      activeRecordId: 'sword',
+      origin: { mode: 'compendium' },
+    }));
+  });
+
+  it('«Что даёт владельцу» → «+ новый — только у этой записи» кладёт висящий эффект в запись и выдаёт его, а не в систему', () => {
+    renderOpen(<CompendiumScreen />);
+    expect(screen.queryByText('Свои эффекты')).toBeNull();
+    fireEvent.click(screen.getByText('+ новый — только у этой записи'));
+    const state = useWorld.getState();
+    const record = state.compendium.records!.find(r => r.id === 'sword')!;
+    const keys = Object.keys(record.effects ?? {});
+    expect(keys).toHaveLength(1);
+    expect(record.effects![keys[0]!]!.activation).toBe('passive');
+    expect(record.grants).toEqual(keys);
+    expect(Object.keys(state.system.effects)).toHaveLength(0);
+    expect(screen.getByText('Свои эффекты')).toBeTruthy();
+  });
+
+  it('«+ кнопка» → «новый — только у этой записи» заводит свой эффект кнопкой и привязывает к нему кнопку', () => {
+    renderOpen(<CompendiumScreen />);
+    fireEvent.click(screen.getByText('+ кнопка'));
+    const combo = [...document.querySelectorAll<HTMLElement>('.combo input')]
+      .find(box => comboOptions(box).some(item => item.label === 'новый — только у этой записи'))!;
+    pickCombo(combo, 'новый — только у этой записи');
+    const state = useWorld.getState();
+    const record = state.compendium.records!.find(r => r.id === 'sword')!;
+    const keys = Object.keys(record.effects ?? {});
+    expect(keys).toHaveLength(1);
+    expect(record.effects![keys[0]!]!.activation ?? 'manual').toBe('manual');
+    expect(record.bindings?.[0]?.effect).toBe(keys[0]);
+    expect(Object.keys(state.system.effects)).toHaveLength(0);
+  });
+
+  it('свой эффект виден в выборе у своей кнопки, чужой записи — нет', () => {
+    useWorld.setState(state => ({
+      compendium: {
+        ...state.compendium,
+        records: state.compendium.records!.map(r => r.id === 'sword'
+          ? { ...r, effects: { sword_glow: { label: 'Свет меча', activation: 'manual', params: [], steps: [] } }, bindings: [{ label: 'Блеск', args: {} }] }
+          : r),
+      },
+    }));
+    renderOpen(<CompendiumScreen />);
+    const labels = [...document.querySelectorAll<HTMLElement>('.combo input')].flatMap(box => comboOptions(box).map(item => item.label));
+    expect(labels).toContain('Свет меча');
+    expect(labels).not.toContain('Ярость топора');
+  });
+
+  it('переименование эффекта внутри записи правит запись, а не систему', () => {
+    renderOpen(<CompendiumScreen />);
+    fireEvent.click(screen.getByText('+ новый — только у этой записи'));
+    const before = useWorld.getState().compendium.records!.find(r => r.id === 'sword')!;
+    expect(Object.keys(before.effects ?? {})).toHaveLength(1);
+    const input = screen.getAllByPlaceholderText('как зовётся эффект')[0]!;
+    fireEvent.change(input, { target: { value: 'Сияние' } });
+    fireEvent.blur(input);
+    const state = useWorld.getState();
+    const labels = Object.values(state.compendium.records!.find(r => r.id === 'sword')!.effects ?? {}).map(e => e.label);
+    expect(labels).toContain('Сияние');
+    expect(Object.keys(state.system.effects)).toHaveLength(0);
+  });
+  it('редактор своего эффекта не заводит новую плату в правилах — автор книги систему не правит', () => {
+    renderOpen(<CompendiumScreen />);
+    fireEvent.click(screen.getByText('+ кнопка'));
+    const combo = [...document.querySelectorAll<HTMLElement>('.combo input')]
+      .find(box => comboOptions(box).some(item => item.label === 'новый — только у этой записи'))!;
+    pickCombo(combo, 'новый — только у этой записи');
+    fireEvent.click(document.querySelector<HTMLElement>('.step-add-end__button')!);
+    const pay = [...document.querySelectorAll<HTMLElement>('.step-menu__item')].find(item => item.querySelector('.step-plate')!.textContent === 'Плата');
+    expect(pay).toBeTruthy();
+    fireEvent.click(pay!);
+    const keys = [...document.querySelectorAll<HTMLElement>('.step-menu__item')].map(item => item.dataset.key);
+    expect(keys).not.toContain(':new');
+  });
+  it('«Общие эффекты книги»: новый эффект ложится в книгу, а не в запись и не в правила', () => {
+    renderOpen(<CompendiumScreen />);
+    fireEvent.click(screen.getAllByText('Общие эффекты книги')[0]!);
+    expect(screen.getByText('общих эффектов нет')).toBeTruthy();
+    fireEvent.click(screen.getByText('+ эффект висит'));
+    const state = useWorld.getState();
+    expect(Object.keys(state.compendium.effects ?? {})).toHaveLength(1);
+    expect(state.compendium.records!.find(r => r.id === 'sword')!.effects).toBeUndefined();
+    expect(Object.keys(state.system.effects)).toHaveLength(0);
+  });
+
+  it('при открытой панели эффекта в книге левая панель записей скрыта, по «←» возвращается', () => {
+    renderOpen(<CompendiumScreen />);
+    expect(document.querySelector('.book-list')).toBeTruthy();
+    fireEvent.click(screen.getByText('+ новый — только у этой записи'));
+    expect(document.querySelector('.book-list')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /←/ }));
+    expect(document.querySelector('.book-list')).toBeTruthy();
   });
 });

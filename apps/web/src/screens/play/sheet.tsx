@@ -1,44 +1,69 @@
-import { claimWords, blockLabel, blockNames, blockOf, NO_BLOCK, availableActions, recordsOf, isItem, sheetKinds, sheetKindOf, shownOn, recordKindOf, fieldsFor, livesOn, isGroup, sharedOf, isDesk as atDesk, fieldsOf, itemCells, blockOfList, pagesOf, SHEET_LIST_KEYS } from '@vtt/engine';
-import { useMemo, useState } from 'react';
+import { sideOf, claimWords, blockLabel, blockNames, blockOf, NO_BLOCK, availableActions, recordsOf, isItem, sheetKinds, sheetKindOf, shownOn, recordKindOf, fieldsFor, livesOn, isGroup, sharedOf, isDesk as atDesk, fieldsOf, itemCells, blockOfList, pagesOf, SHEET_LIST_KEYS, fieldShown, givenRecords } from '@vtt/engine';
+import { Fragment, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useRoom } from '../../store/room.ts';
 import { tableSocket } from '../../api/socket.ts';
 import { useReader } from '../../engine/use-calc.ts';
-import { maySheet, mayField, seesField } from '../../engine/rights.ts';
+import { secretNow } from '../../engine/rules.ts';
+import { maySheet, mayKind, mayField, mayLook, mayArchive, seesField, mayState } from '../../engine/rights.ts';
 import { Columns, List, ListItem } from '../../ui/layout.tsx';
-import { Card, CardHead, DangerButton, Empty, Fold, Chip, Input, Button, Field, Select } from '../../ui/primitives.tsx';
+import { Card, CardHead, DangerButton, Empty, Fold, Chip, Input, Button, Field, Select, Verdict } from '../../ui/primitives.tsx';
 import { SheetView } from '../../sheet/sheet-view.tsx';
 import { recordDetails } from '../../sheet/record-view.tsx';
 import { useSession } from '../../store/session.ts';
+import { SceneLine } from './scene-line.tsx';
+import { NewSheet } from './new-sheet.tsx';
 import { Lobby } from './lobby.tsx';
 import { useShownRoom, LangSwitch } from './shown.tsx';
 import { Hanging } from './hanging.tsx';
+import { StatesHost } from './states.tsx';
+import { hangable } from './states-kit.ts';
+import { useAim } from './aim.tsx';
+import { HealthLine, closedTags, sceneRoom, viewerOf } from './health.tsx';
+import { LooksEditor } from './looks-edit.tsx';
+import { ArchiveSection } from './archive.tsx';
+import { Journal } from './journal.tsx';
+import { Badges } from '../../ui/badges.tsx';
+import { useNarrow } from '../../ui/narrow.ts';
+import { Face } from '../../ui/face.tsx';
+import { BarSpace } from './bar.tsx';
+import { SoloActions, SoloTop } from './solo-actions.tsx';
 import type { Sheet, System, RoomState, Owned, CompendiumRecord, SheetList } from '@vtt/schema';
 import { ThingsList, ThingLine } from '../../sheet/things-list.tsx';
 import { FieldCell } from '../../sheet/field-cell.tsx';
 import { missingOf } from '../../sheet/missing.ts';
+import { courseOf } from '../../sheet/growth.ts';
+import type { GrowthControls } from '../../sheet/growth-bar.tsx';
 import { useT } from '../../i18n/play.ts';
+import { Frozen } from '../../ui/frozen.ts';
+import { SheetTurnStrip } from './turn-strip.tsx';
 
 export function SheetScreen() {
+  const room = useShownRoom();
+  return (
+    <>
+      <SheetScreenBody />
+      {room ? <StatesHost room={room} /> : null}
+    </>
+  );
+}
+
+function SheetScreenBody() {
   const t = useT('play');
   const room = useShownRoom();
   const mySheetId = useRoom(s => s.mySheetId);
   const pickSheet = useRoom(s => s.pickSheet);
-  const [newName, setNewName] = useState('');
-  const [newOf, setNewOf] = useState('');
+  const narrow = useNarrow();
+  const me = useSession(s => s.userId);
 
   if (!room) return <Lobby />;
+  if (room.solo) return <SoloSheet room={room} />;
+  if (narrow) return <NarrowSheets room={room} />;
 
   const sheet = room.sheets.find(s => s.id === mySheetId) ?? null;
 
-  const create = () => {
-    const name = newName.trim();
-    if (!name) return;
-    useRoom.getState().expectSheet(name, newOf || undefined);
-    tableSocket.createSheet(room.id, name, newOf || undefined);
-    setNewName('');
-  };
-  const kinds = sheetKinds(room.system as System);
+  const mineNow = room.members.find(member => member.userId === me);
+  const newLabel = mineNow?.role !== 'gm' && !mineNow?.sheetId ? t('table.newSheet.player') : t('sheet.add');
   const rest = sheet && !atDesk(sheet) ? sideLists(room.system as System, !isGroup(sheet, room.sheets)) : [];
 
   return (
@@ -52,6 +77,7 @@ export function SheetScreen() {
               ? <Empty
                   title={t('sheet.none')}
                   hint={t('sheet.noneHint')}
+                  action={<NewSheet room={room} label={newLabel} />}
                 />
               : (
                 <List>
@@ -66,18 +92,7 @@ export function SheetScreen() {
                   ))}
                 </List>
               )}
-            <div className="stack stack--tight">
-              <Input value={newName} onChange={setNewName} placeholder={t('sheet.newName')}
-                onKeyDown={e => { if (e.key === 'Enter' && newName.trim()) create(); }} />
-              {kinds.length ? (
-                <Select
-                  value={newOf}
-                  options={[['', t('sheet.noKind')], ...kinds.map(([key, k]) => [key, k.label ?? key] as const)] as never}
-                  onChange={setNewOf}
-                />
-              ) : null}
-              <Button size="sm" wide onClick={create} disabled={!newName.trim()}>{t('sheet.add')}</Button>
-            </div>
+            {room.sheets.length === 0 ? null : <NewSheet room={room} label={newLabel} />}
           </>
         ),
       }}
@@ -91,8 +106,138 @@ export function SheetScreen() {
   );
 }
 
+const NONE_KIND = '';
+
+function NarrowSheets({ room }: { room: RoomState }) {
+  const t = useT('play');
+  const me = useSession(s => s.userId);
+  const mySheetId = useRoom(s => s.mySheetId);
+  const pickSheet = useRoom(s => s.pickSheet);
+  const system = room.system as System;
+  const gm = room.members.some(member => member.userId === me && member.role === 'gm');
+  const [kindAt, setKindAt] = useState<string | null>(null);
+  const mine = room.members.find(member => member.userId === me)?.sheetId ?? null;
+  const shown = gm ? room.sheets.find(sheet => sheet.id === mySheetId) : room.sheets.find(sheet => sheet.id === mine);
+  const kinds = sheetKinds(system);
+  const rest = shown && !atDesk(shown) ? sideLists(system, !isGroup(shown, room.sheets)) : [];
+
+  if (shown) {
+    return (
+      <Columns main={{
+        body: (
+          <>
+            {gm ? <div><Button size="sm" onClick={() => pickSheet(null)}>{t('shell.sheets.back')}</Button></div> : null}
+            <SheetBody key={shown.id} room={room} sheet={shown} />
+            {rest.length ? <SidePanel room={room} sheet={shown} lists={rest} /> : null}
+            <BarSpace />
+          </>
+        ),
+      }} />
+    );
+  }
+
+  const row = (sheet: Sheet, meta: string | undefined, onClick: () => void) => (
+    <ListItem key={sheet.id} icon={<Face sheet={sheet} name={sheet.name ?? sheet.id} className="face--sm" />} name={sheet.name ?? sheet.id} meta={meta} onClick={onClick} />
+  );
+
+  if (!gm) {
+    const free = room.sheets.filter(sheet => !atDesk(sheet) && !isGroup(sheet, room.sheets)
+      && !room.members.some(member => member.sheetId === sheet.id)
+      && !(room.scene && sideOf(sceneRoom(room), viewerOf(room, me), sheet.id) !== 'ally'));
+    return (
+      <Columns main={{
+        body: (
+          <>
+            <span className="faint">{t('shell.mine.pick')}</span>
+            {free.length === 0
+              ? <Empty title={t('shell.mine.none')} action={<NewSheet room={room} label={t('table.newSheet.player')} />} />
+              : <List>{free.map(sheet => row(sheet, t('sheet.claim.free'), () => tableSocket.claimSheet(room.id, sheet.id)))}</List>}
+            {free.length === 0 ? null : <NewSheet room={room} label={t('table.newSheet.player')} />}
+            <BarSpace />
+          </>
+        ),
+      }} />
+    );
+  }
+
+  const people = room.sheets.filter(sheet => !atDesk(sheet));
+  const desk = room.sheets.find(atDesk);
+  const known = new Set(kinds.map(([key]) => key));
+  const kindOf = (sheet: Sheet) => (sheet.of && known.has(sheet.of) ? sheet.of : NONE_KIND);
+  const items = [
+    ...kinds.map(([key, kind]) => ({ key, label: kind.label ?? key, count: people.filter(sheet => kindOf(sheet) === key).length })),
+    ...(people.some(sheet => kindOf(sheet) === NONE_KIND) && kinds.length ? [{ key: NONE_KIND, label: t('shell.sheets.noKind'), count: people.filter(sheet => kindOf(sheet) === NONE_KIND).length }] : []),
+  ];
+  const at = kindAt !== null && items.some(item => item.key === kindAt) ? kindAt : items[0]?.key ?? NONE_KIND;
+  const list = (kinds.length ? people.filter(sheet => kindOf(sheet) === at) : people)
+    .map(sheet => row(sheet, isGroup(sheet, room.sheets) ? t('sheet.group') : undefined, () => pickSheet(sheet.id)));
+  const listing = <List>{list}</List>;
+  const plus = <NewSheet room={room} kind={at} inline label={t('table.newSheet.plus')} ariaLabel={t('table.newSheet.title')} />;
+  const add = <NewSheet room={room} label={t('sheet.add')} />;
+  return (
+    <Columns main={{
+      body: (
+        <>
+          {desk ? <List>{row(desk, t('sheet.shared'), () => pickSheet(desk.id))}</List> : null}
+          {room.sheets.length === 0 ? <Empty title={t('shell.sheets.none')} hint={t('sheet.noneHint')} action={add} /> : null}
+          {items.length ? (
+            <Badges items={items} value={at} onChange={setKindAt} label={t('shell.bar.sheets')} trail={plus}>{listing}</Badges>
+          ) : <>{listing}{room.sheets.length === 0 ? null : add}</>}
+          <BarSpace />
+        </>
+      ),
+    }} />
+  );
+}
+
+function SoloSheet({ room }: { room: RoomState }) {
+  const t = useT('play');
+  const ts = useT('sheet');
+  const me = useSession(s => s.userId);
+  const leave = useRoom(s => s.leave);
+  const offline = useRoom(s => s.offline);
+  const holder = room.members.find(m => m.userId === me)?.sheetId;
+  const sheet = room.sheets.find(s => s.id === holder) ?? null;
+  const rest = sheet ? sideLists(room.system as System, !isGroup(sheet, room.sheets)) : [];
+  return (
+    <Columns
+      main={{
+        body: (
+          <>
+            <div className="solo-head">
+              <Button size="sm" onClick={leave}>{`← ${t('sheet.solo.back')}`}</Button>
+              <div className="solo-head__title">
+                <b>{ts('solo.title', { name: room.title })}</b>
+                <span className="faint">{ts('solo.sub')}</span>
+              </div>
+              <LangSwitch />
+            </div>
+            {offline ? <Verdict tone="warn">{t('sheet.solo.offline')}</Verdict> : null}
+            <Frozen.Provider value={offline}>
+              <div className="solo-frozen">
+                {sheet ? <SheetBody key={sheet.id} room={room} sheet={sheet} /> : <Empty title={t('sheet.none')} />}
+              </div>
+            </Frozen.Provider>
+          </>
+        ),
+      }}
+      right={sheet && rest.length ? { head: t('sheet.side'), body: <Frozen.Provider value={offline}><div className="solo-frozen"><SidePanel room={room} sheet={sheet} lists={rest} /></div></Frozen.Provider> } : undefined}
+    />
+  );
+}
+
+export function SheetPeek({ room, sheet }: { room: RoomState; sheet: Sheet }) {
+  const rest = atDesk(sheet) ? [] : sideLists(room.system as System, !isGroup(sheet, room.sheets));
+  return (
+    <div className="stack">
+      <SheetBody key={sheet.id} room={room} sheet={sheet} />
+      {rest.length ? <SidePanel room={room} sheet={sheet} lists={rest} /> : null}
+    </div>
+  );
+}
+
 function useEditing(sheetId: string): boolean {
-  return useRoom(s => s.editingId === sheetId || s.filling === sheetId);
+  return useRoom(s => !s.offline && (s.editingId === sheetId || s.filling === sheetId));
 }
 
 function SheetBody({ room, sheet }: { room: RoomState; sheet: Sheet }) {
@@ -107,15 +252,17 @@ function SheetBody({ room, sheet }: { room: RoomState; sheet: Sheet }) {
   const system = room.system as System;
   const scope = isDesk ? 'desk' : asGroup ? 'group' : 'sheet';
   const every = useMemo(() => fieldsFor(system, scope), [system, scope]);
-  const fields = useMemo(() => every.filter(field => seesField(room, me, sheet.id, field)), [every, room, me, sheet.id]);
+  const closed = useMemo(() => closedTags(room, me, sheet.id), [room, me, sheet.id]);
+  const fields = useMemo(() => every.filter(field => seesField(room, me, sheet.id, field) && !closed.has(field.tag) && fieldShown(system, sheet, field)), [every, room, me, sheet, closed, system]);
   const reader = useReader(system, sheet, room.compendium, isDesk || asGroup ? null : shared, isDesk ? 'desk' : undefined);
   const kinds = sheetKinds(room.system as System);
   const kind = sheetKindOf(room.system as System, sheet);
   const hasGroups = fieldsOf(system).some(field => livesOn(field) === 'group');
   const only = kind?.blocks?.length ? fields.filter(shownOn(system, sheet)).map(f => f.tag) : undefined;
-  const editable = maySheet(room, me, sheet.id);
+  const offline = useRoom(state => state.offline);
+  const editable = !offline && maySheet(room, me, sheet.id);
   const mine = room.members.find(m => m.userId === me);
-  const mayDrop = !isDesk && (mine?.role === 'gm' || mine?.sheetId === sheet.id);
+  const mayDrop = !isDesk && !room.solo && (mine?.role === 'gm' || mine?.sheetId === sheet.id);
   const [claims, setClaims] = useState<string[]>([]);
   const claimable = useMemo(() => claimWords(system), [system]);
   const [second, setSecond] = useState('');
@@ -130,11 +277,22 @@ function SheetBody({ room, sheet }: { room: RoomState; sheet: Sheet }) {
   const left = useMemo(() => (only ? fields.filter(field => only.includes(field.tag)) : fields)
     .filter(field => mayField(room, me, sheet.id, field.tag) && missingOf(system, sheet, field)).length, [fields, only, room, me, sheet, system]);
 
+  const log = useRoom(s => s.log);
+  const roomError = useRoom(s => s.error);
+  const course = own ? courseOf(system, sheet) : null;
+  const grow: GrowthControls | undefined = course?.level && editable && mayField(room, me, sheet.id, course.level.tag) ? {
+    compendium: room.compendium,
+    error: roomError,
+    onLevel: (tag, value) => tableSocket.setValue(room.id, sheet.id, tag, value),
+    onPick: (slot, record, on, inst) => tableSocket.setBelonging(room.id, sheet.id, 'has', record, on, undefined, on ? { pick: slot } : inst ? { inst } : {}),
+  } : undefined;
+
   return (
     <>
+      {room.solo ? <SoloTop room={room} /> : null}
       {isDesk ? <span className="faint">{t('sheet.deskNote')}</span> : (
         <div className="inline">
-          <ClaimRow room={room} sheet={sheet} />
+          {room.solo ? null : <ClaimRow room={room} sheet={sheet} />}
           <span className="spacer" />
           {editable ? (
             <Button size="sm" variant={editing ? 'primary' : undefined} title={ts('shift.editHint')} onClick={() => setEditing(!editing)}>
@@ -179,18 +337,21 @@ function SheetBody({ room, sheet }: { room: RoomState; sheet: Sheet }) {
         <Field label={t('sheet.kind')}>
           <Select
             value={sheet.of ?? ''}
-            options={[['', t('sheet.noKind')], ...kinds.map(([key, k]) => [key, k.label ?? key] as const)] as never}
+            options={[['', t('sheet.noKind')], ...kinds.filter(([key]) => key === sheet.of || mayKind(room, me, sheet.id, key)).map(([key, k]) => [key, k.label ?? key] as const)] as never}
             onChange={next => tableSocket.setSheetKind(room.id, sheet.id, next || null)}
           />
         </Field>
       ) : null}
       {!isDesk && !inBlock('hanging') ? pieces.hangingNow : null}
+      {isDesk ? null : <HealthLine room={room} sheet={sheet} />}
+      {isDesk || asGroup ? null : <SheetTurnStrip room={room} sheet={sheet} />}
       <SheetView
         system={system}
         fields={fields}
         sheet={sheet}
         reader={reader}
         only={only}
+        {...(grow ? { grow } : {})}
         {...(paged ? { pages: { at, onAt: setAt } } : {})}
         {...(own ? { lists: pieces.bare } : {})}
         badge={isDesk ? t('sheet.badge.desk') : kind?.label ?? t('sheet.badge.sheet')}
@@ -198,16 +359,25 @@ function SheetBody({ room, sheet }: { room: RoomState; sheet: Sheet }) {
         onShift={editable ? (tag, by) => tableSocket.shiftValue(room.id, sheet.id, tag, by) : undefined}
         mayEdit={tag => mayField(room, me, sheet.id, tag)}
         editing={editing}
-        onRoll={tag => {
+        {...(!offline && mayLook(room, me, sheet.id) ? { onLook: (id: string) => tableSocket.setLooks(room.id, sheet.id, sheet.looks ?? [], id) } : {})}
+        onRoll={offline ? undefined : tag => {
           const rolled = fieldsOf(system).find(field => field.tag === tag);
           const pair = rolled?.roll?.pair === true && second !== '' ? second : undefined;
           const named = rolled !== undefined && openRoll(rolled) && versus.trim() !== '' && Number.isFinite(Number(versus)) ? Number(versus) : undefined;
-          tableSocket.rollField(room.id, sheet.id, tag, useRoom.getState().secret && room.members.some(m => m.userId === useSession.getState().userId && m.role === 'gm'), claims, pair, named);
+          tableSocket.rollField(room.id, sheet.id, tag, secretNow(room, useRoom.getState().secret) && room.members.some(m => m.userId === useSession.getState().userId && m.role === 'gm'), claims, pair, named);
           setClaims([]);
           setSecond('');
           setVersus('');
         }}
       />
+      {!isDesk && !asGroup && editing && mayLook(room, me, sheet.id) ? <LooksEditor key={sheet.id} roomId={room.id} sheet={sheet} byHealth={sheet.looks?.find(look => look.id === room.faces?.[sheet.id])?.label ?? null} /> : null}
+      {!isDesk && !asGroup && editing ? <ArchiveSection roomId={room.id} sheet={sheet} may={mayArchive(room, me, sheet.id)} /> : null}
+      {room.solo ? (
+        <Card>
+          <CardHead title={t('sheet.solo.journal')} />
+          <Journal log={log} still empty={t('sheet.solo.journalEmpty')} />
+        </Card>
+      ) : null}
     </>
   );
 }
@@ -218,23 +388,31 @@ function ClaimRow({ room, sheet }: { room: RoomState; sheet: Sheet }) {
   const me = room.members.find(m => m.userId === userId);
   const holder = room.members.find(m => m.sheetId === sheet.id);
   if (me?.role === 'gm') {
-    return holder
-      ? <span className="faint">{t('sheet.claim.playing', { name: holder.name })}</span>
-      : <span className="faint">{t('sheet.claim.unclaimed')}</span>;
+    if (holder) {
+      return (
+        <div className="inline inline--tight">
+          <span className="faint">{t('sheet.claim.playing', { name: holder.name })}</span>
+          {room.scene && !isGroup(sheet, room.sheets) ? <span className="faint">{t('sheet.onScene.label')}: {t('scene.side.pc')}</span> : null}
+        </div>
+      );
+    }
+    if (room.scene && !isGroup(sheet, room.sheets)) return <SceneLine room={room} sheet={sheet} />;
+    return <span className="faint">{t('sheet.claim.unclaimed')}</span>;
   }
   if (holder && holder.userId === userId) {
     return (
       <div className="inline inline--tight">
         <Chip active>{t('sheet.claim.yours')}</Chip>
-        <Button size="sm" variant="ghost" onClick={() => tableSocket.claimSheet(room.id, null)}>{t('sheet.claim.release')}</Button>
+        <Button variant="secondary" size="sm" onClick={() => tableSocket.claimSheet(room.id, null)}>{t('sheet.claim.release')}</Button>
       </div>
     );
   }
   if (holder) return <span className="faint">{t('sheet.claim.playingOnly', { name: holder.name })}</span>;
+  if (room.scene && userId && sideOf(sceneRoom(room), viewerOf(room, userId), sheet.id) !== 'ally') return null;
   return (
     <div className="inline inline--tight">
       <span className="faint">{t('sheet.claim.free')}</span>
-      <Button size="sm" onClick={() => tableSocket.claimSheet(room.id, sheet.id)}>{t('sheet.claim.take')}</Button>
+      <Button variant="secondary" size="sm" onClick={() => tableSocket.claimSheet(room.id, sheet.id)}>{t('sheet.claim.take')}</Button>
     </div>
   );
 }
@@ -269,16 +447,18 @@ function SidePanel({ room, sheet, lists }: { room: RoomState; sheet: Sheet; list
     <>
       {lists.includes('actions') ? pieces.actions : null}
       {lists.includes('things') ? pieces.things : null}
-      {lists.includes('hanging') ? pieces.hangable : null}
     </>
   );
 }
 
-function useSheetPieces(room: RoomState, sheet: Sheet): { hangingNow: ReactNode; hangable: ReactNode; hanging: ReactNode; things: ReactNode; actions: ReactNode; bare: Record<SheetList, ReactNode> } {
+function useSheetPieces(room: RoomState, sheet: Sheet): { hangingNow: ReactNode; hanging: ReactNode; things: ReactNode; actions: ReactNode; bare: Record<SheetList, ReactNode> } {
   const editing = useEditing(sheet.id);
   const t = useT('play');
+  const ts = useT('sheet');
+  const aim = useAim(room.id);
   const me = useSession(s => s.userId);
   const [query, setQuery] = useState('');
+  const [picking, setPicking] = useState(false);
   const available = actionsOf(sheet, room);
 
   const system = room.system as System;
@@ -302,15 +482,15 @@ function useSheetPieces(room: RoomState, sheet: Sheet): { hangingNow: ReactNode;
   };
   const belong = (id: string, entry: { of: string; id?: string }, change: { on: boolean; off?: boolean; in?: string | null }) =>
     tableSocket.setBelonging(room.id, sheet.id, 'has', id, change.on, change.off, { inst: keyOf(entry), ...(change.in !== undefined ? { in: change.in } : {}) });
-  const wornOf = (id: string) => (sheet.effects ?? []).find(e => e.effectId === id);
 
   const toggle = (list: 'has' | 'effects', id: string, on: boolean, off?: boolean) =>
     tableSocket.setBelonging(room.id, sheet.id, list, id, on, off);
 
   const items = records.filter(record => isItem(system, record));
   const actions = records.filter(record => !isItem(system, record));
-  const carried = items.filter(item => owned(item.id)).length;
-  const known = actions.filter(action => owned(action.id)).length;
+  const granted = useMemo(() => new Set(givenRecords(system, sheet)), [system, sheet]);
+  const carried = items.filter(item => owned(item.id) || granted.has(item.id)).length;
+  const known = actions.filter(action => owned(action.id) || granted.has(action.id)).length;
   const shared = useMemo(() => sharedOf(system, room.sheets), [system, room.sheets]);
   const reader = useReader(system, sheet, room.compendium, isGroup(sheet, room.sheets) ? null : shared);
   const itemDetails = (item: (typeof items)[number], entry: Owned): string =>
@@ -322,37 +502,27 @@ function useSheetPieces(room: RoomState, sheet: Sheet): { hangingNow: ReactNode;
     : toggle('has', id, true));
   const hints = useMemo(() => new Map(records.filter(record => isItem(system, record))
     .map(item => [item.id, recordDetails(item, system, room.compendium).map(line => `${line.label}: ${line.value}`).join(' · ')])), [records, system, room.compendium]);
-  const found = query.trim() !== '';
   const shelves = shelvesOf(system, items, query);
 
-  const hangable = Object.entries(room.system.effects)
-    .filter(([, effect]) => (effect.activation ?? 'manual') !== 'manual');
+  const mine = items.filter(item => copies(item.id).length || granted.has(item.id));
 
-  const editable = maySheet(room, me, sheet.id);
+  const hangList = hangable(system, sheet);
 
-  const hangingNow = (sheet.effects ?? []).length ? (
+  const hangOpen = (
+    <Button size="sm" ariaLabel={t('states.openOf', { name: sheet.name ?? sheet.id })} onClick={() => aim.setStates(sheet.id, true)}>{t('states.open')}</Button>
+  );
+  const hangFold = hangList.length || (sheet.effects ?? []).length ? hangOpen : null;
+  const hangingNow = hangFold ? (
     <Card>
-      <CardHead title={t('sheet.hangingNow')} />
+      <CardHead title={t('sheet.hangingNow')} actions={hangOpen} />
       <Hanging
         room={room} sheet={sheet}
-        {...(editable ? { onRemove: entry => tableSocket.setBelonging(room.id, sheet.id, 'effects', entry.effectId, false) } : {})}
+        onRemove={entry => tableSocket.setBelonging(room.id, sheet.id, 'effects', entry.effectId, false, undefined, entry.inst ? { inst: entry.inst } : {})}
+        may={entry => mayState(room, me, sheet.id, entry.effectId, false, entry.inst)}
       />
     </Card>
   ) : null;
-  const hangFold = editable ? (
-      <Fold title={t('sheet.hang')} count={hangable.length}>
-        {hangable.length === 0
-          ? <span className="faint">{t('sheet.noHangable')}</span>
-          : (
-            <div className="inline inline--tight">
-              {hangable.filter(([id]) => !wornOf(id)).map(([id, effect]) => (
-                <Chip key={id} onClick={() => toggle('effects', id, true)}>{effect.label ?? id}</Chip>
-              ))}
-            </div>
-          )}
-      </Fold>
-    ) : null;
-  const hanging = hangingNow || hangFold ? <>{hangingNow}{hangFold}</> : null;
+  const hanging = hangingNow;
   const thingsKinds = (system.blocks ?? []).find(block => block.list === 'things')?.kinds;
   const thingsBody = (
     <>
@@ -360,7 +530,8 @@ function useSheetPieces(room: RoomState, sheet: Sheet): { hangingNow: ReactNode;
           ? <span className="faint">{t('sheet.noItems')}</span>
           : (
             <div className="stack stack--tight">
-              <ThingsList system={system} kinds={thingsKinds} records={items.filter(item => copies(item.id).length)} row={item => copies(item.id).map((entry, at) => {
+              <ThingsList system={system} kinds={thingsKinds} records={mine} row={item => (!copies(item.id).length ? [{ of: item.id }] : copies(item.id)).map((entry, at) => {
+                if (!copies(item.id).length) return <ThingLine key={item.id} label={`${item.label ?? item.id} · ${ts('grow.fromClass')}`} active details={itemDetails(item, entry)} />;
                 const hosts = (sheet.has ?? []).filter(one => !inside(keyOf(entry)).has(keyOf(one)));
                 const cells = itemCells(system, room.compendium, sheet, keyOf(entry));
                 const may = cells.length > 0 && mayField(room, me, sheet.id, cells[0]!.tag);
@@ -394,21 +565,29 @@ function useSheetPieces(room: RoomState, sheet: Sheet): { hangingNow: ReactNode;
                     </>} />
                 );
               })} />
-              <span className="field__label">{t('sheet.addItem')}</span>
-              <Input value={query} onChange={setQuery} placeholder={t('sheet.findByName')} />
-              {shelves.length === 0
-                ? <span className="faint">{t('sheet.nothingFound')}</span>
-                : shelves.map(([block, list]) => (
-                  <Fold key={`${block}${found ? ' ·' : ''}`} title={blockLabel(room.system, block)} count={list.length} open={found}>
-                    <div className="inline inline--tight">
-                      {list.map(item => (
-                        <Chip key={item.id} active={copies(item.id).length > 0} title={hints.get(item.id) || undefined} onClick={() => add(item.id)}>
-                          {item.label ?? item.id}
-                        </Chip>
-                      ))}
-                    </div>
-                  </Fold>
-                ))}
+              {mine.length === 0 ? <span className="faint">{t('sheet.noGear')}</span> : null}
+              <div className="inline inline--tight">
+                <Chip active={picking} onClick={() => setPicking(!picking)}>{picking ? t('sheet.closePick') : t('sheet.addItem')}</Chip>
+              </div>
+              {picking ? (
+                <div className="stack stack--tight">
+                  <Input value={query} onChange={setQuery} placeholder={t('sheet.findByName')} />
+                  {shelves.length === 0
+                    ? <span className="faint">{t('sheet.nothingFound')}</span>
+                    : shelves.map(([block, list]) => (
+                      <Fragment key={block}>
+                        <h4 className="sheet-section__title">{blockLabel(room.system, block)}</h4>
+                        <div className="inline inline--tight">
+                          {list.map(item => (
+                            <Chip key={item.id} active={copies(item.id).length > 0} title={hints.get(item.id) || undefined} onClick={() => add(item.id)}>
+                              {item.label ?? item.id}
+                            </Chip>
+                          ))}
+                        </div>
+                      </Fragment>
+                    ))}
+                </div>
+              ) : null}
             </div>
           )}
     </>
@@ -417,7 +596,9 @@ function useSheetPieces(room: RoomState, sheet: Sheet): { hangingNow: ReactNode;
   const actionsList = (
     <>
       <Fold title={t('sheet.apply')} count={available.length} open>
-        {available.length === 0
+        {room.solo
+          ? <SoloActions room={room} sheet={sheet} />
+          : available.length === 0
           ? <span className="faint">{t('sheet.nothingToApply')}</span>
           : available.map(action => (
             <Card key={action.id} tone="flat">
@@ -431,7 +612,9 @@ function useSheetPieces(room: RoomState, sheet: Sheet): { hangingNow: ReactNode;
           ? <span className="faint">{t('sheet.noActions')}</span>
           : (
             <div className="inline inline--tight">
-              {actions.map(action => (
+              {actions.map(action => (granted.has(action.id) ? (
+                <Chip key={action.id} active>{action.label ?? action.id} · {ts('grow.fromClass')}</Chip>
+              ) : (
                 <Chip
                   key={action.id}
                   active={Boolean(owned(action.id))}
@@ -439,7 +622,7 @@ function useSheetPieces(room: RoomState, sheet: Sheet): { hangingNow: ReactNode;
                 >
                   {action.label ?? action.id}
                 </Chip>
-              ))}
+              )))}
             </div>
           )}
       </Fold>
@@ -449,7 +632,8 @@ function useSheetPieces(room: RoomState, sheet: Sheet): { hangingNow: ReactNode;
     hanging: (
       <>
         {(sheet.effects ?? []).length
-          ? <Hanging room={room} sheet={sheet} {...(editable ? { onRemove: entry => tableSocket.setBelonging(room.id, sheet.id, 'effects', entry.effectId, false) } : {})} />
+          ? <Hanging room={room} sheet={sheet} onRemove={entry => tableSocket.setBelonging(room.id, sheet.id, 'effects', entry.effectId, false, undefined, entry.inst ? { inst: entry.inst } : {})}
+        may={entry => mayState(room, me, sheet.id, entry.effectId, false, entry.inst)} />
           : <span className="faint">{t('hanging.none')}</span>}
         {hangFold}
       </>
@@ -457,7 +641,7 @@ function useSheetPieces(room: RoomState, sheet: Sheet): { hangingNow: ReactNode;
     things: thingsBody,
     actions: actionsList,
   };
-  return { hangingNow, hangable: hangFold, hanging, things, actions: actionsList, bare };
+  return { hangingNow, hanging, things, actions: actionsList, bare };
 }
 
 export function pairFields(system: System) {

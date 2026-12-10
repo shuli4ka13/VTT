@@ -303,3 +303,198 @@ describe('таблица блока в несколько столбцов', () 
   });
 });
 
+
+const screenWidth = (narrow: boolean): void => {
+  Object.defineProperty(window, 'matchMedia', {
+    configurable: true,
+    writable: true,
+    value: (query: string) => ({ matches: narrow, media: query, addEventListener: () => undefined, removeEventListener: () => undefined }),
+  });
+};
+
+describe('телефон: блоки и таблицы', () => {
+  afterEach(() => { cleanup(); Reflect.deleteProperty(window, 'matchMedia'); });
+  const base = { sheet, reader, onChange: () => {} };
+  const phoned = () => pagedSystem({
+    pages: [{ key: 'Шапка', top: true }, { key: 'Бой' }],
+    blocks: [
+      { key: 'Главное', page: 'Шапка', phone: 'hide', parts: [{ table: 'а' }] },
+      { key: 'Здоровье', page: 'Бой', phone: 'fold', parts: [{ table: 'б' }] },
+      { key: 'Деньги', page: 'Бой', phone: 'hide', parts: [{ table: 'в' }] },
+      { key: 'Заметка', page: 'Бой', parts: [{ table: 'г' }] },
+    ],
+  });
+  const at = { at: null, onAt: () => {} };
+
+  it('на узком скрытый блок не рисуется, свёрнутый раскрывается касанием; шапка ключ игнорирует', () => {
+    screenWidth(true);
+    render(<SheetView system={phoned()} {...base} pages={at} />);
+    expect(document.body.textContent).not.toContain('Деньги');
+    expect(document.body.textContent, 'полная шапка на телефоне свёрнута — её открывают касанием').not.toContain('Сила');
+    const whole = screen.getByRole('button', { name: /Шапка/ });
+    expect(whole.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.click(whole);
+    expect(document.body.textContent).toContain('Сила');
+    expect(document.body.textContent).toContain('Заметка');
+    const head = screen.getByRole('button', { name: /Здоровье/ });
+    expect(head.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByText('Хиты')).toBeNull();
+    fireEvent.click(head);
+    expect(head.getAttribute('aria-expanded')).toBe('true');
+    expect(document.body.textContent).toContain('Хиты');
+    fireEvent.click(head);
+    expect(screen.queryByText('Хиты')).toBeNull();
+  });
+
+  it('на узком страницы листа — бейджики со свайпом, закреплённая строка под рядом; на широком — закладки', () => {
+    const chosen: string[] = [];
+    const view = (wide: boolean) => {
+      screenWidth(!wide);
+      return render(<SheetView system={pagedSystem()} {...base} only={['а1', 'б1', 'в1']} pages={{ at: 'Бой', onAt: name => chosen.push(name) }} />);
+    };
+    view(false);
+    const row = document.querySelector('.badges__row')!;
+    expect(row.getAttribute('role')).toBe('tablist');
+    expect(document.querySelector('.tabs')).toBeNull();
+    const badges = document.querySelector('.badges')!;
+    expect(badges.children[1]!.className).toContain('sheet__stick');
+    const body = document.querySelector('.badges__body')!;
+    fireEvent.touchStart(body, { touches: [{ clientX: 220, clientY: 100 }] });
+    fireEvent.touchEnd(body, { changedTouches: [{ clientX: 100, clientY: 100 }] });
+    expect(chosen).toEqual(['Вещи']);
+    cleanup();
+    view(true);
+    expect(document.querySelector('.badges')).toBeNull();
+    expect(document.querySelector('.tabs')).toBeTruthy();
+  });
+
+  it('на широком оба блока как обычно', () => {
+    screenWidth(false);
+    render(<SheetView system={phoned()} {...base} pages={at} />);
+    expect(screen.queryByRole('button', { name: /Здоровье/ })).toBeNull();
+    expect(document.body.textContent).toContain('Здоровье');
+    expect(document.body.textContent).toContain('Хиты');
+    expect(document.body.textContent).toContain('Деньги');
+  });
+
+  it('в режиме правки блоки не скрываются и не сворачиваются, у них пометка', () => {
+    screenWidth(true);
+    const edit = { onPlace: () => {}, onWidth: () => {}, onHeight: () => {} };
+    render(<SheetView system={phoned()} {...base} pages={at} edit={edit} />);
+    expect(document.body.textContent).toContain('Деньги');
+    expect(document.body.textContent).toContain('Хиты');
+    expect(screen.getByText('на телефоне свёрнут')).toBeTruthy();
+    expect(screen.getByText('на телефоне скрыт')).toBeTruthy();
+  });
+
+  it('закреплена только строка имени; страница-шапка листается вместе с листом', () => {
+    render(<SheetView system={pagedSystem()} {...base} pages={at} />);
+    const stick = document.querySelector('.sheet__stick')!;
+    expect(stick.querySelector('.sheet__name')).toBeTruthy();
+    expect(stick.querySelector('.card')).toBeNull();
+    expect(stick.querySelector('.sheet__pins')).toBeNull();
+    expect(document.body.textContent).toContain('Сила');
+  });
+
+  it('поля, отмеченные «на виду при прокрутке», стоят в закреплённой строке подписью и значением', () => {
+    const system = pagedSystem();
+    (system.blocks![0]!.parts[0] as { pin?: string[] }).pin = ['а1'];
+    render(<SheetView system={system} {...base} pages={at} />);
+    const pins = document.querySelector('.sheet__stick .sheet__pins')!;
+    expect(pins.textContent).toContain('Сила');
+    expect(pins.querySelector('input')).toBeNull();
+  });
+
+  it('на листе, который отмеченного поля не рисует, в закреплённой строке его нет', () => {
+    const system = pagedSystem();
+    (system.blocks![0]!.parts[0] as { pin?: string[] }).pin = ['а1'];
+    render(<SheetView system={system} {...base} pages={at} only={['б1']} />);
+    expect(document.querySelector('.sheet__stick .sheet__pins')).toBeNull();
+  });
+
+  const tabled = (minor: string[]) => ({
+    tables: {
+      навыки: { shape: 'rows', owner: 'sheet', columns: [
+        { key: 'a', label: 'Первая', kind: 'number' },
+        { key: 'b', label: 'Вторая', kind: 'number' },
+      ], rows: [{ value: 'r1', label: 'Атлетика' }, { value: 'r2', label: 'Борьба' }] },
+    },
+    blocks: [{ key: 'Навыки', parts: [{ table: 'навыки', ...(minor.length ? { minor } : {}) }] }],
+  }) as unknown as System;
+  const heads = () => [...document.querySelectorAll('.sheet-table > .field__label')].map(n => n.textContent);
+
+  it('на узком убранная колонка уходит из строки и показывается по кнопке строки', () => {
+    screenWidth(true);
+    render(<SheetView system={tabled(['b'])} {...base} />);
+    expect(heads()).toEqual(['Первая']);
+    expect((document.querySelector('.sheet-table') as HTMLElement).style.getPropertyValue('--cols')).toBe('2');
+    const buttons = screen.getAllByRole('button', { name: 'ещё' });
+    expect(buttons).toHaveLength(2);
+    expect(document.querySelector('.sheet-table__more')).toBeNull();
+    fireEvent.click(buttons[0]!);
+    expect(buttons[0]!.getAttribute('aria-expanded')).toBe('true');
+    const more = document.querySelector('.sheet-table__more')!;
+    expect(more.textContent).toContain('Вторая');
+    expect(more.querySelector('input')).toBeTruthy();
+  });
+
+  it('на узком строку раскрывает и касание по её названию, не только кнопка', () => {
+    screenWidth(true);
+    render(<SheetView system={tabled(['b'])} {...base} />);
+    expect(document.querySelector('.sheet-table__more')).toBeNull();
+    const row = () => document.querySelector('.sheet-table__row--tap')!;
+    fireEvent.click(row());
+    expect(document.querySelector('.sheet-table__more')!.textContent).toContain('Вторая');
+    expect(screen.getAllByRole('button', { name: 'ещё' })[0]!.getAttribute('aria-expanded')).toBe('true');
+    fireEvent.click(row());
+    expect(document.querySelector('.sheet-table__more')).toBeNull();
+  });
+
+  it('на широком все колонки и нет кнопки; пустой minor ничего не меняет', () => {
+    screenWidth(false);
+    render(<SheetView system={tabled(['b'])} {...base} />);
+    expect(heads()).toEqual(['Первая', 'Вторая']);
+    expect(screen.queryByRole('button', { name: 'ещё' })).toBeNull();
+    cleanup();
+    screenWidth(true);
+    render(<SheetView system={tabled([])} {...base} />);
+    expect(heads()).toEqual(['Первая', 'Вторая']);
+    expect(screen.queryByRole('button', { name: 'ещё' })).toBeNull();
+  });
+});
+
+describe('блок без заголовка', () => {
+  afterEach(() => { cleanup(); Reflect.deleteProperty(window, 'matchMedia'); });
+  const base = { sheet, reader, onChange: () => {} };
+  const bared = () => pagedSystem({
+    pages: [{ key: 'Шапка', top: true }, { key: 'Бой' }],
+    blocks: [
+      { key: 'Главное', page: 'Шапка', parts: [{ table: 'а' }] },
+      { key: 'Здоровье', page: 'Бой', bare: true, phone: 'fold', parts: [{ table: 'б' }] },
+      { key: 'Деньги', page: 'Бой', bare: true, parts: [{ table: 'в' }] },
+    ],
+  });
+  const titles = () => [...document.querySelectorAll('.card__title')].map(node => node.textContent);
+
+  it('на листе у блока с bare нет строки заголовка, содержимое на месте', () => {
+    screenWidth(false);
+    render(<SheetView system={bared()} {...base} pages={{ at: 'Бой', onAt: () => {} }} />);
+    expect(titles()).not.toContain('Деньги');
+    expect(document.body.textContent).toContain('Монеты');
+  });
+
+  it('в образце конструктора заголовок виден приглушённо', () => {
+    screenWidth(false);
+    const edit = { onPlace: () => {}, onWidth: () => {}, onHeight: () => {} };
+    render(<SheetView system={bared()} {...base} pages={{ at: 'Бой', onAt: () => {} }} edit={edit} />);
+    expect(titles()).toContain('Деньги');
+    expect(screen.getByText('Деньги').closest('.sheet-bare-head')).toBeTruthy();
+  });
+
+  it('на телефоне у свёрнутого блока заголовок остаётся', () => {
+    screenWidth(true);
+    render(<SheetView system={bared()} {...base} pages={{ at: 'Бой', onAt: () => {} }} />);
+    expect(screen.getByRole('button', { name: /Здоровье/ })).toBeTruthy();
+    expect(titles()).not.toContain('Деньги');
+  });
+});

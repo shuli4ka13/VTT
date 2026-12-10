@@ -3,7 +3,9 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { render, cleanup, fireEvent, act } from '@testing-library/react';
 import { RollsSection } from './rolls-section.tsx';
 import { within, pickCombo } from '../../../testing/cards.ts';
+import { openRows } from '../../../testing/render-open.tsx';
 import type { System } from '@vtt/schema';
+import { LITE_WORLDS } from '@vtt/engine/samples';
 
 const make = (roll: Record<string, unknown>) => ({
   tables: { outcome: { label: 'Исходы', shape: 'rows', columns: [{ key: 'name', label: 'Название' }], rows: [] } }, effects: {},
@@ -13,12 +15,22 @@ const make = (roll: Record<string, unknown>) => ({
 
 const run = (roll: Record<string, unknown>) => {
   const system = make(roll);
-  const view = render(<RollsSection system={system} editSystem={change => change(system as never)} />);
-  return { system, view };
+  render(<RollsSection system={system} editSystem={change => change(system as never)} />);
+  openRows();
+  return { system, view: { container: document.body } };
 };
 
+const card = (title: string): HTMLButtonElement =>
+  [...document.body.querySelectorAll<HTMLButtonElement>('.choice-card')].find(b => b.querySelector('.choice-card__title')?.textContent === title)!;
+
+const decideSelf = () => fireEvent.click(card('Решает сам'));
+
+const MARGIN = 'Степени — число, в формулах «степени»';
+const openGrades = () => fireEvent.click([...document.body.querySelectorAll('button')].find(b => b.textContent === 'Степени и ступени…')!);
+const part = (label: string): HTMLElement => document.body.querySelector<HTMLElement>(`section[aria-label="${label}"], aside[aria-label="${label}"]`)!;
+
 const row = (root: HTMLElement, label: string): HTMLElement =>
-  [...root.querySelectorAll<HTMLElement>('.dict-row')].find(r => r.querySelector('.dict-row__label')?.textContent === label)!;
+  [...root.querySelectorAll<HTMLElement>('.dict-row, .setting-row')].find(r => r.querySelector('.dict-row__label, .setting-row__label')?.textContent === label)!;
 
 describe('«Правила → Броски»: успех и степени числом', () => {
   afterEach(cleanup);
@@ -26,28 +38,55 @@ describe('«Правила → Броски»: успех и степени чи
   it('у броска «не больше» правила пишутся и снимаются пустыми', () => {
     const { system, view } = run({ number: 'under' });
     within(view.container).formula(row(view.container, 'Успех, если'), '@rolled <= @threshold');
-    within(view.container).formula(row(view.container, 'Степени числом'), '@threshold - @rolled');
-    expect(system.rolls!.r).toMatchObject({ success: { expr: '@rolled <= @threshold' }, margin: { expr: '@threshold - @rolled' } });
+    expect(system.rolls!.r).toMatchObject({ success: { expr: '@rolled <= @threshold' } });
+    cleanup();
+    const live = make({ number: 'under' });
+    const shown = render(<RollsSection system={live} editSystem={change => redraw(change)} />);
+    const redraw: Parameters<typeof RollsSection>[0]['editSystem'] = change => { change(live as never); shown.rerender(<RollsSection system={live} editSystem={redraw} />); };
+    openRows();
+    openGrades();
+    const preset = (label: string) => fireEvent.click([...part(MARGIN).querySelectorAll('button')].find(b => b.textContent === label)!);
+    expect(part(MARGIN).querySelector('[aria-pressed="true"]')!.textContent).toBe('порог − выпало');
+    preset('разница десятков');
+    expect(live.rolls!.r).toMatchObject({ margin: { expr: 'floor(@threshold / 10) - floor(@rolled / 10)' } });
+    preset('порог − выпало');
+    expect(live.rolls!.r).not.toHaveProperty('margin');
     cleanup();
     const again = run({ number: 'under', success: { expr: '@threshold' } });
     within(again.view.container).formula(row(again.view.container, 'Успех, если'), '');
     expect(again.system.rolls!.r).not.toHaveProperty('success');
   });
 
-  it('у обычного броска строки видны и подсказывают, кто считает успех', () => {
+  it('у обычного броска выбрано «Отдаёт число» и строк успеха нет; после «Решает сам» они появляются и подсказывают, кто считает успех', () => {
     const { view } = run({});
-    for (const label of ['Успех, если', 'Степени числом', 'Ступени']) expect(row(view.container, label)).toBeTruthy();
+    expect(card('Отдаёт число').getAttribute('aria-pressed')).toBe('true');
+    expect(card('Решает сам').getAttribute('aria-pressed')).toBe('false');
+    for (const label of ['Успех, если', 'Насколько хорошо']) expect(row(view.container, label)).toBeUndefined();
+    decideSelf();
+    expect(card('Решает сам').getAttribute('aria-pressed')).toBe('true');
+    for (const label of ['Успех, если', 'Насколько хорошо']) expect(row(view.container, label)).toBeTruthy();
     expect(view.container.textContent).not.toContain('успеха и степеней правило не считает');
     expect(view.container.innerHTML).toContain('пусто — успех считает «Проверка» в эффекте');
     expect(view.container.textContent).toContain('бросок');
   });
 
+  it('«Отдаёт число» у самостоятельного броска стирает успех, степени, ступени и «не больше»', () => {
+    const { system, view } = run({ number: 'under', success: { expr: 'true' }, margin: { expr: '1' }, degrees: [{ label: 'Успех', if: { expr: 'true' } }] });
+    expect(card('Решает сам').getAttribute('aria-pressed')).toBe('true');
+    expect(row(view.container, 'Успех, если')).toBeTruthy();
+    fireEvent.click(card('Отдаёт число'));
+    for (const key of ['success', 'margin', 'degrees', 'number']) expect(system.rolls!.r).not.toHaveProperty(key);
+  });
+
   it('ступени пишутся списком и снимаются вместе с ключом', () => {
     const { system, view } = run({});
-    fireEvent.click([...row(view.container, 'Ступени').querySelectorAll('button')].find(b => b.textContent === '+ ступень')!);
+    decideSelf();
+    openGrades();
+    fireEvent.click([...part('Ступени').querySelectorAll('button')].find(b => b.textContent === '+ ступень')!);
     expect(system.rolls!.r!.degrees).toHaveLength(1);
     cleanup();
     const again = run({ degrees: [{ label: 'Успех', if: { expr: 'true' } }] });
+    openGrades();
     fireEvent.click(again.view.container.querySelector('[aria-label="убрать ступень"]')!);
     expect(again.system.rolls!.r).not.toHaveProperty('degrees');
   });
@@ -59,15 +98,17 @@ describe('«Правила → Броски»: два поля', () => {
   it('переключатель пишет pair и снимает ключ', () => {
     const system = make({});
     system.constants!.d = { label: 'Кость', kind: 'die', dice: [{ sides: 6, name: 'а' }, { sides: 6, name: 'б' }] } as never;
-    const view = render(<RollsSection system={system} editSystem={change => change(system as never)} />);
-    const box = () => view.container.querySelector<HTMLInputElement>('input[aria-label="Бросают два поля"]')!;
-    expect(view.container.textContent).toContain('Кость из двух видов; грани каждой — своё поле');
+    render(<RollsSection system={system} editSystem={change => change(system as never)} />);
+    openRows();
+    const box = () => document.body.querySelector<HTMLElement>('button[role="switch"][aria-label="Бросают два поля"]')!;
+    expect(row(document.body, 'Бросают два поля')!.querySelector('.setting-row__hint')!.textContent).toBe('Кость из двух видов; грани каждой — своё поле');
+    expect(box().getAttribute('aria-checked')).toBe('false');
     fireEvent.click(box());
     expect(system.rolls!.r!.pair).toBe(true);
     cleanup();
     const again = run({ pair: true, number: 'sides' });
-    const on = again.view.container.querySelector<HTMLInputElement>('input[aria-label="Бросают два поля"]')!;
-    expect(on.checked).toBe(true);
+    const on = again.view.container.querySelector<HTMLElement>('button[role="switch"][aria-label="Бросают два поля"]')!;
+    expect(on.getAttribute('aria-checked')).toBe('true');
     fireEvent.click(on);
     expect(again.system.rolls!.r).not.toHaveProperty('pair');
   });
@@ -79,15 +120,19 @@ describe('«Правила → Броски»: ступени таблицей',
   it('таблица выбирается, «по степеням» пишет of, «списком» снимает ключ', () => {
     const system = make({});
     const view = render(<RollsSection system={system} editSystem={change => again(change)} />);
+    openRows();
+    decideSelf();
     const again: Parameters<typeof RollsSection>[0]['editSystem'] = change => { change(system as never); view.rerender(<RollsSection system={system} editSystem={again} />); };
-    const box = () => row(view.container, 'Ступени');
-    within(view.container).select(box(), 'outcome');
+    openGrades();
+    const box = () => part('Ступени');
+    const mode = (label: string) => fireEvent.click([...box().querySelectorAll('.segmented button')].find(b => b.textContent === label)!);
+    mode('из таблицы по итогу или степеням');
     expect(system.rolls!.r!.degrees).toEqual({ table: 'outcome' });
-    within(view.container).select(box().querySelectorAll('[role="combobox"]')[1] as HTMLElement, 'margin');
+    within(document.body).select(box().querySelectorAll('[role="combobox"]')[1] as HTMLElement, 'margin');
     expect(system.rolls!.r!.degrees).toEqual({ table: 'outcome', of: 'margin' });
-    within(view.container).select(box().querySelectorAll('[role="combobox"]')[1] as HTMLElement, 'total');
+    within(document.body).select(box().querySelectorAll('[role="combobox"]')[1] as HTMLElement, 'total');
     expect(system.rolls!.r!.degrees).toEqual({ table: 'outcome' });
-    within(view.container).select(box(), '');
+    mode('списком');
     expect(system.rolls!.r).not.toHaveProperty('degrees');
   });
 });
@@ -111,7 +156,7 @@ describe('«Правила → Броски»: какое поле бросаю�
     ],
     rolls: { r: { die: 'd', fields: [] } },
   }) as unknown as System;
-  const pick = (root: HTMLElement) => root.querySelector<HTMLElement>('[role="combobox"][aria-label="+ поле…"]')!;
+  const pick = (root: HTMLElement) => root.querySelector<HTMLElement>('[role="combobox"][aria-label="+ поля из таблицы…"]')!;
   const listed = (root: HTMLElement) => {
     const lines: { group: string; labels: string[] }[] = [];
     for (const node of pick(root).closest('.combo')!.querySelectorAll<HTMLElement>('.combo__group, .slot__option')) {
@@ -124,8 +169,10 @@ describe('«Правила → Броски»: какое поле бросаю�
 
   it('поля идут по блокам листа в порядке листа; служебные — за отдельным пунктом', () => {
     const system = sheet();
-    const view = render(<RollsSection system={system} editSystem={change => change(system as never)} />);
-    expect(pick(view.container).getAttribute('placeholder')).toBe('+ поле…');
+    const view = { container: document.body };
+    render(<RollsSection system={system} editSystem={change => change(system as never)} />);
+    openRows();
+    expect(pick(view.container).getAttribute('placeholder')).toBe('+ поля из таблицы…');
     act(() => { fireEvent.focus(pick(view.container)); });
     expect(listed(view.container)).toEqual([
       'Характеристики: Сила',
@@ -139,9 +186,24 @@ describe('«Правила → Броски»: какое поле бросаю�
     expect(system.rolls!.r!.fields).toEqual([]);
   });
 
+  it('«Проверим» бросает поле движком: итог виден, успех без правила броска считает эффект', () => {
+    const system = sheet();
+    system.rolls!.r!.fields = [{ table: 'лист', column: 'сила' }];
+    render(<RollsSection system={system} editSystem={change => change(system as never)} />);
+    openRows();
+    const aside = document.body.querySelector<HTMLElement>('.roll-trial')!;
+    expect(aside.textContent).toContain('Проверим');
+    expect(aside.textContent).toMatch(/итог \d+/);
+    expect(aside.querySelectorAll('.roll-trial__die')).toHaveLength(1);
+    const outcome = [...aside.querySelectorAll('tr')].find(tr => tr.textContent?.startsWith('пройден'))!;
+    expect(outcome.textContent).toContain('считает эффект');
+  });
+
   it('выбранное поле встаёт в бросок', () => {
     const system = sheet();
-    const view = render(<RollsSection system={system} editSystem={change => change(system as never)} />);
+    render(<RollsSection system={system} editSystem={change => change(system as never)} />);
+    openRows();
+    const view = { container: document.body };
     pickCombo(pick(view.container), 'навыки\u0000набор');
     expect(system.rolls!.r!.fields).toEqual([{ table: 'навыки', column: 'набор' }]);
   });
@@ -152,7 +214,8 @@ describe('«Правила → Броски»: ступени и встроен�
 
   it('последняя ступень «да» показана словом «иначе», новая ступень встаёт перед ней', () => {
     const { system, view } = run({ number: 'under', degrees: [{ label: 'Успех', if: { expr: '@success' } }, { label: 'Провал', if: { expr: 'true' } }] });
-    expect(row(view.container, 'Ступени').textContent).toContain('иначе');
+    openGrades();
+    expect(part('Ступени').textContent).toContain('иначе — во всех остальных случаях');
     expect(view.container.textContent).toContain('Берётся первая подходящая сверху.');
     fireEvent.click([...view.container.querySelectorAll('button')].find(b => b.textContent === '+ ступень')!);
     expect(system.rolls!.r!.degrees!.map(one => one.label)).toEqual(['Успех', 'Новая ступень', 'Провал']);
@@ -160,10 +223,11 @@ describe('«Правила → Броски»: ступени и встроен�
 
   it('«Что приходит» называет имена броска со смыслом', () => {
     const { view } = run({ number: 'under' });
-    const names = [...row(view.container, 'Что приходит').querySelectorAll<HTMLElement>('.roll-arrived__name')];
+    fireEvent.click([...document.body.querySelectorAll('button')].find(b => b.textContent?.startsWith('Ещё:'))!);
+    const names = [...view.container.querySelectorAll<HTMLElement>('.roll-arrived__name')];
     expect(names.map(one => one.textContent)).toEqual(['бросок', 'выпало', 'число поля', 'порог', 'успех', 'степени']);
     expect(names[0]!.title).toContain('как у шага «Бросок»');
-    expect(names[5]!.title).toContain('«Степени числом»');
+    expect(names[5]!.title).toContain('«Насколько хорошо вышло»');
   });
 });
 
@@ -176,5 +240,39 @@ describe('«Броски» без бросков', () => {
     expect(view.container.querySelector('.empty')).toBeTruthy();
     expect(view.container.textContent).toContain('Бросков с листа нет');
     expect(view.container.textContent).toContain('«+ бросок»');
+  });
+});
+
+describe('«Насколько хорошо вышло»: проба на образце', () => {
+  afterEach(cleanup);
+
+  it('Warhammer: таблица бросков считает степени и ступени правилом, у ступени — сколько бросков она поймала', () => {
+    const world = LITE_WORLDS.find(one => one.system.rolls?.proverka?.degrees)!;
+    const system = structuredClone(world.system) as System;
+    render(<RollsSection system={system} editSystem={change => change(system as never)} />);
+    openRows();
+    fireEvent.click([...document.body.querySelectorAll('button')].find(b => b.textContent?.includes('Проверка'))!);
+    openGrades();
+    const trial = part('Проверим');
+    const rows = [...trial.querySelectorAll('tbody tr')].map(tr => [...tr.querySelectorAll('td')].map(td => td.textContent));
+    expect(rows.map(one => one[0])).toEqual(['3', '12', '23', '44', '52', '97', '99']);
+    expect(rows[0]![2]).toMatch(/успех/i);
+    expect(rows[6]![2]).toMatch(/провал/i);
+    const caught = [...part('Ступени').querySelectorAll('.roll-degree__caught')].map(one => one.textContent);
+    expect(caught).toHaveLength((system.rolls!.proverka!.degrees as unknown[]).length);
+    expect(caught.some(one => one === 'не ловит')).toBe(true);
+    expect(caught.filter(one => one !== 'не ловит').every(one => / из 7$/.test(one ?? ''))).toBe(true);
+  });
+  it('Warhammer: «Что отдаёт эффектам» — пройден словом, степени числом, ступень названием, а не одна сводка в трёх строках', () => {
+    const world = LITE_WORLDS.find(one => one.system.rolls?.proverka?.degrees)!;
+    const system = structuredClone(world.system) as System;
+    render(<RollsSection system={system} editSystem={change => change(system as never)} />);
+    openRows();
+    fireEvent.click([...document.body.querySelectorAll('button')].find(b => b.textContent?.includes('Проверка'))!);
+    const out = document.body.querySelector<HTMLElement>('.roll-trial__out')!;
+    const cell = (label: string) => [...out.querySelectorAll('tr')].find(tr => tr.querySelector('td')?.textContent === label)!.querySelectorAll('td')[1]!.textContent;
+    expect(cell('пройден')).toMatch(/^(да|нет)$/);
+    expect(cell('степени')).toMatch(/^-?\d+$/);
+    expect(cell('ступень')).not.toMatch(/степеней|·/);
   });
 });

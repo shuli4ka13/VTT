@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useWorld } from '../store/world.ts';
-import type { ConstructorTab } from '../store/world.ts';
+import type { ConstructorTab, WorkMode } from '../store/world.ts';
 import { useGuide } from '../store/guide.ts';
 import { useFormulaBar } from '../store/formula-bar.ts';
 import { Button, Card, CardHead, Drawer, Fold, Verdict } from '../ui/primitives.tsx';
 import { TABS } from '../words.ts';
-import { lessonsNow, lessonOf } from './lessons/index.ts';
+import { lessonsNow, lessonOf, modeOf } from './lessons/index.ts';
 import { findAnchor, firstOf, foldOf, openedDialog } from './anchor.ts';
 import { Spot } from './spot.tsx';
 import type { Box } from './spot.tsx';
@@ -38,7 +38,7 @@ export const moveOf = (step: Step, view: View): Move | undefined => movesOf(step
 export const viewNow = (): View => {
   const state = useWorld.getState();
   return {
-    system: state.system, tab: state.activeTab, effect: state.activeEffectId, record: state.activeRecordKind, sheetKind: state.activeSheetKind,
+    system: state.system, compendium: state.compendium, tab: state.activeTab, effect: state.activeEffectId, record: state.activeRecordKind, entry: state.activeRecordId, sheetKind: state.activeSheetKind,
     block: state.activeBlock, field: state.activeFieldTag, opened: (name: string) => openedDialog(name),
     bar: useFormulaBar.getState().target?.value ?? null,
   };
@@ -72,6 +72,8 @@ function useDomTick(): number {
 
 export function useView(): View {
   const system = useWorld(s => s.system);
+  const compendium = useWorld(s => s.compendium);
+  const entry = useWorld(s => s.activeRecordId);
   const tab = useWorld(s => s.activeTab);
   const effect = useWorld(s => s.activeEffectId);
   const record = useWorld(s => s.activeRecordKind);
@@ -79,8 +81,8 @@ export function useView(): View {
   const block = useWorld(s => s.activeBlock);
   const field = useWorld(s => s.activeFieldTag);
   const bar = useFormulaBar(s => s.target?.value ?? null);
-  return useMemo(() => ({ system, tab, effect, record, sheetKind, block, field, opened: (name: string) => openedDialog(name), bar }),
-    [system, tab, effect, record, sheetKind, block, field, bar]);
+  return useMemo(() => ({ system, compendium, tab, effect, record, entry, sheetKind, block, field, opened: (name: string) => openedDialog(name), bar }),
+    [system, compendium, tab, effect, record, entry, sheetKind, block, field, bar]);
 }
 
 const safeDone = (step: Step | undefined, view: View): boolean => {
@@ -88,20 +90,22 @@ const safeDone = (step: Step | undefined, view: View): boolean => {
   try { return step.done(view); } catch { return false; }
 };
 
-export function GuideLayer() {
+export function GuideLayer({ mode = 'system' }: { mode?: WorkMode }) {
   const t = useT('guide');
   const id = useGuide(s => s.lesson);
   const note = useGuide(s => s.note);
   const dismiss = useGuide(s => s.dismiss);
   const run = useGuide(s => s.run);
   const finished = useGuide(s => s.finished);
-  const lesson = lessonOf(id);
+  const found = lessonOf(id);
+  const lesson = found && modeOf(found) === mode ? found : undefined;
+  if (id && !lesson) return null;
   if (lesson) return <LessonCard key={`${lesson.id}:${run}`} />;
   if (finished && lessonOf(finished)) return <FinishCard id={finished} />;
   if (!note) return null;
   return (
     <div className="guide">
-      <Verdict tone="warn" action={<Button size="sm" variant="ghost" onClick={dismiss}>{t('ok')}</Button>}>{note}</Verdict>
+      <Verdict tone="warn" action={<Button size="sm" onClick={dismiss}>{t('ok')}</Button>}>{note}</Verdict>
     </div>
   );
 }
@@ -128,7 +132,8 @@ const resultOf = (step: Step, view: View): string => {
 };
 
 export const nextLesson = (id: string): Lesson | undefined => {
-  const list = lessonsNow();
+  const lesson = lessonOf(id);
+  const list = lesson ? lessonsNow(modeOf(lesson)) : [];
   const at = list.findIndex(one => one.id === id);
   return at < 0 ? undefined : list[at + 1];
 };
@@ -149,7 +154,7 @@ function FinishCard({ id }: { id: string }) {
         <div className="guide__actions">
           {next ? <Button size="sm" variant="primary" onClick={() => void useGuide.getState().start(next.id)}>{t('finish.next', { title: next.title })}</Button> : null}
           <span className="spacer" />
-          <Button size="sm" variant={next ? 'ghost' : 'primary'} onClick={() => useGuide.getState().closeFinish()}>{t('finish.close')}</Button>
+          <Button size="sm" variant={next ? undefined : 'primary'} onClick={() => useGuide.getState().closeFinish()}>{t('finish.close')}</Button>
         </div>
       </Card>
     </div>
@@ -233,31 +238,36 @@ function LessonCard() {
         ) : (
           <Card className="guide__card">
             <CardHead title={lesson.title} sub={`${where} · ${place.title}`}
-              actions={<Button size="sm" variant="ghost" title={t('card.foldTitle')} onClick={() => fold(true)}>{t('common:collapse')}</Button>} />
+              actions={<Button size="sm" title={t('card.foldTitle')} onClick={() => fold(true)}>{t('common:collapse')}</Button>} />
+            <div className="guide__progress" aria-hidden><span className="guide__progress-bar" style={{ width: `${Math.round(((index + 1) / lesson.steps.length) * 100)}%` }} /></div>
             {step.lead ? <p className="guide__lead">{step.lead}</p> : null}
             {index === 0 && lesson.start ? <p className="guide__lead">{t('card.start', { text: lesson.start })}</p> : null}
-            {point.prompt ? <p className="guide__prompt">{point.prompt}</p> : null}
-            <p className="guide__say">{step.alone ? <b>{t('card.alone')}</b> : null}{step.say}</p>
-            {step.alone && step.goal ? <p className="guide__goal"><b>{t('card.goal')}</b>{step.goal}</p> : null}
-            {said.length > 1 ? (
-              <ol className="guide__moves">
-                {said.map((text, at) => (
-                  <li key={at} className={at < move || done || success ? 'guide__move guide__move--done' : at === move ? 'guide__move guide__move--now' : 'guide__move'}>{text}</li>
-                ))}
-              </ol>
-            ) : null}
+            {point.prompt || said.length > 1 ? (
+              <div className="guide__task">
+                {point.prompt ? <p className="guide__prompt">{point.prompt}</p> : null}
+                <p className="guide__say">{step.alone ? <b>{t('card.alone')}</b> : null}{step.say}</p>
+                {said.length > 1 ? (
+                  <ol className="guide__moves">
+                    {said.map((text, at) => (
+                      <li key={at} className={at < move || done || success ? 'guide__move guide__move--done' : at === move ? 'guide__move guide__move--now' : 'guide__move'}>{text}</li>
+                    ))}
+                  </ol>
+                ) : null}
+              </div>
+            ) : <p className="guide__say">{step.alone ? <b>{t('card.alone')}</b> : null}{step.say}</p>}
+            {step.goal ? <p className="guide__goal"><b>{t('card.goal')}</b>{step.goal}</p> : null}
             {success || already ? <Verdict tone="ok">{already ? t('result.already', { result: resultOf(step, view) }) : resultOf(step, view)}</Verdict> : null}
             {trap ? <Verdict tone="warn">{trap}</Verdict> : null}
             {sum ? <p className="guide__sum">{t('card.sum', { title: place.title, sum })}</p> : null}
             {hint ? <Fold key={hint} title={step.alone ? t('card.hintAlone') : t('card.hintStuck')}><p className="guide__hint">{hint}</p></Fold> : null}
             {note ? <Verdict tone="bad">{note}</Verdict> : null}
             <div className="guide__actions">
-              <Button size="sm" variant="ghost" disabled={index === 0} onClick={() => go(index - 1)}>{t('card.back')}</Button>
-              {free ? <Button size="sm" variant="primary" onClick={next}>{last ? t('card.end') : t('card.next')}</Button> : null}
+              <Button size="sm" disabled={index === 0} onClick={() => go(index - 1)}>{t('card.back')}</Button>
+              <Button size="sm" title={t('card.exitTitle')} onClick={() => void exit()}>{t('card.exit')}</Button>
               <span className="spacer" />
-              <Button size="sm" variant="ghost" title={t('card.keepTitle')} onClick={() => void keep()}>{t('card.keep')}</Button>
-              <Button size="sm" variant="ghost" title={t('card.exitTitle')} onClick={() => void exit()}>{t('card.exit')}</Button>
+              {free ? <Button size="sm" variant="primary" onClick={next}>{last ? t('card.end') : t('card.next')}</Button> : null}
             </div>
+            {lesson.mode ? null : <button type="button" className="guide__keep linkish" title={t('card.keepTitle')} onClick={() => void keep()}>{t('card.keep')}</button>}
           </Card>
         )}
       </div>
@@ -265,7 +275,7 @@ function LessonCard() {
   );
 }
 
-export function GuideButton() {
+export function GuideButton({ mode = 'system' }: { mode?: WorkMode }) {
   const t = useT('guide');
   const id = useGuide(s => s.lesson);
   const folded = useGuide(s => s.folded);
@@ -273,7 +283,8 @@ export function GuideButton() {
   const started = useGuide(s => s.started);
   const note = useGuide(s => s.note);
   const [open, setOpen] = useState(false);
-  const running = lessonOf(id);
+  const found = lessonOf(id);
+  const running = found && modeOf(found) === mode ? found : undefined;
 
   const begin = async (lesson: string, again: boolean) => {
     if (await useGuide.getState().start(lesson, again)) setOpen(false);
@@ -281,22 +292,22 @@ export function GuideButton() {
 
   return (
     <>
-      <Button size="sm" title={running ? t('button.runningTitle') : t('button.title')}
+      <Button title={running ? t('button.runningTitle') : t('button.title')}
         onClick={() => (running ? useGuide.getState().fold(!folded) : setOpen(true))}>
         {running ? t('button.running', { title: running.title }) : t('button.label')}
       </Button>
-      <Drawer open={open} title={t('drawer.title')} sub={t('drawer.sub')}
+      <Drawer open={open} title={t('drawer.title')} sub={mode === 'compendium' ? t('drawer.subBook') : t('drawer.sub')}
         onClose={() => setOpen(false)}>
         <div className="stack">
           {note && !running ? <Verdict tone="bad">{note}</Verdict> : null}
-          {lessonsNow().map(lesson => {
+          {lessonsNow(mode).map(lesson => {
             const was = passed.includes(lesson.id);
             const from = started[lesson.id];
             const actions = from === undefined
-              ? <Button size="sm" variant={was ? 'ghost' : 'primary'} onClick={() => void begin(lesson.id, false)}>{was ? t('drawer.again') : t('drawer.begin')}</Button>
+              ? <Button size="sm" variant={was ? undefined : 'primary'} onClick={() => void begin(lesson.id, false)}>{was ? t('drawer.again') : t('drawer.begin')}</Button>
               : <>
                 <Button size="sm" variant="primary" onClick={() => void begin(lesson.id, false)}>{t('drawer.resume')}</Button>
-                <Button size="sm" variant="ghost" onClick={() => void begin(lesson.id, true)}>{t('drawer.restart')}</Button>
+                <Button size="sm" onClick={() => void begin(lesson.id, true)}>{t('drawer.restart')}</Button>
               </>;
             const tags = <>
               {was ? <span className="tag tag--done guide-lesson__tag">{t('drawer.passed')}</span> : null}

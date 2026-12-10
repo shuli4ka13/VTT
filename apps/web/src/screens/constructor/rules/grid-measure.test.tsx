@@ -15,18 +15,19 @@ describe('поле боя и дистанция', () => {
   const editSystem = (change: (draft: System) => void) => useWorld.getState().editSystem(change);
   const Section = () => <CombatSection system={useWorld(s => s.system)} editSystem={editSystem} />;
 
-  it('галочка «Есть поле с клетками» пишет сетку, диагональ по умолчанию не пишется, снятая убирает сетку', () => {
+  it('галочка «Поле с клетками» пишет сетку, диагональ по умолчанию не пишется, снятая убирает сетку', () => {
     render(<Section />);
-    const check = screen.getByLabelText('Есть поле с клетками');
+    const check = screen.getByLabelText('Поле с клетками');
     fireEvent.click(check);
     expect(useWorld.getState().system.grid).toEqual({ step: 1 });
     fireEvent.change(screen.getByPlaceholderText('м'), { target: { value: 'фт' } });
-    const diagonal = screen.getByDisplayValue('как одна клетка');
-    pickCombo(diagonal, 'line');
+    expect(screen.getByRole('button', { name: 'как прямая' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'честная' }));
     expect(useWorld.getState().system.grid).toEqual({ step: 1, unit: 'фт', diagonal: 'line' });
-    pickCombo(screen.getByDisplayValue('по прямой'), 'one');
+    expect(screen.getByText(/три клетки по диагонали — 5 фт/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'как прямая' }));
     expect(useWorld.getState().system.grid).toEqual({ step: 1, unit: 'фт' });
-    fireEvent.click(screen.getByLabelText('Есть поле с клетками'));
+    fireEvent.click(screen.getByLabelText('Поле с клетками'));
     expect(useWorld.getState().system.grid).toBeUndefined();
   });
 
@@ -52,12 +53,23 @@ describe('поле боя и дистанция', () => {
     const view = () => <ParamsEditor id="shot" effect={effect} system={system} onEdit={change => change(effect)} />;
     const mounted = render(view());
     fireEvent.click(document.querySelector('.param-line__name')!);
-    fireEvent.click(screen.getByText('ещё'));
+    fireEvent.click(screen.getByText('Все настройки'));
     const check = screen.getByLabelText('«Метры» — заполнять дистанцией до цели');
     fireEvent.click(check);
     expect((effect.params![0] as { measure?: boolean }).measure).toBe(true);
     mounted.rerender(view());
     fireEvent.click(screen.getByLabelText('«Метры» — заполнять дистанцией до цели'));
     expect('measure' in effect.params![0]!).toBe(false);
+  });
+
+  it('у спрашиваемого входа да/нет — галочка «заполнять по полю — вплотную к цели» пишет меру', () => {
+    const effect = { label: 'Удар', params: [{ key: 'рядом', label: 'Вплотную', kind: 'boolean', ask: { by: 'actor' } }] } as unknown as Effect;
+    const system = { tables: {}, effects: { hit: effect }, constants: {} } as unknown as System;
+    render(<ParamsEditor id="hit" effect={effect} system={system} onEdit={change => change(effect)} />);
+    fireEvent.click(document.querySelector('.param-line__name')!);
+    fireEvent.click(screen.getByText('Все настройки'));
+    expect(screen.getByText('Заполнять по полю — вплотную к цели')).toBeTruthy();
+    fireEvent.click(screen.getByLabelText('«Вплотную» — заполнять по полю'));
+    expect((effect.params![0] as { measure?: boolean }).measure).toBe(true);
   });
 });

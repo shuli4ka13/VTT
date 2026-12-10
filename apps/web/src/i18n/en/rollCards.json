@@ -1,4 +1,21 @@
 {
+  "body": {
+    "what": "What is rolled",
+    "seg": {
+      "field": "sheet field",
+      "die": "die"
+    },
+    "addend": "Add",
+    "check": {
+      "value": "What",
+      "sign": "Success if",
+      "versus": "Threshold",
+      "versusHint": "a formula: “Body armor + 2” works, or one with “if”",
+      "outcome": "Outcome",
+      "plain": "success / failure",
+      "steps": "by degrees"
+    }
+  },
   "what": {
     "group": {
       "byInput": "By effect input",
@@ -126,6 +143,7 @@
   },
   "formula": {
     "label": "Formula",
+    "hint": "a number, a sheet field or a step result — all picked from the suggestions",
     "where": "number · how much",
     "placeholder": "start typing a name"
   },
@@ -152,9 +170,13 @@
     "fork": "branch: {{variants}}",
     "forked": "this step’s branch already goes by “{{name}}”",
     "renameTitle": "this is what the step result is called in formulas — click to rename",
-    "name": "result…",
+    "name": "name in formulas…",
+    "tip": "open a formula field — the result will be inserted into it",
+    "tipUnnamed": "name the step first",
+    "tipUnseen": "the open field cannot see this step: it stands below or in another branch",
     "lockedTitle": "this is what the step result is called in formulas; steps below already refer to this name, so it cannot be renamed",
-    "nameTitle": "this is what the roll result is called in formulas, and its parts after a dot"
+    "nameTitle": "this is what the roll result is called in formulas, and its parts after a dot",
+    "caption": "what it passes on — click to insert into a formula"
   },
   "success": {
     "atLeast": "at least the threshold",
@@ -200,7 +222,6 @@
     }
   },
   "field": {
-    "if": "Condition",
     "check": "Check"
   },
   "inside": "the roll “{{name}}” stands inside a formula: “success on the die”, threshold shift and recalculation of “against” edits for each target do not apply to such a comparison",
@@ -229,13 +250,6 @@
   "against": {
     "many": "“against” edits do not apply to this comparison: the threshold names more than one sheet",
     "one": "“against” edits on this comparison — against: {{name}}"
-  },
-  "more": {
-    "degrees": "outcome by margins",
-    "succeedOn": "success from {{said}} on the die",
-    "failIf": "has a failure condition",
-    "passWith": "success with margin",
-    "failOn": "failure up to {{said}}"
   },
   "contest": {
     "rolls": "{{who}} rolls {{what}}",

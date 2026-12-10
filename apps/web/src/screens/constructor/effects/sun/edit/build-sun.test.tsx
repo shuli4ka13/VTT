@@ -2,29 +2,35 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { render, cleanup } from '@testing-library/react';
 import { writeFileSync } from 'node:fs';
-import { SAMPLE_WORLDS } from '@vtt/engine/samples';
+import { PLAYABLE_WORLDS } from '@vtt/engine/samples';
 import type { System, Effect } from '@vtt/schema';
 import { useWorld } from '../../../../../store/world.ts';
 import { useEffectView } from '../../../../../store/effect-view.ts';
 import { useEffectUndo } from '../../../../../store/effect-undo.ts';
+import { useOpened } from '../../../../../store/opened.ts';
 import { openAll } from '../../../../../testing/render-open.tsx';
 import { within, stepCard, askWith } from '../../../../../testing/cards.ts';
 import { folded } from '../../../../../testing/folded.ts';
 import { rays, add, inPanel, inStep, panel, pickCenter, pickHandler, pickRay, outside, where, headIn, stepRoot, showBubbles, up, down, removeStep } from '../../../../../testing/sun-build.ts';
 import { EffectsTab } from '../../effects-tab.tsx';
 
-const worldOf = (id: string) => SAMPLE_WORLDS.find(w => w.system.id === id)!;
+const worldOf = (id: string) => PLAYABLE_WORLDS.find(w => w.system.id === id)!;
 
 const start = (systemId: string, without: string[]): Effect[] => {
   const world = structuredClone(worldOf(systemId));
   const goal = without.map(id => world.system.effects[id]!);
-  for (const id of without) delete world.system.effects[id];
+  for (const id of without) {
+    delete world.system.effects[id];
+    delete world.compendium.effects?.[id];
+    for (const record of world.compendium.records ?? []) delete record.effects?.[id];
+  }
   useWorld.setState(state => ({
     ...state, system: world.system as System, compendium: world.compendium,
     activeEffectId: null, activeFieldTag: null, activeRecordKind: null, activeSheetKind: null,
   }));
   useEffectView.setState({ view: 'form', trail: [] });
   useEffectUndo.setState({ stacks: {} });
+  useOpened.setState({ opened: {} });
   render(<EffectsTab />);
   openAll();
   return goal;
@@ -37,10 +43,10 @@ const dump = (what: unknown) => {
 };
 
 const nameStep = (card: HTMLElement, name: string): void => {
-  const title = (card.querySelector('.step-fold, .card__head')?.textContent ?? '').replace(/^[▾▸]\s*/, '').split('·')[0]!.trim();
-  const own = card.querySelector<HTMLElement>('.number-line input.input');
+  const title = (card.querySelector('.step-fold, .card__head, .step-row__title')?.textContent ?? '').replace(/^[▾▸]\s*/, '').split('·')[0]!.trim();
+  const own = card.querySelector<HTMLElement>('.body-name input.input');
   if (own) { within(card).type(own, name); return; }
-  within(card).click(/^(имя в формулах|результат)/);
+  within(card).clickName();
   const fresh = stepCard(new RegExp(`^${title} · `), stepRoot());
   within(fresh).type(fresh.querySelector<HTMLElement>('.step-name input')!, name);
 };
@@ -48,12 +54,14 @@ const nameStep = (card: HTMLElement, name: string): void => {
 const head = (ui: ReturnType<typeof within>, id: string, goal: Effect, buttons: string[] = ['+ кнопкой']) => {
   for (const one of buttons) ui.click(one);
   showBubbles();
+  pickCenter();
   inPanel().type(document.querySelector<HTMLInputElement>('input[placeholder="как зовётся эффект"]')!, goal.label!);
   if (!inPanel().has('имя в формулах…') && inPanel().has('свойства')) inPanel().click('свойства');
   inPanel().click('имя в формулах…');
   inPanel().type(panel().querySelector<HTMLElement>('.step-name input')!, id);
   if (goal.group) inPanel().select('Папка', goal.group);
   inPanel().type('Описание', goal.description!);
+  if (goal.icon) inPanel().type('Значок', goal.icon);
 };
 
 const textOf = (el: Element): string => (el.textContent ?? '').replace(/\s+/g, ' ').trim();
@@ -77,7 +85,7 @@ const here = (): HTMLElement => stepCard(/^\d+ · /, stepRoot());
 const built0 = (id: string): Effect => useWorld.getState().system.effects[id]!;
 
 const param = (id: string, row: number, label: string, kind: string, key: string, more: { from?: string; optional?: boolean; value?: string; role?: string; main?: boolean } = {}) => {
-  if (row >= (built0(id).params ?? []).length) ui().click((built0(id).params ?? []).length ? '+ ещё одно' : '+ вход');
+  if (row >= (built0(id).params ?? []).length) ui().click('+ вход');
   if (ui().has('ещё')) ui().click('ещё');
   ui().type(ui().cell('Название', row), label);
   ui().select(ui().cell('Вид', row), kind);
@@ -108,8 +116,8 @@ const returns = (effectId: string, rows: readonly (readonly [string, string, str
 };
 
 const stage = (at: number, one: { label: string; atLeast?: number; round?: string; mul?: string }) => {
-  if (!panel().querySelectorAll('[data-stage]')[at]) ui().click('+ этап');
-  const row = () => panel().querySelectorAll<HTMLElement>('[data-stage]')[at]!;
+  if (!document.querySelectorAll('[data-stage]')[at]) within(document).click('+ этап');
+  const row = () => document.querySelectorAll<HTMLElement>('[data-stage]')[at]!;
   within(row()).type(row().querySelector<HTMLElement>('input.input')!, one.label);
   const combos = () => [...row().querySelectorAll<HTMLElement>('[role="combobox"]')];
   if (one.mul) within(row()).select(combos()[2]!, one.mul);
@@ -179,10 +187,12 @@ describe('эффекты пресетов собираются в пузырях
     ui().select(ui().cell('Если не передали', 5), 'value');
     ui().type(ui().cell('Если не передали', 5), '1');
     ui().select(ui().cell('Если не передали', 12), 'value');
-    ui().select(ui().cell('Если не передали', 12).querySelectorAll('[role="combobox"]')[1]!, 'cost_attack');
+    ui().select(ui().cell('Если не передали', 12).querySelectorAll('[role="combobox"]')[0]!, 'cost_attack');
     ui().select(ui().cell('Если не передали', 11), 'empty');
     ui().select(ui().cell('Если не передали', 10), 'actor');
     ui().type(ui().cell('Подсказка за столом', 10), goal!.params!.find(one => one.key === 'vplotnuyu')!.ask!.hint!);
+    ui().check('«Вплотную» — заполнять по полю');
+    ui().formula(ui().cell('Сколько целей', 1), '1');
     ui().select(ui().cell('Если не передали', 9), 'value');
     ui().type(ui().cell('Если не передали', 9), 'blizhniy');
     ui().select(ui().cell('Если не передали', 8), 'empty');
@@ -216,7 +226,7 @@ describe('эффекты пресетов собираются в пузырях
     guard('=не @в_дальности');
     add('стоп');
     softStop('цель вне дальности');
-    outside(4);
+    outside(/^если /);
     add('Бросок атаки', 'call');
     within(here()).formula(within(here()).arg('Бонус атаки'), '@attack_with');
     within(here()).formula(within(here()).arg('Способ атаки'), '@дальность');
@@ -234,7 +244,7 @@ describe('эффекты пресетов собираются в пузырях
       within(outcome()).select(within(outcome()).cell('Откуда', at), `Бросок атаки — ${said}`);
       within(outcome()).type(within(outcome()).cell('Как назвать «нет»', at), no);
     });
-    pickRay(7);
+    pickRay(6);
     guard('Бросок атаки — попал');
     add('бросок');
     within(here()).select('Кто бросает', '@deystvuyuschiy');
@@ -242,7 +252,6 @@ describe('эффекты пресетов собираются в пузырях
     within(here()).formula('Своя кость', '@damage_dice');
     within(here()).click('+ сколько раз');
     within(here()).formula('Сколько раз', '@dice');
-    within(here()).click('+ прибавка');
     within(here()).formula('Прибавка', '@damage_with');
     marks(here(), 'uron', 'oruzhie', '=@dalnost', '=@svoystva', '=if(@бросок.krit, "krit", "")');
     nameStep(here(), 'урон');
@@ -287,6 +296,24 @@ describe('эффекты пресетов собираются в пузырях
     });
     dump({ got: built('shield'), goal });
     expect(built('shield')).toEqual(folded(goal));
+  });
+
+  it('D&D «Недееспособен» (incapacitated): «при наложении» из палитры, шаг «Снять» и его правка в панели', { timeout: 120000 }, () => {
+    const [goal] = start('dnd5e', ['incapacitated']);
+    head(within(), 'incapacitated', goal!, ['+ висит']);
+    const bubbleAt = (key: string) => document.querySelector<HTMLElement>(`.sun-canvas [data-bubble="${key}"]`)!;
+    within(panel()).select('Сколько висит', 'permanent');
+    within(panel()).select('Если наложить второй раз', 'refresh');
+    add('при наложении', 'hook');
+    expect(bubbleAt('attach:when')).toBeTruthy();
+    add('изменение');
+    const card = () => stepCard(/^\d+ · /, stepRoot());
+    within(card()).click('состояние');
+    within(card()).select('Что делаем', 'remove');
+    within(card()).select('Какое', 'concentration');
+    within(card()).formula('С кого', '@holder');
+    dump({ got: built('incapacitated'), goal });
+    expect(built('incapacitated')).toEqual(folded(goal));
   });
 
   it('порядок и удаление: «↓», «↑» и «Удалить шаг» правят данные так же, как в форме', { timeout: 60000 }, () => {

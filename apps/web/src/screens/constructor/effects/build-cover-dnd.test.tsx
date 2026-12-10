@@ -2,21 +2,25 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { render, cleanup, fireEvent, act } from '@testing-library/react';
 import { writeFileSync } from 'node:fs';
-import { SAMPLE_WORLDS } from '@vtt/engine/samples';
+import { PLAYABLE_WORLDS } from '@vtt/engine/samples';
 import type { System, Effect } from '@vtt/schema';
 import { useWorld } from '../../../store/world.ts';
 import { openAll } from '../../../testing/render-open.tsx';
-import { within, askWith, stepCard, block, blocks, headOf, addArm, addToArm, callIf, outcomeIf, armWord, dragParamBefore } from '../../../testing/cards.ts';
+import { within, addCost, askWith, stepCard, block, blocks, headOf, addArm, addToArm, callIf, outcomeIf, armWord, dragParamBefore } from '../../../testing/cards.ts';
 import { EffectsTab } from './effects-tab.tsx';
 import { compile, printFormula } from '@vtt/engine';
 import { folded } from '../../../testing/folded.ts';
 
-const worldOf = (id: string) => SAMPLE_WORLDS.find(w => w.system.id === id)!;
+const worldOf = (id: string) => PLAYABLE_WORLDS.find(w => w.system.id === id)!;
 
 const start = (systemId: string, without: string[]): Effect[] => {
   const world = structuredClone(worldOf(systemId));
   const goal = without.map(id => world.system.effects[id]!);
-  for (const id of without) delete world.system.effects[id];
+  for (const id of without) {
+    delete world.system.effects[id];
+    delete world.compendium.effects?.[id];
+    for (const record of world.compendium.records ?? []) delete record.effects?.[id];
+  }
   useWorld.setState(state => ({
     ...state, system: world.system as System, compendium: world.compendium,
     activeEffectId: null, activeFieldTag: null, activeRecordKind: null, activeSheetKind: null,
@@ -29,10 +33,10 @@ const start = (systemId: string, without: string[]): Effect[] => {
 const textOf = (el: Element): string => (el.textContent ?? '').replace(/\s+/g, ' ').trim();
 
 const nameStep = (card: HTMLElement, name: string): void => {
-  const title = (card.querySelector('.step-fold, .card__head')?.textContent ?? '').replace(/^[▾▸]\s*/, '').split('·')[0]!.trim();
-  const own = card.querySelector<HTMLElement>('.number-line input.input');
+  const title = (card.querySelector('.step-fold, .card__head, .step-row__title')?.textContent ?? '').replace(/^[▾▸]\s*/, '').split('·')[0]!.trim();
+  const own = card.querySelector<HTMLElement>('.body-name input.input');
   if (own) { within(card).type(own, name); return; }
-  within(card).click(/^(имя в формулах|результат)/);
+  within(card).clickName();
   const fresh = stepCard(new RegExp(`^${title} · `), card.parentElement ?? document);
   within(fresh).type(fresh.querySelector<HTMLElement>('.step-name input')!, name);
 };
@@ -73,6 +77,8 @@ const fresh = (button: string | string[], label: string, key: string, block: str
   ui.type(document.querySelector<HTMLElement>('.step-name input')!, key);
   if (block) ui.select('Папка', block);
   ui.type('Описание', description);
+  const icon = worldOf('dnd5e').system.effects[key]?.icon;
+  if (icon) ui.type('Значок', icon);
   if (note) ui.type('Заметка автора', note);
   return ui;
 };
@@ -220,7 +226,7 @@ describe('эффекты D&D собираются в конструкторе р
       within(handlerHead(n)).when(`=${rule}`);
       askWith(within(handlerHead(n)), { question: goal!.on![index]!.confirm!.question! });
 
-      within().select(at().querySelector<HTMLElement>('.add-cost [role="combobox"]')!, 'cost_once');
+      addCost('cost_once', at());
       let card = stepCard(/^1 · /, at());
       within(card).formula(within(card).arg('Лист'), '@holder');
       within(card).formula(within(card).arg('Источник'), '@holder');
@@ -254,7 +260,7 @@ describe('эффекты D&D собираются в конструкторе р
     const ui = fresh(['+ кнопкой', '+ для каждого из списка'], goal!.label!, 'spell_auto', 'zaklinaniya', goal!.description!);
     ui.select('Метки', 'volshebnaya_strela');
     const param = (row: number, label: string, kind: string, from?: string) => {
-      if (row >= (built('spell_auto')!.params ?? []).length) ui.click('+ ещё одно');
+      if (row >= (built('spell_auto')!.params ?? []).length) ui.click('+ вход');
       ui.type(ui.cell('Название', row), label);
       ui.select(ui.cell('Вид', row), kind);
       if (from) ui.select(ui.cell('Таблица', row), from);
@@ -287,7 +293,6 @@ describe('эффекты D&D собираются в конструкторе р
     within(card).select('Кто бросает', '');
     within(card).select('Что бросает', 'own-die');
     within(card).formula('Своя кость', '@кость_урона');
-    within(card).click('+ прибавка');
     within(card).formula('Прибавка', '@прибавка_к_кости_стрелы');
     nameStep(stepCard(/^2 · /), 'общий бросок');
     within(stepCard(/^2 · /)).click('↑');
@@ -303,13 +308,12 @@ describe('эффекты D&D собираются в конструкторе р
     within(card).select('Кто бросает', '@deystvuyuschiy');
     within(card).select('Что бросает', 'own-die');
     within(card).formula('Своя кость', '@кость_урона');
-    within(card).click('+ прибавка');
     within(card).formula('Прибавка', '@прибавка_к_кости_стрелы');
     marks(stepCard(/^4 · /), 'uron', 'zaklinanie');
     nameStep(stepCard(/^4 · /), 'стрела');
     addToArm(block(flow), 1, 'change');
     damage(() => stepCard(/^5 · /), '@стрела.total');
-    ui.select(document.querySelector<HTMLElement>('.add-cost [role="combobox"]')!, 'cost_spell');
+    addCost('cost_spell');
     card = stepCard(/^1 · /);
     for (const [name, text] of [['Лист', '@кто_действует'], ['Источник', '@кто_действует'], ['Круг заклинания', '@круг_заклинания'], ['Каким кругом', '@каким_кругом']] as const) {
       within(card).formula(within(card).arg(name), text);
@@ -461,7 +465,7 @@ describe('эффекты D&D собираются в конструкторе р
       askWith(within(handlerHead(n)), { question: goal!.on![index]!.confirm!.question! });
       if (goal!.on![index]!.manual) within(handlerHead(n)).check('Можно кнопкой');
 
-      ui.select(at().querySelector<HTMLElement>('.add-cost [role="combobox"]')!, 'cost_reaction');
+      addCost('cost_reaction', at());
       let card = stepCard(/^1 · /, at());
       within(card).formula(within(card).arg('Лист'), '@holder');
       within(card).formula(within(card).arg('Источник'), '@holder');
@@ -523,7 +527,7 @@ describe('эффекты D&D собираются в конструкторе р
     const roll = stepCard(/^2 · Бросок/);
     const chip = within(roll).field('Кто бросает');
     expect(chip.querySelector<HTMLInputElement>('[role="combobox"]')!.value).toBe('Кто действует');
-    expect(roll.querySelector('.number-line__formula')!.firstElementChild).toBe(chip);
+    expect(roll.querySelector('.body-row')).toBe(chip);
     expect(roll.textContent).not.toContain('Против кого');
     expect(within(roll).field('Ещё метки')).toBeTruthy();
     expect(useWorld.getState().system.effects.hide!.steps![0]).not.toHaveProperty('against');
@@ -540,7 +544,7 @@ describe('общие эффекты D&D собираются руками: ци�
   };
 
   const param = (ui: ReturnType<typeof within>, id: string, row: number, label: string, kind: string, key: string, more: { ask?: string; main?: boolean; role?: string } = {}) => {
-    if (row >= (built(id)!.params ?? []).length) ui.click((built(id)!.params ?? []).length ? '+ ещё одно' : '+ вход');
+    if (row >= (built(id)!.params ?? []).length) ui.click('+ вход');
     if (ui.has('ещё')) ui.click('ещё');
     ui.type(ui.cell('Название', row), label);
     ui.select(ui.cell('Вид', row), kind);
@@ -588,7 +592,9 @@ describe('общие эффекты D&D собираются руками: ци�
     ui.click('+ для каждого из списка');
     rows(document, 'resources', 'ресурс');
     const auto = [...document.querySelectorAll<HTMLElement>('.param-line')].find(line => (line.querySelector('.param-line__name')?.textContent ?? '') === 'Цели')!;
-    act(() => { fireEvent.click([...auto.querySelectorAll<HTMLElement>('button')].find(b => (b.textContent ?? '').trim() === '×')!); });
+    act(() => { fireEvent.click(auto); });
+    act(() => { fireEvent.click([...document.querySelectorAll<HTMLElement>('.popover button')].find(b => (b.textContent ?? '').trim() === 'Убрать вход')!); });
+    act(() => { fireEvent.click([...document.querySelectorAll<HTMLElement>('.popover button')].find(b => (b.textContent ?? '').trim() === 'точно убрать')!); });
     ui.click('+ если');
     within(headOf(block(0))).when('=не @short_only или @list.resurs.short');
     addToArm(block(0), 0, 'change');
@@ -597,7 +603,7 @@ describe('общие эффекты D&D собираются руками: ци�
     expect(built('restore_resources')).toEqual(folded(goal));
   });
 
-  it('D&D «Ресурсы классов после отдыха» (resources_rest): две подписки зовут «Вернуть ресурсы класса», у короткого отдыха «только короткого»', { timeout: 120000 }, () => {
+  it('D&D «Ресурсы классов после отдыха» (resources_rest): отдых стола и отдых кнопкой зовут «Вернуть ресурсы класса», у короткого отдыха «только короткого»', { timeout: 180000 }, () => {
     const [goal] = start('dnd5e', ['resources_rest']);
     const ui = fresh('+ висит', goal!.label!, 'resources_rest', goal!.group!, goal!.description!);
     ['short-rest', 'long-rest'].forEach((moment, index) => {
@@ -606,6 +612,21 @@ describe('общие эффекты D&D собираются руками: ци�
       if (index === 0) lifetime('permanent');
       within(handlerHead(n)).select('Что случилось', 'moment');
       within(handlerHead(n)).select('Когда', moment);
+      within(handlerAt(n)).click('+ изменение');
+      let card = stepCard(/^1 · /, handlerAt(n));
+      within(card).click('вызов');
+      card = stepCard(/^1 · /, handlerAt(n));
+      within(card).select('Какой эффект', 'restore_resources');
+      within(card).formula(within(card).arg('Лист'), '@holder');
+      if (index === 0) within(card).formula(within(card).arg('Только короткого отдыха'), 'true');
+    });
+    ['korotkiy_otdyh', 'dolgiy_otdyh'].forEach((tag, index) => {
+      const n = index + 3;
+      ui.click('+ когда');
+      within(handlerHead(n)).select('Что именно', tag);
+      within(handlerHead(n)).select('Когда именно', 'after');
+      within(handlerHead(n)).select('Кого касается', '@deystvuyuschiy == @holder');
+      within(handlerHead(n)).when('=@otdohnul');
       within(handlerAt(n)).click('+ изменение');
       let card = stepCard(/^1 · /, handlerAt(n));
       within(card).click('вызов');

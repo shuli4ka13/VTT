@@ -5,6 +5,7 @@ import { sheetChoices, callable } from '../../slots.tsx';
 import { useMemo, useState, type ReactNode } from 'react';
 import type { System, Step, SlotRef, ValueKind } from '@vtt/schema';
 import { Field, Segmented, Select, Button } from '../../../../ui/primitives.tsx';
+import { BodyRow, SegPick } from './body-parts.tsx';
 import type { CardGroup } from '../../cards.ts';
 import { retype } from '../../cards.ts';
 import { parseRollExpr, badFormula, exprText } from '../../roll-expr.ts';
@@ -235,17 +236,14 @@ function ChangeValue({ amount, apply, applyIndex, context, edit, withNumber, onC
         })}
       />
 
-      <Field label={t('change.how.label')}>
-        <Select<string>
+      <BodyRow label={t('change.how.label')}>
+        <SegPick<string>
           value={direction}
-          options={[['subtract', t('change.how.subtract')], ['add', t('change.how.add')], ['set', t('change.how.set')]]}
+          options={[{ key: 'add', label: t('change.how.add') }, { key: 'subtract', label: t('change.how.subtract') }, { key: 'set', label: t('change.how.set') }]}
           onChange={next => edit(applyIndex, step => { const d = step as Record<string, unknown>; if (next === 'subtract') delete d.direction; else d.direction = next; })}
         />
-      </Field>
-      <Field
-        label={t('change.amount.label')}
-        error={trouble}
-      >
+      </BodyRow>
+      <BodyRow label={t('change.amount.label')}>
         <FormulaField
           value={shown}
           system={context.system}
@@ -261,7 +259,8 @@ function ChangeValue({ amount, apply, applyIndex, context, edit, withNumber, onC
           onCommit={commit}
           onCancel={() => { setDraft(null); setTrouble(null); }}
         />
-      </Field>
+        {trouble ? <span className="field__error">{trouble}</span> : null}
+      </BodyRow>
     </>
   );
 }
@@ -327,7 +326,7 @@ export function ChangeBody({ group, context, edit, withNumber, system, onAddPara
         })}
       /> : (
         <div className="inline inline--tight step-retype">
-          <Button size="sm" variant="ghost" title={t('change.retype.title')} onClick={() => setRetyping(true)}>{t('change.retype.label')}</Button>
+          <Button size="sm" title={t('change.retype.title')} onClick={() => setRetyping(true)}>{t('change.retype.label')}</Button>
         </div>
       )}
 
@@ -355,28 +354,28 @@ export function ChangeBody({ group, context, edit, withNumber, system, onAddPara
               {t('change.kept')}
             </span>
           ) : null}
-          <Field label={t('change.do.label')}>
-            <Select
+          <BodyRow label={t('change.do.label')}>
+            <SegPick<string>
               value={String(step.mode ?? 'apply')}
-              options={[['apply', t('change.do.apply')], ['remove', t('change.do.remove')]] as const}
+              options={[{ key: 'apply', label: t('change.do.apply') }, { key: 'remove', label: t('change.do.remove') }]}
               onChange={next => edit(applyIndex, draft => {
                 const d = draft as any;
                 if (next === 'apply') { delete d.mode; delete d.where; delete d.one; delete d.by; } else { d.mode = next; delete d.unbound; }
               })}
             />
-          </Field>
+          </BodyRow>
           {String(step.mode ?? 'apply') === 'remove' ? (
-            <Field label={t('change.take.label')}>
-              <Select
+            <BodyRow label={t('change.take.label')}>
+              <SegPick<string>
                 value={step.by === 'tag' ? 'tag' : 'effect'}
-                options={[['effect', t('change.take.effect')], ['tag', t('change.take.tag')]] as const}
+                options={[{ key: 'effect', label: t('change.take.effect') }, { key: 'tag', label: t('change.take.tag') }]}
                 onChange={next => edit(applyIndex, draft => {
                   const d = draft as any;
                   delete d.effect; delete d.args;
                   if (next === 'tag') { d.by = 'tag'; delete d.where; } else delete d.by;
                 })}
               />
-            </Field>
+            </BodyRow>
           ) : null}
           {String(step.mode ?? 'apply') === 'remove' && step.by === 'tag' ? (
             <Field label={t('change.tag.label')} needed={!step.effect}>
@@ -430,23 +429,23 @@ export function ChangeBody({ group, context, edit, withNumber, system, onAddPara
                 where={t('change.drop.where')}
                 placeholder={t('change.drop.placeholder')}
               />}
-              <Field label={t('change.howMany.label')}>
-                <Select
+              <BodyRow label={t('change.howMany.label')}>
+                <SegPick<string>
                   value={step.one ? 'one' : 'all'}
-                  options={[['all', t('change.howMany.all')], ['one', t('change.howMany.one')]] as const}
+                  options={[{ key: 'all', label: t('change.howMany.all') }, { key: 'one', label: t('change.howMany.one') }]}
                   onChange={next => edit(applyIndex, draft => { const d = draft as any; if (next === 'one') d.one = true; else delete d.one; })}
                 />
-              </Field>
+              </BodyRow>
             </>
           ) : null}
           {String(step.mode ?? 'apply') === 'apply' && context.effect.bond && lane !== 'cost' && (context.effect.steps ?? []).includes(step) ? (
-            <Field label={t('change.anchor.label')} hint={t('change.anchor.hint')}>
-              <Select
+            <BodyRow label={t('change.anchor.label')} hint={t('change.anchor.hint')}>
+              <SegPick<string>
                 value={step.unbound ? 'stays' : 'falls'}
-                options={[['falls', t('change.anchor.falls')], ['stays', t('change.anchor.stays')]] as const}
+                options={[{ key: 'falls', label: t('change.anchor.falls') }, { key: 'stays', label: t('change.anchor.stays') }]}
                 onChange={next => edit(applyIndex, draft => { const d = draft as any; if (next === 'stays') d.unbound = true; else delete d.unbound; })}
               />
-            </Field>
+            </BodyRow>
           ) : null}
           <StatusArgs step={step} context={context} onArg={(key, next) => edit(applyIndex, draft => {
             const d = draft as any;

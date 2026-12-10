@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { trial, sampleHeard, mannequin } from '../src/events/trial.ts';
 import { litOf, sunOf } from '../src/model/sun.ts';
 import { SAMPLE_WORLDS } from '../src/model/systems.ts';
+import { bookView } from '../src/model/book-view.ts';
 import type { Compendium, Sheet, System } from '../src/model/types.ts';
 
 const world = SAMPLE_WORLDS[0] as { system: System; compendium: Compendium; sheets: Sheet[] };
-const { system, compendium } = world;
+const { compendium } = world;
+const system = bookView(world.system, compendium);
 const who = (id: string): Sheet => world.sheets.find(sheet => sheet.id === id)!;
 const reportsOf = (out: ReturnType<typeof trial>) => out.reports.map(entry => entry.report);
 
@@ -45,6 +47,83 @@ describe('проба висящего эффекта: подставное «ч�
     const a = mannequin(system, 'a', 'А');
     const out = trial({ system, compendium, effectId: 'dying', from: a, to: mannequin(system, 'b', 'Б'), handler: 0, dice: 'max' });
     expect(reportsOf(out).some(report => report.effect === 'dying')).toBe(true);
+  });
+});
+
+describe('проба висящего эффекта: при наложении и при спадании', () => {
+  const sr = (SAMPLE_WORLDS as { system: System; compendium: Compendium }[]).find(one => one.system.effects.dg_kamikaze_crash)!;
+
+  it('«Без сознания» при наложении кладёт «Лежит» и будит наложение выданного; лист до пробы не тронут', () => {
+    const a = mannequin(system, 'a', 'А');
+    const before = JSON.stringify(a);
+    const out = trial({ system, compendium, effectId: 'unconscious', from: a, to: mannequin(system, 'b', 'Б'), hook: 'attach' });
+    const worn = (out.sheets.find(sheet => sheet.id === 'a')!.effects ?? []).map(entry => entry.effectId);
+    expect(worn).toEqual(expect.arrayContaining(['unconscious', 'prone']));
+    expect(out.lines[0]).toContain('при наложении');
+    expect(reportsOf(out).map(report => report.effect)).toEqual(['unconscious', 'incapacitated']);
+    expect(JSON.stringify(a)).toBe(before);
+  });
+
+  it('вход висящего эффекта без умолчания заполняется пробным значением, шаг наложения читает свои входы', () => {
+    const a = mannequin(sr.system, 'a', 'А');
+    const out = trial({ system: sr.system, compendium: sr.compendium, effectId: 'dg_kamikaze_crash', from: a, to: mannequin(sr.system, 'b', 'Б'), hook: 'attach' });
+    const worn = out.sheets.find(sheet => sheet.id === 'a')!.effects ?? [];
+    expect(worn.find(entry => entry.effectId === 'dg_kamikaze_crash')!.args).toEqual({ dur: 1 });
+    expect(worn.find(entry => entry.effectId === 'fatigued')!.args).toEqual({ level: 2 });
+  });
+
+  it('при спадании: эффект уходит с листа, шаги спадания отработали', () => {
+    const a = mannequin(sr.system, 'a', 'А');
+    const out = trial({ system: sr.system, compendium: sr.compendium, effectId: 'dg_kamikaze_crash', from: a, to: mannequin(sr.system, 'b', 'Б'), hook: 'detach' });
+    expect((out.sheets.find(sheet => sheet.id === 'a')!.effects ?? []).map(entry => entry.effectId)).toEqual([]);
+    expect(out.lines.join(' ')).toContain('при спадании');
+    expect(reportsOf(out)[0]!.trace).toHaveLength(1);
+  });
+
+  it('без уточнений: у эффекта без подписок, но с шагами наложения проба идёт наложением; только правки — по-прежнему «прогонять нечего»', () => {
+    const a = mannequin(system, 'a', 'А');
+    const out = trial({ system, compendium, effectId: 'unconscious', from: a, to: mannequin(system, 'b', 'Б') });
+    expect(out.lines[0]).toContain('при наложении');
+    expect(() => trial({ system, compendium, effectId: 'prone', from: a, to: a })).toThrow(/нет подписки/);
+  });
+
+  it('шагов нет — проба говорит, что прогонять нечего', () => {
+    const a = mannequin(system, 'a', 'А');
+    expect(() => trial({ system, compendium, effectId: 'unconscious', from: a, to: a, hook: 'detach' })).toThrow(/нет шагов «при спадании»/);
+  });
+
+  it('эффект кнопкой с шагами наложения пробуется наложением, а не нажатием: его шаги кнопки не идут', () => {
+    const copy = structuredClone(system);
+    copy.effects.t_oba = { label: 'Оба', steps: [{ id: 'b', type: 'roll', die: 'lead_die' }], attach: [{ type: 'status', effect: 'prone', to: { expr: '@holder' } }] } as never;
+    const a = mannequin(copy, 'a', 'А');
+    const out = trial({ system: copy, compendium, effectId: 't_oba', from: a, to: mannequin(copy, 'b', 'Б'), hook: 'attach' });
+    expect(reportsOf(out)[0]!.trace.map(entry => entry.type)).toEqual(['status']);
+    const lit = litOf(sunOf(copy, 't_oba', compendium)!, copy.effects.t_oba!, reportsOf(out), 'attach');
+    expect(lit.rays.sort()).toEqual(['attach:0', 'attach:when']);
+  });
+
+  it('эффект, выданный системой всем листам, и так действует: проба говорит, что наложения не случается', () => {
+    const copy = structuredClone(system);
+    copy.grants = [...(copy.grants ?? []), 'unconscious'];
+    const a = mannequin(copy, 'a', 'А');
+    expect(() => trial({ system: copy, compendium, effectId: 'unconscious', from: a, to: a, hook: 'attach' })).toThrow(/и без наложения/);
+  });
+
+  it('подсветка спадания: горят стартовый луч и шаг спадания, наложение не горит', () => {
+    const a = mannequin(sr.system, 'a', 'А');
+    const sun = sunOf(sr.system, 'dg_kamikaze_crash', sr.compendium)!;
+    const out = trial({ system: sr.system, compendium: sr.compendium, effectId: 'dg_kamikaze_crash', from: a, to: a, hook: 'detach' });
+    const lit = litOf(sun, sr.system.effects.dg_kamikaze_crash!, reportsOf(out), 'detach');
+    expect(lit.rays.sort()).toEqual(['detach:0', 'detach:when']);
+  });
+
+  it('подсветка: горят стартовый луч наложения и его шаг, подписки и «пока» не горят', () => {
+    const a = mannequin(system, 'a', 'А');
+    const sun = sunOf(system, 'unconscious', compendium)!;
+    const out = trial({ system, compendium, effectId: 'unconscious', from: a, to: mannequin(system, 'b', 'Б'), hook: 'attach' });
+    const lit = litOf(sun, system.effects.unconscious!, reportsOf(out), 'attach');
+    expect(lit.rays.sort()).toEqual(['attach:0', 'attach:when']);
+    expect(lit.stopped).toBeNull();
   });
 });
 

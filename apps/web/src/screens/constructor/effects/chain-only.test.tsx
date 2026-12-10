@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from 'vitest';
 import { render, cleanup, fireEvent, act } from '@testing-library/react';
-import { SAMPLE_WORLDS } from '@vtt/engine/samples';
+import { PLAYABLE_WORLDS } from '@vtt/engine/samples';
 import type { System, Effect } from '@vtt/schema';
 import { Chain } from './chain.tsx';
 import { carrierOf, editCarrier, placeOf } from './carrier.ts';
@@ -9,7 +9,7 @@ import { useWorld } from '../../../store/world.ts';
 import { useOpened } from '../../../store/opened.ts';
 import { within } from '../../../testing/cards.ts';
 
-const dnd = SAMPLE_WORLDS.find(w => w.system.id === 'dnd5e')!;
+const dnd = PLAYABLE_WORLDS.find(w => w.system.id === 'dnd5e')!;
 
 const seed = () => {
   const world = structuredClone(dnd);
@@ -71,17 +71,17 @@ describe('Chain: режим only', () => {
     render(<Only id="strike" only={{ from: 11, to: 11 }} />);
     expect(document.querySelectorAll('.flow-block')).toHaveLength(1);
     expect(document.querySelector('.flow-block__arm')).toBeNull();
-    expect(cards()).toHaveLength(0);
-    expect(document.querySelector('.flow-head')).not.toBeNull();
-    const foot = text(document.querySelector('.flow-block__foot'));
-    expect(foot).toContain('+ иначе, если');
-    expect(foot).toContain('+ иначе');
+    expect(cards()).toHaveLength(1);
+    expect(document.querySelectorAll('.flow-head .step-frame')).toHaveLength(1);
+    const head = text(document.querySelector('.flow-head'));
+    expect(head).toContain('+ иначе, если');
+    expect(head).toContain('+ иначе');
   });
 
   it('на всём блоке рисует его целиком, как в форме', () => {
     render(<Only id="strike" only={{ from: 10, to: 17 }} />);
     const block = document.querySelector('.flow-block')!;
-    expect(block.classList.contains('flow-block--check')).toBe(true);
+    expect(block.querySelector(':scope > .flow-block__part > .flow-head')).not.toBeNull();
     expect(block.querySelector('.flow-block__arm')).not.toBeNull();
     expect(cards().length).toBeGreaterThan(2);
     expect(document.querySelectorAll('.flow-block').length).toBeGreaterThan(1);
@@ -98,10 +98,10 @@ describe('Chain: режим only', () => {
 
   it('numberAs заменяет номер в шапке блока', () => {
     render(<Only id="strike" only={{ from: 10, to: 10 }} />);
-    const was = text(cards()[0]!.querySelector('.card__head, .step-fold__row, .step-fold'));
+    const was = text(cards()[0]!.querySelector('.step-row__title, .card__head, .step-fold'));
     cleanup();
     render(<Only id="strike" only={{ from: 10, to: 10 }} numberAs={42} />);
-    const now = text(cards()[0]!.querySelector('.card__head, .step-fold__row, .step-fold'));
+    const now = text(cards()[0]!.querySelector('.step-row__title, .card__head, .step-fold'));
     expect(now).toMatch(/^[▾▸]?\s*42 · /);
     expect(was).not.toMatch(/^[▾▸]?\s*42 · /);
   });
@@ -124,7 +124,7 @@ describe('Chain: режим only', () => {
     expect(cards()).toHaveLength(1);
     expect(text(cards()[0]!)).toMatch(/[Нн]аложить/);
     const before = structuredClone(useWorld.getState().system.effects.shield!);
-    const drop = (): HTMLElement => [...cards()[0]!.querySelectorAll<HTMLElement>('button')].find(b => text(b) === 'Удалить')!;
+    const drop = (): HTMLElement => [...cards()[0]!.querySelectorAll<HTMLElement>('button')].find(b => text(b) === 'Удалить шаг')!;
     act(() => { fireEvent.click(drop()); });
     const confirm = [...document.querySelectorAll<HTMLElement>('.danger-confirm button')].find(b => text(b) !== 'Отмена' && text(b) !== 'Нет');
     if (confirm) act(() => { fireEvent.click(confirm); });

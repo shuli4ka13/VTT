@@ -10,6 +10,7 @@ export const firstSystem: Lesson = lazyLesson('first-system', words => {
   const HP = t('lessonFirstSystem:name.hp');
   const AC = t('lessonFirstSystem:name.ac');
   const DIE = t('lessonFirstSystem:name.die');
+  const ONE_DIE = t('constructor:die.one').split(' — ')[0]!;
   const STRIKE = t('lessonFirstSystem:name.strike');
   const TARGETS = t('lessonFirstSystem:name.targets');
   const TARGET = t('lessonFirstSystem:name.target');
@@ -18,17 +19,22 @@ export const firstSystem: Lesson = lazyLesson('first-system', words => {
   const DIE_STRIKE = t('lessonFirstSystem:chapter.dieStrike.title');
   const CHECK_DAMAGE = t('lessonFirstSystem:chapter.checkDamage.title');
   const ALONE = t('lessonFirstSystem:chapter.alone.title');
-  const SHEETS = t('rolls:character.title');
-  const KINDS = t('sheetTab:tab.viewKinds');
-  const ADD_BLOCK = t('rolls:character.addBlock');
-  const ADD_FIELD = t('rolls:character.addField');
+  const SHEETS = t('sheetTab:outline.title');
+  const KINDS = t('sheetTab:strip.blocks');
+  const GRANTS_ASK = t('sheetTab:outline.grantsTitle');
+  const ADD_BLOCK = t('sheetTab:outline.add');
+  const ADD_TO = t('sheetTab:addTo.button');
+  const NEW_FIELD = t('sheetTab:addTo.field.title');
   const MORE = t('common:more');
-  const SHEET_TAB = t('sheetTab:tab.head');
+  const SHEET_TAB = t('sheetTab:tab.settings');
+  const ALL = t('ui:dialog.allSettings');
+  const PROPS = t('sheetTab:view.props');
   const START = t('records:table.start');
   const NOT_BELOW = t('records:table.notBelow');
   const LIBRARY = t('effects:tab.library');
-  const NEAR = t('effects:tab.near');
-  const RESULT = t('effects:preview.result');
+  const BACK = t('effects:overview.back');
+  const ADD = t('effects:overview.add');
+  const BY_BUTTON = t('effects:tab.addButton');
   const AMOUNT = t('stepCards:change.amount.label');
 
   const hp = (view: View) => fieldBy(view.system, HP);
@@ -71,8 +77,7 @@ export const firstSystem: Lesson = lazyLesson('first-system', words => {
     return Boolean(key && is(checkOf(view)?.versus, `@${aim(view)}.${key}`));
   };
 
-  const trialLine = `${t('app:mannequin.b')} · ${HP}: 10 → 5`;
-  const trialShown = (view: View): boolean => trialShows(view, trialLine);
+  const trialShown = (view: View): boolean => trialShows(view, strike(view)?.[0], HP);
 
   return {
     id: 'first-system',
@@ -108,7 +113,8 @@ export const firstSystem: Lesson = lazyLesson('first-system', words => {
         tab: 'sheet',
         say: t('lessonFirstSystem:hp.say'),
         at: [
-          { at: { text: ADD_FIELD, in: SHEETS }, say: t('lessonFirstSystem:hp.add'), hint: t('lessonFirstSystem:hp.addHint'), done: view => inFight(view).length > 0 },
+          { at: { text: ADD_TO }, say: t('lessonFirstSystem:hp.add'), hint: t('lessonFirstSystem:hp.addHint'), done: view => inFight(view).length > 0 || visible({ text: NEW_FIELD }) || visible({ guide: 'add-draft' }) },
+          { at: { text: NEW_FIELD }, say: t('lessonFirstSystem:hp.pick'), done: view => inFight(view).length > 0 || visible({ guide: 'add-draft' }) },
           { at: { input: t('common:name.field') }, say: t('lessonFirstSystem:hp.name') },
         ],
         via: [{ text: BLOCK, in: SHEETS }, { text: KINDS }],
@@ -122,7 +128,7 @@ export const firstSystem: Lesson = lazyLesson('first-system', words => {
         say: t('lessonFirstSystem:hpStart.say'),
         hint: t('lessonFirstSystem:hpStart.hint'),
         at: { text: START },
-        via: [{ text: MORE, in: SHEET_TAB }, { text: HP, in: SHEETS }, { text: BLOCK, in: SHEETS }, { text: KINDS }],
+        via: [{ text: MORE, in: SHEET_TAB }, { text: PROPS }, { text: ALL }, { text: HP }, { text: BLOCK, in: SHEETS }, { text: KINDS }],
         done: view => numberOf(columnOf(view.system, hp(view))?.default) === 10,
         result: () => t('lessonFirstSystem:hpStart.result'),
       },
@@ -132,11 +138,8 @@ export const firstSystem: Lesson = lazyLesson('first-system', words => {
         tab: 'sheet',
         say: t('lessonFirstSystem:hpMin.say'),
         hint: t('lessonFirstSystem:hpMin.hint'),
-        at: [
-          { at: { text: NOT_BELOW }, say: t('lessonFirstSystem:hpMin.click'), done: view => barText(view).trim() === '0' || numberOf(columnOf(view.system, hp(view))?.min) === 0 },
-          { at: [FORMULA_DONE, { text: NOT_BELOW }], say: t('lessonFirstSystem:hpMin.enter') },
-        ],
-        via: [{ text: MORE, in: SHEET_TAB }, { text: HP, in: SHEETS }, { text: BLOCK, in: SHEETS }, { text: KINDS }],
+        at: { text: NOT_BELOW },
+        via: [{ text: MORE, in: SHEET_TAB }, { text: PROPS }, { text: ALL }, { text: HP }, { text: BLOCK, in: SHEETS }, { text: KINDS }],
         done: view => numberOf(columnOf(view.system, hp(view))?.min) === 0,
         result: () => t('lessonFirstSystem:hpMin.result'),
       },
@@ -146,9 +149,10 @@ export const firstSystem: Lesson = lazyLesson('first-system', words => {
         tab: 'sheet',
         say: t('lessonFirstSystem:ac.say'),
         at: [
-          { at: { text: ADD_FIELD, in: SHEETS }, say: t('lessonFirstSystem:ac.add'), hint: t('lessonFirstSystem:ac.addHint'), done: view => inFight(view).length > 1 },
+          { at: { text: ADD_TO }, say: t('lessonFirstSystem:ac.add'), hint: t('lessonFirstSystem:ac.addHint'), done: view => inFight(view).length > 1 || visible({ text: NEW_FIELD }) || visible({ guide: 'add-draft' }) },
+          { at: { text: NEW_FIELD }, say: t('lessonFirstSystem:ac.pick'), done: view => inFight(view).length > 1 || visible({ guide: 'add-draft' }) },
           { at: { input: t('common:name.field') }, say: t('lessonFirstSystem:ac.name'), done: view => Boolean(ac(view)) },
-          { at: [{ text: START }, { text: MORE, in: SHEET_TAB }, { text: AC, in: SHEETS }], say: t('lessonFirstSystem:ac.start'), hint: t('lessonFirstSystem:ac.startHint') },
+          { at: [{ text: START }, { text: MORE, in: SHEET_TAB }, { text: PROPS }, { text: ALL }, { text: AC }], say: t('lessonFirstSystem:ac.start'), hint: t('lessonFirstSystem:ac.startHint') },
         ],
         via: [{ text: BLOCK, in: SHEETS }, { text: KINDS }],
         done: view => inBlock(view.system, ac(view), BLOCK) && numberOf(columnOf(view.system, ac(view))?.default) === 12,
@@ -162,10 +166,11 @@ export const firstSystem: Lesson = lazyLesson('first-system', words => {
         say: t('lessonFirstSystem:die.say'),
         hint: t('lessonFirstSystem:die.hint'),
         at: [
-          { at: { text: t('rolls:dice.add') }, say: t('lessonFirstSystem:die.add'), done: view => Object.values(view.system.constants ?? {}).some(constant => constant.kind === 'die') },
+          { at: { text: t('rolls:dice.add') }, say: t('lessonFirstSystem:die.add'), done: view => Object.values(view.system.constants ?? {}).some(constant => constant.kind === 'die') || visible({ text: ONE_DIE, in: t('rolls:dice.addLabel') }) },
+          { at: { text: ONE_DIE, in: t('rolls:dice.addLabel') }, say: t('lessonFirstSystem:die.kind'), done: view => Object.values(view.system.constants ?? {}).some(constant => constant.kind === 'die') },
           { at: { input: t('rolls:dice.namePlaceholder') }, say: t('lessonFirstSystem:die.name') },
         ],
-        via: { text: t('tables:section.rolls'), in: t('tables:section.title') },
+        via: [{ text: t('rolls:dice.namePlaceholder'), in: t('rolls:dice.title') }, { text: t('tables:section.rolls'), in: t('tables:section.title') }],
         done: view => Object.values(view.system.constants ?? {}).some(constant =>
           constant.kind === 'die' && constant.label?.trim() === DIE && constant.dice?.[0]?.sides === 20),
         result: () => t('lessonFirstSystem:die.result'),
@@ -178,7 +183,8 @@ export const firstSystem: Lesson = lazyLesson('first-system', words => {
         panel: LIBRARY,
         say: t('lessonFirstSystem:strike.say'),
         at: [
-          { at: { text: t('effects:tab.addButton'), in: LIBRARY }, say: t('lessonFirstSystem:strike.add'), done: view => Object.keys(view.system.effects ?? {}).length > 0 },
+          { at: [{ text: ADD, in: LIBRARY }, { text: BACK }], say: t('lessonFirstSystem:strike.add'), done: view => visible({ text: BY_BUTTON, in: LIBRARY }) || Object.keys(view.system.effects ?? {}).length > 0 },
+          { at: { text: BY_BUTTON, in: LIBRARY }, say: t('lessonFirstSystem:strike.kind'), done: view => Object.keys(view.system.effects ?? {}).length > 0 },
           { at: { input: t('common:name.effect') }, say: t('lessonFirstSystem:strike.name') },
         ],
         done: view => Boolean(strike(view)),
@@ -190,9 +196,9 @@ export const firstSystem: Lesson = lazyLesson('first-system', words => {
         tab: 'sheet',
         say: t('lessonFirstSystem:everyone.say'),
         at: [
-          { at: { text: KINDS }, say: t('lessonFirstSystem:everyone.open'), done: () => visible({ text: t('rolls:character.allBlocks'), in: SHEETS }), maybe: true },
-          { at: { text: t('rolls:character.allBlocks'), in: SHEETS }, say: t('lessonFirstSystem:everyone.all'), done: () => visible({ field: t('rolls:character.grantsTitle') }), maybe: true },
-          { at: { field: t('rolls:character.grantsTitle') }, say: t('lessonFirstSystem:everyone.pick') },
+          { at: { text: KINDS }, say: t('lessonFirstSystem:everyone.open'), done: () => visible({ guide: 'grants' }), maybe: true },
+          { at: { guide: 'grants' }, say: t('lessonFirstSystem:everyone.all'), done: () => visible({ field: GRANTS_ASK }), maybe: true },
+          { at: { field: GRANTS_ASK }, say: t('lessonFirstSystem:everyone.pick') },
         ],
         done: view => {
           const found = strike(view);
@@ -207,7 +213,7 @@ export const firstSystem: Lesson = lazyLesson('first-system', words => {
         tab: 'effects',
         say: t('lessonFirstSystem:targets.say'),
         at: [
-          { at: { text: t('params:add.more') }, say: t('lessonFirstSystem:targets.more'), done: view => (strike(view)?.[1].params ?? []).length > 1 },
+          { at: { text: t('params:add.first') }, say: t('lessonFirstSystem:targets.more'), done: view => (strike(view)?.[1].params ?? []).length > 1 },
           { at: { text: t('params:field.name') }, say: t('lessonFirstSystem:targets.kind'), done: view => Boolean((strike(view)?.[1].params ?? []).find(param => param.kind === 'sheet' && param.many && same(param.label, TARGETS))) },
           { at: { text: t('params:each.label') }, say: t('lessonFirstSystem:targets.each'), hint: t('lessonFirstSystem:targets.eachHint') },
         ],
@@ -221,7 +227,10 @@ export const firstSystem: Lesson = lazyLesson('first-system', words => {
         tab: 'effects',
         say: t('lessonFirstSystem:each.say'),
         hint: t('lessonFirstSystem:each.hint'),
-        at: { text: t('constructor:brick.each.label') },
+        at: [{
+          at: [{ guide: 'add-step-each' }, { guide: 'add-step-end' }],
+          say: t('lessonFirstSystem:each.say'),
+        }],
         done: view => {
           const list = targetsOf(view)?.key;
           return Boolean(list && stepsOf(strike(view)?.[1]).some(step => step.type === 'each' && (step as unknown as { of?: string }).of === list));
@@ -235,8 +244,8 @@ export const firstSystem: Lesson = lazyLesson('first-system', words => {
         tab: 'effects',
         say: t('lessonFirstSystem:check.say'),
         at: [
-          { at: { text: t('constructor:brick.roll.label') }, say: t('lessonFirstSystem:check.roll'), done: view => rollAt(view) >= 0 },
-          { at: { text: t('constructor:brick.check.label') }, say: t('lessonFirstSystem:check.check'), done: view => checkAt(view) >= 0 },
+          { at: [{ guide: 'add-step-roll' }, { guide: 'add-step-end' }], say: t('lessonFirstSystem:check.roll'), done: view => rollAt(view) >= 0 },
+          { at: [{ guide: 'add-step-check' }, { guide: 'add-step-end' }], say: t('lessonFirstSystem:check.check'), done: view => checkAt(view) >= 0 },
           {
             at: { guide: 'check-formula' },
             say: t('lessonFirstSystem:check.formula'),
@@ -270,7 +279,7 @@ export const firstSystem: Lesson = lazyLesson('first-system', words => {
         tab: 'effects',
         say: t('lessonFirstSystem:damage.say'),
         at: [
-          { at: { text: t('effects:chain.addStep') }, say: t('lessonFirstSystem:damage.step'), done: view => armApplies(view).length > 0 },
+          { at: [{ guide: 'add-step-change' }, { guide: 'arm-add' }], say: t('lessonFirstSystem:damage.step'), done: view => armApplies(view).length > 0 },
           {
             at: { text: t('fields:target.owner') },
             say: t('lessonFirstSystem:damage.target'),
@@ -312,12 +321,11 @@ export const firstSystem: Lesson = lazyLesson('first-system', words => {
         id: 'trial',
         chapter: CHECK_DAMAGE,
         tab: 'effects',
-        panel: NEAR,
         say: t('lessonFirstSystem:trial.say'),
         at: [
-          { at: { text: t('effects:preview.trial'), in: NEAR }, say: t('lessonFirstSystem:trial.open'), done: () => visible({ text: RESULT }) },
-          { at: { text: t('effects:preview.die') }, say: t('lessonFirstSystem:trial.die'), done: view => trialShown(view) },
+          { at: { text: t('effects:trial.again') }, say: t('lessonFirstSystem:trial.again'), hint: t('lessonFirstSystem:trial.hint'), done: view => trialShown(view) },
         ],
+        via: { text: t('effects:trial.show') },
         done: view => trialShown(view),
         result: () => t('lessonFirstSystem:trial.result'),
       },

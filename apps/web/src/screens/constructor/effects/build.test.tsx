@@ -2,20 +2,24 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { render, cleanup, fireEvent, act } from '@testing-library/react';
 import { writeFileSync } from 'node:fs';
-import { SAMPLE_WORLDS, LITE_WORLDS } from '@vtt/engine/samples';
+import { PLAYABLE_WORLDS, LITE_WORLDS } from '@vtt/engine/samples';
 import type { System, Effect } from '@vtt/schema';
 import { useWorld } from '../../../store/world.ts';
 import { openAll } from '../../../testing/render-open.tsx';
-import { within, askWith, stepCard, callIf, dragParamBefore, blocks, block, headOf, armLabel, addToArm, addArm, stopNote, stopStrip, lastNumber, outcomeIf, wrapIf, forkBy } from '../../../testing/cards.ts';
+import { within, addCost, askWith, stepCard, callIf, dragParamBefore, blocks, block, headOf, armLabel, addToArm, addArm, stopNote, stopStrip, lastNumber, outcomeIf, wrapIf, forkBy } from '../../../testing/cards.ts';
 import { EffectsTab } from './effects-tab.tsx';
 import { folded } from '../../../testing/folded.ts';
 
-const worldOf = (id: string) => [...SAMPLE_WORLDS, ...LITE_WORLDS].find(w => w.system.id === id)!;
+const worldOf = (id: string) => [...PLAYABLE_WORLDS, ...LITE_WORLDS].find(w => w.system.id === id)!;
 
 const start = (systemId: string, without: string[]): Effect[] => {
   const world = structuredClone(worldOf(systemId));
   const goal = without.map(id => world.system.effects[id]!);
-  for (const id of without) delete world.system.effects[id];
+  for (const id of without) {
+    delete world.system.effects[id];
+    delete world.compendium.effects?.[id];
+    for (const record of world.compendium.records ?? []) delete record.effects?.[id];
+  }
   useWorld.setState(state => ({
     ...state, system: world.system as System, compendium: world.compendium,
     activeEffectId: null, activeFieldTag: null, activeRecordKind: null, activeSheetKind: null,
@@ -26,10 +30,10 @@ const start = (systemId: string, without: string[]): Effect[] => {
 };
 
 const nameStep = (card: HTMLElement, name: string): void => {
-  const title = (card.querySelector('.step-fold, .card__head')?.textContent ?? '').replace(/^[▾▸]\s*/, '').split('·')[0]!.trim();
-  const own = card.querySelector<HTMLElement>('.number-line input.input');
+  const title = (card.querySelector('.step-fold, .card__head, .step-row__title')?.textContent ?? '').replace(/^[▾▸]\s*/, '').split('·')[0]!.trim();
+  const own = card.querySelector<HTMLElement>('.body-name input.input');
   if (own) { within(card).type(own, name); return; }
-  within(card).click(/^(имя в формулах|результат)/);
+  within(card).clickName();
   const fresh = stepCard(new RegExp(`^${title} · `));
   within(fresh).type(fresh.querySelector<HTMLElement>('.step-name input')!, name);
 };
@@ -98,7 +102,7 @@ describe('эффекты пресетов собираются в констру
     ui.type('Описание', goal!.description!);
     if (ui.has('ещё')) ui.click('ещё');
     const param = (row: number, label: string, kind: string, key: string, from?: string) => {
-      if (row >= (built('strike')!.params ?? []).length) ui.click('+ ещё одно');
+      if (row >= (built('strike')!.params ?? []).length) ui.click('+ вход');
       ui.type(ui.cell('Название', row), label);
       ui.select(ui.cell('Вид', row), kind);
       if (from) ui.select(ui.cell('Таблица', row), from);
@@ -119,14 +123,16 @@ describe('эффекты пресетов собираются в констру
     ui.select(ui.cell('Если не передали', 5), 'value');
     ui.type(ui.cell('Если не передали', 5), '1');
     ui.select(ui.cell('Если не передали', 12), 'value');
-    ui.select(ui.cell('Если не передали', 12).querySelectorAll('[role="combobox"]')[1]!, 'cost_attack');
+    ui.select(ui.cell('Если не передали', 12).querySelectorAll('[role="combobox"]')[0]!, 'cost_attack');
     ui.select(ui.cell('Если не передали', 11), 'empty');
     ui.select(ui.cell('Если не передали', 10), 'actor');
     ui.type(ui.cell('Подсказка за столом', 10), goal!.params!.find(one => one.key === 'vplotnuyu')!.ask!.hint!);
+    ui.check('«Вплотную» — заполнять по полю');
+    ui.formula(ui.cell('Сколько целей', 1), '1');
     ui.select(ui.cell('Если не передали', 9), 'value');
     ui.type(ui.cell('Если не передали', 9), 'blizhniy');
     ui.select(ui.cell('Если не передали', 8), 'empty');
-    ui.select(document.querySelector<HTMLElement>('.add-cost [role="combobox"]')!, 'cost_attack');
+    addCost('cost_attack');
     let cost = stepCard(/^1 · /);
     within(cost).select('Какой эффект', ':input:cena');
     cost = stepCard(/^1 · /);
@@ -181,7 +187,6 @@ describe('эффекты пресетов собираются в констру
     within(card).formula('Своя кость', '@damage_dice');
     within(card).click('+ сколько раз');
     within(card).formula('Сколько раз', '@dice');
-    within(card).click('+ прибавка');
     within(card).formula('Прибавка', '@damage_with');
     card = stepCard(/^7 · /);
     marks(card, 'uron', 'oruzhie', '=@dalnost', '=@svoystva', '=if(@бросок.krit, "krit", "")');
@@ -231,7 +236,7 @@ describe('эффекты пресетов собираются в констру
     askWith(ui, { question: goal!.on![0]!.confirm!.question! });
     within().check('Можно кнопкой');
 
-    ui.select(document.querySelector<HTMLElement>('.add-cost [role="combobox"]')!, 'cost_reaction');
+    addCost('cost_reaction');
     let card = stepCard(/^1 · /);
     within(card).formula(within(card).arg('Лист'), '@holder');
     within(card).formula(within(card).arg('Источник'), '@holder');
@@ -291,7 +296,7 @@ describe('эффекты пресетов собираются в констру
 
     if (ui.has('ещё')) ui.click('ещё');
     const param = (row: number, label: string, kind: string, key: string, more: { from?: string; ask?: string; hint?: string; min?: string; max?: string } = {}) => {
-      if (row >= (built('shoot')!.params ?? []).length) ui.click((built('shoot')!.params ?? []).length ? '+ ещё одно' : '+ вход');
+      if (row >= (built('shoot')!.params ?? []).length) ui.click('+ вход');
       ui.type(ui.cell('Название', row), label);
       ui.select(ui.cell('Вид', row), kind);
       if (more.from) ui.select(ui.cell('Таблица', row), more.from);
@@ -309,7 +314,7 @@ describe('эффекты пресетов собираются в констру
     param(6, 'Вид оружия', 'choice', 'vid_oruzhiya', { from: 'vid_oruzhiya' });
     param(7, 'Куда целишь', 'choice', 'aim', { from: 'aim_places', ask: 'actor', hint: asked('aim') });
 
-    ui.select(document.querySelector<HTMLElement>('.add-cost [role="combobox"]')!, 'cost_action');
+    addCost('cost_action');
     ui.click('+ изменение');
     let card = stepCard(/^3 · /);
     within(card).select('Какое поле', 'luck_left');
@@ -339,10 +344,10 @@ describe('эффекты пресетов собираются в констру
     card = stepCard(/^5 · /);
     within(card).select('Кто бросает', '');
     within(card).select('Что бросает', 'expr:@damage_dice');
-    nameStep(stepCard(/^5 · /), 'урон');
+    nameStep(stepCard(/^5 · /), 'бросок урона');
     within(stepCard(/^5 · /)).click('↑');
     const boom = number(6, '5', 'взрыв');
-    wrapIf(boom, '=@урон.atMax >= 2');
+    wrapIf(boom, '=@бросок_урона.atMax >= 2');
     within(headOf(block(0))).click('↑');
 
     ui.click('+ таблица');
@@ -374,8 +379,8 @@ describe('эффекты пресетов собираются в констру
         wrapIf(made, `=${when}`);
       }
     };
-    send(9, [['Сколько урона', '@урон.total']]);
-    send(10, [['Сколько урона', '@взрыв'], ['Тип урона', '"kriticheskiy"']], '@урон.atMax >= 2');
+    send(9, [['Сколько урона', '@бросок_урона.total']]);
+    send(10, [['Сколько урона', '@взрыв'], ['Тип урона', '"kriticheskiy"']], '@бросок_урона.atMax >= 2');
 
     dump({ got: built('shoot') ?? useWorld.getState().system.effects, goal });
     expect(built('shoot')).toEqual(folded(goal));
@@ -390,6 +395,7 @@ describe('эффекты пресетов собираются в констру
     if (!ui.has('имя в формулах…') && ui.has('свойства')) ui.click('свойства');
     ui.click('имя в формулах…');
     ui.type(document.querySelector<HTMLElement>('.step-name input')!, 'concentration');
+    ui.type('Значок', goal!.icon!);
     ui.select('Папка', 'zaklinaniya');
     ui.type('Описание', goal!.description!);
     ui.select('Что именно', 'uron');
@@ -426,7 +432,7 @@ describe('эффекты пресетов собираются в констру
     ui.type('Описание', goal!.description!);
 
     const param = (row: number, label: string, kind: string, key: string, more: { ask?: string; hint?: string; min?: string; max?: string } = {}) => {
-      if (row >= (built('spell_buff')!.params ?? []).length) ui.click((built('spell_buff')!.params ?? []).length ? '+ ещё одно' : '+ вход');
+      if (row >= (built('spell_buff')!.params ?? []).length) ui.click('+ вход');
       ui.type(ui.cell('Название', row), label);
       ui.select(ui.cell('Вид', row), kind);
       if (more.ask) ui.select(ui.cell('Если не передали', row), more.ask);
@@ -445,7 +451,7 @@ describe('эффекты пресетов собираются в констру
     param(5, 'Держится концентрацией', 'boolean', 'holds');
     ui.select(ui.cell('Если не передали', 5), 'value');
 
-    ui.select(document.querySelector<HTMLElement>('.add-cost [role="combobox"]')!, 'cost_spell');
+    addCost('cost_spell');
     let card = stepCard(/^1 · /);
 
     ui.click('+ изменение');
@@ -526,7 +532,7 @@ describe('эффекты пресетов собираются в констру
     ui.type('Описание', goal!.description!);
     if (ui.has('ещё')) ui.click('ещё');
     const param = (row: number, label: string, kind: string, key: string, from?: string) => {
-      if (row >= (built('hero_attack')!.params ?? []).length) ui.click((built('hero_attack')!.params ?? []).length ? '+ ещё одно' : '+ вход');
+      if (row >= (built('hero_attack')!.params ?? []).length) ui.click('+ вход');
       ui.type(ui.cell('Название', row), label);
       ui.select(ui.cell('Вид', row), kind);
       if (from) ui.select(ui.cell('Таблица', row), from);
@@ -555,7 +561,6 @@ describe('эффекты пресетов собираются в констру
     within(card).formula('Сколько костей', viaLabels(goal!, damage.count.expr));
     within(card).click('+ оставить');
     within(card).formula('Сколько оставить', viaLabels(goal!, damage.keep.expr));
-    within(card).click('+ прибавка');
     within(card).formula('Прибавка', viaLabels(goal!, damage.bonus.expr));
     card = stepCard(/^3 · /);
     nameStep(card, 'урон');
@@ -566,6 +571,7 @@ describe('эффекты пресетов собираются в констру
     within(card).formula('Что проверяем', '@бросок_бросок');
     within(card).formula('С чем', '@цель.difficulty');
     const ladder = (goal!.steps![3] as unknown as { degrees: { label: string; if: { expr: string } }[] }).degrees;
+    within(stepCard(/^4 · /)).click('ступенями');
     ladder.forEach((degree, at) => {
       within(stepCard(/^4 · /)).click(degree.if.expr === 'да' ? '+ иначе' : '+ ступень');
       const row = stepCard(/^4 · /).querySelectorAll<HTMLElement>('.roll-degree')[at]!;
@@ -641,7 +647,7 @@ describe('эффекты пресетов собираются в констру
     within(ui.cell('Блок')).click('завести');
     ui.type('Описание', goal!.description!);
     if (ui.has('ещё')) ui.click('ещё');
-    ui.click('+ ещё одно');
+    ui.click('+ вход');
     ui.type(ui.cell('Название', 2), 'Рейтинг действия');
     ui.select(ui.cell('Если не передали', 2), 'actor');
     ui.type(ui.cell('Подсказка за столом', 2), (goal!.params ?? [])[2]!.ask!.hint!);
@@ -660,6 +666,8 @@ describe('эффекты пресетов собираются в констру
     ui.click('+ проверка');
     within(at(3)).formula('Что проверяем', '@бросок_бросок');
     within(at(3)).formula('С чем', '4');
+    within(at(3)).click('ступенями');
+    within(at(3)).click('из таблицы по итогу или степеням');
     within(at(3)).select('Ступени', 'outcome');
     nameStep(at(3), 'бросок');
 
@@ -681,7 +689,7 @@ describe('эффекты пресетов собираются в констру
     ui.type('Описание', goal!.description!);
     if (ui.has('ещё')) ui.click('ещё');
     const param = (row: number, label: string, kind: string, key: string, more: { from?: string; ask?: string; hint?: string } = {}) => {
-      if (row >= (built('proverka')!.params ?? []).length) ui.click('+ ещё одно');
+      if (row >= (built('proverka')!.params ?? []).length) ui.click('+ вход');
       ui.type(ui.cell('Название', row), label);
       ui.select(ui.cell('Вид', row), kind);
       if (more.from) ui.select(ui.cell('Таблица', row), more.from);
@@ -708,6 +716,7 @@ describe('эффекты пресетов собираются в констру
     const check = (n: number, versus: string, ladder: { label: string; if: { expr: string } }[]): void => {
       within(stepCard(new RegExp(`^${n} · `))).formula('Что проверяем', '@бросок');
       within(stepCard(new RegExp(`^${n} · `))).formula('С чем', versus);
+      within(stepCard(new RegExp(`^${n} · `))).click('ступенями');
       ladder.forEach((degree, at) => {
         within(stepCard(new RegExp(`^${n} · `))).click('+ ступень');
         const row = stepCard(new RegExp(`^${n} · `)).querySelectorAll<HTMLElement>('.roll-degree')[at]!;
@@ -732,7 +741,7 @@ describe('эффекты пресетов собираются в констру
     ui.type('Описание', goal!.description!);
     if (ui.has('ещё')) ui.click('ещё');
     const param = (row: number, label: string, kind: string, key: string, from?: string) => {
-      if (row >= (built('ataka')!.params ?? []).length) ui.click('+ ещё одно');
+      if (row >= (built('ataka')!.params ?? []).length) ui.click('+ вход');
       ui.type(ui.cell('Название', row), label);
       ui.select(ui.cell('Вид', row), kind);
       if (from) ui.select(ui.cell('Таблица', row), from);
@@ -750,7 +759,6 @@ describe('эффекты пресетов собираются в констру
     within(at(2)).formula('Адрес поля', '@deystvuyuschiy.[@pervaya.pole]');
     within(at(2)).select('Второе поле', 'own-field');
     within(at(2)).formula('Адрес второго поля', '@deystvuyuschiy.[@vtoraya.pole]');
-    within(at(2)).click('+ прибавка к итогу');
     within(at(2)).formula('Прибавка к итогу', '@tochnost');
     nameStep(at(2), 'бросок');
     within(at(2)).click('↑');
@@ -759,6 +767,7 @@ describe('эффекты пресетов собираются в констру
     ui.click('+ проверка');
     within(at(3)).formula('Что проверяем', '@бросок');
     within(at(3)).formula('С чем', viaLabels(goal!, verify.versus.expr));
+    within(at(3)).click('ступенями');
     verify.degrees.forEach((degree, n) => {
       within(at(3)).click('+ ступень');
       const row = () => at(3).querySelectorAll<HTMLElement>('.roll-degree')[n]!;

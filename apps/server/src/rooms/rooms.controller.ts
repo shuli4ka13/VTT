@@ -1,12 +1,13 @@
 import { seenBy } from './visibility.ts';
-import { Controller, Get, Post, Put, Patch, Delete, Body, Param, Headers, UsePipes, Inject } from '@nestjs/common';
+import { Controller, Get, Post, Put, Patch, Delete, Body, Param, Query, Headers, UsePipes, Inject, BadRequestException } from '@nestjs/common';
 import { RoomsService } from './rooms.service.ts';
 import { WorldsService } from '../worlds/worlds.service.ts';
 import { AuthService } from '../auth/auth.service.ts';
 import { bearer } from '../auth/auth.controller.ts';
 import { ZodValidationPipe } from '../common/zod.pipe.ts';
 import { api } from '@vtt/schema';
-import type { CreateRoomRequest, PublishRequest, EditWorldRequest, CopyWorldRequest, ActIntent, TurnIntent, AnswerIntent, CancelIntent, TableRules } from '@vtt/schema';
+import { say } from '../common/words.ts';
+import type { CreateRoomRequest, PublishRequest, EditWorldRequest, CopyWorldRequest, ActIntent, TurnIntent, AnswerIntent, CancelIntent, TableRules, UpgradeRequest } from '@vtt/schema';
 
 @Controller()
 export class RoomsController {
@@ -35,7 +36,7 @@ export class RoomsController {
   async publish(@Body() body: PublishRequest, @Headers('authorization') header?: string) {
     const { userId } = await this.auth.whoIs(bearer(header));
     return this.worldsService.publish(
-      userId, body.title, body.systemId, body.compendiumIds, body.sheets);
+      userId, body.title, body.systemId, body.compendiumIds, body.sheets, body.systemN);
   }
 
   @Put('worlds/:id')
@@ -45,7 +46,7 @@ export class RoomsController {
     @Headers('authorization') header?: string,
   ) {
     const { userId } = await this.auth.whoIs(bearer(header));
-    return this.worldsService.update(userId, id, body.title, body.systemId, body.compendiumIds, body.sheets);
+    return this.worldsService.update(userId, id, body.title, body.systemId, body.compendiumIds, body.sheets, body.systemN);
   }
 
   @Patch('worlds/:id')
@@ -68,6 +69,12 @@ export class RoomsController {
     return this.worldsService.copy(userId, id, body.title, body.systemId, body.compendiumIds);
   }
 
+  @Get('worlds/:id/sheets')
+  async worldSheets(@Param('id') id: string, @Headers('authorization') header?: string) {
+    await this.auth.whoIs(bearer(header));
+    return this.roomsService.worldSheets(id);
+  }
+
   @Get('rooms')
   async rooms(@Headers('authorization') header?: string) {
     const { userId } = await this.auth.whoIs(bearer(header));
@@ -78,7 +85,7 @@ export class RoomsController {
   @UsePipes(new ZodValidationPipe(api.createRoomRequest))
   async createRoom(@Body() body: CreateRoomRequest, @Headers('authorization') header?: string) {
     const { userId } = await this.auth.whoIs(bearer(header));
-    return this.roomsService.create(userId, body.worldId, body.title);
+    return this.roomsService.create(userId, body.worldId, body.title, body.solo);
   }
 
   @Delete('rooms/:id')
@@ -98,7 +105,35 @@ export class RoomsController {
   @Get('rooms/:id')
   async state(@Param('id') id: string, @Headers('authorization') header?: string) {
     const { userId } = await this.auth.whoIs(bearer(header));
+    this.roomsService.seat(userId, id);
     return seenBy(await this.roomsService.state(id), this.roomsService.sight(id, userId));
+  }
+
+  @Get('rooms/:id/modules/reset')
+  async modulesReset(@Param('id') id: string, @Headers('authorization') header?: string) {
+    const { userId } = await this.auth.whoIs(bearer(header));
+    return { reset: this.roomsService.modulesReset(userId, id) };
+  }
+
+  @Get('rooms/:id/upgrade')
+  async upgradePlan(@Param('id') id: string, @Headers('authorization') header?: string) {
+    const { userId } = await this.auth.whoIs(bearer(header));
+    return this.roomsService.upgradePlan(userId, id);
+  }
+
+  @Post('rooms/:id/upgrade')
+  async upgrade(@Param('id') id: string, @Body(new ZodValidationPipe(api.upgradeRequest)) body: UpgradeRequest, @Headers('authorization') header?: string) {
+    const { userId } = await this.auth.whoIs(bearer(header));
+    return this.roomsService.upgrade(userId, id, body.to);
+  }
+
+  @Get('rooms/:id/log')
+  async logPage(@Param('id') id: string, @Query('before') before?: string, @Query('limit') limit?: string, @Headers('authorization') header?: string) {
+    const { userId } = await this.auth.whoIs(bearer(header));
+    if (!Number.isInteger(Number(before)) || Number(before) < 0) throw new BadRequestException(say`журнал листается от номера строки`);
+    const page = this.roomsService.logPage(userId, id, Number(before), Number(limit));
+    const seen = seenBy({ log: page.log }, this.roomsService.sight(id, userId));
+    return { log: seen.log, more: page.more };
   }
 
   @Get('rooms/:id/journal')

@@ -59,8 +59,8 @@ export function BlockPick({ system, value, onChange, of }: {
           onChange={setDraft}
           onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); add(); } }}
         />
-        <Button size="sm" variant="ghost" disabled={!draft.trim()} onClick={add}>{t('blockPick.create')}</Button>
-        <Button size="sm" variant="ghost" onClick={() => { setAdding(false); setDraft(''); }}>{t('common:cancel')}</Button>
+        <Button size="sm" disabled={!draft.trim()} onClick={add}>{t('blockPick.create')}</Button>
+        <Button size="sm" onClick={() => { setAdding(false); setDraft(''); }}>{t('common:cancel')}</Button>
       </div>
     );
   }
@@ -73,7 +73,7 @@ export function BlockPick({ system, value, onChange, of }: {
           ...names.map(name => [name, `${'· '.repeat(depthOf(system, name))}${blockLabel(system, name)}`] as const)] as never}
         onChange={next => onChange(next || undefined)}
       />
-      <Button size="sm" variant="ghost" onClick={() => setAdding(true)}>{t('blockPick.new')}</Button>
+      <Button size="sm" onClick={() => setAdding(true)}>{t('blockPick.new')}</Button>
     </div>
   );
 }

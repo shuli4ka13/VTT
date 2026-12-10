@@ -15,6 +15,20 @@ describe('сеанс', () => {
     expect(useSession.getState().signed).toBe(false);
   });
 
+  it('отказ на запрос с прежним пропуском приходит после нового входа — новый вход остаётся', async () => {
+    setToken('прежний');
+    useSession.setState({ signed: true });
+    let answer: (response: Response) => void = () => undefined;
+    vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(resolve => { answer = resolve; })));
+    const late = listSystems();
+    setToken('новый');
+    answer(new Response(JSON.stringify({ message: 'сеанс не найден — войдите заново' }), { status: 401 }));
+    await expect(late).rejects.toThrow('сеанс не найден');
+    expect(currentToken()).toBe('новый');
+    expect(useSession.getState().signed).toBe(true);
+    setToken(null);
+  });
+
   it('сохранённый вход без номера пользователя — сервер называет, кто вошёл', async () => {
     setToken('старый');
     useSession.setState({ signed: true, userId: '', name: '' });

@@ -14,6 +14,8 @@ export function FormulaBar() {
   const cancel = useFormulaBar(s => s.cancel);
   const host = useFormulaBar(s => s.host);
   useEffect(() => host(), [host]);
+  const refused = useFormulaBar(s => s.refused);
+  const done = () => { commit(); };
   if (!target) return null;
 
   const api: BarApi = { write, dismiss: useFormulaBar.getState().dismiss };
@@ -35,6 +37,7 @@ export function FormulaBar() {
         placeholder={target.placeholder ?? t('formulaBar.placeholder')}
         calculator
         autoFocus
+        strict={refused}
         extraOptions={(target.options ?? []).map(option => ({
           group: option.group,
           label: option.label,
@@ -45,11 +48,11 @@ export function FormulaBar() {
         onFinal={text => useFormulaBar.getState().settleAs(text)}
         onChipPick={(name, label) => useLookup.getState().show({ name, label, where: target.where, ...(target.table ? { table: target.table } : {}), ...(target.meanings?.has(name) ? { meaning: target.meanings.get(name)! } : {}) })}
         onKeyDown={e => {
-          if (e.key === 'Enter') { e.preventDefault(); commit(); }
+          if (e.key === 'Enter') { e.preventDefault(); done(); }
           if (e.key === 'Escape') { e.preventDefault(); cancel(); }
         }}
       />
-      <span data-guide="formula-done"><Button size="sm" variant="ghost" onClick={commit}>{t('formulaBar.done')}</Button></span>
+      <span data-guide="formula-done"><Button size="sm" onClick={done}>{t('formulaBar.done')}</Button></span>
     </div>
   );
 }

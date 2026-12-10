@@ -1,0 +1,9 @@
+.art-view { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: var(--s-4); background: var(--scrim); }
+.art-view__box { position: relative; display: flex; flex-direction: column; justify-content: flex-end; width: min(520px, 100%); height: min(640px, calc(100vh - 2 * var(--s-4))); overflow: hidden; border-radius: 16px; background: var(--ink); }
+.art-view__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.art-view__initials { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: var(--font-head); font-size: 200px; color: var(--text-2); }
+.art-view__caption { position: relative; padding: var(--s-4) var(--s-5); background: linear-gradient(transparent, color-mix(in srgb, var(--ink) 75%, transparent)); color: var(--on-ink); }
+.art-view__name { font-family: var(--font-head); font-size: 26px; font-weight: 700; }
+.art-view__look { font-size: 13px; color: var(--border); }
+.art-view__close { position: absolute; top: 12px; right: 12px; height: 32px; padding: 0 12px; border: 0; border-radius: var(--r-2); background: color-mix(in srgb, var(--surface) 90%, transparent); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
+@media (pointer: coarse) { .art-view__close { min-height: 44px; } }

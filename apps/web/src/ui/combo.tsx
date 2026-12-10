@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { useT } from '../i18n/index.ts';
 
 export interface ComboOption { value: string; label: string; group?: string; hidden?: boolean; checked?: boolean }
@@ -14,6 +14,8 @@ function useMenu(options: readonly ComboOption[], pick: (option: ComboOption) =>
   const [open, setOpen] = useState(false);
   const [text, setText] = useState('');
   const [lit, setLit] = useState(0);
+  const frame = useRef<number | null>(null);
+  useEffect(() => () => { if (frame.current !== null) cancelAnimationFrame(frame.current); }, []);
   const query = text.trim().toLowerCase();
   const shown = [
     ...options.filter(option => fits(option, query)),
@@ -61,7 +63,9 @@ function useMenu(options: readonly ComboOption[], pick: (option: ComboOption) =>
       setOpen(false);
       setText('');
       const el = e?.currentTarget;
-      if (el) requestAnimationFrame(() => { el.scrollLeft = 0; });
+      if (!el) return;
+      if (frame.current !== null) cancelAnimationFrame(frame.current);
+      frame.current = requestAnimationFrame(() => { frame.current = null; el.scrollLeft = 0; });
     },
     onChange: (next: string) => { setText(next); setOpen(true); setLit(0); },
     onKeyDown,
@@ -153,13 +157,14 @@ export function MultiCombo({ value, options, onChange, prompt, more }: {
   );
 }
 
-export function AddCombo({ options, onPick, prompt, label }: {
+export function AddCombo({ options, onPick, prompt, label, more }: {
   options: readonly ComboOption[];
   onPick: (value: string) => void;
   prompt: string;
   label?: string;
+  more?: ComboMore | undefined;
 }) {
-  const { open, menu, input, said } = useMenu(options, option => onPick(option.value));
+  const { open, menu, input, said } = useMenu(options, option => onPick(option.value), more);
   return (
     <div className="slot combo combo--add">
       <input

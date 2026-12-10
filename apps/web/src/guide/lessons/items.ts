@@ -19,9 +19,9 @@ export const items: Lesson = lazyLesson('items', words => {
   const ALONE = t('lessonItems:chapter.alone.title');
   const BOOKS = t('records:list.head');
   const LIBRARY = t('effects:tab.library');
-  const SHEETS = t('rolls:character.title');
-  const ALL_BLOCKS = t('rolls:character.allBlocks');
-  const GRANTS = t('rolls:character.grantsTitle');
+  const BACK = t('effects:overview.back');
+  const BLOCKS = t('sheetTab:strip.blocks');
+  const GRANTS = t('sheetTab:outline.grantsTitle');
   const AMOUNT = t('stepCards:change.amount.label');
 
   const strike = (view: View) => effectBy(view.system, STRIKE);
@@ -64,7 +64,7 @@ export const items: Lesson = lazyLesson('items', words => {
         panel: BOOKS,
         say: t('lessonItems:kind.say'),
         at: [
-          { at: { text: t('records:list.addKind') }, say: t('lessonItems:kind.add'), done: view => Object.values(view.system.tables ?? {}).some(table => table.shape === 'book') },
+          { at: { text: t('records:overview.add') }, say: t('lessonItems:kind.add'), done: view => Object.values(view.system.tables ?? {}).some(table => table.shape === 'book') },
           { at: { input: t('common:name.kind') }, say: t('lessonItems:kind.name') },
         ],
         hint: t('lessonItems:kind.hint'),
@@ -79,7 +79,7 @@ export const items: Lesson = lazyLesson('items', words => {
         say: t('lessonItems:param.say'),
         hint: t('lessonItems:param.hint'),
         at: [
-          { at: { text: t('params:add.more') }, say: t('lessonItems:param.more'), hint: t('lessonItems:param.moreHint'), done: view => (strike(view)?.[1].params ?? []).length > 2 },
+          { at: { text: t('params:add.first') }, say: t('lessonItems:param.more'), hint: t('lessonItems:param.moreHint'), done: view => (strike(view)?.[1].params ?? []).length > 2 },
           { at: { text: t('params:field.name') }, say: t('lessonItems:param.name'), done: view => Boolean(weaponParam(view)) },
           {
             at: { text: `4 · ${t('readback:step.set')} «${HP}»` },
@@ -98,7 +98,7 @@ export const items: Lesson = lazyLesson('items', words => {
           },
           { at: [FORMULA_DONE, { text: AMOUNT }], say: t('lessonItems:param.enter') },
         ],
-        via: { text: STRIKE, in: LIBRARY },
+        via: [{ text: STRIKE, in: LIBRARY }, { text: BACK }],
         done: paramUsed,
         traps: [{
           when: view => !weaponParam(view)
@@ -113,8 +113,8 @@ export const items: Lesson = lazyLesson('items', words => {
         tab: 'sheet',
         say: t('lessonItems:given.say'),
         at: [
-          { at: { text: t('sheetTab:tab.viewKinds') }, say: t('lessonItems:given.kinds'), done: () => visible({ text: ALL_BLOCKS, in: SHEETS }), maybe: true },
-          { at: { text: ALL_BLOCKS, in: SHEETS }, say: t('lessonItems:given.all'), done: () => visible({ field: GRANTS }), maybe: true },
+          { at: { text: BLOCKS }, say: t('lessonItems:given.kinds'), done: () => visible({ guide: 'grants' }), maybe: true },
+          { at: { guide: 'grants' }, say: t('lessonItems:given.all'), done: () => visible({ field: GRANTS }), maybe: true },
           { at: { field: GRANTS }, say: t('lessonItems:given.remove') },
         ],
         done: view => {
@@ -134,7 +134,7 @@ export const items: Lesson = lazyLesson('items', words => {
           { at: { text: t('records:kind.buttons.add') }, say: t('lessonItems:button.add'), done: view => (weapon(view)?.[1].bindings ?? []).length > 0 },
           { at: { text: t('records:button.effect') }, say: t('lessonItems:button.effect') },
         ],
-        via: { text: WEAPON, in: BOOKS },
+        via: [{ text: WEAPON, in: BOOKS }, { text: t('records:overview.back') }],
         done: view => {
           const found = strike(view);
           const param = weaponParam(view);

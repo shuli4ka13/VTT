@@ -1,12 +1,19 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { renderOpen, openAll } from '../../testing/render-open.tsx';
 import { SheetTab } from './sheet-tab.tsx';
 import { useWorld, emptySystem } from '../../store/world.ts';
 import { fieldsOf } from '@vtt/engine';
 
 const press = (name: string | RegExp) => { fireEvent.click(screen.getAllByRole('button', { name })[0]!); openAll(); };
+
+const draftTable = (label: string) => {
+  press(/^\+ в блок/);
+  press(/^Новая таблица/);
+  fireEvent.change(screen.getByPlaceholderText('как зовётся таблица'), { target: { value: label } });
+  press('Завести');
+};
 
 describe('таблица прямо на листе', () => {
   beforeEach(() => {
@@ -18,10 +25,11 @@ describe('таблица прямо на листе', () => {
   });
   afterEach(() => { cleanup(); });
 
-  it('«+ таблица» в блоке заводит таблицу своей у каждого листа, ставит её в блок и открывает тот же редактор таблицы; название не закрывает его', () => {
+  it('«+ в блок» → «Новая таблица» → «Завести» заводит таблицу своей у каждого листа, ставит её в блок и открывает тот же редактор таблицы; переименование не закрывает его', () => {
     renderOpen(<SheetTab />);
-    press('блоки и типы листов');
-    press('+ таблица');
+    press('Блоки');
+    press(/^Характеристики/);
+    draftTable('Показатели');
 
     const made = () => Object.entries(useWorld.getState().system.tables ?? {}).filter(([, table]) => table.shape !== 'single');
     expect(made()).toHaveLength(1);
@@ -30,6 +38,8 @@ describe('таблица прямо на листе', () => {
     expect(useWorld.getState().system.blocks![0]!.parts).toEqual([{ table: key }]);
     expect(useWorld.getState().activeSheetTable).toBe(key);
 
+    expect(table.label).toBe('Показатели');
+    expect(key).toBe('pokazateli');
     const name = screen.getByPlaceholderText('как зовётся таблица');
     fireEvent.change(name, { target: { value: 'Характеристики' } });
     fireEvent.blur(name);
@@ -40,6 +50,21 @@ describe('таблица прямо на листе', () => {
     expect(useWorld.getState().activeSheetTable, 'редактор следует за новым ключом').toBe(renamed);
     expect(useWorld.getState().system.blocks![0]!.parts).toEqual([{ table: renamed }]);
     expect(screen.getByDisplayValue('Характеристики')).toBeTruthy();
+  });
+
+  it('таблицу, которую держит только блок, «Удалить» убирает из системы и из блока', () => {
+    useWorld.getState().replaceWorld({
+      system: { ...emptySystem(), tables: { vvv: { label: 'ввв', owner: 'sheet', rows: [{ value: '' }], columns: [] } } as never,
+        blocks: [{ key: 'novyy_blok', label: 'Новый блок', parts: [{ table: 'vvv' }] }] },
+      compendium: { records: [] },
+      sheets: [],
+    });
+    useWorld.getState().pick({ activeSheetTable: 'vvv' });
+    renderOpen(<SheetTab />);
+    press('Удалить');
+    press(/^точно/);
+    expect(useWorld.getState().system.tables?.vvv).toBeUndefined();
+    expect(useWorld.getState().system.blocks![0]!.parts).toEqual([]);
   });
 
   it('колонка, которая читает свою же таблицу, не делает таблицу «занятой»: её можно удалить', () => {
@@ -60,17 +85,21 @@ describe('таблица прямо на листе', () => {
 
   it('строки таблицы на листе становятся полями героя; подпись таблицы в блоке открывает её редактор', () => {
     renderOpen(<SheetTab />);
-    press('блоки и типы листов');
-    press('+ таблица');
+    press('Блоки');
+    press(/^Характеристики/);
+    draftTable('Показатели');
     const row = screen.getByPlaceholderText('как зовётся строка');
     fireEvent.change(row, { target: { value: 'сила' } });
     fireEvent.blur(row);
     openAll();
     expect(fieldsOf(useWorld.getState().system).some(field => field.label.includes('сила'))).toBe(true);
 
-    fireEvent.click(screen.getByTitle('закрыть таблицу'));
+    fireEvent.click(within(screen.getByRole('dialog')).getAllByRole('button', { name: 'Закрыть' })[0]!);
     expect(useWorld.getState().activeSheetTable).toBeNull();
-    press('новая таблица:');
+    press(/^Характеристики/);
+    press('Все настройки');
+    press('Изменить');
+    press(/^Открыть таблицу/);
     expect(useWorld.getState().activeSheetTable).not.toBeNull();
   });
 

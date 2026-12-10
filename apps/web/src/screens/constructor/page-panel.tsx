@@ -52,7 +52,7 @@ export function PagePanel({ name, system }: { name: string; system: System }) {
             if (!clean || clean === pageLabel(system, name) || pages.some(other => other.key !== name && pageLabel(system, other.key) === clean)) return;
             editSystem(draft => labelPage(draft, name, clean));
           }} />}
-        actions={<Button size="sm" variant="ghost" onClick={() => pick({ activePage: null })}>×</Button>} />
+        actions={<Button size="sm" onClick={() => pick({ activePage: null })}>×</Button>} />
       <label className="inline inline--tight">
         <input type="checkbox" checked={page.top === true} onChange={event => editSystem(draft => setTop(draft, name, event.currentTarget.checked))} />
         {t('page.aboveTabs')}
@@ -79,29 +79,59 @@ export function PagePanel({ name, system }: { name: string; system: System }) {
 
 export const OPEN_PAGE = { activeThing: null, activeBlock: null, activeFieldTag: null, activeColumn: null, activeRow: null, activeSheetTable: null, activeGroupName: null } as const;
 
-export function PageBar({ system }: { system: System }) {
+export function PageAdd({ onSettings }: { onSettings?: () => void }) {
+  const t = useT('sheetTab');
+  const editSystem = useWorld(s => s.editSystem);
+  const pick = useWorld(s => s.pick);
+  return (
+    <button type="button" className="strip-link" onClick={() => {
+      focusNew(t('common:name.page'));
+      const title = freePageTitle(useWorld.getState().system);
+      let key = '';
+      editSystem(draft => { key = addPage(draft, title); });
+      pick({ ...OPEN_PAGE, activePage: key });
+      onSettings?.();
+    }}>{t('page.add')}</button>
+  );
+}
+
+export function PageBar({ system, onSettings }: { system: System; onSettings?: () => void }) {
   const t = useT('sheetTab');
   const editSystem = useWorld(s => s.editSystem);
   const pick = useWorld(s => s.pick);
   const activePage = useWorld(s => s.activePage);
   const activeBlock = useWorld(s => s.activeBlock);
-  const shown = activeBlock ? pageOfBlock(system, activeBlock) : activePage;
   const pages = pagesOf(system);
+  const top = pages.find(page => page.top);
+  const tabs = pages.filter(page => !page.top);
+  const shown = (activeBlock ? pageOfBlock(system, activeBlock) : activePage) ?? tabs[0]?.key ?? top?.key;
+  const drag = useDragList((key, to, after) => editSystem(draft => movePage(draft, key, to, after)), 'x');
+  if (pages.length < 2) return null;
+  const open = (key: string, on: boolean) => { if (on && onSettings) onSettings(); else pick({ ...OPEN_PAGE, activePage: key }); };
   return (
-    <div className="inline inline--tight page-bar">
-      {pages.filter(page => page.top).map(page => (
-        <Button key={page.key} size="sm" variant={page.key === shown ? 'primary' : 'ghost'}
-          onClick={() => pick({ ...OPEN_PAGE, activePage: page.key })}>
-          {t('page.barTop', { name: pageLabel(system, page.key) })}
-        </Button>
-      ))}
-      <Button size="sm" onClick={() => {
-        focusNew(t('common:name.page'));
-        const title = freePageTitle(useWorld.getState().system);
-        let key = '';
-        editSystem(draft => { key = addPage(draft, title); });
-        pick({ ...OPEN_PAGE, activePage: key });
-      }}>{t('page.add')}</Button>
+    <div className="page-tabs">
+      {top ? (
+        <button type="button" className={`page-chip${top.key === shown ? ' page-chip--on' : ''}`} aria-pressed={top.key === shown}
+          title={top.key === shown && onSettings ? t('page.settings', { name: pageLabel(system, top.key) }) : undefined}
+          onClick={() => open(top.key, top.key === shown)}>
+          {t('page.chip', { name: pageLabel(system, top.key) })}
+        </button>
+      ) : null}
+      <div className="tabs" role="tablist" aria-label={t('page.order')}>
+        {tabs.map(page => {
+          const on = page.key === shown;
+          const name = pageLabel(system, page.key);
+          return (
+            <button key={page.key} type="button" role="tab" aria-selected={on}
+              className={`tabs__item${drag.mark(page.key)}`}
+              title={on && onSettings ? t('page.settings', { name }) : undefined}
+              {...drag.props(page.key)}
+              onClick={() => open(page.key, on)}>
+              {name}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }

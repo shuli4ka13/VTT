@@ -2,7 +2,7 @@ import { CALL_WORDS, ROLL_CALL } from '@vtt/engine';
 import type { Meddle, MeddleAsk, SunBubble } from '@vtt/engine';
 import type { System } from '@vtt/schema';
 import { useT } from '../../../../../i18n/author.ts';
-import { Link, Row, nameOf, namesLine } from './parts.tsx';
+import { Link, nameOf, namesLine } from './parts.tsx';
 import { tagSaid } from '../../../tag-said.ts';
 
 export interface Merged { sources: string[]; asks: MeddleAsk[] }
@@ -32,7 +32,7 @@ export function MeddleSummary({ system, merged }: { system: System; merged: Merg
   );
 }
 
-export function MeddleFull({ system, meddle, onOpenEffect }: { system: System; meddle: Meddle; onOpenEffect: (id: string) => void }) {
+export function MeddleFull({ system, meddle, ray, onOpenEffect }: { system: System; meddle: Meddle; ray?: { number: number; label: string } | undefined; onOpenEffect: (id: string) => void }) {
   const t = useT('sunWindow');
   const wordOf = (edit: Meddle['edits'][number]): string => {
     if (edit.word) return system.roll_edits?.[edit.word]?.label ?? edit.word;
@@ -40,29 +40,35 @@ export function MeddleFull({ system, meddle, onOpenEffect }: { system: System; m
     return said ? `${said.charAt(0).toLocaleUpperCase()}${said.slice(1)}` : t('meddle.other');
   };
   const words = [...new Set(meddle.edits.map(wordOf))];
+  const lead = meddle.asks.length ? t('meddle.leadAsk') : t('meddle.leadOwn');
   return (
     <div className="sunw__stack">
-      <h4 className="sunw__sub">{t('meddle.edits')} · {meddle.sources.length}</h4>
+      <p className="sunw__lead">{ray ? `${t('meddle.leadStep', { n: ray.number, label: ray.label })} ${lead}` : lead}</p>
       {words.map(word => (
-        <Row key={word} name={word}>
-          {meddle.edits.filter(edit => wordOf(edit) === word).map((edit, index) => {
-            const side = edit.side === 'roller' ? t('meddle.roller') : edit.side === 'against' ? t('meddle.against') : t('meddle.any');
-            return (
-              <span key={index} className="sunw__item">
-                <Link onClick={() => onOpenEffect(edit.source)}>{edit.label}</Link>
-                <span className="faint"> · {side}</span>
-                {edit.needs.length ? <span className="faint"> · {t('meddle.needs', { tags: edit.needs.map(tag => tagSaid(system, tag)).join(', ') })}</span> : null}
-              </span>
-            );
-          })}
-        </Row>
+        <div key={word} className="sunw__meddle">
+          <span className="sunw__word-pill">{word}</span>
+          <div className="sunw__meddle-by">
+            {meddle.edits.filter(edit => wordOf(edit) === word).map((edit, index) => {
+              const side = edit.side === 'roller' ? t('meddle.roller') : edit.side === 'against' ? t('meddle.against') : t('meddle.any');
+              return (
+                <span key={index} className="sunw__item">
+                  <Link onClick={() => onOpenEffect(edit.source)}>{edit.label}</Link>
+                  <span className="faint"> · {side}</span>
+                  {edit.needs.length ? <span className="faint"> · {t('meddle.needs', { tags: edit.needs.map(tag => tagSaid(system, tag)).join(', ') })}</span> : null}
+                </span>
+              );
+            })}
+          </div>
+        </div>
       ))}
-      <h4 className="sunw__sub">{t('meddle.asks')} · {meddle.asks.length}</h4>
       {meddle.asks.map((ask, index) => (
-        <p key={index} className="sunw__item">
-          <Link onClick={() => onOpenEffect(ask.effect)}>{nameOf(system, ask.effect)}</Link>
-          <span className="faint"> · {ask.confirm ? t('meddle.decides') : t('meddle.itself')}</span>
-        </p>
+        <div key={index} className="sunw__meddle">
+          <span className="sunw__word-pill sunw__word-pill--ask">{t('meddle.askPill')}</span>
+          <div className="sunw__meddle-by">
+            <Link onClick={() => onOpenEffect(ask.effect)}>{nameOf(system, ask.effect)}</Link>
+            <span className="faint"> · {ask.confirm ? t('meddle.decides') : t('meddle.itself')}</span>
+          </div>
+        </div>
       ))}
     </div>
   );

@@ -11,7 +11,7 @@ import type { SunEdit } from './use-sun-edit.ts';
 export const THRESHOLD = 6;
 export const REACH = 20;
 
-const TARGET_PARTS: ReadonlySet<string> = new Set(['steps', 'attach', 'detach', 'handler', 'handler-on', 'handler-if', 'handler-confirm']);
+const TARGET_PARTS: ReadonlySet<string> = new Set(['steps', 'attach', 'detach', 'attach-on', 'detach-on', 'handler', 'handler-on', 'handler-if', 'handler-confirm']);
 
 export const toLayer = (point: Point, rect: { left: number; top: number }, view: View): Point => ({
   x: (point.x - rect.left - view.x) / view.k,

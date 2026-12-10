@@ -88,14 +88,18 @@ describe('форма «Бросок»: что бросает', () => {
     const view = body({ id: 'бросок', type: 'roll', die: 'lead', by: { expr: '@действующий' } });
     const groups = comboGroups(what(view));
     expect(groups).toEqual([
-      ['По входу эффекта', ['field:skill.total']],
-      ['Поля листа', ['field:initiative']],
       ['Кости', ['die:lead']],
       ['Кость из входа', ['expr:@damage_dice']],
-      ['Навыки', ['field:skills.athletics.total']],
-      ['Другое', ['own-die', 'own-field']],
+      ['Другое', ['own-die']],
     ]);
     expect(what(view).dataset.value).toBe('die:lead');
+    fireEvent.click(screen.getByText('поле листа'));
+    expect(comboGroups(what(view))).toEqual([
+      ['По входу эффекта', ['field:skill.total']],
+      ['Поля листа', ['field:initiative']],
+      ['Навыки', ['field:skills.athletics.total']],
+      ['Другое', ['own-field']],
+    ]);
   });
 
   it('выбор кости пишет die', () => {
@@ -161,13 +165,13 @@ describe('форма «Бросок»: что бросает', () => {
 describe('форма «Бросок»: редкие строки', () => {
   afterEach(cleanup);
 
-  it('«+ сколько костей» и «+ прибавка» пишут count и bonus, пустое значение снимает ключ', () => {
+  it('«+ сколько костей» пишет count, «Прибавить» всегда на виду и пишет bonus, пустое значение снимает ключ', () => {
     const { draft, view } = edited({ id: 'бросок', type: 'roll', die: 'lead', by: { expr: '@действующий' } });
     expect(has(view, 'Сколько костей')).toBe(false);
+    fireEvent.click(screen.getByText(/^ещё: /));
     fireEvent.click(screen.getByText('+ сколько костей'));
     within(view.container).formula('Сколько костей', '2');
     expect(draft).toMatchObject({ count: { expr: '2' } });
-    fireEvent.click(screen.getByText('+ прибавка'));
     within(view.container).formula('Прибавка', '@бонус');
     expect(draft).toEqual({ id: 'бросок', type: 'roll', die: 'lead', by: { expr: '@действующий' }, count: { expr: '2' }, bonus: { expr: '@бонус' } });
     cleanup();
@@ -187,6 +191,7 @@ describe('форма «Бросок»: редкие строки', () => {
   it('у поля — «+ поправка к числу поля» пишет shift и пустое значение его снимает', () => {
     const { draft, view } = edited({ id: 'бросок', type: 'roll', field: { expr: '@действующий.skills.athletics.total' } });
     expect(screen.queryByText('+ сколько костей')).toBeNull();
+    fireEvent.click(screen.getByText(/^ещё: /));
     fireEvent.click(screen.getByText('+ поправка к числу поля'));
     within(view.container).formula('Поправка к числу поля', '20');
     expect(draft).toEqual({ id: 'бросок', type: 'roll', field: { expr: '@действующий.skills.athletics.total' }, shift: { expr: '20' } });
@@ -196,9 +201,9 @@ describe('форма «Бросок»: редкие строки', () => {
     expect(again.draft).toEqual({ id: 'бросок', type: 'roll', field: { expr: '@действующий.skills.athletics.total' } });
   });
 
-  it('прибавка к итогу у поля показана, только если уже записана', () => {
+  it('прибавка к итогу у поля показана всегда', () => {
     const plain = body({ id: 'бросок', type: 'roll', field: { expr: '@действующий.skills.athletics.total' } });
-    expect(has(plain, 'Прибавка к итогу')).toBe(false);
+    expect(has(plain, 'Прибавка к итогу')).toBe(true);
     cleanup();
     const bonused = body({ id: 'бросок', type: 'roll', field: { expr: '@действующий.skills.athletics.total' }, bonus: { expr: '1' } });
     expect(has(bonused, 'Прибавка к итогу')).toBe(true);
@@ -272,8 +277,7 @@ describe('форма «Бросок»: что это за кость — сло�
   it('кость из частей называет части, а «+ сколько костей» ей не предлагается', () => {
     const text = shown({ id: 'б', type: 'roll', die: 'twin', by: { expr: '@действующий' } });
     expect(text).toContain('Кости двойственности: 1к12 «Надежда» + 1к12 «Страх» — складываются');
-    expect(text).toContain('+ прибавка');
-    expect(text).not.toContain('+ сколько костей');
+    expect(text).not.toContain('Сколько костей');
   });
 
   it('бросок с листа называет правило: что значит выбранное поле и какой костью', () => {

@@ -2,10 +2,12 @@ import { useState } from 'react';
 import { NavLink } from 'react-router';
 import { useWorld } from '../../store/world.ts';
 import { useSession } from '../../store/session.ts';
-import { useAutosave, rememberVersion, settle, saveLabel } from '../../store/autosave.ts';
+import { useAutosave, rememberVersion, settle, saveLabel, knownVersion } from '../../store/autosave.ts';
 import { Button, Input } from '../../ui/primitives.tsx';
 import { ApiError, publishCompendium } from '../../api/client.ts';
 import { useT } from '../../i18n/author.ts';
+import { UndoButtons, useUndoKeys } from '../constructor/undo-buttons.tsx';
+import { GuideButton } from '../../guide/guide-card.tsx';
 
 export function BookBar() {
   const t = useT('book');
@@ -13,6 +15,7 @@ export function BookBar() {
   const setOrigin = useWorld(s => s.setOrigin);
   const name = useSession(s => s.name);
   const saving = useAutosave(s => s.state);
+  useUndoKeys();
 
   const [note, setNote] = useState<{ text: string; bad: boolean } | null>(null);
 
@@ -23,7 +26,7 @@ export function BookBar() {
       return;
     }
     try {
-      const saved = await publishCompendium(origin.compendiumId);
+      const saved = await publishCompendium(origin.compendiumId, knownVersion().compendium);
       rememberVersion({ compendium: saved.updatedAt });
       setNote({ text: t('bar.published'), bad: false });
     } catch (err) {
@@ -35,20 +38,25 @@ export function BookBar() {
   const saved = saveLabel(saving, origin.compendiumId ? t('bar.idle') : t('bar.notCreated'));
   const details = saving.kind === 'failed' && saving.issues.length ? saving.issues.join('\n') : undefined;
 
-  return <div className="worldbar">
-    <span className="field__label">{t('bar.title')}</span>
-    <div className="worldbar__name">
-      <Input value={origin.compendiumTitle ?? ''}
-        onChange={next => setOrigin({ compendiumTitle: next })} />
+  return <div className="worldbar worldbar--book">
+    <div className="appbar__id">
+      <div className="worldbar__name worldbar__name--quiet" aria-label={t('bar.title')}>
+        <Input value={origin.compendiumTitle ?? ''}
+          onChange={next => setOrigin({ compendiumTitle: next })} />
+      </div>
+      <div className="appbar__sub">
+        <span className="worldbar__state">{t('bar.forSystem', { name: origin.systemTitle ?? '—' })}</span>
+        <span className={`worldbar__state${saving.kind === 'failed' ? ' field__error' : ''}`} title={details}>{saved}</span>
+        <UndoButtons />
+      </div>
     </div>
-    <span className={`worldbar__state${saving.kind === 'failed' ? ' field__error' : ''}`} title={details}>{saved}</span>
-    <span className="worldbar__state">{t('bar.forSystem', { name: origin.systemTitle ?? '—' })}</span>
-    <NavLink className="topbar__link" to="/book/start">{t('bar.change')}</NavLink>
 
     <span className="spacer" />
 
     {note ? <span className={`worldbar__note ${note.bad ? 'field__error' : 'muted'}`}>{note.text}</span> : null}
     <span className="muted">{name}</span>
+    <GuideButton mode="compendium" />
+    <NavLink className="btn btn--sm" to="/book/start">{t('bar.change')}</NavLink>
     <Button size="sm" variant="primary" onClick={() => void publish()}
       disabled={!origin.compendiumId}>{t('bar.publish')}</Button>
   </div>;

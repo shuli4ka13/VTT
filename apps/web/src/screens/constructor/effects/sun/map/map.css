@@ -57,7 +57,7 @@
 .map-panel__head { display: flex; flex-direction: column; gap: var(--s-2); }
 .map-panel__name { margin: 0; font-family: var(--font-head); font-size: var(--fs-6); }
 .map-panel__part { border-top: 1px solid var(--border); padding-top: var(--s-3); font-size: var(--fs-3); }
-.map-panel__title { margin: 0 0 var(--s-2); font-size: var(--fs-2); color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.map-panel__title { margin: 0 0 var(--s-2); font-size: var(--fs-2); color: var(--text-muted); }
 .map-panel__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s-2); }
 .map-panel__contract { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: var(--s-2) var(--s-4); }
 .map-panel__contract dt { color: var(--text-muted); }
@@ -68,3 +68,14 @@
   .map__body { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
   .map__panel { border-left: 0; border-top: 1px solid var(--border); max-height: 40%; }
 }
+
+.map-card { display: flex; flex-direction: column; gap: var(--s-1); padding: var(--s-3) var(--s-4); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--r-2); color: var(--text); font: inherit; text-align: left; cursor: pointer; min-height: 64px; }
+.map-card:hover { border-color: var(--accent-line); }
+.map-card__name { font-weight: 700; }
+.map-card__sub { color: var(--text-muted); font-size: var(--fs-2); overflow-wrap: anywhere; }
+.map-card__chips { display: flex; flex-wrap: wrap; gap: var(--s-1); margin-top: var(--s-1); }
+.map-card__chip { padding: 1px var(--s-2); border-radius: var(--r-1); background: var(--accent-soft); color: var(--accent-strong); font-size: var(--fs-1); }
+.map-layer--hanging .map-card__chip { background: var(--sun-state-bg); color: var(--sun-state-text); }
+.map-card.is-picked { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.map-card.is-near { background: var(--accent-faint); border-color: var(--accent-line); }
+.map-card--more { background: transparent; border-style: dashed; }

@@ -1,5 +1,6 @@
 import { rowsOf, tableOf, columnsOf } from '../model/tables.ts';
 import type { System, Param } from '../model/types.ts';
+import { NAMES } from '../words/names.ts';
 
 export interface Place { x: number; y: number }
 
@@ -48,6 +49,7 @@ export function bandOf(system: System, key: string | undefined, amount: number):
 
 export function measuredValue(system: System, param: Param, distance: number): string | number | null {
   if (!param.measure) return null;
+  if (param.kind === 'boolean') return system.grid ? (distance <= system.grid.step ? NAMES.yes : NAMES.no) : null;
   if (param.kind === 'choice') return bandOf(system, param.from, distance);
   if (param.kind === undefined || param.kind === 'number') return distance;
   return null;

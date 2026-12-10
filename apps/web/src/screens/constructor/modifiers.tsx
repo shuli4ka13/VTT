@@ -13,6 +13,7 @@ import { ConditionField } from './condition-field.tsx';
 import { AddendPick } from './effects/cards/die-pick.tsx';
 import { rowPicks } from './row-picks.ts';
 import { useT, t, dataT } from '../../i18n/author.ts';
+import { newCallModifier, newFieldModifier } from './factory.ts';
 
 const ops = () => [
   ['add', t('fields:mod.op.add')],
@@ -127,13 +128,8 @@ export function useModifierRows({ system, modifiers, onEdit, editSystem, table, 
   const closeAt = (index: number) => setOpened(now => now.filter(at => at !== index));
 
   const add: ModifierAdd = {
-    field: () => { openAt(modifiers.length); onEdit(draft => {
-      draft.push({ kind: 'value', target: valueTargets[0]?.tag ?? '', op: 'add', value: { expr: '1' } });
-    }); },
-    call: () => { openAt(modifiers.length); onEdit(draft => {
-      const holder = holderConditionOf(system, ROLL_CALL);
-      draft.push({ kind: 'edit', call: ROLL_CALL, param: 'edits', edit: edits[0]?.[0] ?? '', ...(holder ? { if: { expr: holder } } : {}) });
-    }); },
+    field: () => { openAt(modifiers.length); onEdit(draft => { draft.push(newFieldModifier(system)); }); },
+    call: () => { openAt(modifiers.length); onEdit(draft => { draft.push(newCallModifier(system)); }); },
   };
 
   const rows = modifiers.map((modifier, index) => {
@@ -145,7 +141,7 @@ export function useModifierRows({ system, modifiers, onEdit, editSystem, table, 
           <CardHead
             title={modifier.kind === 'value' ? t('mod.title.value') : t('mod.title.call')}
             actions={<>
-              <Button size="sm" variant="ghost" ariaLabel={t('common:fold.collapse', { name: modifierSentence(system, modifier, table) })} onClick={() => closeAt(index)}>{t('common:collapse')}</Button>
+              <Button size="sm" ariaLabel={t('common:fold.collapse', { name: modifierSentence(system, modifier, table) })} onClick={() => closeAt(index)}>{t('common:collapse')}</Button>
               <DangerButton size="sm" onConfirm={() => { closeAt(index); onEdit(draft => { draft.splice(index, 1); }); }}>{t('common:delete')}</DangerButton>
             </>}
           />

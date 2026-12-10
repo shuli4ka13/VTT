@@ -10,7 +10,7 @@ import { openAll } from '../../../testing/render-open.tsx';
 const effect = {
   label: 'Бросок атаки', activation: 'manual',
   params: [{ key: 'кто', label: 'Кто бросает', kind: 'sheet' }],
-  steps: [{ id: 'бросок', type: 'roll', fixed: { expr: '0' } }],
+  steps: [{ id: 'бросок', type: 'roll', die: { expr: 'к20' } }],
   returns: [{ key: 'крит', label: 'крит', kind: 'boolean', expr: { expr: '@бросок.natural >= @кто.crit_from' } }],
 } as unknown as Effect;
 

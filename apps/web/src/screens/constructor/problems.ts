@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { lintSystem, describeWhere, flattenSystem, foreignKeysText, isSingle, isBook, tableColumnsOf } from '@vtt/engine';
 import type { Problem, Where } from '@vtt/engine';
 import type { System } from '@vtt/schema';
@@ -9,9 +9,23 @@ import { t } from '../../i18n/author.ts';
 
 export type { Problem };
 
-export function useProblems(): Problem[] {
-  const system = useWorld(s => s.system);
-  const compendium = useBook();
+export const PROBLEMS_PAUSE = 400;
+
+function useSettled<T>(value: T, wait: number): T {
+  const [settled, setSettled] = useState(value);
+  useEffect(() => {
+    if (wait <= 0) return undefined;
+    const timer = setTimeout(() => setSettled(value), wait);
+    return () => clearTimeout(timer);
+  }, [value, wait]);
+  return wait <= 0 ? value : settled;
+}
+
+export function useProblems(wait: number = PROBLEMS_PAUSE): Problem[] {
+  const live = useWorld(s => s.system);
+  const system = useSettled(live, wait);
+  const liveBook = useBook();
+  const compendium = useSettled(liveBook, wait);
   const mode = useWorld(s => s.origin.mode);
   const book = mode === 'compendium' || compendium.records?.length
     ? compendium : undefined;
@@ -22,9 +36,31 @@ export function useProblems(): Problem[] {
   }, [system, book]);
 }
 
+export interface ProblemGroup { problem: Problem; count: number }
+
+const sameSpot = (a: Where, b: Where): boolean => a.tab === b.tab && a.section === b.section && a.key === b.key && a.effect === b.effect && a.field === b.field && a.kind === b.kind && a.record === b.record;
+
+export function groupProblems(problems: readonly Problem[]): ProblemGroup[] {
+  const out: ProblemGroup[] = [];
+  for (const problem of problems) {
+    const last = out[out.length - 1];
+    if (last && last.problem.text === problem.text && last.problem.level === problem.level && sameSpot(last.problem.where, problem.where)) last.count++;
+    else out.push({ problem, count: 1 });
+  }
+  return out;
+}
+
 export const whereLabel = (where: Where, system: System): string => describeWhere(where, system);
 
 type Pick = Parameters<WorldState['pick']>[0];
+
+const RULES_SECTION: Record<string, string> = {
+  desk: 'desk', vitals: 'desk', langs: 'langs', tables: 'tables', tags: 'tags',
+  roll_edits: 'rolls', rolls: 'rolls', constants: 'rolls',
+  initiative: 'combat', combat: 'combat', toggles: 'toggles',
+};
+
+export const rulesSectionOf = (section: string): string => RULES_SECTION[section] ?? section;
 
 export function pickFor(where: Where, system?: System): Pick {
   if (where.tab === 'sheet') return { activeTab: 'sheet', activeFieldTag: where.field ?? null, activeStepIndex: null };
@@ -33,7 +69,7 @@ export function pickFor(where: Where, system?: System): Pick {
   }
   if (where.tab === 'records' && where.kind && system?.sheets?.[where.kind]) return { activeTab: 'sheet', activeSheetKind: where.kind, activeFieldTag: null, activeStepIndex: null };
   if (where.tab === 'records') return { activeTab: 'records', activeRecordKind: where.kind ?? null, activeStepIndex: null };
-  if (where.tab === 'rules') return { activeTab: 'dictionaries', activeStepIndex: where.step ?? null };
+  if (where.tab === 'rules') return { activeTab: 'dictionaries', activeStepIndex: where.step ?? null, ...(where.section ? { activeRulesSection: RULES_SECTION[where.section] ?? 'tables' } : {}) };
   return { activeRecordId: where.record ?? null, activeStepIndex: null };
 }
 

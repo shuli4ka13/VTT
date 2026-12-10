@@ -10,7 +10,7 @@ import { listOf } from '../model/lists.ts';
 import { fieldsOf } from '../model/sheet-columns.ts';
 import { isUnder } from '../model/owned.ts';
 import { freshSheet } from '../model/fresh.ts';
-import type { System, Compendium, Sheet, Die, Effect } from '../model/types.ts';
+import type { System, Compendium, Sheet, Die, Effect, WornEffect } from '../model/types.ts';
 import type { Clock } from '../engine/clock.ts';
 import { tr, live } from '../words/tongue.ts';
 import { compile } from '../formula/index.ts';
@@ -18,7 +18,10 @@ import type { Node } from '../formula/index.ts';
 import { contractsOf, heardNames, listenerOf, HOLDER } from '../model/references.ts';
 import { namesAt } from '../model/names-at.ts';
 import { inSystemTongue } from '../model/localize.ts';
+import { HOOK_WORDS } from './lifecycle.ts';
+import type { Turn } from './lifecycle.ts';
 import { columnsOf } from '../model/tables.ts';
+import { bookView } from '../model/book-view.ts';
 
 export type DiceMode = 'min' | 'avg' | 'max' | 'random';
 
@@ -83,6 +86,7 @@ export interface TrialArgs {
   random?: () => number;
   handler?: number;
   heard?: Record<string, unknown>;
+  hook?: Turn;
 }
 
 export interface TrialResult {
@@ -98,9 +102,14 @@ export function trial(given: TrialArgs): TrialResult {
   return inSystemTongue(given.system, () => trialIn(given));
 }
 
-function trialIn({ system, compendium, effectId, from, to, args, dice = 'avg', random, handler, heard }: TrialArgs): TrialResult {
+function trialIn({ system: raw, compendium, effectId, from, to, args, dice = 'avg', random, handler, heard, hook }: TrialArgs): TrialResult {
+  const system = bookView(raw, compendium);
   const effect: Effect | undefined = system.effects[effectId];
   if (!effect) throw new EngineError(tr`пробный прогон: система не объявляет эффекта «${effectId}»`);
+  const turn: Turn | undefined = hook ?? (isPipeline(effect) || handler !== undefined || effect.on?.length
+    ? undefined
+    : effect.attach?.length ? 'attach' : effect.detach?.length ? 'detach' : undefined);
+  if (turn) return trialHook({ system, compendium, effectId, from, to, dice, random, ...(args ? { args } : {}) }, effect, turn);
   if (!isPipeline(effect)) return trialHandler({ system, compendium, effectId, from, to, dice, random, ...(handler === undefined ? {} : { handler }), ...(heard ? { heard } : {}) }, effect);
   const filled: Record<string, unknown> = {};
   for (const param of effect.params ?? []) {
@@ -190,6 +199,29 @@ function trialHandler({ system, compendium, effectId, from, to, dice = 'avg', ra
     system, compendium: compendium ?? {}, clock: null, sheets, die: dieOf(dice, random), journal: emptyJournal(), mode: 'trial',
   }, { holderId: holder.id, effectId, handler, heard: heard ?? sampleHeard(system, effectId, handler, holder.id, to.id) });
   const reports = result.entries.filter((entry): entry is TrialResult['reports'][number] => !('text' in entry));
+  return { sheets: result.sheets, reports, lines: result.log };
+}
+
+function trialHook({ system, compendium, effectId, from, to, args, dice = 'avg', random }: TrialArgs, effect: Effect, hook: Turn): TrialResult {
+  const filled: NonNullable<WornEffect['args']> = {};
+  for (const param of effect.params ?? []) {
+    if (args?.[param.key] !== undefined) filled[param.key] = args[param.key] as never;
+    else if (param.kind === 'field') continue;
+    else if (param.kind === 'sheet') filled[param.key] = param.role === 'actor' ? to.id : from.id;
+    else if (param.default === undefined && !param.optional) filled[param.key] = sampleArg(param.kind, system, effect, param.key, param.from) as never;
+  }
+  const rest = (from.effects ?? []).filter(entry => entry.effectId !== effectId);
+  const worn = { effectId, ...(Object.keys(filled).length ? { args: filled } : {}) };
+  const holder: Sheet = { ...from, effects: hook === 'attach' ? rest : [...rest, worn] };
+  const people = from.id === to.id ? [holder] : [holder, to];
+  const sheets = hasDesk(system) && !deskOf(people) ? [...people, blankDesk(system)] : people;
+  const result = stage({
+    system, compendium: compendium ?? {}, clock: null, sheets, die: dieOf(dice, random), journal: emptyJournal(), mode: 'trial',
+  }, { holderId: holder.id, effectId, hook, args: filled });
+  const reports = result.entries.filter((entry): entry is TrialResult['reports'][number] => !('text' in entry));
+  if (!reports.some(entry => entry.report.effect === effectId)) {
+    throw new EngineError(tr`пробный прогон: «${effect.label ?? effectId}» действует на этот лист и без наложения (выдан системой или типом листа) — «${HOOK_WORDS[hook]}» не случается`);
+  }
   return { sheets: result.sheets, reports, lines: result.log };
 }
 

@@ -174,7 +174,7 @@ describe('переключатель брони и блоки', () => {
         },
       },
     } as unknown as System;
-    setArmor(draft, 'threshold', { event: 'урон', armor: 'броня', hp: 'хп' });
+    setArmor(draft, 'threshold', { event: 'урон', armor: 'броня', pool: 'хп' });
     const steps = (draft.effects.урон!.steps ?? []).map(step => step.type);
     expect(steps).toEqual(['check', 'branch', 'stop', 'end', 'apply', 'branch', 'apply', 'end']);
     expect((draft.effects.урон!.steps![5] as { if?: { expr?: string } }).if?.expr).toBe('@amount > 10');

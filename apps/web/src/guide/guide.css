@@ -29,7 +29,7 @@
 .guide__moves { margin: 0; padding-left: var(--s-5); display: flex; flex-direction: column; gap: var(--s-1); line-height: var(--lh); }
 .guide__move { color: var(--text-muted); }
 .guide__move--now { color: var(--text); font-weight: 600; }
-.guide__move--done { color: var(--text-faint); text-decoration: line-through; }
+.guide__move--done { color: var(--text-muted); text-decoration: line-through; }
 
 @media (min-width: 701px) {
   body:has(.guide__card):not(:has(.guide--left)) .columns { padding-right: calc(380px + 2 * var(--s-5)); }
@@ -43,3 +43,8 @@
   body:has(.guide__card) .columns { padding-bottom: 60vh; }
   body:has(.guide__strip) .columns { padding-bottom: 48px; }
 }
+.guide__progress { height: 3px; border-radius: 2px; background: var(--surface-sunken); overflow: hidden; }
+.guide__progress-bar { display: block; height: 100%; background: var(--accent); }
+.guide__task { display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-3); border-radius: var(--r-2); background: var(--accent-faint); }
+.guide__task .guide__say { font-weight: 600; }
+.guide__keep { align-self: flex-start; font-size: var(--fs-1); color: var(--text-muted); }

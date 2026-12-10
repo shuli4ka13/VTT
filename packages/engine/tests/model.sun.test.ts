@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { rollMeddle, seamsOf, standsOf, sunOf } from '../src/model/sun.ts';
-import { SAMPLE_SYSTEMS } from '../src/model/systems.ts';
+import { PLAYABLE_SYSTEMS, SAMPLE_SYSTEMS } from '../src/model/systems.ts';
+import { flattenSystem } from '../src/model/inherit.ts';
 import { inTongue } from '../src/words/tongue.ts';
 import type { Effect, System } from '../src/model/types.ts';
 
-const dnd = SAMPLE_SYSTEMS[0] as System;
+const dnd = PLAYABLE_SYSTEMS[0] as System;
 
 const withEffect = (id: string, effect: Record<string, unknown>): System => {
   const copy = structuredClone(dnd);
@@ -18,21 +19,29 @@ const rayAt = (system: System, id: string, step: number): string =>
 const BROSOK = dnd.effects.strike!.steps!.findIndex(step => step.id === 'brosok');
 
 describe('пузыри: счётчик у броска', () => {
-  it('бросок атаки D&D правят 13 источников, вмешаются четыре подписки «кости выпали»', () => {
+  it('бросок атаки D&D правят 14 источников мира, вмешаются четыре подписки «кости выпали»', () => {
     const meddle = rollMeddle(dnd, 'attack_roll', { part: 'steps', index: 0 })!;
     expect([...meddle.sources].sort()).toEqual([
-      'baned', 'blessed', 'blurred', 'dodging', 'exhaustion_rule', 'frightened', 'helped', 'helpless', 'hidden', 'lit', 'poisoned', 'prone', 'reckless',
+      'baned', 'blessed', 'blurred', 'dodging', 'exhaustion_rule', 'frightened', 'helped', 'helpless', 'hidden', 'lit', 'poisoned', 'prone', 'ranged_close_rule', 'reckless',
     ]);
     expect(meddle.asks.map(ask => ask.effect).sort()).toEqual(['bardic_ready', 'inspire', 'lucky_point', 'precision_attack']);
     expect(meddle.sure).toEqual(['ataka']);
     expect(meddle.open).toBe(false);
   });
 
+  it('без книг бросок правят только правила: эффектов заклинаний и черт в них нет', () => {
+    const meddle = rollMeddle(flattenSystem(SAMPLE_SYSTEMS[0]!), 'attack_roll', { part: 'steps', index: 0 })!;
+    expect([...meddle.sources].sort()).toEqual([
+      'dodging', 'exhaustion_rule', 'frightened', 'helped', 'helpless', 'hidden', 'poisoned', 'prone', 'ranged_close_rule', 'reckless',
+    ]);
+    expect(meddle.asks.map(ask => ask.effect)).toEqual(['inspire']);
+  });
+
   it('у шага-вызова счётчик берётся из броска внутри вызванного — одинаково у обеих атак', () => {
     for (const id of ['strike', 'spell_strike']) {
       const at = dnd.effects[id]!.steps!.findIndex(step => step.id === 'brosok');
       const meddle = rollMeddle(dnd, id, { part: 'steps', index: at })!;
-      expect(meddle.sources).toHaveLength(13);
+      expect(meddle.sources).toHaveLength(14);
       expect(meddle.asks).toHaveLength(4);
     }
   });
@@ -130,7 +139,7 @@ describe('пузыри: лучи', () => {
     const roll = sun.rays.find(ray => ray.key === rayAt(dnd, 'strike', BROSOK))!;
     expect(roll.stage).toBe('roll');
     expect(roll.bubbles.map(bubble => bubble.role)).toEqual(expect.arrayContaining(['reads', 'calls', 'meddle', 'gives', 'seam']));
-    expect(roll.bubbles.find(bubble => bubble.role === 'meddle')!.label).toBe('13 · 4');
+    expect(roll.bubbles.find(bubble => bubble.role === 'meddle')!.label).toBe('14 · 4');
     const hit = sun.rays.find(ray => ray.label === 'попал?')!;
     expect(sun.rays.filter(ray => ray.under === hit.key).length).toBeGreaterThan(1);
   });
@@ -237,6 +246,42 @@ describe('пузыри: края расчёта', () => {
     });
     const stages = sunOf(system, 't_oba')!.rays.map(ray => ray.stage);
     expect(stages).toEqual(['roll', 'when', 'while']);
+  });
+});
+
+describe('пузыри: при наложении и при спадании', () => {
+  const hung = (extra: Record<string, unknown>): System => withEffect('t_visit', { label: 'Висит', activation: 'passive', ...extra });
+  const hooks = (system: System) => sunOf(system, 't_visit')!.rays.filter(ray => ray.span && /^(attach|detach)/u.test(ray.span.part));
+
+  it('без наложения и спадания лучей про них нет', () => {
+    expect(hooks(hung({ on: [{ on: 'after:uron', steps: [] }] }))).toEqual([]);
+  });
+
+  it('пустое «при наложении» — один стартовый луч словами журнала, за него есть что выбрать', () => {
+    const rays = hooks(hung({ attach: [] }));
+    expect(rays.map(ray => [ray.key, ray.stage, ray.kind, ray.label, ray.span!.part])).toEqual([['attach:when', 'when', 'heard', 'при наложении', 'attach-on']]);
+  });
+
+  it('шаги встают за своим стартовым лучом и называются сами, без приставки', () => {
+    const rays = hooks(hung({
+      attach: [{ id: 'b', type: 'roll', die: 'lead_die' }, { type: 'apply', target: { expr: '@holder.hp' }, op: 'sub', value: { expr: '@b.total' } }],
+      detach: [{ type: 'apply', target: { expr: '@holder.hp' }, op: 'add', value: { expr: '1' } }],
+    }));
+    expect(rays.map(ray => ray.span!.part)).toEqual(['attach-on', 'attach', 'attach', 'detach-on', 'detach']);
+    expect(rays.map(ray => ray.stage)).toEqual(['when', 'does', 'does', 'when', 'does']);
+    expect(rays[3]!.label).toBe('при спадании');
+    expect(rays.filter(ray => ray.stage === 'does').every(ray => !/налож|спадан/u.test(ray.label))).toBe(true);
+  });
+
+  it('стартовый луч наложения не путается с «когда» подписки: у него нет номера подписки', () => {
+    const sun = sunOf(hung({ on: [{ on: 'after:uron', steps: [] }], attach: [] }), 't_visit')!;
+    expect(sun.rays.filter(ray => ray.span?.part === 'handler-on').map(ray => ray.group)).toEqual([0]);
+    expect(sun.rays.find(ray => ray.key === 'attach:when')!.group).toBeNull();
+  });
+
+  it('слова переводятся', () => {
+    const sun = inTongue('en', () => sunOf(hung({ attach: [], detach: [] }), 't_visit')!);
+    expect(sun.rays.map(ray => ray.label).every(label => !/[а-яё]/iu.test(label))).toBe(true);
   });
 });
 

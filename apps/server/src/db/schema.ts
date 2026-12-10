@@ -41,6 +41,7 @@ export const worlds = sqliteTable('worlds', {
   compendiumIds: text('compendium_ids').notNull(),
   sheets: text('sheets').notNull(),
   updatedAt: text('updated_at').notNull(),
+  systemN: integer('system_n'),
 });
 
 export const rooms = sqliteTable('rooms', {
@@ -50,6 +51,22 @@ export const rooms = sqliteTable('rooms', {
   system: text('system').notNull(),
   compendium: text('compendium').notNull(),
   createdAt: text('created_at').notNull(),
+  kind: text('kind'),
+  systemN: integer('system_n'),
+  systemId: text('system_id'),
+});
+
+export const roomEras = sqliteTable('room_eras', {
+  roomId: text('room_id').notNull(),
+  until: integer('until').notNull(),
+  system: text('system').notNull(),
+});
+
+export const systemVersions = sqliteTable('system_versions', {
+  systemId: text('system_id').notNull(),
+  n: integer('n').notNull(),
+  data: text('data').notNull(),
+  at: text('at').notNull(),
 });
 
 export const roomSheets = sqliteTable('room_sheets', {
@@ -105,6 +122,7 @@ export const logEntries = sqliteTable('log_entries', {
   at: text('at').notNull(),
   text: text('text').notNull(),
   lines: text('lines'),
+  card: text('card'),
   seq: integer('seq').notNull(),
   hidden: integer('hidden').notNull().default(0),
 });

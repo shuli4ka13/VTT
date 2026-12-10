@@ -18,3 +18,23 @@
 .sundock__case { display: flex; flex-direction: column; gap: var(--s-3); padding-bottom: var(--s-3); border-bottom: 1px solid var(--border); }
 .sundock__case-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); }
 .sundock__case-title { font-family: var(--font-head); font-weight: 700; font-size: var(--fs-3); }
+.sundock__says { display: flex; flex-direction: column; gap: var(--s-3); }
+.sundock__about { margin: 0; color: var(--text-muted); font-size: var(--fs-3); }
+.sundock__lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.sundock__line { display: flex; flex-direction: column; gap: var(--s-2); padding: var(--s-3) 0; border-bottom: 1px solid var(--border); font-size: var(--fs-3); }
+.sundock__line p { margin: 0; }
+.sundock__line--apart { border-top: 1px solid var(--border-strong); margin-top: var(--s-3); padding-top: var(--s-4); }
+.sundock__line-head { display: flex; align-items: baseline; gap: var(--s-3); padding: 0; border: 0; background: none; font: inherit; color: var(--text); text-align: left; cursor: pointer; }
+.sundock__line-head:hover .sundock__label { color: var(--accent); }
+.sundock__num { flex: none; min-width: 1.6em; font-weight: 800; }
+.sundock__label { font-family: var(--font-head); font-weight: 700; }
+.sundock__mods { margin: 0; padding-left: var(--s-5); display: flex; flex-direction: column; gap: var(--s-1); }
+.sundock__text--pick { align-items: flex-start; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.sundock__text--pick:hover > span:first-child { color: var(--accent); }
+
+@media (max-width: 700px) {
+  .sundock { height: 280px; }
+  .sundock.is-folded { height: auto; }
+  .sundock__tabs { gap: var(--s-4); overflow-x: auto; white-space: nowrap; }
+  .sundock__name { min-width: 0; }
+}

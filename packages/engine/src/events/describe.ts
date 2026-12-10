@@ -1,8 +1,10 @@
 import { NAMES } from '../words/names.ts';
 import { itemCellWords } from '../model/item-ref.ts';
+import { veiled, turnWord } from '../words/veil.ts';
 import { translateFormula, NEUTRAL_WORDS, RU_WORDS } from '../formula/words.ts';
 import { loopOf } from '../engine/steps/each.ts';
 import { effectLabelOf } from './actions.ts';
+import { bookView } from '../model/book-view.ts';
 import { breakReasonWord, registry as stepRegistry, splitsTargets } from '../engine/steps/index.ts';
 import { cellSaid, outcomeWords, partSaid, rollTitle as titleOf, tagSaid } from '../engine/roll-tags.ts';
 import type { System, Sheet, Compendium } from '../model/types.ts';
@@ -21,7 +23,7 @@ import { tr } from '../words/tongue.ts';
 import { inSystemTongue } from '../model/localize.ts';
 import { isNobody } from '../engine/owners.ts';
 import { flowOf } from '../model/flow.ts';
-import type { Would } from '../core/log.ts';
+import type { Would, Card, CardRow, CardRoll, CardLanded } from '../core/log.ts';
 
 const addsOf = (trace: Record<string, unknown>): Addend[] => (Array.isArray(trace.adds) ? trace.adds as Addend[] : []);
 
@@ -86,10 +88,20 @@ export function describeEntry(
   });
 }
 
+export function rollLine(row: CardRoll): string {
+  const shown = row.dice.map(die => (die.was === undefined ? String(die.value) : `${die.was}→${die.value}`)).join(', ');
+  const rolls = row.hits !== undefined ? tr`[${shown}] → успехов ${row.hits}` : row.kept !== undefined ? `[${shown}] → ${row.kept}` : `[${shown}]`;
+  const edits = row.edits.length ? ` (${row.edits.join(', ')})` : '';
+  const bonus = row.bonus ? (row.bonus.label !== undefined ? ` + ${row.bonus.label}: ${row.bonus.value}` : ` + ${row.bonus.value}`) : '';
+  const parts = row.parts.length ? ' · ' + row.parts.map(part => `${part.label}: ${part.value}`).join(', ') : '';
+  return `${row.title}: ${rolls}${edits}${addendsText(row.adds)}${bonus} = ${row.total}${parts}${row.verdict ?? ''}${row.gone ?? ''}`;
+}
+
 export function describeParts(
   entry: { fromId: string; toId: string; report: any },
-  system: System, sheets: Sheet[], compendium?: Compendium | null,
-): { head: string; lines: string[] } {
+  raw: System, sheets: Sheet[], compendium?: Compendium | null,
+): { head: string; lines: string[]; card: Card | null; ahead: Ahead | null; steps: { trace: Record<string, unknown>; text: string }[] } {
+  const system = bookView(raw, compendium);
   const nameOf = (id: string) => sheets.find(s => s.id === id)?.name ?? id;
   const label = String(entry.report.label ?? '') || effectLabelOf(system, entry.report.effect);
   const head = isNobody(entry.toId)
@@ -100,8 +112,9 @@ export function describeParts(
       ? tr`${nameOf(entry.fromId)} отвечает «${label}» по ${nameOf(entry.toId)}`
       : tr`${nameOf(entry.fromId)} применяет «${label}» по ${nameOf(entry.toId)}`;
 
-  const changes = ((entry.report.changes ?? []) as { tag: string; from: unknown; to: unknown }[]).filter(c => !isSecret(fieldOf(system, c.tag)));
-  const shown = changes.map(c => `${labelOf(c.tag)}: ${valueWord(c.from)} → ${valueWord(c.to)}`);
+  const changes = ((entry.report.changes ?? []) as { tag: string; from: unknown; to: unknown; sheetId?: string }[]).filter(c => !isSecret(fieldOf(system, c.tag)));
+  const shown = changes.map(c => veiled(c.sheetId ?? entry.toId, c.tag,
+    `${labelOf(c.tag)}: ${valueWord(c.from)} → ${valueWord(c.to)}`, `${labelOf(c.tag)}: ${turnWord(c.from, c.to)}`));
   function labelOf(tag: string): string {
     const item = itemCellWords(system, compendium, sheets, tag);
     if (item) return item;
@@ -177,28 +190,35 @@ export function describeParts(
     }
     return null;
   };
+  const thrown = (trace: Record<string, any>): boolean => trace.type === 'roll' && Boolean(trace.by);
+  const rollRow = (trace: Record<string, any>): CardRoll => {
+    const step = stepOf(trace);
+    const raw: number[] = Array.isArray(trace.raw) ? trace.raw : [];
+    const faces = (trace.rolls ?? []) as number[];
+    const verdict = verdictText({ threshold: trace.threshold, under: trace.under === true, success: trace.success, margin: trace.said, degree: trace.degree });
+    const gone = CALL_WORDS.roll.canceled(trace.canceled ?? []);
+    return {
+      kind: 'roll',
+      title: rollTitle(system, tagsOfStep(step, trace), tr`Бросок`),
+      dice: faces.map((value, i) => (raw.length === faces.length && raw[i] !== value ? { value, was: raw[i]! } : { value })),
+      ...(trace.read !== 'count' && trace.kept != null && faces.length > 1 ? { kept: trace.kept as number } : {}),
+      ...(trace.read === 'count' ? { hits: trace.total - trace.bonus - addedOf(trace) } : {}),
+      edits: [...((trace.edits ?? []) as string[])],
+      adds: addsOf(trace).map(one => ({ label: one.label, value: one.value, ...(one.dice?.length ? { dice: one.dice.map(die => ({ sides: die.sides, value: die.value })) } : {}) })),
+      ...(step?.bonus ? { bonus: { label: refLabel(step.bonus, trace.within) ?? tr`Бонус`, value: trace.bonus as number } } : trace.bonus ? { bonus: { value: trace.bonus as number } } : {}),
+      total: trace.total as number,
+      parts: Object.entries((trace.parts ?? {}) as Record<string, number>).map(([key, value]) => ({ label: partSaid(system, key), value })),
+      ...(verdict ? { verdict } : {}),
+      ...(gone ? { gone } : {}),
+    };
+  };
   const namedTrace = (trace: Record<string, any>): string | null => {
     const step = stepOf(trace);
-    if (trace.type === 'roll' && trace.by) {
-      const raw: number[] = Array.isArray(trace.raw) ? trace.raw : [];
-      const shown = ((trace.rolls ?? []) as number[])
-        .map((v, i) => (raw.length === trace.rolls.length && raw[i] !== v ? `${raw[i]}→${v}` : String(v)))
-        .join(', ');
-      const rolls = trace.read === 'count' ? tr`[${shown}] → успехов ${trace.total - trace.bonus - addedOf(trace)}`
-        : trace.kept != null && trace.rolls?.length > 1 ? `[${shown}] → ${trace.kept}` : `[${shown}]`;
-      const title = rollTitle(system, tagsOfStep(step, trace), tr`Бросок`);
-      const edits = trace.edits?.length ? ` (${trace.edits.join(', ')})` : '';
-      const gone = CALL_WORDS.roll.canceled(trace.canceled ?? []);
-      const bonus = step?.bonus ? ` + ${refLabel(step.bonus, trace.within) ?? tr`Бонус`}: ${trace.bonus}` : trace.bonus ? ` + ${trace.bonus}` : '';
-      const parts = trace.parts && Object.keys(trace.parts).length
-        ? ' · ' + Object.entries(trace.parts).map(([k, v]) => `${partSaid(system, k)}: ${v}`).join(', ') : '';
-      const verdict = verdictText({ threshold: trace.threshold, under: trace.under === true, success: trace.success, margin: trace.said, degree: trace.degree });
-      return `${title}: ${rolls}${edits}${addendsText(addsOf(trace))}${bonus} = ${trace.total}${parts}${verdict}${gone}`;
-    }
+    if (thrown(trace)) return rollLine(rollRow(trace));
     if (trace.type === 'check' && trace.blind) {
       const words = outcomeWords(system, (trace.tags as string[] | undefined) ?? []);
       const tags = (trace.tags as string[] | undefined) ?? [];
-      const title = tags.length ? rollTitle(system, tags, tr`Проверка`) : refLabel(step?.value) ?? tr`Проверка`;
+      const title = tags.length ? rollTitle(system, tags, tr`Проверка`) : refLabel(step?.value, trace.within) ?? tr`Проверка`;
       const told = trace.success === undefined ? tr`исход не выяснен`
         : `${trace.success ? words.success : words.fail} ${trace.forced != null ? `(${forcedWords(trace.forced, Boolean(trace.success))})` : tr`(по ответу)`}`;
       return `${title}: ${trace.total} — ${told}`;
@@ -210,7 +230,7 @@ export function describeParts(
       const forced = trace.forced != null ? ` (${forcedWords(trace.forced, Boolean(trace.success))})` : '';
       const verdict = (trace.success ? words.success : words.fail) + forced + degree;
       const tags = (trace.tags as string[] | undefined) ?? [];
-      const title = tags.length ? rollTitle(system, tags, tr`Проверка`) : refLabel(step?.value) ?? tr`Проверка`;
+      const title = tags.length ? rollTitle(system, tags, tr`Проверка`) : refLabel(step?.value, trace.within) ?? tr`Проверка`;
       const faced = Array.isArray(trace.faced) ? (trace.faced as FacedTrace[]).map(facedText) : [];
       const secret = typeof trace.versusTag === 'string' && isSecret(fieldOf(system, trace.versusTag));
       const closed = typeof trace.of === 'string' && isSecret(fieldOf(system, trace.of));
@@ -222,6 +242,10 @@ export function describeParts(
   const idle = (trace: Record<string, unknown>): boolean =>
     (trace.type === 'apply' && trace.from === trace.to) || stepRegistry.get(String(trace.type))?.idle?.(trace, system) === true;
   const secret = (trace: Record<string, unknown>): boolean => typeof trace.target === 'string' && isSecret(fieldOf(system, trace.target));
+  const rowsOf = (traces: Record<string, unknown>[]): CardRow[] => traces.flatMap((trace: Record<string, unknown>): CardRow[] => {
+    if (!trace.skipped && !trace.landed && !idle(trace) && !secret(trace) && !trace.unknown && thrown(trace)) return [rollRow(trace)];
+    return linesOf([trace]).map(text => ({ kind: 'text' as const, text }));
+  });
   const linesOf = (traces: Record<string, unknown>[]): string[] => traces.flatMap((trace: Record<string, unknown>) => {
     if (trace.skipped || trace.landed || idle(trace) || secret(trace)) return [];
     if (trace.unknown) {
@@ -246,7 +270,7 @@ export function describeParts(
   });
 
   const paramOf = (id: string, key: string) => (system.effects?.[id]?.params ?? []).find(one => one.key === key);
-  const wouldSaid = (one: Would): string => {
+  const wouldPart = (one: Would): CardLanded => {
     if ('effect' in one) {
       const own = new Set(system.effects?.[one.effect]?.tags ?? []);
       const tags = one.tags.filter(tag => !own.has(tag)).map(tag => tagSaid(system, tag));
@@ -255,15 +279,17 @@ export function describeParts(
         if (param?.kind === 'choice' || param?.kind === 'effect' || value === false || typeof value === 'string') return [];
         return [value === true ? String(param?.label ?? key) : `${param?.label ?? key} ${value}`];
       });
-      return [`${eventLabel(one.effect)}${one.amount === undefined ? '' : ` ${one.amount}`}`, ...(tags.length ? [tags.join(', ')] : []), ...more].join(' · ');
+      return { label: eventLabel(one.effect), ...(one.amount === undefined ? {} : { amount: String(one.amount) }), details: [...(tags.length ? [tags.join(', ')] : []), ...more] };
     }
     if ('field' in one) {
       const sign = one.direction === 'add' ? '+' : one.direction === 'subtract' ? '−' : '=';
-      return one.amount === undefined ? labelOf(one.field) : `${labelOf(one.field)} ${sign}${one.amount}`;
+      return { label: labelOf(one.field), ...(one.amount === undefined ? {} : { amount: `${sign}${one.amount}` }), details: [] };
     }
-    if ('status' in one) return one.mode === 'remove' ? tr`снять «${effectLabelOf(system, one.status)}»` : `«${effectLabelOf(system, one.status)}»`;
-    return tr`бросает цель: ${one.roll ? labelOf(one.roll) : rollTitle(system, one.tags, tr`бросок`)}`;
+    if ('status' in one) return { label: one.mode === 'remove' ? tr`снять «${effectLabelOf(system, one.status)}»` : `«${effectLabelOf(system, one.status)}»`, details: [] };
+    return { label: tr`бросает цель: ${one.roll ? labelOf(one.roll) : rollTitle(system, one.tags, tr`бросок`)}`, details: [] };
   };
+  const landedSaid = (part: CardLanded): string => [`${part.label}${part.amount === undefined ? '' : ` ${part.amount}`}`, ...part.details].join(' · ');
+  const wouldSaid = (one: Would): string => landedSaid(wouldPart(one));
   const landedOf = (list: readonly string[]): string => (list.length ? tr`на цель легло бы: ${list.join('; ')}` : '');
   interface Said { text: string; would: boolean }
   const saidOf = (trace: Record<string, unknown>[], would: Would[]): Said[] =>
@@ -308,5 +334,52 @@ export function describeParts(
   const stopped = entry.report.stopped as { type: string; reason: string; note?: string } | null;
   const stop = stopped ? (stopped.note || breakReasonWord(stopped.type, stopped.reason)) : '';
 
-  return { head, lines: [...calculation, landed, shown.join(', '), told.join('; '), stop].filter(Boolean) };
+  const lines = [...calculation, landed, shown.join(', '), told.join('; '), stop].filter(Boolean);
+  const landedParts = ((entry.report.would ?? []) as Would[]).map(wouldPart);
+  const traced = worlds.length ? [] : rowsOf(entry.report.trace ?? []);
+  const changed = shown.join(', ');
+  const lastSaid = traced.reduce((found, row, at) => (row.kind === 'text' ? at : found), -1);
+  const rows: CardRow[] = worlds.length ? [] : [
+    ...traced.map((row, at) => (row.kind === 'text' && at === lastSaid && !changed && !stop ? { ...row, outcome: true as const } : row)),
+    ...(landedParts.length ? [{ kind: 'landed' as const, items: landedParts }] : []),
+    ...(changed ? [{ kind: 'text' as const, text: changed, outcome: true as const }] : []),
+    ...(told.length ? [{ kind: 'text' as const, text: told.join('; ') }] : []),
+    ...(stop ? [{ kind: 'text' as const, text: stop, ...(changed ? {} : { outcome: true as const }) }] : []),
+  ];
+  const traces = (entry.report.trace ?? []) as Record<string, any>[];
+  const ahead = ((): Ahead | null => {
+    const first = traces.findIndex(trace => thrown(trace) && trace.by === entry.fromId && !trace.skipped && !trace.unknown && !trace.landed);
+    const rolled = first < 0 ? null : traces[first]!;
+    const check = traces.slice(first + 1).find(trace => trace.type === 'check' && !trace.skipped && (!rolled || trace.within === rolled.within));
+    const tag = typeof check?.versusTag === 'string' ? check.versusTag : undefined;
+    const known = check && !check.blind && !check.unknown && typeof check.versus === 'number' && !(tag && isSecret(fieldOf(system, tag)));
+    const versusLabel = (): { label?: string } => {
+      const said = tag ? labelOf(tag) : refLabel(stepOf(check!)?.versus, check!.within);
+      return said && said !== String(check!.versus) ? { label: said } : known ? {} : { label: tr`порог` };
+    };
+    const rowOf = (one: Record<string, any>): Ahead['roll'] => {
+      const row = rollRow(one);
+      const shifted = typeof one.shifted === 'number' ? one.shifted : 0;
+      const added = typeof one.added === 'number' ? one.added : 0;
+      const field = typeof one.field === 'string' ? one.field : null;
+      const bonus = field && row.bonus ? { label: labelOf(field), value: row.bonus.value - shifted - added } : row.bonus;
+      const adds = [
+        ...(shifted ? [{ label: refLabel(stepOf(one)?.shift, one.within) ?? tr`поправка`, value: shifted }] : []),
+        ...(added ? [{ label: refLabel(stepOf(one)?.bonus, one.within) ?? tr`Бонус`, value: added }] : []),
+        ...row.adds,
+      ];
+      return { ...row, adds, ...(bonus ? { bonus } : {}), ...(typeof one.spec === 'string' && one.spec ? { spec: one.spec } : {}) };
+    };
+    return rolled || check ? {
+      ...(rolled ? { roll: rowOf(rolled) } : {}),
+      ...(check ? { versus: { ...versusLabel(), ...(known ? { value: check.versus as number } : {}), ...(tag ? { tag } : {}) } } : {}),
+    } : null;
+  })();
+  const steps = traces.map(trace => ({ trace, text: linesOf([trace]).join(' · ') }));
+  return { head, lines, card: rows.some(row => row.kind !== 'text') ? { rows } : null, ahead, steps };
+}
+
+export interface Ahead {
+  roll?: CardRoll & { spec?: string };
+  versus?: { label?: string; value?: number; tag?: string };
 }

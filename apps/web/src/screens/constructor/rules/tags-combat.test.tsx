@@ -5,6 +5,7 @@ import { TagsSection } from './tags-section.tsx';
 import { CombatSection } from './combat-section.tsx';
 import { useWorld, emptySystem } from '../../../store/world.ts';
 import { pickCombo } from '../../../testing/cards.ts';
+import { openRows } from '../../../testing/render-open.tsx';
 import type { System } from '@vtt/schema';
 
 const base = (): System => ({
@@ -112,6 +113,7 @@ describe('правки броска: числа операций — поля', 
     const { RollEditsSection } = await import('./roll-edits-section.tsx');
     useWorld.setState(state => ({ ...state, system: { ...base(), roll_edits: { рывок: { label: 'Рывок', ops: [{ op: 'addDie' }] } } } as System }));
     render(<RollEditsSection system={useWorld.getState().system} editSystem={change => useWorld.getState().editSystem(change)} usage={new Map()} />);
+    openRows();
     fireEvent.change(screen.getByPlaceholderText('сколько'), { target: { value: '@edge' } });
     expect(useWorld.getState().system.roll_edits!.рывок!.ops[0]).toEqual({ op: 'addDie', count: { expr: '@edge' } });
   });

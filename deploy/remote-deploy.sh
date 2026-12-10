@@ -2,8 +2,8 @@
 set -eu
 
 IMAGE="$1"
-NAME=vtt-poligon
-HOME_DIR=/opt/vtt
+NAME="${2:-vtt-poligon}"
+HOME_DIR="${3:-/opt/vtt}"
 export DOCKER_CONFIG="$HOME_DIR/.docker"
 
 cd "$HOME_DIR"

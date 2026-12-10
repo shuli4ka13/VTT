@@ -23,6 +23,22 @@ export function pageOfBlock(system: System, name: string): string | undefined {
   return tabPages(system)[0]?.key ?? pages[0]!.key;
 }
 
+export const PIN_MAX = 4;
+
+export function pinnedTags(system: System): string[] {
+  const top = topPage(system);
+  if (!top) return [];
+  const out: string[] = [];
+  for (const block of system.blocks ?? []) {
+    if (pageOfBlock(system, block.key) !== top.key) continue;
+    for (const part of block.parts) {
+      if (system.tables?.[part.table]?.shape !== 'single') continue;
+      for (const column of part.pin ?? []) if (!out.includes(column)) out.push(column);
+    }
+  }
+  return out;
+}
+
 export const blockOfList = (system: System, list: SheetList): string | undefined =>
   (system.blocks ?? []).find(block => block.list === list)?.key;
 

@@ -50,11 +50,12 @@ describe('«Проблемы» книги: подходит ли запись к
     expect(fit(rules, book({ weight: 3 }))).toEqual([]);
   });
 
-  it('кнопка с условием, которое у записи не выполнено, своих свойств не требует', () => {
+  it('кнопку с условием, которого у записи нет, свойство не требует', () => {
     const rules = system();
-    (rules.tables!.weapon as { bindings: unknown[] }).bindings = [{ label: 'Жечь', effect: 'burn', if: { expr: '@weight > 5' }, args: { power: { expr: '@damage' } } }];
+    (rules.tables!.weapon as { bindings: unknown[] }).bindings = [{ label: 'Жечь', effect: 'burn', args: { power: { expr: '@damage' } }, if: { expr: 'not(empty(@damage))' } }];
     expect(fit(rules, book({ weight: 3 }))).toEqual([]);
-    expect(fit(rules, book({ weight: 9 }))).toEqual(['error: не заполнено «Урон»']);
+    (rules.tables!.weapon as { bindings: unknown[] }).bindings = [{ label: 'Жечь', effect: 'burn', args: { power: { expr: '@damage' } }, if: { expr: 'not(empty(@weight))' } }];
+    expect(fit(rules, book({ weight: 3 }))).toEqual(['error: не заполнено «Урон»']);
   });
 
   it('у правил убрали колонку — значение записи для неё предупреждением, ключом', () => {

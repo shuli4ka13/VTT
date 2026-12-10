@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { sunOf, type Sun, type SunRay, type System } from '@vtt/engine';
 import { SAMPLE_SYSTEMS } from '@vtt/engine/samples';
-import { CENTER_R, RAY_R, groupsOf, layoutOf, overlaps, ringOf } from './layout.ts';
+import { CENTER_R, RAY_R, SPOKE, groupsOf, layoutOf, overlaps, ringOf } from './layout.ts';
 
 const ray = (key: string, bubbles = 0): SunRay => ({
   key, number: 0, stage: 'deliver', kind: 'step', label: key, span: null, repeat: false, under: null, group: null,
@@ -39,7 +39,7 @@ describe('раскладка пузырей', () => {
   });
 
   it('длинный эффект растит кольцо, а не мельчит пузыри', () => {
-    expect(ringOf(6)).toBe(CENTER_R + RAY_R - 8);
+    expect(ringOf(6)).toBe(CENTER_R + RAY_R + SPOKE);
     expect(ringOf(12)).toBeGreaterThan(ringOf(8));
     expect(layoutOf(made(12, 0)).placed.filter(one => one.what === 'ray').every(one => one.r === RAY_R)).toBe(true);
   });

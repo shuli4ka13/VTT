@@ -93,26 +93,27 @@
     "howMuchDice": "how much — dice",
     "which": "which"
   },
+  "shell": {
+    "open": "Open step: {{name}}",
+    "up": "↑ up",
+    "down": "↓ down",
+    "delete": "Delete step",
+    "close": "Collapse",
+    "verdict": { "yes": "yes", "no": "no", "unchecked": "not checked", "noOne": "no, step {{list}} skipped", "noMany": "no, steps {{list}} skipped" },
+    "inTrial": "In the trial",
+    "gives": "Passes on",
+    "readsOne": "read by step {{list}}",
+    "readsMany": "read by steps {{list}}"
+  },
   "group": {
     "byOutcome": {
-      "hint": "Put a «By …» fork right after the step, by its result",
+      "hint": "Put an «If» right after the step, by its result",
       "add": "+ by result",
       "label": "by result"
     },
     "up": "up",
     "down": "down",
     "unknownType": "{{n}} · the engine does not know the type «{{type}}»",
-    "asIf": {
-      "by": "by result of {{by}}",
-      "named": "by result of «{{name}}»: {{outcome}}",
-      "plain": "by result: {{outcome}}",
-      "leadNamed": "by result of «{{name}}»:",
-      "leadPlain": "by result:"
-    },
-    "fold": {
-      "expand": "expand the step",
-      "collapse": "collapse the step"
-    },
     "card": {
       "label": "step «{{name}}»"
     },
@@ -122,15 +123,20 @@
     "tableByDice": "roll «{{name}}»"
   },
   "split": {
-    "title": "{{n}} · For each of",
+    "plate": "For each of",
+    "titleList": "{{n}} · {{list}} · each: {{name}}",
+    "titleRows": "{{n}} · {{list}} · each: {{name}}",
+    "titleBare": "{{n}} · which list?",
+    "namesRead": "the steps below read this name",
     "rowsOf": "rows of «{{name}}»",
     "list": {
+      "title": "From which list",
       "label": "from which list",
       "blank": "— which list —"
     },
-    "rowName": "the row is called:",
+    "rowName": "The row is called",
     "rowsNote": "steps below run for each row in turn, steps above run once",
-    "each": "each:",
+    "each": "Each is called",
     "eachNote": "steps below run for each in turn, steps above run once"
   },
   "name": {
@@ -145,8 +151,10 @@
   },
   "stop": {
     "hint": "We go no further. Before «For each of» and in the cost — the action did not happen; in the body — a stop for this target.",
-    "word": "{{n}} · Stop",
-    "log": "to the log:",
+    "bare": "stop",
+    "said": "We go no further; to the log: «{{note}}».",
+    "saidBare": "We go no further.",
+    "log": "To the log",
     "note": "«stop»",
     "refusal": {
       "label": "Refusal",
@@ -159,18 +167,23 @@
     "where": "{{word}} · condition",
     "placeholder": "for example: step.natural >= 19",
     "if": "If",
-    "hide": "collapse the step fields",
-    "show": "show the step fields",
-    "step": "step"
-  },
-  "outcome": {
-    "blank": "— what we check —",
-    "formula": "by formula…"
+    "cond": "Condition",
+    "else": "Else",
+    "condHint": "click to edit as a line; pick names and signs from the suggestions",
+    "elseIfWords": "else if: {{words}}",
+    "elseBare": "else",
+    "blank": "no condition yet",
+    "byResult": "by result {{words}}"
   },
   "actions": {
     "keep": "only the fork — the steps stay"
   },
   "table": {
+    "row": {
+      "which": "Table",
+      "by": "Look the row up",
+      "column": "Column"
+    },
     "which": {
       "label": "Which table",
       "blank": "— which —"
@@ -210,11 +223,11 @@
       "where": "ask · whom"
     },
     "yes": {
-      "label": "The «yes» answer in words",
+      "label": "The «yes» answer",
       "hint": "Button caption. Empty — «yes»."
     },
     "no": {
-      "label": "The «no» answer in words",
+      "label": "The «no» answer",
       "hint": "Button caption. Empty — «no»."
     }
   },
@@ -228,10 +241,38 @@
     "tagsHint": "the receiver and subscriptions see these tags like roll tags",
     "tagsEmpty": "no tags"
   },
+  "body": {
+    "more": "more: {{names}}",
+    "tableDie": "roll a die",
+    "tableNumber": "by number"
+  },
   "extras": {
     "remove": "remove «{{name}}»"
   },
   "quick": {
     "tags": "call tags"
+  },
+  "show": {
+    "fx": {
+      "label": "Animation"
+    },
+    "from": {
+      "label": "From",
+      "hint": "Who plays it. Empty: the animation plays at the target only.",
+      "where": "show · from",
+      "empty": "from nowhere"
+    },
+    "to": {
+      "label": "To",
+      "hint": "Who it plays at. A list of targets works too.",
+      "where": "show · to",
+      "empty": "nobody"
+    },
+    "own": {
+      "label": "Module animation",
+      "hint": "If the module is on, it plays; otherwise the built-in one.",
+      "placeholder": "author/name:key",
+      "summary": "own animation"
+    }
   }
 }

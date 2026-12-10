@@ -1,4 +1,12 @@
 {
+  "groups": {
+    "mine": "Mine",
+    "samples": "Samples",
+    "others": "Other authors",
+    "gm": "You run it",
+    "play": "You play",
+    "otherRooms": "Other tables"
+  },
   "combo": {
     "unset": "— not chosen —",
     "missing": "{{value}} — not in the list",
@@ -21,7 +29,8 @@
   "resolve": {
     "several": "«{{word}}» belongs to several — pick whose in the list",
     "near": "no name «{{word}}» — closest: «{{near}}»",
-    "none": "no name «{{word}}»"
+    "none": "no name «{{word}}»",
+    "noRow": "«{{owner}}» has no row «{{word}}»"
   },
   "formula": {
     "empty": "the formula is empty",
@@ -38,7 +47,12 @@
     "shown": "shown",
     "reorder": " · drag to change the order",
     "nothing": "nothing",
-    "hidden": "not shown"
+    "hidden": "not shown",
+    "search": "find",
+    "all": "select all",
+    "none": "clear all",
+    "group": "select group…",
+    "groupAria": "select group"
   },
   "restore": {
     "file": "vtt-draft.json",
@@ -53,6 +67,15 @@
   },
   "field": {
     "needed": "·fill in"
+  },
+  "dialog": {
+    "cancel": "Cancel",
+    "save": "Save",
+    "delete": "Delete",
+    "live": "Saved as you go",
+    "done": "Done",
+    "allSettings": "All settings",
+    "close": "Close"
   },
   "danger": {
     "withSteps": "with its steps",
@@ -85,7 +108,10 @@
       "parens": "parentheses: what is inside is counted first",
       "and": "true only if both parts are true",
       "or": "the first part if it is set, otherwise the second: «class or 1d8», «combat or reaction»",
-      "not": "the opposite: «not empty(…)» — is set"
+      "not": "the opposite: «not empty(…)» — is set",
+      "yes": "true",
+      "no": "false",
+      "notSet": "is set: «not empty(…)»"
     },
     "inList": "is in the list",
     "group": {
@@ -104,6 +130,7 @@
     "mark": "tag",
     "fromTable": "from a table",
     "columnGroup": "column",
+    "rowGroup": "value",
     "whence": "where this comes from and where it shows",
     "whenceOf": "{{name}} — where this comes from and where it shows",
     "removeField": "remove the field",
@@ -167,5 +194,55 @@
     "pickTail": "{{tag}} · column by [{{by}}] · {{tail}}",
     "yes": "yes",
     "no": "no"
+  },
+  "iconPick": {
+    "open": "Pick an icon",
+    "label": "Icons",
+    "clear": "Remove the icon"
+  },
+  "tableRules": {
+    "asInSystem": "— as in the system",
+    "byDefault": "— by default",
+    "yes": "yes",
+    "no": "no",
+    "reactionRolls": "Roll in reaction questions",
+    "reactionUseful": "Offer a reaction",
+    "payment": "Cost not covered",
+    "payAsk": "ask the table",
+    "payTrust": "on trust",
+    "payStrict": "strict",
+    "paymentHint": "ask the table, go on trust, or strictly refuse",
+    "states": "Who sets conditions",
+    "statesSelf": "a player on themself",
+    "statesGm": "the game master only",
+    "statesAny": "a player on anyone",
+    "statesHint": "who puts conditions on and takes them off at the table",
+    "secret": "Game master rolls",
+    "secretOpen": "open",
+    "secretHidden": "in secret",
+    "looks": "Look by health",
+    "looksGone": "the step is gone",
+    "looksGoneRemove": "remove",
+    "looksKeep": "keep",
+    "looksFree": "look name",
+    "looksHint": "The look shows the health step to everyone who sees the sheet — even if health is hidden.",
+    "rollsShow": "show",
+    "rollsHint": "the player sees the dice before deciding",
+    "usefulAlways": "always",
+    "usefulOnly": "only if it changes the outcome"
+  },
+  "soWill": "What happens:",
+  "head": {
+    "brand": "system builder · table",
+    "menu": "← Main menu"
+  },
+  "find": {
+    "label": "Search",
+    "clearAria": "Clear search",
+    "of": "{{shown}} of {{all}}",
+    "hint": "click a heading to sort by that column, click again to reverse",
+    "none": "Nothing found",
+    "noneHint": "No column has “{{query}}”.",
+    "clear": "Clear search"
   }
 }

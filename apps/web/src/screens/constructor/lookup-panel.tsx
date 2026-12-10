@@ -21,7 +21,7 @@ export function useLookupPane(pane?: Pane): Pane | undefined {
   return {
     head: t('lookup.head'),
     pinned: true,
-    tools: <Button size="sm" variant="ghost" title={t('lookup.close')} onClick={close}>×</Button>,
+    tools: <Button size="sm" title={t('lookup.close')} onClick={close}>×</Button>,
     body: <LookupPanel at={at} />,
   };
 }

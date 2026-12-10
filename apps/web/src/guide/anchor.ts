@@ -4,7 +4,7 @@ import { t } from '../i18n/author.ts';
 
 const NAMED = [
   'button', '[role="tab"]', '[role="button"]', 'a', 'label', 'summary', 'select', '[role="combobox"]',
-  '.field__label', '.list__name', '.fold__title', '.block-fold__name', '.card__title', '.param-line__name', '.cond__title',
+  '.field__label', '.add-card__title', '.list__name', '.fold__title', '.block-fold__name', '.card__title', '.param-line__name', '.cond__title', '.summary-row__name', '.book-list__name', '.book-effects__name',
 ].join(', ');
 
 const CLICKABLE = 'button, [role="button"], [role="tab"], a, summary, select, label, [role="combobox"]';
@@ -42,6 +42,11 @@ function homes(name: string, root: ParentNode): Element[] {
   for (const fold of root.querySelectorAll('.step-fold')) {
     if (same(textOf(fold), name)) { const card = fold.closest('.step-card'); if (card) out.add(card); }
   }
+  for (const title of root.querySelectorAll('.step-row__title')) {
+    const called = title.getAttribute('data-called');
+    const full = called ? `${textOf(title).replace(/ ·.*$/, '')} · ${called}` : textOf(title);
+    if (same(full, name)) { const card = title.closest('.step-card, .step-row'); if (card) out.add(card); }
+  }
   return [...out].filter(shown);
 }
 
@@ -63,6 +68,10 @@ export function findAnchor(anchor: Anchor | undefined, root: ParentNode = docume
   for (const place of places) {
     const found = [...place.querySelectorAll<HTMLElement>(NAMED)].find(el => shown(el) && same(textOf(el), anchor.text));
     if (found) return (found.closest<HTMLElement>(CLICKABLE) ?? found);
+  }
+  if (!anchor.in) {
+    const row = homes(anchor.text, root).find(el => el.classList.contains('step-row'));
+    if (row) return row as HTMLElement;
   }
   return null;
 }

@@ -9,106 +9,143 @@
   --s-7: 32px;
   --s-8: 48px;
 
-  --font: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
-  --font-head: Georgia, "Times New Roman", serif;
-  --font-mono: Consolas, ui-monospace, "SF Mono", Menlo, monospace;
-  --fs-1: 11px;
-  --fs-2: 12px;
-  --fs-3: 13px;
-  --fs-4: 14px;
+  --font: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-head: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --fs-1: 12px;
+  --fs-2: 13px;
+  --fs-3: 14px;
+  --fs-4: 15px;
   --fs-5: 16px;
-  --fs-6: 20px;
-  --fs-7: 28px;
-  --lh: 1.5;
+  --fs-6: 18px;
+  --fs-7: 24px;
+  --lh: 1.43;
 
-  --r-1: 4px;
+  --r-1: 6px;
   --r-2: 8px;
-  --r-3: 13px;
+  --r-3: 12px;
+  --r-4: 14px;
   --r-full: 999px;
 
-  --bg: #0f1117;
-  --bg-sunken: #0b0d14;
-  --surface: #1a1d2e;
-  --surface-2: #1e2336;
-  --surface-3: #2a3050;
-  --border: #2a3050;
-  --border-strong: #363b5e;
+  --control-h: 36px;
+  --control-h-sm: 30px;
+  --field-w: 240px;
 
-  --text: #e4e9f5;
-  --text-muted: #8a96b4;
-  --text-faint: #5f6a8a;
+  --bg: #E6E4DE;
+  --surface: #FFFFFF;
+  --surface-sunken: #F1EFEA;
+  --surface-soft: #FAF9F7;
+  --turn-now: #F2D04B;
+  --mark: #FFF1B8;
+  --novel-dusk: #2F2E40;
+  --novel-dawn: #6B4B57;
+  --field: #F4F2ED;
+  --field-line: #CFCBC1;
+  --border: #DEDBD3;
+  --hairline: #E4E1DA;
 
-  --accent: #818cf8;
-  --accent-hover: #a5b4fc;
-  --accent-soft: #1f2347;
-  --on-accent: #0f1117;
+  --text: #1C1B19;
+  --text-2: #3A3833;
+  --text-muted: #5E5B55;
+  --text-faint: #A3A099;
 
-  --ok: #4ade80;
-  --ok-soft: #0f2a1b;
-  --warn: #fbbf24;
-  --warn-soft: #2d2410;
-  --danger: #f87171;
-  --danger-soft: #2e1619;
+  --accent: #3346D3;
+  --accent-strong: #2A3BB8;
+  --accent-soft: #E3E6FB;
+  --accent-line: #C9CFF3;
+  --accent-faint: #F3F4FE;
+  --ink: #1C1B19;
+  --on-ink: #FFFFFF;
+  --on-ink-muted: #C9C6BF;
+  --on-ink-danger: #FF9C9C;
+  --on-accent: #FFFFFF;
 
-  --from-record: #fb923c;
-  --from-record-soft: #2e1e0f;
+  --ok: #2F9E63;
+  --ok-strong: #24704A;
+  --ok-soft: #E8F5EE;
+  --warn: #C27C0E;
+  --warn-strong: #8A4B08;
+  --warn-soft: #FBEFE1;
+  --danger: #B23131;
+  --danger-soft: #FBEFEF;
+  --danger-hover: #FBE9E9;
+  --second: #ECEAE4;
+  --second-hover: #E2DFD8;
+  --task-soft: #FBF3E4;
 
-  --kind-check: #60a5fa;
-  --kind-change: #34d399;
-  --kind-number: #fbbf24;
-  --kind-table: #c084fc;
-  --cyan: #22d3ee;
-  --pink: #f472b6;
+  --ask: #6A3BA8;
+  --ask-soft: #EFE6FA;
+  --ask-faint: #F7F3FD;
+  --repeat-line: #9AA3E8;
 
-  --sun-step-bg: #4338ca;
-  --sun-step-line: #818cf8;
-  --sun-step-text: #ffffff;
-  --sun-heard-bg: #0f3d44;
-  --sun-heard-line: #22d3ee;
-  --sun-heard-text: #cffafe;
-  --sun-input-bg: #3d3220;
-  --sun-input-line: #d6b98a;
-  --sun-input-text: #f5e9d3;
-  --sun-field-bg: #23262f;
-  --sun-field-line: #8a8f9c;
-  --sun-field-text: #e4e6ec;
-  --sun-result-bg: #12304f;
-  --sun-result-line: #60a5fa;
-  --sun-result-text: #dbeafe;
-  --sun-value-bg: #2f3340;
-  --sun-value-line: #b4bacb;
-  --sun-value-text: #eef0f6;
-  --sun-call-bg: #123a24;
-  --sun-call-line: #4ade80;
-  --sun-call-text: #dcfce7;
-  --sun-cost-bg: #35380f;
-  --sun-cost-line: #a3a830;
-  --sun-cost-text: #f1f5c4;
-  --sun-state-bg: #471530;
-  --sun-state-line: #f472b6;
-  --sun-state-text: #fce7f3;
-  --sun-tag-bg: #33204f;
-  --sun-tag-line: #c084fc;
-  --sun-tag-text: #f3e8ff;
-  --sun-seam-bg: #3d3410;
-  --sun-seam-line: #facc15;
-  --sun-seam-text: #fef9c3;
-  --sun-ask-bg: #4a2a0a;
-  --sun-ask-line: #f59e0b;
-  --sun-ask-text: #ffedd5;
-  --sun-stop-bg: #4c1519;
-  --sun-stop-line: #f87171;
-  --sun-stop-text: #fee2e2;
-  --sun-aside-bg: #1f2229;
-  --sun-aside-line: #6b7280;
-  --sun-aside-text: #d1d5db;
+  --bg-sunken: var(--surface-sunken);
+  --surface-2: var(--surface-sunken);
+  --surface-3: var(--hairline);
+  --border-strong: var(--field-line);
+  --accent-hover: var(--accent-strong);
 
-  --focus: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
-  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.3);
-  --shadow-2: 0 14px 44px rgb(0 0 0 / 0.55);
+  --from-record: var(--warn-strong);
+  --from-record-soft: var(--warn-soft);
+  --kind-check: var(--accent);
+  --kind-change: var(--warn);
+  --kind-number: var(--ok);
+  --kind-table: var(--ask);
+  --cyan: var(--accent-strong);
+  --pink: var(--ask);
 
-  --header-h: 44px;
-  --tabs-h: 38px;
+  --sun-step-bg: #FFFFFF;
+  --sun-step-line: #1C1B19;
+  --sun-step-text: #1C1B19;
+  --sun-input-bg: #E3E6FB;
+  --sun-input-line: #3346D3;
+  --sun-input-text: #2A3BB8;
+  --sun-field-bg: #E3E6FB;
+  --sun-field-line: #3346D3;
+  --sun-field-text: #2A3BB8;
+  --sun-result-bg: #E3E6FB;
+  --sun-result-line: #3346D3;
+  --sun-result-text: #2A3BB8;
+  --sun-value-bg: #E3E6FB;
+  --sun-value-line: #3346D3;
+  --sun-value-text: #2A3BB8;
+  --sun-state-bg: #FBEFE1;
+  --sun-state-line: #9A5C0A;
+  --sun-state-text: #8A4B08;
+  --sun-tag-bg: #F1EFEA;
+  --sun-tag-line: #5E5B55;
+  --sun-tag-text: #3A3833;
+  --sun-call-bg: #E8F5EE;
+  --sun-call-line: #24704A;
+  --sun-call-text: #24704A;
+  --sun-cost-bg: #E8F5EE;
+  --sun-cost-line: #24704A;
+  --sun-cost-text: #24704A;
+  --sun-heard-bg: #EFE6FA;
+  --sun-heard-line: #6A3BA8;
+  --sun-heard-text: #6A3BA8;
+  --sun-seam-bg: #EFE6FA;
+  --sun-seam-line: #6A3BA8;
+  --sun-seam-text: #6A3BA8;
+  --sun-ask-bg: #EFE6FA;
+  --sun-ask-line: #6A3BA8;
+  --sun-ask-text: #6A3BA8;
+  --sun-stop-bg: #FBEFEF;
+  --sun-stop-line: #B23131;
+  --sun-stop-text: #B23131;
+  --sun-aside-bg: #F1EFEA;
+  --sun-aside-line: #77736C;
+  --sun-aside-text: #5E5B55;
+
+  --focus: 0 0 0 2px var(--surface), 0 0 0 4px var(--accent);
+  --shadow-1: 0 1px 2px rgb(0 0 0 / 0.06), 0 8px 24px rgb(0 0 0 / 0.07);
+  --shadow-ink: 0 6px 18px rgb(0 0 0 / 0.2);
+  --shadow-2: 0 2px 6px rgb(0 0 0 / 0.08), 0 18px 48px rgb(0 0 0 / 0.18);
+  --shadow-thumb: 0 1px 2px rgb(0 0 0 / 0.12);
+  --scrim: rgb(28 27 25 / 0.32);
+  --tint-hover: rgb(28 27 25 / 0.04);
+
+  --header-h: 48px;
+  --tabs-h: 40px;
 }
 
 * { box-sizing: border-box; }
@@ -144,5 +181,5 @@ button, input, select, textarea {
 }
 
 ::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 3px; }
+::-webkit-scrollbar-thumb { background: var(--field-line); border-radius: 3px; }
 ::-webkit-scrollbar-track { background: transparent; }

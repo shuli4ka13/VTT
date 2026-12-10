@@ -1,12 +1,12 @@
 {
   "card": {
     "title": "What comes in",
-    "returnsTitle": "What the caller gets back"
+    "returnsTitle": "What the caller gets back",
+    "sub": "click a row for a short window, \"All settings\" for the full one"
   },
   "empty": "No inputs — the effect takes everything from the sheets.",
   "add": {
-    "first": "+ input",
-    "more": "+ another"
+    "first": "+ input"
   },
   "drop": "remove input",
   "head": {
@@ -87,7 +87,10 @@
   "measure": {
     "label": "Fill in with distance to the target",
     "hint": "the asked person is shown the distance to each target; the row whose bounds contain it is picked",
-    "aria": "“{{name}}” — fill in with distance to the target"
+    "aria": "“{{name}}” — fill in with distance to the target",
+    "nearLabel": "Fill from the map — next to the target",
+    "nearHint": "on the map \"yes\" if the target is in an adjacent cell; the person asked can change it",
+    "nearAria": "“{{name}}” — fill from the map"
   },
   "sheetType": {
     "label": "Only sheets of type",
@@ -146,5 +149,45 @@
     "label": "May be left blank",
     "hint": "the player may leave it empty — then the input counts as not given",
     "aria": "\"{{name}}\": may be left blank"
+  },
+  "table": {
+    "head": {
+      "input": "Input",
+      "kind": "Kind",
+      "missing": "If not passed",
+      "readers": "Read by"
+    },
+    "self": "comes by itself",
+    "pressed": "button: targets",
+    "value": "default: {{value}}",
+    "from": "from {{n}}",
+    "to": "up to {{n}}"
+  },
+  "pop": {
+    "title": "{{name}} · input {{n}} of {{total}}",
+    "drop": "Remove input",
+    "sum": {
+      "must": "The button will not work without it.",
+      "empty": "May be left out.",
+      "value": "If not passed, {{value}} is used.",
+      "actor": "If the button did not pass it, the player is asked.",
+      "gm": "If the button did not pass it, the game master is asked."
+    }
+  },
+  "dialog": {
+    "eyebrow": "Input {{n}} of {{total}}",
+    "label": "Input \"{{name}}\"",
+    "what": "What it is",
+    "how": "How it is asked",
+    "notAsked": "The input is not asked at the table: choose \"ask the player\" or \"ask the game master\".",
+    "readers": "Read by:",
+    "readersNone": "Nothing reads this input yet.",
+    "hint": {
+      "must": "cannot press without it",
+      "empty": "the input is optional",
+      "value": "your own value",
+      "actor": "at the table",
+      "gm": "at the table"
+    }
   }
 }

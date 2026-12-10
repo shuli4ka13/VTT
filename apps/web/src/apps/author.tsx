@@ -11,7 +11,7 @@ export default function AuthorApp() {
       <Route index element={<Navigate to="start" replace />} />
       <Route path="start" element={<><RestoreNotice /><SystemStart /></>} />
       <Route path="system/*" element={<><SystemBar /><RestoreNotice /><ConstructorScreen /><GuideLayer /></>} />
-      <Route path="*" element={<Navigate to="start" replace />} />
+      <Route path="*" element={<Navigate to="/author/start" replace />} />
     </Routes>
   );
 }

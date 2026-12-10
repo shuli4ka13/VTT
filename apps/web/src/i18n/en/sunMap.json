@@ -11,10 +11,22 @@
   "lead": "Four layers. What is not on the scheme should not be there.",
   "scheme": "Link scheme",
   "layer": {
-    "tags": { "title": "System vocabulary", "note": "Everyone knows it, it knows no one" },
-    "called": { "title": "Shared effects", "note": "They are called. They listen to no one and do not know who will call them" },
-    "action": { "title": "Actions", "note": "By button. They call shared effects by name and carry marks from the vocabulary" },
-    "hanging": { "title": "Hanging", "note": "They fire on their own. They know only the vocabulary" },
+    "tags": {
+      "title": "System vocabulary",
+      "note": "Everyone knows it, it knows no one"
+    },
+    "called": {
+      "title": "Shared effects",
+      "note": "They are called. They listen to no one and do not know who will call them"
+    },
+    "action": {
+      "title": "Actions",
+      "note": "By button. They call shared effects by name and carry marks from the vocabulary"
+    },
+    "hanging": {
+      "title": "Hanging",
+      "note": "They fire on their own. They know only the vocabulary"
+    },
     "hangingSide": "they listen only to the vocabulary",
     "empty": "Nothing here yet"
   },
@@ -74,5 +86,13 @@
     "silent": "no one hears or edits the mark «{{tag}}»",
     "open": "Open «{{name}}» ›",
     "showTag": "Show mark «{{name}}»"
+  },
+  "card": {
+    "calledBy_one": "called {{count}} time",
+    "calledBy_other": "called {{count}} times",
+    "edits": "edits {{names}}",
+    "hears": "listens to {{names}}",
+    "editsChip": "edits",
+    "hearsChip": "listens"
   }
 }

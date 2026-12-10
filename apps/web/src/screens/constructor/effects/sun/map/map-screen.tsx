@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
-import { PHASES, mapOf, tagLinks, type MapEffect, type MapLayer, type MapLeak, type MapTag, type SunMap } from '@vtt/engine';
+import { PHASES, mapOf, tagLinks, type MapEffect, type MapLayer, type MapLeak, type MapLink, type MapTag, type SunMap } from '@vtt/engine';
 import type { System } from '@vtt/schema';
 import { useWorld } from '../../../../../store/world.ts';
 import { useEffectView } from '../../../../../store/effect-view.ts';
@@ -187,6 +187,26 @@ function EffectLayer({ layer, tone, map, opened, picked, related, side, onToggle
     hanging: { title: t('layer.hanging.title'), note: t('layer.hanging.note') },
   };
   const head = heads[layer];
+  const all = useMemo(() => map.effects.filter(one => one.layer === layer), [map, layer]);
+  const [rest, setRest] = useState(false);
+  if (all.length > 0 && all.length <= FLAT) {
+    const shown = rest || all.length <= FLAT_SHOWN + 1 ? all : all.slice(0, FLAT_SHOWN);
+    const hidden = all.slice(shown.length);
+    return (
+      <section className={`map-layer map-layer--${tone}`} aria-label={head.title} data-layer={layer}>
+        <LayerHead title={head.title} note={head.note} side={side} />
+        <div className="map-layer__blocks">
+          {shown.map(effect => <EffectCard key={effect.id} map={map} effect={effect} picked={picked} related={related} onPick={onPick} />)}
+          {hidden.length ? (
+            <button type="button" className="map-card map-card--more" onClick={() => setRest(true)}>
+              <span className="map-card__name">{t('block.more', { count: hidden.length })}</span>
+              <span className="map-card__sub">{hidden.map(one => one.label).join(', ')}</span>
+            </button>
+          ) : null}
+        </div>
+      </section>
+    );
+  }
   return (
     <section className={`map-layer map-layer--${tone}`} aria-label={head.title} data-layer={layer}>
       <LayerHead title={head.title} note={head.note} side={side} />
@@ -242,6 +262,41 @@ function Block({ group, layer, open, picked, related, onToggle, onPick }: BlockP
         </ul>
       ) : null}
     </div>
+  );
+}
+
+const FLAT = 8;
+const FLAT_SHOWN = 3;
+
+function EffectCard({ map, effect, picked, related, onPick }: { map: SunMap; effect: MapEffect; picked: Pick | null; related: Related | null; onPick: (pick: Pick) => void }): ReactElement {
+  const t = useT('sunMap');
+  const mine = picked?.kind === 'effect' && picked.id === effect.id;
+  const near = Boolean(related) && related!.involved.has(keyOf('effect', effect.id));
+  const tagLabel = (id: string): string => map.tags.find(tag => tag.id === id)?.label ?? id;
+  const out = (kind: MapLink['kind']) => [...new Set(map.links.filter(link => link.from === effect.id && link.kind === kind && link.via === 'tag').map(link => tagLabel(link.to)))];
+  const carried = out('carries');
+  const edited = out('edits');
+  const heard = out('hears');
+  const block = effect.groupLabel || t('block.noBlock');
+  const quoted = (names: string[]): string => names.map(name => `«${name}»`).join(', ');
+  const sub = effect.layer === 'called' ? `${block} · ${t('card.calledBy', { count: effect.calledBy })}`
+    : effect.layer === 'hanging' ? (edited.length ? t('card.edits', { names: quoted(edited) }) : heard.length ? t('card.hears', { names: quoted(heard) }) : block)
+    : block;
+  const chips = effect.layer === 'action' ? carried
+    : effect.layer === 'hanging' ? [...(edited.length ? [t('card.editsChip')] : []), ...(heard.length ? [t('card.hearsChip')] : [])]
+    : [];
+  return (
+    <button
+      type="button"
+      className={`map-card${mine ? ' is-picked' : ''}${near && !mine ? ' is-near' : ''}${related && !near ? ' is-dim' : ''}`}
+      aria-pressed={mine}
+      data-effect={effect.id}
+      onClick={() => onPick({ kind: 'effect', id: effect.id })}
+    >
+      <span className="map-card__name">{effect.label}</span>
+      <span className="map-card__sub">{sub}</span>
+      {chips.length ? <span className="map-card__chips">{chips.map(chip => <span key={chip} className="map-card__chip">{chip}</span>)}</span> : null}
+    </button>
   );
 }
 

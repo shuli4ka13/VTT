@@ -1,4 +1,5 @@
 import type { Node } from '../formula/index.ts';
+import { lex } from '../formula/index.ts';
 import type { System, Table, TableRow, Column, Effect, Compendium } from './types.ts';
 import type { NameAt } from './names-at.ts';
 import { namesAt } from './names-at.ts';
@@ -6,8 +7,9 @@ import type { Where } from './references.ts';
 import { columnsOf, columnOf, isRange, keyOf, formOf, linkOf, saidColumns, VALUE_COLUMN } from './tables.ts';
 import { chains, sitesOf, exprsOf, astOf } from './variants.ts';
 import { isBlank } from './blank.ts';
-import { basedOn, typeColumns } from './inherit.ts';
+import { basedOn, typeColumn, typeColumns } from './inherit.ts';
 import { renameLayoutColumn, retagFields } from './layout.ts';
+import { fieldOf, fieldLinkOf, hasField, forgetFields, ROW } from './sheet-columns.ts';
 import { tr } from '../words/tongue.ts';
 
 export type TableRead =
@@ -53,6 +55,9 @@ const sourceNode = (source: unknown): Node | null => {
 
 export const formOfRef = (system: System, source: unknown, names: readonly NameAt[]): TableRead | null =>
   readOfNode(system, sourceNode(source), names).read;
+
+export const readWithVia = (system: System, source: unknown, names: readonly NameAt[]): { read: TableRead | null; via?: ColumnRead } =>
+  readOfNode(system, sourceNode(source), names);
 
 export function columnsOfRead(system: System, read: TableRead | null): Column[] | null {
   if (!read || read.kind === 'any') return null;
@@ -262,18 +267,67 @@ const owns = (system: System, owner: ColumnOwner, read: TableRead | null): boole
   return read.kind === 'form' ? read.key === owner.form : system.tables?.[read.key]?.form === owner.form;
 };
 
+const ownsTable = (system: System, owner: ColumnOwner, table: string): boolean =>
+  ('table' in owner ? table === owner.table : system.tables?.[table]?.form === owner.form);
+
+function retag(system: System, tag: string, names: readonly NameAt[], owner: ColumnOwner, map: ReadonlyMap<string, string>): string {
+  const parts = tag.split('.');
+  const out = [...parts];
+  const walk = (table: string | undefined, from: number): void => {
+    let current = table;
+    for (let at = from; at < parts.length && current; at += 1) {
+      const key = parts[at]!;
+      if (ownsTable(system, owner, current) && map.has(key)) out[at] = map.get(key)!;
+      const column = typeColumn(system, current, key);
+      current = column && !column.many ? linkOf(column) : undefined;
+    }
+  };
+  const viaField = (tagOf: string | undefined, from: number): void => {
+    const field = tagOf ? fieldOf(system, tagOf) : undefined;
+    walk(field ? fieldLinkOf(system, field) : undefined, from);
+  };
+  const onSheet = (): void => {
+    const inner = second ? names.find(one => one.name === second) : undefined;
+    if (inner?.from && !inner.many && inner.kind !== 'sheet') walk(inner.from, 2);
+    else if (second && system.tables?.[second] && !hasField(system, second)) walk(second, 3);
+    else viaField(second, 2);
+  };
+  const [head, second] = parts as [string, string | undefined];
+  const name = names.find(one => one.name === head);
+  if (name && name.kind !== 'sheet') {
+    if (name.from && !name.many) walk(name.from, 1);
+    else {
+      for (let upTo = parts.length - 2; upTo >= 1; upTo -= 1) {
+        const child = name.children?.find(one => one.path === `.${parts.slice(1, upTo + 1).join('.')}`);
+        if (child?.kind === 'choice' && child.from) { walk(child.from, upTo + 1); break; }
+      }
+    }
+  } else if (name) onSheet();
+  else if (system.tables?.[head] && !hasField(system, head)) walk(head, 2);
+  else if (fieldOf(system, head)) viaField(head, 1);
+  else onSheet();
+  return out.join('.');
+}
+
+const READS = /\b(?:table|rows)\s*\(|[@#]/u;
+const HOLE = '\u0000';
+
+const rowOf = (table: string): NameAt[] => [{ name: ROW, label: ROW, kind: 'choice', group: 'loop', from: table }];
+
 function renameInExpr(system: System, source: string, names: () => readonly NameAt[], owner: ColumnOwner, map: ReadonlyMap<string, string>): string {
-  if (!/\btable\s*\(/u.test(source)) return source;
+  if (!READS.test(source)) return source;
   const ast = astOf(source);
   if (!ast) return source;
   const known = names();
   const spots: { at: number; raw: string; to: string }[] = [];
+  const named = (text: Node | undefined, table: Node | undefined): void => {
+    if (text?.kind !== 'Text' || text.at === undefined || !text.raw || !map.has(text.value)) return;
+    if (owns(system, owner, readOfNode(system, table, known).read)) spots.push({ at: text.at, raw: text.raw, to: JSON.stringify(map.get(text.value)!) });
+  };
   const visit = (node: Node): void => {
     if (node.kind === 'Call') {
-      const third = node.args[2];
-      if (node.name === 'table' && third?.kind === 'Text' && third.at !== undefined && third.raw && map.has(third.value) && owns(system, owner, readOfNode(system, node.args[0], known).read)) {
-        spots.push({ at: third.at, raw: third.raw, to: map.get(third.value)! });
-      }
+      if (node.name === 'table') named(node.args[2], node.args[0]);
+      if (node.name === 'rows') named(node.args[1], node.args[0]);
       node.args.forEach(visit);
     } else if (node.kind === 'Unary') visit(node.operand);
     else if (node.kind === 'Binary') { visit(node.left); visit(node.right); }
@@ -281,8 +335,25 @@ function renameInExpr(system: System, source: string, names: () => readonly Name
     else if (node.kind === 'Pick') visit(node.key);
   };
   visit(ast);
+  const tokens = lex(source);
+  const open: string[] = [];
+  tokens.forEach((token, at) => {
+    if (token.type === 'ref') {
+      const tag = String(token.value);
+      const next = retag(system, tag, known, owner, map);
+      if (next !== tag) spots.push({ at: token.pos + 1, raw: tag, to: next });
+      if (tokens[at + 1]?.type === 'lbracket') open.push(tag);
+    } else if (token.type === 'rbracket') {
+      const tag = open.pop();
+      const tail = tokens[at + 1];
+      if (!tag || tail?.type !== 'tail') return;
+      const rest = String(tail.value);
+      const next = retag(system, `${tag}.${HOLE}.${rest}`, known, owner, map).split('.').slice(tag.split('.').length + 1).join('.');
+      if (next !== rest) spots.push({ at: tail.pos + 1, raw: rest, to: next });
+    }
+  });
   let out = source;
-  for (const spot of spots.sort((a, b) => b.at - a.at)) out = `${out.slice(0, spot.at)}${JSON.stringify(spot.to)}${out.slice(spot.at + spot.raw.length)}`;
+  for (const spot of spots.sort((a, b) => b.at - a.at)) out = `${out.slice(0, spot.at)}${spot.to}${out.slice(spot.at + spot.raw.length)}`;
   return out;
 }
 
@@ -315,13 +386,43 @@ export function renameColumnReads(system: System, owner: ColumnOwner, map: Reado
       renameDeep(system, target, () => namesAt(system, id, site.place), owner, map);
     }
   }
-  for (const effect of Object.values(system.effects ?? {})) renameDeep(system, outsideChains(effect as Effect), () => [], owner, map);
-  for (const table of Object.values(system.tables ?? {})) {
-    if (!table.form) for (const column of columnsOf(system, table)) renameDeep(system, column.expr, () => [], owner, map);
-    renameDeep(system, beyondColumns(table), () => [], owner, map);
+  for (const [id, effect] of Object.entries(system.effects ?? {})) {
+    ((effect as Effect).modifiers ?? []).forEach((modifier, index) => renameDeep(system, modifier, () => namesAt(system, id, { part: 'modifier', modifier: index }), owner, map));
+    renameDeep(system, (effect as Effect).params, () => [], owner, map);
   }
-  for (const form of Object.values(system.tableForms ?? {})) for (const column of form.columns) renameDeep(system, column.expr, () => [], owner, map);
+  for (const [id, table] of Object.entries(system.tables ?? {})) {
+    if (!table.form) for (const column of columnsOf(system, table)) renameDeep(system, column.expr, () => rowOf(id), owner, map);
+    renameDeep(system, beyondColumns(table), () => rowOf(id), owner, map);
+  }
+  for (const [key, form] of Object.entries(system.tableForms ?? {})) {
+    const first = formTables(system, key)[0]?.[0];
+    for (const column of form.columns) renameDeep(system, column.expr, () => (first ? rowOf(first) : []), owner, map);
+  }
+  const named = (column: Column): boolean => column.kind === 'column' && Boolean(column.from) && ownsTable(system, owner, column.from!);
+  const renamed = (value: unknown): unknown => (typeof value === 'string' && map.has(value) ? map.get(value) : value);
+  for (const table of Object.values(system.tables ?? {})) {
+    for (const column of columnsOf(system, table).filter(named)) {
+      for (const row of table.rows ?? []) if (row.cells && column.key in row.cells) row.cells[column.key] = renamed(row.cells[column.key]) as never;
+    }
+  }
+  for (const column of [...Object.values(system.tables ?? {}).flatMap(table => table.columns ?? []), ...Object.values(system.tableForms ?? {}).flatMap(form => form.columns)].filter(named)) {
+    if (column.default !== undefined) column.default = renamed(column.default) as never;
+  }
   renameDeep(system, restOf(system), () => [], owner, map);
+  forgetFields(system);
+}
+
+export function renameColumnReadsInBook(system: System, book: Compendium, owner: ColumnOwner, map: ReadonlyMap<string, string>): void {
+  if (!map.size) return;
+  for (const record of book.records ?? []) {
+    renameDeep(system, record, () => [], owner, map);
+    if (!record.table || !record.cells) continue;
+    for (const column of typeColumns(system, record.table)) {
+      if (column.kind !== 'column' || !column.from || !ownsTable(system, owner, column.from)) continue;
+      const cell = record.cells[column.key];
+      if (typeof cell === 'string' && map.has(cell)) record.cells[column.key] = map.get(cell)! as never;
+    }
+  }
 }
 
 const rekey = <T>(record: Record<string, T>, map: ReadonlyMap<string, string>): Record<string, T> =>
@@ -349,6 +450,7 @@ export function renameFormColumn(system: System, form: string, from: string, to:
   renameColumnReads(system, { form }, map);
   for (const [id] of formTables(system, form)) rekeyTable(system, id, map);
   spec.key = to;
+  forgetFields(system);
   return true;
 }
 
@@ -397,6 +499,7 @@ export function moveIntoForm(system: System, tableId: string, form: string): For
   delete table.key;
   delete table.group;
   table.form = form;
+  forgetFields(system);
   return fit;
 }
 

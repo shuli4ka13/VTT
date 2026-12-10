@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
-import { SAMPLE_WORLDS } from '@vtt/engine/samples';
+import { PLAYABLE_WORLDS } from '@vtt/engine/samples';
 import { EffectsTab } from '../effects-tab.tsx';
 import { useWorld } from '../../../../store/world.ts';
 import { useEffectView } from '../../../../store/effect-view.ts';
@@ -12,7 +12,7 @@ import { shownText } from '../../../../testing/no-keys.tsx';
 
 vi.setConfig({ testTimeout: 30_000 });
 
-const dnd = SAMPLE_WORLDS.find(world => world.system.name === 'D&D 5e')!;
+const dnd = PLAYABLE_WORLDS.find(world => world.system.name === 'D&D 5e')!;
 
 const open = (effect: string): void => load(structuredClone(dnd), { activeTab: 'effects', activeEffectId: effect });
 
@@ -54,16 +54,18 @@ describe('вид «Пузыри»', () => {
     useWorld.setState(state => ({ ...state, origin: { ...state.origin, lesson: undefined } }));
   });
 
-  it('у «Атаки» на холсте есть счётчик «правят 13 · вмешаются 4» и привязка «Щит»', () => {
+  it('у «Атаки» на холсте есть счётчик «правят 14 · вмешаются 4» и привязка «Щит»', () => {
     useEffectView.setState({ view: 'sun' });
     render(<EffectsTab />);
-    expect(within(canvas()).getByText('правят 13 · вмешаются 4')).toBeTruthy();
+    expect(within(canvas()).getByText('правят 14 · вмешаются 4')).toBeTruthy();
     expect(within(canvas()).getAllByRole('button', { name: /Щит/ }).length).toBeGreaterThan(0);
   });
 
-  it('инспектор без выбора: «Кто цепляется сейчас»; имя открывает тот эффект, «назад» возвращает', () => {
+  it('без выбора панели нет; щелчок по середине: «Кто цепляется сейчас»; имя открывает тот эффект, «назад» возвращает', () => {
     useEffectView.setState({ view: 'sun' });
     render(<EffectsTab />);
+    expect(document.querySelector('.sun-panel')).toBeNull();
+    fireEvent.click(document.querySelector<HTMLElement>('.sun-bubble--center')!);
     expect(screen.getByText('Кто цепляется сейчас')).toBeTruthy();
     const inspector = document.querySelector<HTMLElement>('.sun-inspector')!;
     expect(within(inspector).getByRole('button', { name: /Пламя клинка/ })).toBeTruthy();
@@ -80,8 +82,8 @@ describe('вид «Пузыри»', () => {
   it('щелчок по счётчику показывает, кто правит бросок и кто вмешается с вопросом', () => {
     useEffectView.setState({ view: 'sun' });
     render(<EffectsTab />);
-    fireEvent.click(within(canvas()).getByText('правят 13 · вмешаются 4'));
-    expect(screen.getByText('Правят бросок сами · 13')).toBeTruthy();
+    fireEvent.click(within(canvas()).getByText('правят 14 · вмешаются 4'));
+    expect(screen.getByText('Правят бросок сами · 14')).toBeTruthy();
     expect(screen.getByText('Вмешаются с вопросом · 4')).toBeTruthy();
     expect(screen.queryByText('Кто цепляется сейчас')).toBeNull();
   });
@@ -120,7 +122,7 @@ describe('вид «Пузыри»', () => {
     render(<EffectsTab />);
     expect(canvas().querySelectorAll('.sun-bubble--ray')).toHaveLength(0);
     expect(bubble('center')).toBeTruthy();
-    expect(screen.getByText('У эффекта пока нет шагов. Добавьте их в форме.')).toBeTruthy();
+    expect(screen.getByText('У эффекта пока нет шагов. Добавьте их из палитры слева.')).toBeTruthy();
   });
 
   it('при английском интерфейсе русского текста в пузырях и инспекторе нет', () => {
@@ -129,9 +131,47 @@ describe('вид «Пузыри»', () => {
     useLocale.getState().setLang('en');
     useEffectView.setState({ view: 'sun' });
     render(<EffectsTab />);
-    fireEvent.click(within(canvas()).getByText(/edited by 13/));
+    fireEvent.click(within(canvas()).getByText(/edited by 14/));
     const pieces = shownText(document.querySelector('.sun')!);
     expect(russianIn(pieces)).toEqual([]);
     useLocale.getState().setLang('ru');
+  });
+
+  describe('телефон и широкий экран', () => {
+    const phone = (matches: boolean): void => {
+      Object.defineProperty(window, 'matchMedia', {
+        configurable: true,
+        writable: true,
+        value: (query: string) => ({ matches, media: query, addEventListener: () => undefined, removeEventListener: () => undefined }),
+      });
+    };
+    afterEach(() => { Reflect.deleteProperty(window, 'matchMedia'); });
+
+    it('на узком экране щелчок по лучу открывает окно, панель правки свёрнута, холст не даёт тянуть шаг', () => {
+      phone(true);
+      useEffectView.setState({ view: 'sun' });
+      render(<EffectsTab />);
+      const first = canvas().querySelector<HTMLElement>('.sun-bubble--ray')!;
+      expect(screen.queryByRole('dialog')).toBeNull();
+      fireEvent.click(first);
+      expect(screen.getByRole('dialog')).toBeTruthy();
+      const fold = document.querySelector<HTMLDetailsElement>('.sun__fold details')!;
+      expect(fold).toBeTruthy();
+      expect(fold.open).toBe(false);
+      expect(fold.querySelector('summary')!.textContent).toContain('Правка');
+      fireEvent.pointerDown(first, { pointerId: 1, clientX: 5, clientY: 5 });
+      expect(document.querySelector('.sun-ghost')).toBeNull();
+      expect(document.querySelector<HTMLDetailsElement>('.sun-says')?.open ?? false).toBe(false);
+    });
+
+    it('на широком экране щелчок по лучу окна не открывает и панель не прячется под заголовок', () => {
+      phone(false);
+      useEffectView.setState({ view: 'sun' });
+      render(<EffectsTab />);
+      fireEvent.click(canvas().querySelector<HTMLElement>('.sun-bubble--ray')!);
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(document.querySelector('.sun__fold')).toBeNull();
+      expect(document.querySelector('.sun-panel')).toBeTruthy();
+    });
   });
 });

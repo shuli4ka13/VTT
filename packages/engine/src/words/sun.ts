@@ -40,7 +40,5 @@ export const sunAfter = (): string => tr`после`;
 export const sunAsked = (name: string): string => tr`${name}?`;
 export const sunDecides = (): string => tr`решает игрок`;
 export const sunButton = (): string => tr`сам или кнопкой`;
-export const sunAttach = (): string => tr`когда повесили`;
-export const sunDetach = (): string => tr`когда сняли`;
 export const sunOf = (field: string, sheet: string): string => tr`${field} · ${sheet}`;
 export const sunPhase = (phase: string, what: string): string => tr`${phase}: ${what}`;

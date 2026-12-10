@@ -1,0 +1,36 @@
+.solo-actions { display: flex; flex-direction: column; gap: var(--s-2); }
+.solo-action { display: flex; flex-direction: column; gap: var(--s-1); }
+.solo-action > .btn { align-self: flex-start; }
+.solo-action__body { padding-left: var(--s-3); border-left: 2px solid var(--border); }
+.result .result__head { font-weight: 600; }
+.result__line { color: var(--text-2, inherit); }
+.result__outcome { font-weight: 600; }
+.solo-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+.solo-mine__hint { display: block; }
+
+@media (max-width: 700px) {
+  .solo-action > .btn, .solo-go .btn, .solo-action__body .chip, .solo-ready .btn, .solo-mine .btn, .prompt .btn, .prompt .chip, .result .btn, .solo-head .btn { min-height: 44px; }
+  .solo-action > .btn { align-self: stretch; white-space: normal; }
+  .solo-go .btn { white-space: normal; }
+  .prompt .inline { flex-wrap: wrap; }
+  .result, .prompt, .solo-actions { max-width: 100%; overflow-wrap: anywhere; }
+}
+.solo-frozen { min-width: 0; display: flex; flex-direction: column; gap: var(--s-2); }
+.chip--frozen { opacity: 0.5; cursor: default; }
+.solo-ready { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.die-face { width: 1.4em; height: 1.4em; object-fit: contain; vertical-align: middle; }
+
+.result__roll { display: flex; flex-direction: column; gap: var(--s-1); max-width: 24rem; padding-top: var(--s-2); border-top: 1px solid var(--border); }
+.result__roll-title { font-weight: 600; }
+.result__dice { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+.result__die { display: inline-flex; flex-direction: column; align-items: center; min-width: 2rem; padding: 2px var(--s-2); border: 1px solid var(--border); border-radius: 6px; font-weight: 600; }
+.result__die--lead { font-size: 1.25em; font-weight: 600; border-color: var(--accent); color: var(--accent); }
+.result__die--dim { opacity: 0.5; }
+.result__die small { font-size: 0.7em; }
+.result__hits, .result__edits, .result__parts, .result__verdict { color: var(--text-muted); overflow-wrap: anywhere; }
+.result__adds { display: flex; flex-direction: column; gap: 2px; }
+.result__add { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s-2); }
+.result__add small { color: var(--text-muted); }
+.result__total { font-size: 1.25em; font-weight: 600; text-align: right; }
+.result__landed { display: flex; flex-direction: column; gap: 2px; padding-top: var(--s-2); border-top: 1px solid var(--border); }
+.result__landed-title { color: var(--text-muted); }

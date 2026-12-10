@@ -33,5 +33,8 @@
     "table": "table",
     "ask": "decision",
     "number": "number"
+  },
+  "grow": {
+    "pick": "Choice"
   }
 }

@@ -2,31 +2,23 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useWorld } from '../../store/world.ts';
 import { useSession } from '../../store/session.ts';
+import { useLocale } from '../../store/locale.ts';
 import { rememberVersion } from '../../store/autosave.ts';
-import { Button, DangerButton, Card, CardHead, Empty, Input, Segmented, Verdict } from '../../ui/primitives.tsx';
-import { RowsTable } from '../../ui/layout.tsx';
-import { stampOf } from '../../ui/stamp.ts';
-import { copyTitle, sortSystems } from '../author/start.tsx';
+import { Button, DangerButton, Card, CardHead, Empty, Input, Verdict } from '../../ui/primitives.tsx';
+import { FindTable, Pill } from '../../ui/find-table.tsx';
+import type { TableColumn } from '../../ui/find-table.tsx';
+import { Page, PageHead } from '../../ui/page-head.tsx';
+import { kinOf } from '../../ui/mine-groups.tsx';
+import type { Kin } from '../../ui/mine-groups.tsx';
+import { whenOf } from '../../ui/stamp.ts';
+import { copyTitle } from '../author/start.tsx';
 import {
   listSystems, getSystem, listCompendiums, getCompendium, createCompendium, deleteCompendium,
 } from '../../api/client.ts';
 import type { Compendium, CompendiumSummary, SystemSummary } from '@vtt/schema';
-import { Trans, dataT, t as tNow, useT } from '../../i18n/author.ts';
+import { Trans, dataT, useT } from '../../i18n/author.ts';
 
-type Order = 'time' | 'title' | 'author';
-
-const orders = (): { key: Order; label: string }[] => [
-  { key: 'time', label: tNow('book:order.time') },
-  { key: 'title', label: tNow('book:order.title') },
-  { key: 'author', label: tNow('book:order.author') },
-];
-
-export function sortBooks(items: readonly CompendiumSummary[], order: Order): CompendiumSummary[] {
-  return [...items].sort((x, y) =>
-    (order === 'author' ? x.authorName.localeCompare(y.authorName, 'ru') : 0)
-    || (order === 'time' ? y.updatedAt.localeCompare(x.updatedAt) : 0)
-    || x.title.localeCompare(y.title, 'ru'));
-}
+const KINDS: Kin[] = ['mine', 'samples', 'others'];
 
 const EMPTY: Compendium = { records: [] };
 
@@ -35,29 +27,30 @@ export function BookStart() {
   const system = useWorld(s => s.system);
   const sheets = useWorld(s => s.sheets);
   const me = useSession(s => s.name);
+  const lang = useLocale(s => s.lang);
   const replaceWorld = useWorld(s => s.replaceWorld);
   const setOrigin = useWorld(s => s.setOrigin);
   const navigate = useNavigate();
 
   const [systems, setSystems] = useState<SystemSummary[]>([]);
-  const [chosen, setChosen] = useState<{ id: string; title: string } | null>(null);
   const [books, setBooks] = useState<CompendiumSummary[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [chosen, setChosen] = useState<{ id: string; title: string } | null>(null);
   const [title, setTitle] = useState('');
   const [busy, setBusy] = useState(false);
   const [trouble, setTrouble] = useState<string | null>(null);
-  const [systemOrder, setSystemOrder] = useState<Order>('time');
-  const [bookOrder, setBookOrder] = useState<Order>('time');
 
   useEffect(() => {
     listSystems()
       .then(all => setSystems(all.filter(item => item.status === 'published')))
       .catch(err => setTrouble((err as Error).message));
+    listCompendiums()
+      .then(list => { setBooks(list); setLoaded(true); })
+      .catch(err => setTrouble((err as Error).message));
   }, []);
 
-  useEffect(() => {
-    if (!chosen) return;
-    listCompendiums(chosen.id).then(setBooks).catch(err => setTrouble((err as Error).message));
-  }, [chosen]);
+  const close = () => { setAdding(false); setChosen(null); };
 
   const pickSystem = async (summary: SystemSummary) => {
     setBusy(true);
@@ -93,29 +86,32 @@ export function BookStart() {
   };
 
   const remove = (summary: CompendiumSummary) => {
-    if (!chosen) return;
     setTrouble(null);
     deleteCompendium(summary.id)
-      .then(() => listCompendiums(chosen.id))
+      .then(() => listCompendiums())
       .then(setBooks)
       .catch(err => setTrouble((err as Error).message));
   };
 
   const open = async (summary: CompendiumSummary, copy: boolean) => {
-    if (!chosen) return;
     setBusy(true);
+    setTrouble(null);
     try {
-      const saved = await getCompendium(summary.id);
+      const [owner, saved] = await Promise.all([getSystem(summary.systemId), getCompendium(summary.id)]);
+      const ground = {
+        mode: 'compendium' as const, systemId: owner.id, systemTitle: owner.title,
+        systemMine: systems.find(item => item.id === owner.id)?.authorName === me,
+      };
       if (copy) {
-        const name = copyTitle(saved.title, books.map(item => item.title));
-        const made = await createCompendium(name, chosen.id, saved.compendium);
+        const name = copyTitle(saved.title, books.filter(item => item.systemId === owner.id).map(item => item.title));
+        const made = await createCompendium(name, owner.id, saved.compendium);
         rememberVersion({ compendium: made.updatedAt });
-        replaceWorld({ system: useWorld.getState().system, compendium: saved.compendium, sheets });
-        setOrigin({ compendiumId: made.id, compendiumTitle: name });
+        replaceWorld({ system: owner.system, compendium: saved.compendium, sheets });
+        setOrigin({ ...ground, compendiumId: made.id, compendiumTitle: name });
       } else {
         rememberVersion({ compendium: saved.updatedAt });
-        replaceWorld({ system: useWorld.getState().system, compendium: saved.compendium, sheets });
-        setOrigin({ compendiumId: saved.id, compendiumTitle: saved.title });
+        replaceWorld({ system: owner.system, compendium: saved.compendium, sheets });
+        setOrigin({ ...ground, compendiumId: saved.id, compendiumTitle: saved.title });
       }
       navigate('/book/edit');
     } catch (err) {
@@ -123,53 +119,41 @@ export function BookStart() {
     } finally { setBusy(false); }
   };
 
+  const stateOf = (item: CompendiumSummary) => (item.status === 'published' ? t('start.state.published') : t('start.state.draft'));
+  const columns: TableColumn<CompendiumSummary>[] = [
+    { key: 'title', head: t('start.head.book'), width: 'minmax(0, 1.6fr)', text: item => item.title },
+    { key: 'system', head: t('start.head.system'), width: '220px', minor: true, text: item => item.systemName ?? '' },
+    { key: 'items', head: t('start.head.items'), width: '110px', minor: true, kind: 'number', text: item => String(item.itemCount ?? ''), order: item => item.itemCount ?? 0 },
+    {
+      key: 'state', head: t('start.head.state'), width: '150px', minor: true, text: stateOf,
+      cell: (item, mark) => <Pill tone={item.status === 'published' ? 'ok' : undefined}>{mark(stateOf(item))}</Pill>,
+    },
+    { key: 'changed', head: t('start.head.bookChanged'), width: '140px', minor: true, kind: 'date', text: item => whenOf(item.updatedAt, lang), order: item => item.updatedAt },
+  ];
+  const systemColumns: TableColumn<SystemSummary>[] = [
+    { key: 'title', head: t('start.head.system'), width: 'minmax(0, 2fr)', text: item => item.title },
+    { key: 'author', head: t('start.head.author'), width: 'minmax(0, 1fr)', minor: true, text: item => item.authorName },
+    { key: 'changed', head: t('start.head.changed'), width: '150px', minor: true, kind: 'date', text: item => whenOf(item.updatedAt, lang), order: item => item.updatedAt },
+  ];
+
   return (
-    <div className="start__scroll"><div className="start">
-      <h1 className="start__title">{t('start.title')}</h1>
-      <p className="start__lead">
-        {t('start.lead')}
-      </p>
+    <Page section="book">
+      <PageHead crumb={t('page.crumb')} title={t('page.title')} lead={t('page.lead')} actions={
+        adding
+          ? <Button variant="secondary" onClick={close}>{t('page.close')}</Button>
+          : <Button variant="primary" onClick={() => setAdding(true)}>{t('page.new')}</Button>
+      } />
       {trouble ? <Verdict tone="bad">{trouble}</Verdict> : null}
 
-      {chosen ? (
-        <Verdict tone="ok" action={
-          <Button size="sm" variant="ghost" onClick={() => { setChosen(null); setBooks([]); }}>
-            {t('start.chooseOther')}
-          </Button>
-        }>
-          <Trans i18nKey="book:start.system" values={{ name: chosen.title }} components={{ b: <b /> }} />
-        </Verdict>
-      ) : (
-        <Card>
-          <CardHead title={t('start.published')}
-            actions={<Segmented value={systemOrder} options={orders()} onChange={setSystemOrder} />} />
-          {systems.length === 0
-            ? <Empty title={t('start.noSystems.title')} hint={t('start.noSystems.hint')} />
-            : (
-              <RowsTable
-                columns={[
-                  { head: t('start.head.system'), width: 'minmax(0, 2fr)' },
-                  { head: t('start.head.author'), width: 'minmax(0, 1fr)', minor: true },
-                  { head: t('start.head.changed'), width: '132px', minor: true },
-                  { head: '', width: 'auto' },
-                ]}
-                rows={sortSystems(systems, systemOrder).map(item => ({
-                  key: item.id,
-                  onOpen: busy ? undefined : () => void pickSystem(item),
-                  cells: [
-                    item.title,
-                    item.authorName,
-                    stampOf(item.updatedAt),
-                    <Button size="sm" disabled={busy} onClick={() => void pickSystem(item)}>{t('start.pick')}</Button>,
-                  ],
-                }))}
-              />
-            )}
-        </Card>
-      )}
-
-      {chosen ? (
+      {adding && chosen ? (
         <>
+          <Verdict tone="ok" action={
+            <Button size="sm" onClick={() => setChosen(null)}>
+              {t('start.chooseOther')}
+            </Button>
+          }>
+            <Trans i18nKey="book:start.system" values={{ name: chosen.title }} components={{ b: <b /> }} />
+          </Verdict>
           <Card>
             <CardHead title={t('start.newHead')} />
             <div className="gate__form">
@@ -180,43 +164,43 @@ export function BookStart() {
               </Button>
             </div>
           </Card>
-
-          <Card>
-            <CardHead title={t('start.existing')}
-              actions={<Segmented value={bookOrder} options={orders()} onChange={setBookOrder} />} />
-            {books.length === 0
-              ? <Empty title={t('start.noBooks.title')} hint={t('start.noBooks.hint')} />
-              : (
-                <RowsTable
-                  columns={[
-                    { head: t('start.head.book'), width: 'minmax(0, 2fr)' },
-                    { head: t('start.head.state'), width: 'minmax(0, 1fr)', minor: true },
-                    { head: t('start.head.author'), width: 'minmax(0, 1fr)', minor: true },
-                    { head: t('start.head.items'), width: '72px', minor: true },
-                    { head: t('start.head.bookChanged'), width: '132px', minor: true },
-                    { head: '', width: 'auto' },
-                  ]}
-                  rows={sortBooks(books, bookOrder).map(item => ({
-                    key: item.id,
-                    onOpen: busy ? undefined : () => void open(item, false),
-                    cells: [
-                      item.title,
-                      item.status === 'published' ? t('start.state.published') : t('start.state.draft'),
-                      item.authorName,
-                      item.itemCount,
-                      stampOf(item.updatedAt),
-                      <>
-                        <Button size="sm" disabled={busy} onClick={() => void open(item, false)}>{t('start.open')}</Button>
-                        <Button size="sm" disabled={busy} onClick={() => void open(item, true)}>{t('start.copy')}</Button>
-                        {item.mine ? <DangerButton size="sm" onConfirm={() => remove(item)}>{t('common:delete')}</DangerButton> : null}
-                      </>,
-                    ],
-                  }))}
-                />
-              )}
-          </Card>
         </>
+      ) : adding ? (
+        <>
+          <CardHead title={t('start.title')} sub={t('start.lead')} />
+          <FindTable
+            items={systems} columns={systemColumns} rowKey={item => item.id} placeholder={t('start.findSystem')}
+            count={n => t('start.systemCount', { count: n })} initial={{ key: 'changed', dir: 'desc' }} busy={busy}
+            onOpen={item => void pickSystem(item)}
+            groups={KINDS.map(kind => ({ key: kind, label: t(`ui:groups.${kind}`) }))}
+            groupOf={item => kinOf(item.authorName, item.mine === true)}
+            empty={
+              <Empty title={t('start.noSystems.title')} hint={t('start.noSystems.hint')}
+                action={<Button variant="primary" onClick={() => navigate('/author/start')}>{t('start.noSystems.action')}</Button>} />
+            }
+            acts={item => <Button size="sm" disabled={busy} onClick={() => void pickSystem(item)}>{t('start.pick')}</Button>}
+          />
+        </>
+      ) : loaded ? (
+        <FindTable
+          items={books} columns={columns} rowKey={item => item.id} placeholder={t('page.find')}
+          count={n => t('page.count', { count: n })} initial={{ key: 'changed', dir: 'desc' }} busy={busy}
+          onOpen={item => void open(item, false)}
+          groups={KINDS.map(kind => ({ key: kind, label: t(`ui:groups.${kind}`) }))}
+          groupOf={item => kinOf(item.authorName, item.mine === true || (Boolean(me) && item.authorName === me))}
+          empty={
+            <Empty title={t('start.noBooks.title')} hint={t('start.noBooks.hint')}
+              action={<Button variant="primary" disabled={busy} onClick={() => setAdding(true)}>{t('start.noBooks.action')}</Button>} />
+          }
+          acts={item => (
+            <>
+              <Button size="sm" disabled={busy} onClick={() => void open(item, false)}>{t('start.open')}</Button>
+              <Button size="sm" disabled={busy} onClick={() => void open(item, true)}>{t('start.copy')}</Button>
+              {item.mine ? <DangerButton size="sm" onConfirm={() => remove(item)}>{t('common:delete')}</DangerButton> : null}
+            </>
+          )}
+        />
       ) : null}
-    </div></div>
+    </Page>
   );
 }

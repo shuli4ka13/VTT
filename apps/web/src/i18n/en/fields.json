@@ -90,6 +90,10 @@
     "common": "common conditions"
   },
   "degree": {
+    "elseRest": "in every other case",
+    "caught": "{{n}} of {{of}}",
+    "missed": "catches none",
+    "caughtTip": "how many rolls from «Let's try» this degree caught",
     "placeholder": "rolled <= number",
     "expr": "rolled <= number",
     "first": "The first one that fits from the top is taken.",
@@ -103,6 +107,7 @@
     "addElse": "+ otherwise"
   },
   "degrees": {
+    "tableMode": "from a table by total or margin",
     "label": "Degrees",
     "list": "as a list",
     "fromTable": "from table “{{name}}”",
@@ -137,7 +142,10 @@
     "more": "+ or / except"
   },
   "bound": {
-    "placeholder": "number or formula"
+    "placeholder": "number or formula",
+    "asFormula": "formula",
+    "asNumber": "as number",
+    "numberTip": "the field holds a formula, not a number — simplify it first"
   },
   "lookup": {
     "head": "Where this comes from",
@@ -162,7 +170,10 @@
     "noneHint": "All references are in place, names are filled in, effects are connected.",
     "open": "Open",
     "errors_other": "{{count}} errors",
-    "warnings_other": "{{count}} warnings"
+    "warnings_other": "{{count}} warnings",
+    "places": "in {{count}} places",
+    "before": "{{list}} — before publishing",
+    "go": "go and fix →"
   },
   "cards": {
     "condition": "condition"

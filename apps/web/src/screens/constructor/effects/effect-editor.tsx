@@ -1,14 +1,19 @@
-import { roleOf, roleWordsOf, unboundHint } from './roles.ts';
+import './effects.css';
+import { roleOf, roleWordsOf, unboundHint, plateOf, plateWord } from './roles.ts';
+import { linksOf } from './effects-overview.tsx';
+import { useUsage } from '../usage.ts';
+import { IconPick } from '../../../ui/icon-pick.tsx';
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { paramsOf, rolesOf, launchOf, activationFor, DURATIONS, REAPPLY } from '@vtt/engine';
 import type { NamePlace as Place } from '@vtt/engine';
 import { EffectPick } from '../effect-pick.tsx';
 import { ConditionField } from '../condition-field.tsx';
 import { CallEditor } from '../call-editor.tsx';
 import { TagsField } from '../tags-field.tsx';
-import { useWorld } from '../../../store/world.ts';
+import { useWorld, useBook } from '../../../store/world.ts';
 import { newHandler, payStep, giveContractReturns } from '../factory.ts';
-import { Card, CardHead, Field, Input, Select, DangerButton, LabelInput, Button, TextArea } from '../../../ui/primitives.tsx';
+import { Card, CardHead, Field, Select, DangerButton, LabelInput, Button, TextArea } from '../../../ui/primitives.tsx';
 import { useOpened } from '../../../store/opened.ts';
 import { useModifierRows, AddModifiers } from '../modifiers.tsx';
 import { LAUNCH_KINDS, launchHint } from './words.ts';
@@ -25,6 +30,11 @@ import { Extras } from './cards/extras.tsx';
 import { ParamsEditor } from './params-editor.tsx';
 import { BoundFormula } from '../bound-field.tsx';
 import { ReturnsEditor } from './returns-editor.tsx';
+import { TrialStrip } from './trial-strip.tsx';
+import { TrialColumnContext, useColumnOf } from './trial-column.tsx';
+import { openStep } from './open-step.ts';
+import { TrialFields, TrialOut } from './trial-fields.tsx';
+import { useTrial } from '../../../engine/trial.ts';
 import type { System, Effect, Step } from '@vtt/schema';
 import { placeNamesAt } from './names.ts';
 import { useT, t as tt } from '../../../i18n/author.ts';
@@ -47,35 +57,63 @@ export function EffectEditor({ id, effect, system }: { id: string; effect: Effec
     const fromList = (to === 'cost' ? effect.steps : effect.cost) ?? [];
     const first = fromList[indices[0] ?? 0];
     const at = to === 'cost' ? (effect.cost?.length ?? 0) : 0;
-    useOpened.getState().setOpen([`step|${effect.label ?? ''}|${to}|${String(first?.id ?? at)}`], true);
+    openStep(effect.label ?? '', to, String(first?.id ?? at));
     shiftLane(indices, to);
   };
 
   const shiftLane = (indices: number[], to: Lane) => edit(draft => { shiftBetween(draft, indices, to); });
 
+  const steps = (
+    <div className="effect-steps">
+      <Chain
+        id={id} placeAt={placeOf({ part: 'steps' })}
+        effect={effect} system={system} edit={edit}
+        empty={idleWords(effect)}
+        onEdgeUp={indices => moveLane(indices, 'cost')}
+        startAt={groupSteps(effect.cost ?? []).filter(card => card.kind !== 'flow').length}
+        lead={<SelfTrack id={id} at={placeOf({ part: 'cost' })} effect={effect} system={system} edit={edit} onMoveLane={moveLane} />}
+        {...(effect.cost?.length ? {} : { onAddCost: (cost: string) => edit(draft => { (draft.cost ??= []).push(payStep(system, draft, cost)); }) })}
+      />
+    </div>
+  );
+
   return (
     <>
       <EffectHead id={id} effect={effect} system={system} edit={edit} />
 
-      <ParamsEditor id={id} effect={effect} system={system} onEdit={edit} />
-      {effect.returns?.length || launch.kind === 'manual' ? <ReturnsEditor id={id} effect={effect} system={system} onEdit={edit} /> : null}
-
       {pipeline ? (
-        <>
-          <Chain
-            id={id} placeAt={placeOf({ part: 'steps' })}
-            effect={effect} system={system} edit={edit}
-            empty={idleWords(effect)}
-            onEdgeUp={indices => moveLane(indices, 'cost')}
-            startAt={groupSteps(effect.cost ?? []).filter(card => card.kind !== 'flow').length}
-            lead={<SelfTrack id={id} at={placeOf({ part: 'cost' })} effect={effect} system={system} edit={edit} onMoveLane={moveLane} onAddCost={cost => edit(draft => { (draft.cost ??= []).push(payStep(system, draft, cost)); })} />}
-            {...(effect.cost?.length ? {} : { onAddCost: (cost: string) => edit(draft => { (draft.cost ??= []).push(payStep(system, draft, cost)); }) })}
-          />
-        </>
+        <PipelineLayout id={id} effect={effect} system={system} edit={edit} steps={steps} />
       ) : (
-        <WhileWhen id={id} effect={effect} system={system} edit={edit} />
+        <>
+          <ParamsEditor id={id} effect={effect} system={system} onEdit={edit} />
+          {effect.returns?.length ? <ReturnsEditor id={id} effect={effect} system={system} onEdit={edit} /> : null}
+          <WhileWhen id={id} effect={effect} system={system} edit={edit} />
+        </>
       )}
     </>
+  );
+}
+
+function PipelineLayout({ id, effect, system, edit, steps }: {
+  id: string; effect: Effect; system: System; edit: (change: (draft: Effect) => void) => void; steps: ReactNode;
+}) {
+  const compendium = useBook();
+  const samples = useWorld(s => s.sheets);
+  const view = useTrial(system, compendium, samples, id);
+  const column = useColumnOf(view);
+  return (
+    <TrialColumnContext.Provider value={column}>
+      <TrialStrip effectId={id} view={view} />
+      <div className="effect-grid">
+        <div className="effect-grid__left">
+          <ParamsEditor id={id} effect={effect} system={system} onEdit={edit} trial={{ effectId: id, view }} />
+          <ReturnsEditor id={id} effect={effect} system={system} onEdit={edit} />
+          <TrialFields effectId={id} view={view} />
+          <TrialOut view={view} system={system} />
+        </div>
+        <div className="effect-grid__right">{steps}</div>
+      </div>
+    </TrialColumnContext.Provider>
   );
 }
 
@@ -83,7 +121,8 @@ export function EffectHead({ id, effect, system, edit }: {
   id: string; effect: Effect; system: System; edit: (change: (draft: Effect) => void) => void;
 }) {
   const t = useT('effects');
-  const editSystem = useWorld(s => s.editSystem);
+  const rekeyEffect = useWorld(s => s.rekeyEffect);
+  const removeEffect = useWorld(s => s.removeEffect);
   const pick = useWorld(s => s.pick);
 
   const launch = launchOf(effect);
@@ -92,13 +131,15 @@ export function EffectHead({ id, effect, system, edit }: {
   const more = useOpened(s => Boolean(s.opened[props]));
   const setMore = (open: boolean) => useOpened.getState().setOpen([props], open);
   const pipeline = launch.kind === 'manual';
+  const usage = useUsage();
+  const plate = plateOf(effect, role);
+  const tagNames = (effect.tags ?? []).map(tag => system.tags?.[tag]?.label ?? tag);
+  const links = [linksOf(system, usage, id, effect, plate), tagNames.length ? t('overview.links.tags', { names: tagNames.join(', '), count: tagNames.length }) : ''].filter(Boolean).join(' · ');
 
   const rekey = (next: string) => {
     if (next === id || system.effects[next]) return;
     if (more) useOpened.getState().setOpen([`effect-props|${next}`], true);
-    editSystem(draft => {
-      draft.effects = Object.fromEntries(Object.entries(draft.effects).map(([key, value]) => [key === id ? next : key, value]));
-    });
+    rekeyEffect(id, next);
     pick({ activeEffectId: next });
   };
   const relabel = (label: string) => {
@@ -108,45 +149,44 @@ export function EffectHead({ id, effect, system, edit }: {
   };
 
   return (
-      <Card className="effect-head">
+      <Card className="effect-head effect-head--page">
         <div className="effect-head__top">
           <span className="effect-head__name">
             <LabelInput value={effect.label ?? ''} placeholder={t('common:name.effect')} onCommit={label => relabel(label)} />
           </span>
-          <span className={`effect-head__kind effect-head__kind--${launch.kind}`} title={role === 'unbound' ? unboundHint() : launchHint(launch.kind)}>{roleWordsOf(effect, role)}</span>
+          <span className={`kind-plate kind-plate--${plate}`} title={`${roleWordsOf(effect, role)} — ${launchHint(launch.kind)}`}>{plateWord(plate)}</span>
+          {role === 'unbound' ? <span className="effect-head__unbound" title={unboundHint()}>{roleWordsOf(effect, role)}</span> : null}
+          {links ? <span className="effect-head__links">{links}</span> : null}
           <span className="spacer" />
-          <Button size="sm" variant="ghost" title={t('editor.propsTitle')} ariaLabel={more ? t('common:fold.collapse', { name: t('editor.props') }) : t('common:fold.expand', { name: t('editor.props') })} onClick={() => setMore(!more)}>{more ? t('editor.propsCollapse') : t('editor.props')}</Button>
+          <Button size="sm" title={t('editor.propsTitle')} ariaLabel={more ? t('common:fold.collapse', { name: t('editor.props') }) : t('common:fold.expand', { name: t('editor.props') })} onClick={() => setMore(!more)}>{more ? t('editor.propsCollapse') : t('editor.props')}</Button>
           <DangerButton size="sm" onConfirm={() => {
-            editSystem(draft => {
-              delete draft.effects[id];
-              draft.grants = (draft.grants ?? []).filter(x => x !== id);
-            });
+            removeEffect(id);
             pick({ activeEffectId: null });
           }}>
             {t('common:delete')}
           </DangerButton>
         </div>
 
-        <div data-field={t('editor.descField')} title={t('editor.descTitle')}>
-          <TextArea
-            value={effect.description ?? ''}
-            placeholder={t('editor.descPlaceholder')}
-            onChange={next => edit(draft => { if (next) draft.description = next; else delete draft.description; })}
-          />
-        </div>
-
-        <Field label={t('editor.noteLabel')} hint={t('editor.noteHint')}>
-          <span data-field={t('editor.noteLabel')}>
-            <TextArea
-              value={effect.note ?? ''}
-              placeholder={t('editor.notePlaceholder')}
-              onChange={next => edit(draft => { if (next.trim()) draft.note = next; else delete draft.note; })}
-            />
-          </span>
-        </Field>
-
         {more ? (
           <div className="stack stack--tight effect-head__more">
+            <div data-field={t('editor.descField')} title={t('editor.descTitle')}>
+              <TextArea
+                value={effect.description ?? ''}
+                placeholder={t('editor.descPlaceholder')}
+                onChange={next => edit(draft => { if (next) draft.description = next; else delete draft.description; })}
+              />
+            </div>
+
+            <Field label={t('editor.noteLabel')} hint={t('editor.noteHint')}>
+              <span data-field={t('editor.noteLabel')}>
+                <TextArea
+                  value={effect.note ?? ''}
+                  placeholder={t('editor.notePlaceholder')}
+                  onChange={next => edit(draft => { if (next.trim()) draft.note = next; else delete draft.note; })}
+                />
+              </span>
+            </Field>
+
             <div className="effect-head__row">
               <Field label={t('editor.folder')}>
                 <span data-field={t('editor.blockField')}>
@@ -168,7 +208,7 @@ export function EffectHead({ id, effect, system, edit }: {
                 />
               </span>
               <span data-field={t('editor.iconField')} title={t('editor.iconTitle')}>
-                <Input value={effect.icon ?? ''} placeholder={t('editor.iconPlaceholder')} onChange={next => edit(draft => { if (next.trim()) draft.icon = next.trim(); else delete draft.icon; })} />
+                <IconPick value={effect.icon ?? ''} label={effect.label ?? ''} placeholder={t('editor.iconPlaceholder')} onChange={next => edit(draft => { if (next.trim()) draft.icon = next.trim(); else delete draft.icon; })} />
               </span>
             </div>
             <details className="effect-head__kind-swap">
@@ -229,32 +269,34 @@ export function EffectHead({ id, effect, system, edit }: {
   );
 }
 
-export function WhileWhen({ id, effect, system, edit }: {
-  id: string; effect: Effect; system: System; edit: (change: (draft: Effect) => void) => void;
+export function WhileWhen({ id, effect, system, edit, only }: {
+  id: string; effect: Effect; system: System; edit: (change: (draft: Effect) => void) => void; only?: 'while';
 }) {
   const t = useT('effects');
   const editSystem = useWorld(s => s.editSystem);
+  const ownSystem = useWorld(s => s.origin.mode) !== 'compendium';
   const modifiers = effect.modifiers ?? [];
   const list = useModifierRows({
-    system, editSystem, modifiers, named: true,
+    system, ...(ownSystem ? { editSystem } : {}), modifiers, named: true,
     onEdit: change => edit(draft => { change(draft.modifiers ??= []); if (!draft.modifiers.length) delete draft.modifiers; }),
   });
   const absent = HOOKS.filter(({ turn }) => effect[turn] === undefined);
-  const idle = !modifiers.length && !effect.on?.length && absent.length === HOOKS.length;
+  const whileOnly = only === 'while';
+  const idle = whileOnly ? !modifiers.length : !modifiers.length && !effect.on?.length && absent.length === HOOKS.length;
   return (
     <div className="stack">
       <CardHead title={t('whileWhen.title')} />
       {idle ? <WhileWhenEmpty>{t('whileWhen.idle')}</WhileWhenEmpty> : (
         <div className="mod-table">
           {list.rows}
-          <Handlers id={id} effect={effect} system={system} edit={edit} />
-          <Hooks id={id} effect={effect} system={system} edit={edit} />
+          {whileOnly ? null : <Handlers id={id} effect={effect} system={system} edit={edit} />}
+          {whileOnly ? null : <Hooks id={id} effect={effect} system={system} edit={edit} />}
         </div>
       )}
       <div className="inline inline--tight mod-add">
         <AddModifiers add={list.add} />
-        <Button size="sm" onClick={() => edit(draft => { (draft.on ??= []).push(newHandler()); })}>{t('whileWhen.addWhen')}</Button>
-        {absent.map(({ turn, title, hint }) => (
+        {whileOnly ? null : <Button size="sm" onClick={() => edit(draft => { (draft.on ??= []).push(newHandler()); })}>{t('whileWhen.addWhen')}</Button>}
+        {whileOnly ? null : absent.map(({ turn, title, hint }) => (
           <Button key={turn} size="sm" title={hint} onClick={() => edit(draft => { draft[turn] = []; })}>
             + {title.toLowerCase()}
           </Button>
@@ -338,7 +380,7 @@ function Handlers({ id, effect, system, edit }: {
                 onEdgeUp={indices => moveLane(indices, 'cost')}
                 onRoll={handler.on === 'seen'}
                 startAt={groupSteps(carrier.cost ?? []).filter(card => card.kind !== 'flow').length}
-                lead={<SelfTrack id={id} at={placeOf({ part: 'handler-cost', handler: index })} effect={carrier} foldName={`${effect.label ?? ''} · on ${index + 1}`} system={system} edit={editHandler} onMoveLane={moveLane} {...(handler.confirm ? { onAddCost: (cost: string) => editHandler(draft => { (draft.cost ??= []).push(payStep(system, draft, cost)); }) } : {})} />}
+                lead={<SelfTrack id={id} at={placeOf({ part: 'handler-cost', handler: index })} effect={carrier} foldName={`${effect.label ?? ''} · on ${index + 1}`} system={system} edit={editHandler} onMoveLane={moveLane} />}
                 {...(handler.confirm && !handler.cost?.length ? { onAddCost: (cost: string) => editHandler(draft => { (draft.cost ??= []).push(payStep(system, draft, cost)); }) } : {})}
               />
             </div>
@@ -427,14 +469,13 @@ export function Lifetime({ effect, system, edit }: {
   );
 }
 
-function SelfTrack({ id, at, effect, system, edit, onMoveLane, onAddCost, foldName }: {
+function SelfTrack({ id, at, effect, system, edit, onMoveLane, foldName }: {
   id: string;
   at: (index: number) => Place;
   effect: Effect;
   system: System;
   edit: (change: (draft: Effect) => void) => void;
   onMoveLane: (indices: number[], to: Lane) => void;
-  onAddCost?: (id: string) => void;
   foldName?: string;
 }) {
   if (!(effect.cost ?? []).length) return null;
@@ -444,7 +485,7 @@ function SelfTrack({ id, at, effect, system, edit, onMoveLane, onAddCost, foldNa
   return (
     <>
       <Chain id={id} placeAt={at} effect={carrier} {...(foldName ? { foldName } : {})} system={system} edit={editTrack} lane="cost" onEdgeDown={indices => onMoveLane(indices, 'steps')} bare />
-      <PayDivider system={system} except={id} {...(onAddCost ? { onAdd: onAddCost } : {})} />
+      <PayDivider />
     </>
   );
 }
@@ -459,7 +500,7 @@ function EffectName({ id, locked, taken, onChange }: { id: string; locked: boole
           <span className="faint">{t('name.formulas')}</span>
           <KeyField value={id} locked={locked} taken={taken} onChange={onChange} />
         </>
-      ) : <Button size="sm" variant="ghost" title={t('name.title')} onClick={() => setOpen(true)}>{t('name.button')}</Button>}
+      ) : <Button size="sm" title={t('name.title')} onClick={() => setOpen(true)}>{t('name.button')}</Button>}
     </div>
   );
 }

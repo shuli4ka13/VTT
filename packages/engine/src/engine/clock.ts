@@ -36,6 +36,20 @@ export function expiryOf(effect: Effect, clock: Clock | null | undefined, counte
   return {};
 }
 
+export type Lasts = 'forever' | 'turn' | { rounds: number };
+
+export function lastingOf(lasts: Lasts, clock: Clock | null | undefined, sheetId: string): Partial<WornEffect> {
+  if (lasts === 'forever') return {};
+  if (!inCombat(clock)) throw new EngineError(tr`вне боя срок не считается — состояние висит, пока его не снимут`);
+  if (lasts === 'turn') {
+    if (!clock.order.includes(sheetId)) throw new EngineError(tr`лист не в порядке хода — «до конца хода» ему не посчитать`);
+    return { turnsLeft: 1, ends: 'turn-end' };
+  }
+  const rounds = Math.floor(Number(lasts.rounds));
+  if (!(rounds >= 1 && rounds <= 99)) throw new EngineError(tr`срок в раундах — целое число от 1 до 99`);
+  return { until: clock.round + rounds };
+}
+
 export function startCombat(clock: Clock, order: string[], scores: Record<string, number> = {}): Clock {
   if (!order.length) throw new EngineError(tr`бой не начать: порядок ходов пуст`);
   return {

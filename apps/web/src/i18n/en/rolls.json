@@ -8,7 +8,8 @@
     "healthState": "At state",
     "healthWhole": "whole",
     "healthHurt": "hurt",
-    "healthBadlyHurt": "badly hurt"
+    "healthBadlyHurt": "badly hurt",
+    "healthStep": "new step"
   },
   "said": {
     "field": "field number",
@@ -31,7 +32,7 @@
     "number": "the rolled field's number as is — for example, «Result: Athletics»",
     "threshold": "what the result is compared with: the field number adjusted by the «Roll» step",
     "success": "yes or no — the result of this roll's «Success if» row",
-    "margin": "a number — the result of this roll's «Margin as a number» row",
+    "margin": "a number — this roll's degrees from the «How well it went» window",
     "meaning": "{{meaning}}; the name exists in every roll, no need to declare it"
   },
   "kind": {
@@ -52,13 +53,19 @@
     "underSaid": "result no more than the threshold",
     "overSaid": "result no less than the threshold{{gate}}",
     "margin": "margin",
-    "marginRule": "«Margin as a number»",
+    "marginRule": "«How well it went» → degrees",
     "marginUnder": "threshold minus result",
     "marginOver": "result minus threshold{{gate}}",
     "degree": "degree",
     "degreeRule": "«Degrees» — the first that fits"
   },
   "edits": {
+    "dialog": "Roll edit settings",
+    "step": {
+      "does": "What it does to the roll",
+      "joins": "How it combines",
+      "where": "Where it applies"
+    },
     "rule": {
       "label": "Edited by",
       "title": "Hanging effects whose roll edits touch the rolls of this rule: by its tag or without tags (all rolls)",
@@ -85,29 +92,150 @@
       "empty": "what does it do to the roll?",
       "namePlaceholder": "what it is called in your world",
       "usedTitle": "the roll edit is used by an effect",
-      "add": "+ add…"
+      "add": "+ add…",
+      "name": "Name",
+      "delete": "Delete edit"
     },
     "cancels": {
       "label": "Cancels",
       "unlink": "no longer cancel each other",
       "missing": "{{name}} — no such word",
       "dropLink": "remove the link",
-      "addWord": "+ word…",
+      "addWord": "+ word",
       "stackOne": "one per roll",
-      "stackEach": "once per each different effect",
-      "onceAll": "claim — for all rolls of the action",
-      "onceOne": "claim — for one check",
+      "stackEach": "once from each",
+      "onceAll": "to every roll of the action",
+      "onceOne": "to one check",
       "onceTip": "Claimed at the table for an action: for all rolls of the claimant that the word fits, or only the first of them. Effect and item edits are not affected.",
-      "stackTip": "One per roll — however many effects give the word. Once per each different effect — copies of the same effect count as one: two «Sustains» give the word once. «For each copy» — a number in the effect itself."
+      "stackTip": "One per roll — however many effects give the word. Once per each different effect — copies of the same effect count as one: two «Sustains» give the word once. «For each copy» — a number in the effect itself.",
+      "both": "both present — the roll goes as is",
+      "many": "If several effects give it"
     },
     "section": {
       "title": "Roll edits",
-      "sub": "Rule words: what «with advantage», «with disadvantage» mean. An effect or a claim at the table turns them on. A single effect's addend («+ d4») is written in the effect itself.",
-      "add": "+ roll edit",
-      "empty": "No roll edits — rolls go as they are. Create your own word: «Advantage», «Head start», «Haste» — as it is called in your world. Or take a ready pair on the right."
+      "sub": "Rule words like «with advantage». Turned on by an effect or at the table.",
+      "add": "+ Roll edit",
+      "empty": "No roll edits — rolls go as they are. «+ Roll edit»: your own word or a ready one from samples.",
+      "newTitle": "New roll edit",
+      "newLabel": "Ready from samples",
+      "emptyTitle": "Your own word",
+      "emptyHint": "An empty edit: you set its name and what it does to the roll",
+      "tab": {
+        "empty": "Empty",
+        "ready": "From samples"
+      }
+    },
+    "eyebrow": "Roll edit · {{system}}",
+    "action": {
+      "reroll": {
+        "title": "Reroll",
+        "hint": "take best or worst"
+      },
+      "addDie": {
+        "title": "Add a die",
+        "hint": "+1d to the pool"
+      },
+      "dieStep": {
+        "title": "Change die",
+        "hint": "d6 → d8"
+      },
+      "plus": {
+        "title": "Add",
+        "hint": "+2 or +d4"
+      },
+      "shiftVersus": {
+        "title": "Shift threshold",
+        "hint": "hard: ½ skill"
+      },
+      "shiftDegree": {
+        "title": "Shift degree",
+        "hint": "success → crit"
+      },
+      "flip": {
+        "title": "Flip digits",
+        "hint": "71 → 17"
+      },
+      "dropDie": {
+        "title": "Drop a die",
+        "hint": "−1d from the pool"
+      },
+      "lacking": "The engine cannot drop a die from a pool yet",
+      "own": "Other edits: explode, «at least», wild die, several at once"
+    },
+    "how": {
+      "whole": "whole roll",
+      "andTake": "and take",
+      "take": {
+        "best": "best",
+        "worst": "worst",
+        "fresh": "new"
+      },
+      "takeTip": {
+        "best": "roll one more die and keep the best",
+        "worst": "roll one more die and keep the worst",
+        "fresh": "reroll dice up to the number and take the new result"
+      },
+      "upTo": "dice up to",
+      "into": "into",
+      "by": "by",
+      "prefer": {
+        "low": "to lower",
+        "high": "to higher"
+      },
+      "byHint": {
+        "dieStep": "steps: +1 — d6 → d8",
+        "shiftVersus": "to threshold: −2 — easier",
+        "shiftDegree": "degrees: +1 — success → crit"
+      }
+    },
+    "said": {
+      "stacks": "Stacks: once from each effect.",
+      "once": "Does not stack with itself.",
+      "cancels": "Cancelled by {{list}}."
+    },
+    "where": {
+      "rolls": "Which rolls",
+      "claim": "Claim at the table",
+      "claimNever": "never",
+      "claimNeverTip": "The engine cannot forbid table claims yet",
+      "users": "Turned on by effects",
+      "noUsers": "none yet"
+    },
+    "trial": {
+      "plain": "Without the edit",
+      "with": "With “{{name}}”",
+      "total": "→ total {{n}}",
+      "notHere": "in 24 rolls the edit never changed anything — it does not fit this roll (see «Where it acts») or makes no sense for this die",
+      "knows": "The roll knows about the edit",
+      "which": "which edits",
+      "noRoll": "No sheet rolls — nothing to try on.",
+      "tries_one": "The edit worked on roll {{count}}: on other rolls it changes nothing.",
+      "tries_other": "The edit worked on roll {{count}}: on other rolls it changes nothing."
     }
   },
+  "dialog": {
+    "label": "Roll settings",
+    "fields": "Which fields roll",
+    "fieldsHint": "Every such field gets a “roll” button on the sheet.",
+    "how": "How we roll",
+    "ends": "How the roll ends",
+    "gives": "Gives a number",
+    "givesHint": "Success is decided by the “Check” step in the effect: it compares with the difficulty, the target's defence and so on.",
+    "self": "Decides itself",
+    "selfHint": "Success, margin and degrees are counted right in the roll, the same for every field.",
+    "more": "More: own total formula, zero dice, keep best, tags",
+    "eyebrow": "Roll · {{system}}",
+    "delete": "Delete roll"
+  },
+  "list": {
+    "self": "decides itself",
+    "gives": "gives the number to the effect",
+    "degrees": "degrees: {{n}}",
+    "noFields": "no fields chosen",
+    "fieldsMore": "{{list}} and {{n}} more"
+  },
   "row": {
+    "name": "Name",
     "tags": "tags: {{list}}",
     "namePlaceholder": "what the roll is called",
     "notFit": "{{word}} — does not fit this die",
@@ -136,31 +264,38 @@
     "moreTags": "More tags"
   },
   "section": {
-    "title": "Rolls",
-    "sub": "How the sheet's fields are rolled: a click on a field and a «Roll» step with a field.",
-    "add": "+ roll",
+    "title": "Rolls from the sheet",
+    "sub": "What happens when a player clicks a sheet field.",
+    "add": "+ Roll",
     "emptyTitle": "No rolls from the sheet",
     "emptyWithDie": "They are optional: success can be counted by a «Check» step in the effect. To give a sheet field a «roll» button — create a die above and press «+ roll».",
     "emptyNoDie": "They are optional: success can be counted by a «Check» step in the effect. To give a sheet field a «roll» button — first create a die in «Dice» above."
   },
   "dice": {
     "title": "Dice",
-    "sub": "What checks are rolled with in this world. Usually there is one entry here; item dice live in the records themselves.",
+    "sub": "What this world rolls with.",
     "addLabel": "add a die",
     "addTitle": "Which die: the preset will be placed in the list, then you can edit it",
-    "add": "+ die",
+    "add": "+ Die",
     "empty": "No dice. Create the one this world rolls checks with.",
     "namePlaceholder": "die name",
+    "name": "Name",
+    "dialog": "Die settings",
+    "noDice": "no die set",
+    "usedBy": "The die is in use: {{list}}",
     "reads": "From what came up we take",
     "atLeast": "at least",
-    "lockedHead": "Cannot remove — the die is in use. First change it here:",
-    "lockedMore": "and {{n}} more",
     "drivenCount": "set by the roll",
     "count": "how many",
     "letter": "d",
     "dropPart": "remove the part",
     "addPartTitle": "A roll of named halves: Hope and Fear in Daggerheart",
-    "addPart": "+ another part"
+    "addPart": "+ another part",
+    "newTitle": "New die",
+    "howMany": "How many and which",
+    "where": "Rolled in:",
+    "addPartHint": "e.g. a d6 of damage next to a d20 — named parts",
+    "whereMore": "and {{n}} more"
   },
   "character": {
     "title": "Sheets",
@@ -192,30 +327,31 @@
     "addField": "+ field",
     "addFieldTitle": "one value: hit points, level, name",
     "addTable": "+ table",
-    "addTableTitle": "rows and columns: abilities, skills"
+    "addTableTitle": "rows and columns: abilities, skills",
+    "changeKind": "change"
   },
   "combat": {
     "title": "Combat",
-    "sub": "How the table builds the turn order. Empty — the game master arranges the order by hand.",
+    "sub": "how the table builds initiative; empty — the GM arranges it by hand",
     "addInitiative": "+ initiative",
-    "initiativeDie": "Initiative die",
+    "initiativeDie": "Die",
     "bonus": "Bonus",
-    "bonusHint": "A formula over the roller's sheet: dexterity.",
+    "bonusHint": "a formula over the roller's sheet",
     "bonusWhere": "initiative · bonus",
     "bonusPlaceholder": "for example: initiative",
     "tags": "Roll tags",
     "dropInitiative": "remove initiative",
     "grid": "Battlefield",
-    "gridHint": "Cells the tokens stand on; the distance to a target is counted from them.",
-    "gridCheck": "Has a field with cells",
+    "gridHint": "cells the tokens stand on; the table counts distance from them",
+    "gridCheck": "Field with cells",
     "step": "In a cell",
     "unit": "Unit",
     "unitHint": "for example «m» or «ft»",
     "unitPlaceholder": "m",
     "diagonal": "Diagonal",
-    "diagonalOne": "like one cell",
-    "diagonalAlt": "every other one counts two",
-    "diagonalLine": "in a straight line",
+    "diagonalOne": "as straight",
+    "diagonalAlt": "1–2 alternating",
+    "diagonalLine": "exact",
     "limitsSummary": "limits of reaction chains",
     "limitsHint": "Limits cut off endless chains of answers. Usually they are left alone.",
     "limit": {
@@ -224,18 +360,27 @@
       "settleRounds": "recalculation rounds",
       "callDepth": "depth of nested calls",
       "probes": "recalculations in one question window"
-    }
+    },
+    "turnTitle": "Turn order",
+    "soInitiative": "when combat starts everyone rolls {{roll}}; the highest goes first.",
+    "noInitiative": "No initiative — the GM sets the turn order by hand.",
+    "gridTitle": "Battlefield",
+    "cell": "One cell",
+    "soGrid": "a cell is {{step}} {{unit}}; three cells diagonally are {{far}} {{unit}}.",
+    "noGrid": "No grid — distance to the target is not measured.",
+    "soGridBare": "three cells diagonally count as {{far}}.",
+    "gridNote": "turns on the «Map» view at the table"
   },
   "health": {
     "title": "Health",
-    "sub": "Which sheet fields are health and its limit. The table uses them to show a bar, a share and a step: «whole», «hurt», «unconscious».",
+    "sub": "which sheet fields are health and its limit; the table shows a bar and a step by them",
     "add": "+ health",
     "value": "Health",
     "valueLabel": "health field",
     "max": "Limit",
     "maxLabel": "health limit field",
     "steps": "Steps",
-    "stepsHint": "A table: a row is a step. Read top to bottom: first the states, then the shares from larger to smaller.",
+    "stepsHint": "a row is a step; top to bottom: conditions first, then shares",
     "stepsTable": "steps table",
     "noSteps": "— no steps —",
     "addTable": "+ steps table",
@@ -246,13 +391,23 @@
     "stateColumn": "Column «at state»",
     "stateLabel": "state column",
     "none": "— none —",
-    "drop": "remove health"
+    "drop": "remove health",
+    "stepCol": "Step",
+    "fromCol": "From share",
+    "stateCol": "With condition",
+    "fromOf": "from share: {{name}}",
+    "stateOf": "with condition: {{name}}",
+    "dropStep": "remove step “{{name}}”",
+    "addStep": "+ step",
+    "more": "more",
+    "exampleLead": "It will look like:",
+    "example": "{{value}} of {{max}} — {{share}}%, the token shows “{{step}}”.",
+    "exampleBare": "{{value}} of {{max}} — {{share}}%."
   },
   "toggles": {
     "title": "Quick settings",
-    "sub": "Switches that write data for you. What exactly got written is visible on the «Effects» tab.",
+    "sub": "The switches write data for you. What exactly was written is in the effect on the «Effects» tab.",
     "crit": "Crit",
-    "needDamage": "Armor needs a common damage effect — create it on the «Effects» tab in the «Common» group, and a switch will appear here.",
     "damage": "Common damage effect",
     "armorField": "Armor field",
     "hpField": "Hit points field",
@@ -262,6 +417,84 @@
     "write": "Write",
     "replaced_one": "The effect «{{name}}» will be rewritten: {{count}} step will be replaced with ready-made ones.",
     "replaced_other": "The effect «{{name}}» will be rewritten: {{count}} steps will be replaced with ready-made ones.",
-    "put": "Ready-made steps will go into the effect «{{name}}»."
+    "put": "Ready-made steps will go into the effect «{{name}}».",
+    "armorTitle": "Damage and armor",
+    "openEffect": "open «{{name}}» →",
+    "critSub": "what happens when a die rolls its maximum",
+    "armorSub": "the shared effect «{{name}}» is written for you",
+    "damageName": "Damage",
+    "create": "A shared effect «{{name}}» with ready steps will be made."
+  },
+  "fields": {
+    "sheet": "Sheet",
+    "count_one": "— {{count}} field",
+    "count_other": "— {{count}} fields",
+    "more": "tags, threshold…",
+    "moreTitle": "{{name}}: tags and threshold",
+    "remove": "Remove “{{name}}” from the roll",
+    "tags": "Tags",
+    "threshold": "Own threshold",
+    "thresholdEmpty": "as the roll",
+    "where": "{{name}} · {{what}}",
+    "add": "+ fields from a table…",
+    "others": "Rolled separately: {{list}}"
+  },
+  "number": {
+    "bonus": "bonus",
+    "count": "dice count",
+    "sides": "sides",
+    "under": "at most",
+    "over": "at least"
+  },
+  "trial": {
+    "sheet": "Trial",
+    "title": "Try it",
+    "again": "Roll again",
+    "field": "field to try",
+    "totalIs": "total {{n}}",
+    "empty": "Pick a field — it is rolled here for real.",
+    "gives": "What effects get",
+    "total": "total",
+    "rolled": "rolled",
+    "dice": "dice count",
+    "edited": "edited",
+    "yes": "yes",
+    "no": "no",
+    "byEffect": "the effect decides",
+    "hint": "Read as “roll.…”. Grey — what the effect decides, not the roll.",
+    "value": "the field's number in the trial; empty — as on a blank sheet"
+  },
+  "grades": {
+    "row": "How well",
+    "open": "Margin and degrees…",
+    "noMargin": "margin is not counted",
+    "noLevels": "no degrees",
+    "byTable": "degrees from a table",
+    "levels_one": "{{count}} degree",
+    "levels_other": "{{count}} degrees",
+    "back": "← {{name}} · {{system}}",
+    "title": "How well it went",
+    "sub": "Margin is a number. Degrees name the result: the first matching from the top wins.",
+    "marginNote": "«margin» in formulas",
+    "marginTitle": "Margin",
+    "marginHead": "Margin — a number, «margin» in formulas",
+    "preset": {
+      "over": "rolled − threshold",
+      "under": "threshold − rolled",
+      "tens": "difference of tens",
+      "tensTip": "tens of the threshold minus tens of the roll",
+      "own": "own formula"
+    },
+    "insert": "Insert: rolled, threshold, field number, roll parts — click the formula field.",
+    "trial": {
+      "title": "Let's try",
+      "rolled": "rolled",
+      "margin": "margin",
+      "degree": "degree",
+      "note": "On the right of each degree — how many of these rolls it caught. A degree that catches nothing sits below one that covers it.",
+      "field": "«{{field}}» =",
+      "bar": "threshold {{threshold}}",
+      "ask": "Enter the field's number to see what different rolls give:"
+    }
   }
 }

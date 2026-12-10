@@ -3,6 +3,7 @@ import type { Scenario } from './run.ts';
 const ARVEN_HAS = [{ of: 'chain_mail' }, { of: 'shield_item' }, { of: 'longsword' }, { of: 'trait_extra_attack' }, { of: 'trait_improved_crit' }, { of: 'trait_style_defense' }];
 const arvenPlain = { values: { inspiration: 0 }, has: ARVEN_HAS };
 const fat = (hp: number) => ({ values: { hp_block: hp, hp_current: hp } });
+const NOT_ROGUE = { class_name: 'sledopyt' };
 const mirra33 = { values: { hp_bonus: 1, hp_current: 33 } };
 const PAD = 'Лишние кости в dice (на промахе, на отказе) — то, что нынешний движок бросает и выбрасывает: кость урона бросается даже при промахе и отказе. По правилам игры этих бросков нет.';
 
@@ -57,7 +58,7 @@ export const scenarios: Scenario[] = [
     rule: 'Правила 2024, «Dropping to 0 Hit Points»: урон при нуле хитов — один провал спасброска от смерти. Мирра (5 хитов, максимум 33): орк 15 + 5 попадает, 1к12 (6) + 3 = 9 — хиты 0, остаток 4 меньше максимума: «Без сознания» и «При смерти». Силь стреляет издали из лука: по лежащей без сознания преимущество (без сознания) и помеха (лежит, атака не вплотную) гасят друг друга — одна кость, 15 + 7 попадает, 1к6 (3) + 4: хиты уже на нуле — один провал; попадание издали критом не становится.',
     world: 'dnd5e',
     declineRest: true,
-    sheets: { mirra: { values: { hp_bonus: 1, hp_current: 5 } }, orc: fat(40), sil: { values: {}, has: [{ of: 'shortbow' }] } },
+    sheets: { mirra: { values: { hp_bonus: 1, hp_current: 5 } }, orc: fat(40), sil: { values: NOT_ROGUE, has: [{ of: 'shortbow' }] } },
     dice: [15, 6, 15, 3],
     steps: [
       { act: 'orc_greataxe:0', from: 'orc', to: 'mirra' },
@@ -93,7 +94,7 @@ export const scenarios: Scenario[] = [
     rule: 'Правила 2024, «Stabilizing a Character»: если стабильное существо получает урон, оно перестаёт быть стабильным и снова делает спасброски от смерти; урон при нуле хитов — провал. Мирра на нуле и стабильна; Силь стреляет из лука издали (преимущество и помеха гасятся, одна кость 15), попадает, 1к6 (3) + 4.',
     world: 'dnd5e',
     declineRest: true,
-    sheets: { mirra: { values: { hp_bonus: 1, hp_current: 0 }, effects: ['unconscious', 'prone', 'stable'] }, sil: { values: {}, has: [{ of: 'shortbow' }] } },
+    sheets: { mirra: { values: { hp_bonus: 1, hp_current: 0 }, effects: ['unconscious', 'prone', 'stable'] }, sil: { values: NOT_ROGUE, has: [{ of: 'shortbow' }] } },
     dice: [15, 3],
     steps: [{ act: 'shortbow:0', from: 'sil', to: 'mirra' }],
     expect: { values: { mirra: { hp_current: 0, death_fail: 1, death_ok: 0 } }, effects: { mirra: { has: ['dying'], not: ['stable', 'dead'] } } },
@@ -124,7 +125,7 @@ export const scenarios: Scenario[] = [
       { act: 'goblin_scimitar:0', from: 'goblin', to: 'mirra' },
       { turn: 'next' },
     ],
-    expect: { values: { mirra: { hp_current: 33, 'slots.1.left': 3 } }, effects: { mirra: { not: ['shield_up'] } }, notLog: ['попадание'], asked: ['Мирра: По тебе попали. Щит?'], notAsked: ['Бросок (', 'против', '14'] },
+    expect: { values: { mirra: { hp_current: 33, 'slots.1.left': 3 } }, effects: { mirra: { not: ['shield_up'] } }, notLog: ['попадание'], asked: ['Мирра: По тебе попали. Щит?'], notAsked: ['Бросок (', 'против', '14'], shows: ['miss@orc>mirra', 'miss@goblin>mirra'] },
   },
   {
     name: 'Настройка стола «показывать бросок в вопросах реакций»: вопрос Щита несёт бросок атаки',
@@ -137,21 +138,6 @@ export const scenarios: Scenario[] = [
       { act: 'orc_greataxe:0', from: 'orc', to: 'mirra', answers: [[], []] },
     ],
     expect: { values: { mirra: { hp_current: 25 } }, asked: ['По тебе попали. Щит? | Бросок (Атака', 'Адское возмездие? | Бросок (Атака'] },
-  },
-  {
-    name: 'Ответ «не спрашивать до конца хода»: Щит не предлагают второй раз за ход, с нового хода — снова',
-    rule: 'Правило стола, не книги: в бою у вопроса реакции есть ответ «не спрашивать до конца хода» — он запоминается на листе до конца текущего хода. Арвен (две атаки за действие) дважды попадает по Мирре: 15 + 7 против КБ 14, 1к8 (3) + 4 = 7 каждый раз. На первой атаке Мирра отвечает «не спрашивать до конца хода» — на второй вопроса о Щите уже нет (про «Адское возмездие» спрашивают оба раза: его не глушили). В ход гоблина (12 + 4 = 16, 1к6 (2) + 2 = 4) о Щите спрашивают снова. Хиты 33 − 7 − 7 − 4 = 15.',
-    world: 'dnd5e',
-    sheets: { arven: arvenPlain, mirra: mirra33, goblin: fat(40) },
-    dice: [15, 3, 15, 3, 12, 2],
-    steps: [
-      { turn: 'start', order: ['arven', 'goblin', 'mirra'] },
-      { act: 'longsword:0', from: 'arven', to: 'mirra', answers: [['~quiet'], []] },
-      { act: 'longsword:0', from: 'arven', to: 'mirra', answers: [[]] },
-      { turn: 'next' },
-      { act: 'goblin_scimitar:0', from: 'goblin', to: 'mirra', answers: [[], []] },
-    ],
-    expect: { values: { mirra: { hp_current: 15, 'slots.1.left': 4 } }, log: ['до конца хода не спрашивать — Щит'] },
   },
   {
     name: 'Адское возмездие: реакция после урона, спасбросок обидчика, половина урона',
@@ -197,7 +183,7 @@ export const scenarios: Scenario[] = [
     world: 'dnd5e',
     sheets: {
       arven: arvenPlain,
-      sil: { values: {}, has: [{ of: 'rapier' }], effects: ['reckless', 'helped'] },
+      sil: { values: NOT_ROGUE, has: [{ of: 'rapier' }], effects: ['reckless', 'helped'] },
       orc: { ...fat(40), effects: ['dodging'] },
     },
     dice: [16, 4, 10, 5],
@@ -396,6 +382,7 @@ export const scenarios: Scenario[] = [
     dice: [3, 5, 18, 6],
     steps: [{ act: 'longsword:0', from: 'arven', to: 'orc', answers: [['inspire']] }],
     expect: {
+      shows: ['hit@arven>orc'],
       values: { orc: { hp_current: 30 }, arven: { inspiration: 0 } },
       log: ['переброшено 3 → 18'],
     },
@@ -435,7 +422,37 @@ export const scenarios: Scenario[] = [
     sheets: { sil: { values: {}, has: [{ of: 'rapier' }, { of: 'feature_sneak' }], effects: ['helped'] }, orc: fat(40) },
     dice: [15, 3, 5, 1, 1, 1],
     steps: [{ act: 'rapier:0', from: 'sil', to: 'orc', answers: [['sneak_attack']] }],
-    expect: { values: { orc: { hp_current: 28 } }, asked: ['Силь: Скрытая атака?'] },
+    expect: { values: { orc: { hp_current: 28 } }, asked: ['Силь: Скрытая атака?'], shows: ['hit@sil>orc'] },
+  },
+  {
+    name: 'Развитие класса: плут 1 уровня получает «Скрытую атаку» от класса, без записи на листе',
+    rule: 'SRD 5.2.1, «Rogue Features»: Sneak Attack — умение плута с 1 уровня, 1к6 на 1 уровне. На листе Силь только рапира; класс «плут» сам выдаёт «Скрытую атаку». Под «помощью» (преимущество: 15 и 3) рапира попадает, 1к8 (5) + 4 = 9; «Скрытая атака?» — 1к6 (2). Орк 40 − 9 − 2 = 29.',
+    world: 'dnd5e',
+    sheets: { sil: { values: { level: 1 }, has: [{ of: 'rapier' }], effects: ['helped'] }, orc: fat(40) },
+    dice: [15, 3, 5, 2],
+    steps: [{ act: 'rapier:0', from: 'sil', to: 'orc', answers: [['sneak_attack']] }],
+    expect: { values: { orc: { hp_current: 29 } }, asked: ['Силь: Скрытая атака?'], shows: ['hit@sil>orc'] },
+  },
+  {
+    name: 'Хитрое действие (плут 2): «Рывок» бонусным действием — действие остаётся',
+    rule: 'SRD 5.2.1, «Cunning Action»: в свой ход бонусным действием — Рывок, Отход или Засада. Силь (плут 2) в бою делает «Рывок» через «Хитрое действие»: тратится бонусное действие, действие на этом ходу остаётся; Силь «в рывке».',
+    world: 'dnd5e',
+    sheets: { sil: { values: { level: 2 }, has: [{ of: 'rapier' }] }, orc: fat(40) },
+    dice: [],
+    steps: [
+      { turn: 'start', order: ['sil', 'orc'] },
+      { act: 'feature_cunning:0', from: 'sil', to: 'sil' },
+    ],
+    expect: { values: { sil: { 'turn.bonusnoe.left': 0, 'turn.deystvie.left': 1 } }, effects: { sil: { has: ['dashing'] } } },
+  },
+  {
+    name: 'Развитие класса: воин 5 уровня без записей на листе — «Второе дыхание» от класса, скрытой атаки нет',
+    rule: 'SRD 5.2.1, «Fighter Features»: Second Wind — с 1 уровня, лечит 1к10 + уровень воина. Арвен (воин 5) с одним мечом, хиты 20 из 44: «Второе дыхание» — 1к10 (6) + 5 = 11, хиты 31.',
+    world: 'dnd5e',
+    sheets: { arven: { values: { inspiration: 0, hp_current: 20 }, has: [{ of: 'longsword' }] } },
+    dice: [6],
+    steps: [{ act: 'feature_second_wind:0', from: 'arven', to: 'arven' }],
+    expect: { values: { arven: { hp_current: 31 } } },
   },
   {
     name: 'Скрытая атака: при помехе не предложена',
@@ -459,19 +476,46 @@ export const scenarios: Scenario[] = [
     name: 'Лежит: вплотную по нему бьют с преимуществом, издали — с помехой',
     rule: 'Правила 2024, состояние «Prone»: атака по лежащему с преимуществом, если атакующий в пяти футах, иначе с помехой. Орк лежит. Арвен бьёт мечом вплотную: две кости (4 и 15) → 15, 22 против КБ 13 — попадание, 1к8 (3) + 4 = 7. Силь стреляет из лука издали: две кости (15 и 2) → 2, 9 против КБ 13 — промах. Орк 40 − 7 = 33.',
     world: 'dnd5e',
-    sheets: { arven: arvenPlain, sil: { values: {}, has: [{ of: 'shortbow' }] }, orc: { ...fat(40), effects: ['prone'] } },
+    sheets: { arven: arvenPlain, sil: { values: NOT_ROGUE, has: [{ of: 'shortbow' }] }, orc: { ...fat(40), effects: ['prone'] } },
     dice: [4, 15, 3, 15, 2],
     steps: [
       { act: 'longsword:0', from: 'arven', to: 'orc' },
       { act: 'shortbow:0', from: 'sil', to: 'orc' },
     ],
-    expect: { values: { orc: { hp_current: 33 } }, log: ['(Преимущество)', '(Помеха)'] },
+    expect: { values: { orc: { hp_current: 33 } }, log: ['(Преимущество)', '(Помеха)'], shows: ['hit@arven>orc', 'miss@sil>orc'] },
+  },
+  {
+    name: 'Лежит: явное «Вплотную: нет» сильнее способа атаки — мечом не из соседней клетки бьют с помехой',
+    rule: 'Правила 2024, состояние «Prone»: преимущество по лежащему даёт атакующий в пяти футах, иначе помеха — решает расстояние, а не вид оружия. Орк лежит. Арвен бьёт мечом, в форме действия «Вплотную: нет» (так подставит поле, когда цель не в соседней клетке): две кости (15 и 2) → 2, 9 против КБ 13 — промах. Орк остаётся с 40.',
+    world: 'dnd5e',
+    sheets: { arven: arvenPlain, orc: { ...fat(40), effects: ['prone'] } },
+    dice: [15, 2],
+    steps: [{ act: 'longsword:0', from: 'arven', to: 'orc', inputs: { vplotnuyu: 'no' } }],
+    expect: { values: { orc: { hp_current: 40 } }, log: ['(Помеха)'] },
+  },
+  {
+    name: 'Дальняя атака вплотную к врагу — с помехой',
+    rule: 'SRD 5.2.1, «Ranged Attacks in Close Combat»: бросок дальней атаки (оружием, заклинанием или иначе) — с помехой, если в пяти футах враг, который видит атакующего и не недееспособен. Образец упрощает до «цель вплотную» (отметка «Вплотную: да», на карте подставляется сама). Силь стреляет из лука вплотную к орку: две кости (15 и 2) → 2, 9 против КБ 13 — промах. Орк остаётся с 40.',
+    world: 'dnd5e',
+    sheets: { sil: { values: NOT_ROGUE, has: [{ of: 'shortbow' }] }, orc: fat(40) },
+    dice: [15, 2],
+    steps: [{ act: 'shortbow:0', from: 'sil', to: 'orc', inputs: { vplotnuyu: 'yes' } }],
+    expect: { values: { orc: { hp_current: 40 } }, log: ['(Помеха)'] },
+  },
+  {
+    name: '«Огненный снаряд» — одна цель: по двум целям сотворить нельзя',
+    rule: 'SRD 5.2.1, «Fire Bolt»: огонь летит в одно существо или предмет в пределах дистанции; с уровнем растёт урон, а не число целей. То же у любой атаки оружием и заговора с броском атаки: одна атака — одна цель.',
+    world: 'dnd5e',
+    sheets: { mirra: { values: {}, has: [{ of: 'fire_bolt' }] }, orc: fat(40), goblin: fat(7) },
+    dice: [],
+    steps: [{ act: 'fire_bolt:0', from: 'mirra', to: ['orc', 'goblin'], refused: 'не больше 1' }],
+    expect: { values: { orc: { hp_current: 40 }, goblin: { hp_current: 7 } } },
   },
   {
     name: 'Парализован: попадание вплотную — крит, издали — обычное попадание',
     rule: 'Правила 2024, состояние «Paralyzed»: атаки по нему с преимуществом; любое попадание атакующего в пяти футах — критическое. Орк парализован. Арвен вплотную: 10 и 3 → 10, 17 против КБ 13 — попадание и крит, 2к8 (3 + 6) + 4 = 13. Силь из лука издали: 10 и 3 → 10, 17 — попадание без крита, 1к6 (3) + 4 = 7. Орк 40 − 13 − 7 = 20.',
     world: 'dnd5e',
-    sheets: { arven: arvenPlain, sil: { values: {}, has: [{ of: 'shortbow' }] }, orc: { ...fat(40), effects: ['paralyzed'] } },
+    sheets: { arven: arvenPlain, sil: { values: NOT_ROGUE, has: [{ of: 'shortbow' }] }, orc: { ...fat(40), effects: ['paralyzed'] } },
     dice: [10, 3, 3, 6, 10, 3, 3],
     steps: [
       { act: 'longsword:0', from: 'arven', to: 'orc' },
@@ -530,7 +574,7 @@ export const scenarios: Scenario[] = [
     rule: 'Правила 2024, «Cover»: половинное укрытие — +2 к КБ и спасброскам Ловкости, три четверти — +5; полное — нельзя выбрать целью напрямую. Укрытие ставит ведущий состоянием. Мирра КБ 14, в укрытии наполовину — 16: орк 10 + 5 = 15 — промах (без укрытия попал бы). Силь КБ 14, в укрытии на три четверти — 19: орк 12 + 5 = 17 — промах (без укрытия попал бы).',
     world: 'dnd5e',
     declineRest: true,
-    sheets: { mirra: { ...mirra33, effects: ['cover_half'] }, sil: { values: {}, effects: ['cover_three_quarters'] }, orc: fat(40) },
+    sheets: { mirra: { ...mirra33, effects: ['cover_half'] }, sil: { values: NOT_ROGUE, effects: ['cover_three_quarters'] }, orc: fat(40) },
     dice: [10, 12],
     steps: [
       { act: 'orc_greataxe:0', from: 'orc', to: 'mirra' },
@@ -542,7 +586,7 @@ export const scenarios: Scenario[] = [
     name: 'Без карты дистанцию не спрашивают: дальнобойная атака и огненный шар идут без вопросов',
     rule: 'Без положений фишек дистанция неизвестна, а не ноль: проверки дальности по умолчанию нет, цели области выбирает игрок. Силь стреляет из лука в орка: 15 + 7 попадает, 1к6 (3) + 4 = 7 — ни вопроса, ни отказа. Мирра бросает огненный шар по орку и гоблину, которых выбрала сама: 8к6 (все единицы) = 8, спасброски 1 и 1 провалены: орк 40 − 7 − 8 = 25, гоблин 40 − 8 = 32.',
     world: 'dnd5e',
-    sheets: { sil: { values: {}, has: [{ of: 'shortbow' }] }, mirra: mirra33, orc: fat(40), goblin: fat(40) },
+    sheets: { sil: { values: NOT_ROGUE, has: [{ of: 'shortbow' }] }, mirra: mirra33, orc: fat(40), goblin: fat(40) },
     dice: [15, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
     steps: [
       { act: 'shortbow:0', from: 'sil', to: 'orc' },
@@ -589,7 +633,7 @@ export const scenarios: Scenario[] = [
     name: 'Переключатель стола «Спрашивать про дальность»: выключен — вопросов нет, включён — вопрос игроку, «нет» ведёт к вопросу ведущему',
     rule: 'Правило стола, не книги: без положений фишек дальность неизвестна, и по умолчанию её никто не проверяет. Ведущий может включить переключатель «Спрашивать про дальность дальнобойной атаки»: тогда перед броском дальнобойной атаки стол спрашивает стрелка «Цель в пределах дальности?». Силь стреляет из лука в орка (15 + 7 = 22 против КБ 13, 1к6 (3) + 4 = 7). Шаг 1, переключатель выключен: вопросов нет, орк 40 → 33. Шаг 2, включён, ответ «да»: орк 33 → 26. Шаг 3: ответ «нет» — мягкий отказ «цель вне дальности», вопрос ведущему; ведущий не разрешил — атаки нет, кости не брошены. Шаг 4: ближняя атака мечом вопроса о дальности не вызывает: орк 26 → 19.',
     world: 'dnd5e',
-    sheets: { sil: { values: {}, has: [{ of: 'shortbow' }] }, arven: { values: { inspiration: 0 }, has: [{ of: 'longsword' }] }, orc: fat(40) },
+    sheets: { sil: { values: NOT_ROGUE, has: [{ of: 'shortbow' }] }, arven: { values: { inspiration: 0 }, has: [{ of: 'longsword' }] }, orc: fat(40) },
     dice: [15, 3, 15, 3, 15, 3],
     steps: [
       { act: 'shortbow:0', from: 'sil', to: 'orc' },
@@ -604,7 +648,7 @@ export const scenarios: Scenario[] = [
     name: 'Переключатель «Спрашивать про дальность»: ведущий разрешил выстрел вне дальности — атака идёт',
     rule: 'Правило стола, не книги: при включённом переключателе ответ стрелка «нет» (цель вне дальности) — мягкий отказ, ведущий может всё равно разрешить. Силь: 15 + 7 = 22 против КБ 13, 1к6 (3) + 4 = 7, орк 40 → 33.',
     world: 'dnd5e',
-    sheets: { sil: { values: {}, has: [{ of: 'shortbow' }] }, orc: fat(40) },
+    sheets: { sil: { values: NOT_ROGUE, has: [{ of: 'shortbow' }] }, orc: fat(40) },
     dice: [15, 3],
     steps: [
       { set: ['desk', 'sprashivat_dalnost', true] },

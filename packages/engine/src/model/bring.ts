@@ -8,6 +8,7 @@ import { tidyPages } from './pages.ts';
 import type { SheetPart } from '@vtt/schema';
 import { basedOn } from './inherit.ts';
 import { cancels } from './cancels.ts';
+import { bookView, bookOrigin } from './book-view.ts';
 import { columnsOf, tableShell } from './tables.ts';
 
 export type PartKind = 'field' | 'group' | 'block' | 'effect' | 'table' | 'tableForm' | 'constant' | 'rollEdit' | 'recordKind' | 'record' | 'roll' | 'tag';
@@ -92,8 +93,15 @@ function rowTables(system: System): Map<string, string> {
 export function dependencies(donor: System): (part: Part) => Part[] {
   const byOwner = new Map<string, Part[]>();
   const rows = rowTables(donor);
-  for (const ref of referencesOf(donor)) {
-    const owner = ownerOf(ref.from);
+  const view = bookView(donor, undefined);
+  const homeOf = (part: Part | null): Part | null => {
+    if (part?.kind !== 'effect') return part;
+    const origin = bookOrigin(view, part.key);
+    if (!origin) return part;
+    return 'record' in origin ? { kind: 'record', key: origin.record } : null;
+  };
+  for (const ref of referencesOf(view)) {
+    const owner = homeOf(ownerOf(ref.from));
     if (!owner || ref.scope === LISTEN) continue;
     const has = (tag: string) => hasField(donor, tag);
     const head = ref.key.split('.')[0]!;
@@ -101,11 +109,12 @@ export function dependencies(donor: System): (part: Part) => Part[] {
     const pathed = ref.kind === 'field' && ref.key.includes('.') && !has(ref.key);
     const toTable = (pathed || (ref.kind === 'step' && !dotted)) && Boolean(donor.tables?.[head]);
     const toField = pathed && !toTable && has(head);
-    const counter = ref.kind === 'field' && !has(ref.key) && Boolean(donor.effects?.[ref.key]);
+    const counter = ref.kind === 'field' && !has(ref.key) && Boolean(view.effects?.[ref.key]);
     const word = ref.kind === 'tag' && !rows.has(ref.key) && Boolean(donor.tags?.[ref.key]);
     const kind = ref.kind === 'roll' || toTable ? 'table' : dotted || toField ? 'field' : counter ? 'effect' : word ? 'tag' : REF_PARTS[ref.kind];
     const key = ref.kind === 'roll' ? rows.get(ref.key) : toTable || toField ? head : ref.key;
     if (!kind || !key) continue;
+    if (kind === 'effect' && bookOrigin(view, key)) continue;
     const list = byOwner.get(partKey(owner)) ?? [];
     list.push({ kind, key });
     byOwner.set(partKey(owner), list);
@@ -171,6 +180,8 @@ export function dependencies(donor: System): (part: Part) => Part[] {
     return out;
   };
 }
+
+export const hasPart = (system: System, part: Part): boolean => exists(system, part);
 
 const exists = (system: System, part: Part): boolean => {
   switch (part.kind) {
@@ -238,6 +249,90 @@ function copyPart(target: System, donor: System, part: Part): void {
   }
 }
 
+export function partValue(system: System, part: Part): unknown {
+  switch (part.kind) {
+    case 'field': {
+      const field = fieldOf(system, part.key);
+      return field && !field.cell ? columnsOf(system, system.tables?.[field.home]).find(column => column.key === part.key) : undefined;
+    }
+    case 'group': return system.groups?.[part.key];
+    case 'effect': return system.effects?.[part.key];
+    case 'table': return system.tables?.[part.key];
+    case 'tableForm': return system.tableForms?.[part.key];
+    case 'constant': return system.constants?.[part.key];
+    case 'rollEdit': return system.roll_edits?.[part.key];
+    case 'recordKind': return system.sheets?.[part.key] ?? system.tables?.[part.key];
+    case 'record': return (system.library ?? []).find(record => record.id === part.key);
+    case 'tag': return system.tags?.[part.key];
+    case 'block':
+    case 'roll': return undefined;
+  }
+}
+
+const without = <T>(map: Record<string, T> | undefined, key: string): Record<string, T> | undefined => {
+  if (!map || !(key in map)) return map;
+  const { [key]: _gone, ...rest } = map;
+  return rest;
+};
+
+export function dropPart(system: System, part: Part): void {
+  switch (part.kind) {
+    case 'field': {
+      const field = fieldOf(system, part.key);
+      if (!field || field.cell) return;
+      const home = system.tables?.[field.home];
+      if (!home) return;
+      const columns = columnsOf(system, home).filter(column => column.key !== part.key);
+      system.tables = columns.length || (home.rows ?? []).length
+        ? { ...system.tables, [field.home]: { ...home, columns } }
+        : without(system.tables, field.home);
+      return;
+    }
+    case 'group': if (system.groups) delete system.groups[part.key]; return;
+    case 'effect': delete system.effects[part.key]; return;
+    case 'table': system.tables = without(system.tables, part.key); return;
+    case 'tableForm': system.tableForms = without(system.tableForms, part.key); return;
+    case 'constant': if (system.constants) delete system.constants[part.key]; return;
+    case 'rollEdit': if (system.roll_edits) delete system.roll_edits[part.key]; return;
+    case 'recordKind':
+      if (system.sheets?.[part.key]) delete system.sheets[part.key];
+      else system.tables = without(system.tables, part.key);
+      return;
+    case 'record': if (system.library) system.library = system.library.filter(record => record.id !== part.key); return;
+    case 'tag': if (system.tags) delete system.tags[part.key]; return;
+    case 'block':
+    case 'roll': return;
+  }
+}
+
+export function resetPart(system: System, donor: System, part: Part, roots: Part[]): void {
+  if (partValue(donor, part) === undefined) return;
+  putBack(system, donor, part);
+  withoutGrowth(system, part, growthKept(donor, roots));
+}
+
+function putBack(system: System, donor: System, part: Part): void {
+  const original = partValue(donor, part);
+  if (original === undefined) return;
+  if (part.kind === 'field') {
+    const field = fieldOf(system, part.key);
+    const home = field && !field.cell ? system.tables?.[field.home] : undefined;
+    if (home) {
+      system.tables = { ...system.tables, [field!.home]: { ...home, columns: columnsOf(system, home).map(column => (column.key === part.key ? clone(original) as typeof column : column)) } };
+      return;
+    }
+  }
+  if (part.kind === 'record' && system.library?.some(record => record.id === part.key)) {
+    system.library = system.library.map(record => (record.id === part.key ? clone(original) as typeof record : record));
+    return;
+  }
+  if (part.kind === 'table' && system.tables?.[part.key]) {
+    system.tables = { ...system.tables, [part.key]: clone(original) as Table };
+    return;
+  }
+  copyPart(system, donor, part);
+}
+
 type Column = { table: string; column: string };
 
 function bringRoll(target: System, donor: System, key: string, arrived: Set<string>): 'added' | 'kept' | 'none' {
@@ -267,11 +362,61 @@ function arrivedColumns(donor: System, parts: Part[]): Set<string> {
   return out;
 }
 
+export function growParts(donor: System, table: string): Part[] {
+  const out: Part[] = [];
+  for (const row of donor.tables?.[table]?.rows ?? []) {
+    for (const step of row.grow ?? []) {
+      for (const give of step.gives ?? []) {
+        if ('effect' in give) out.push({ kind: 'effect', key: give.effect });
+        if ('record' in give) out.push({ kind: 'record', key: give.record });
+        if ('field' in give) out.push({ kind: 'field', key: give.field });
+      }
+      for (const pick of step.picks ?? []) {
+        if (pick.from) out.push({ kind: 'recordKind', key: pick.from });
+        for (const id of pick.only ?? []) out.push({ kind: 'record', key: id });
+      }
+    }
+  }
+  return out;
+}
+
+function levelOf(donor: System, tag: string): string | undefined {
+  const field = fieldOf(donor, tag);
+  return field && !field.cell ? columnsOf(donor, donor.tables?.[field.home]).find(column => column.key === tag)?.grows?.level : undefined;
+}
+
+function growthRoots(donor: System, roots: Part[]): Part[] {
+  return roots.flatMap((root): Part[] => {
+    if (root.kind === 'table') return growParts(donor, root.key);
+    const level = root.kind === 'field' ? levelOf(donor, root.key) : undefined;
+    return level ? [{ kind: 'field', key: level }] : [];
+  });
+}
+
+const growthKept = (donor: System, roots: Part[]): Set<string> =>
+  new Set([...roots, ...growthRoots(donor, roots)].map(partKey));
+
+function withoutGrowth(system: System, part: Part, rooted: ReadonlySet<string>): void {
+  if (rooted.has(partKey(part))) return;
+  if (part.kind === 'table' || part.kind === 'recordKind') {
+    const table = system.tables?.[part.key];
+    for (const row of table?.rows ?? []) delete row.grow;
+    for (const column of table?.form ? [] : columnsOf(system, table)) { delete column.grows; delete column.grown; }
+  }
+  if (part.kind === 'field') {
+    const field = fieldOf(system, part.key);
+    const column = field ? columnsOf(system, system.tables?.[field.home]).find(one => one.key === part.key) : undefined;
+    if (column) { delete column.grows; delete column.grown; }
+  }
+}
+
 export function bringIn(target: System, donor: System, roots: Part[], grants: string[] = []): Brought {
   const system = clone(target);
   const added: Part[] = [];
   const kept: Part[] = [];
-  const parts = closure(donor, [...roots, ...grants.map(key => ({ kind: 'effect' as const, key }))]);
+  const rooted = growthKept(donor, roots);
+  const grown = growthRoots(donor, roots);
+  const parts = closure(donor, [...roots, ...grown, ...grants.map(key => ({ kind: 'effect' as const, key }))]);
   const order = new Map(fieldsOf(donor).map((field, at) => [field.tag, at]));
   const had = new Set(parts.filter(part => exists(system, part)).map(partKey));
   const fields = parts.filter(p => p.kind === 'field').sort((a, b) => (order.get(a.key) ?? 0) - (order.get(b.key) ?? 0));
@@ -285,6 +430,7 @@ export function bringIn(target: System, donor: System, roots: Part[], grants: st
   for (const part of [...parts.filter(p => p.kind !== 'field' && p.kind !== 'block' && p.kind !== 'roll' && !later(p)), ...fields]) {
     if (had.has(partKey(part))) { kept.push(part); continue; }
     copyPart(system, donor, part);
+    withoutGrowth(system, part, rooted);
     added.push(part);
     copied.push(part);
   }
@@ -338,6 +484,11 @@ function pruneBlocks(system: System, donor: System, fresh: Set<SheetPart>, arriv
       if (columns) next.columns = columns;
       if (kept) next.rows = kept;
       if (part.by && keys.has(part.by)) next.by = part.by;
+      const shown = columns ?? [...keys];
+      const minor = (part.minor ?? []).filter(key => shown.includes(key));
+      if (minor.length) next.minor = minor;
+      const pin = (part.pin ?? []).filter(key => shown.includes(key));
+      if (pin.length) next.pin = pin;
       return [next];
     });
   }

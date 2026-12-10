@@ -11,8 +11,9 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { sliceWorld } from './slice.ts';
 import { inLang } from '../src/common/words.ts';
+import { sampleFile } from './sample-file.ts';
 
-const fabula = () => JSON.parse(readFileSync(fileURLToPath(new URL('../../../samples/fabula.lite.world.json', import.meta.url)), 'utf8'));
+const fabula = () => sampleFile('fabula.lite');
 
 async function stand(die: (sides: number) => number, world: { system: any; compendium: any; sheets: any[] } = sliceWorld()) {
   const db = openDatabase(':memory:');
@@ -114,7 +115,7 @@ describe('журнал стола: намерение + кости = тот же
   });
 
   it('вопросы мягкого отказа и действия без цели — часть журнала: повтор с теми же костями и ответами совпадает до байта', async () => {
-    const dnd = () => JSON.parse(readFileSync(fileURLToPath(new URL('../../../samples/dnd5e.world.json', import.meta.url)), 'utf8'));
+    const dnd = () => sampleFile('dnd5e');
     const first = await stand(lcg(20261124), dnd());
     const me = first.userId;
     const room = first.roomId;
@@ -161,6 +162,49 @@ describe('журнал стола: намерение + кости = тот же
     expect(b.log.map((line: { text: string }) => line.text)).toEqual(a.log.map((line: { text: string }) => line.text));
     expect(JSON.stringify(a.sheets)).not.toContain('~nobody');
 
+    await first.close();
+    await second.close();
+  });
+
+  it('умолчание правил стола от системы — часть повтора: «строго» отказывает, своё «спросить» комнаты записано и переигрывается', async () => {
+    const dnd = () => {
+      const world = sampleFile('dnd5e');
+      world.system.tableRules = { payment: 'strict' };
+      return world;
+    };
+    const first = await stand(lcg(20261129), dnd());
+    const me = first.userId;
+    const room = first.roomId;
+    const strike = { op: 'act', userId: me, input: { roomId: room, actionId: 'longsword:0', fromId: 'arven', toIds: ['orc'] } };
+    const settle = async (step: Pick<JournalEntry, 'op' | 'userId' | 'input'>): Promise<string[]> => {
+      const asked: string[] = [];
+      let delta = await play(first.rooms, room, step);
+      while (delta.pending) {
+        asked.push(delta.pending.stage);
+        delta = await first.rooms.answer(me, { roomId: room, pendingId: delta.pending.id, chosen: delta.pending.one ? [delta.pending.options[0]!.id] : [] });
+      }
+      return asked;
+    };
+    await settle({ op: 'turn', userId: me, input: { roomId: room, op: 'start', order: ['arven', 'orc'] } });
+    await settle(strike);
+    await settle(strike);
+    await expect(settle(strike), 'система: плата строго — удар сверх атак за ход отказан без вопроса').rejects.toThrow();
+    await settle({ op: 'rules', userId: me, input: { payment: 'ask' } });
+    expect(await settle(strike), 'комната: спросить стол').toContain('cost');
+
+    const written = await first.journal();
+    expect(written.filter(entry => entry.op === 'rules').map(entry => entry.input)).toEqual([{ payment: 'ask' }]);
+    const tape = written.flatMap(entry => entry.dice);
+    let at = 0;
+    const second = await stand(() => {
+      if (at >= tape.length) throw new Error('кость бросили сверх журнала');
+      return tape[at++]!;
+    }, dnd());
+    for (const entry of written) await play(second.rooms, second.roomId, { ...entry, input: JSON.parse(JSON.stringify(entry.input).split(room).join(second.roomId)) });
+    expect(at, 'все кости журнала израсходованы').toBe(tape.length);
+    const norm = (value: unknown) => JSON.stringify(value).split(second.roomId).join(room);
+    expect(norm(await second.journal())).toBe(norm(written));
+    expect(norm((await second.state()).sheets)).toBe(norm((await first.state()).sheets));
     await first.close();
     await second.close();
   });

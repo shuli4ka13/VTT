@@ -1,4 +1,4 @@
-import { loopOf, splitsTargets, amountParamOf, askWhom, fieldOf, hasField, HOLDER, DESK_ID, NAME_LABELS, stepSaid } from '@vtt/engine';
+import { loopOf, splitsTargets, amountParamOf, askWhom, fieldOf, hasField, HOLDER, DESK_ID, NAME_LABELS, STEP_WORDS, stepSaid } from '@vtt/engine';
 import { pickedRow } from './choice-rows.ts';
 import type { System, Effect, Step, SystemConstant } from '@vtt/schema';
 import { labelOfTag, formulaAsLabels } from '../../ui/formula.tsx';
@@ -106,8 +106,10 @@ export function refSegment(ref: unknown, system: System, effect: Effect, emptyAs
       if (sheet && hasField(system, sheet.rest)) return seg(t('readback:ref.onSheet', { field: labelOfTag(system, sheet.rest), sheet: sheet.sheet }));
       if (hasField(system, alone)) return seg(`«${labelOfTag(system, alone)}»`);
       if (!sheet) {
-        const named = names?.get(alone) ?? names?.get(head);
-        return seg(named ? `«${named}»` : t('readback:ref.result', { head }));
+        const named = names?.get(alone);
+        if (named) return seg(`«${named}»`);
+        if (names?.has(head)) return seg(formulaWords(system, text, names));
+        return seg(t('readback:ref.result', { head }));
       }
     }
     return seg(formulaWords(system, text, names));
@@ -203,7 +205,7 @@ function exprSegments(expr: string, amount: Step | null, system: System, effect:
 }
 
 export function changeReadback(step: Step, amount: Step | null, system: System, effect: Effect, names?: Names): Segment[] {
-  if (step.type === 'emit') return sendReadback(step, system, effect);
+  if (step.type === 'emit') return sendReadback(step, system, effect, names);
   const s = step as any;
   if (step.type === 'status') {
     const ref = s.effect;
@@ -245,6 +247,20 @@ export function askReadback(step: Step, effect: Effect): Segment[] {
   return [{ text: t('readback:ask.line', { to, question, yes: word(s.yes, NAME_LABELS.yes), no: word(s.no, NAME_LABELS.no) }) }];
 }
 
+export const showFxChoices = (): [string, string][] =>
+  [...(STEP_WORDS.show.slots[0] as unknown as { choice: readonly (readonly [string, string])[] }).choice].map(([key, word]) => [key, word]);
+
+export function showReadback(step: Step, effect: Effect): Segment[] {
+  const s = step as Record<string, unknown>;
+  const fx = String(s.fx ?? '');
+  const said = showFxChoices().find(([key]) => key === fx)?.[1] ?? fx;
+  const has = (value: unknown) => Boolean(value) && typeof value === 'object';
+  const from = has(s.from) ? whoOf(effect, s.from) : '';
+  const to = has(s.to) ? whoOf(effect, s.to) : '';
+  const route = from && to ? t('readback:show.route', { from, to }) : to ? t('readback:show.onlyTo', { to }) : from ? t('readback:show.onlyFrom', { from }) : '';
+  return [{ text: `${t('readback:show.line', { fx: said, route })}.` }];
+}
+
 export function sendReadback(step: Step, system: System, effect: Effect, names?: Names): Segment[] {
   const s = step as Record<string, unknown>;
   const fromInput = typeof s.effect === 'object' && s.effect ? /^\s*@([\p{L}\p{N}_]+)\s*$/u.exec(String((s.effect as { expr?: unknown }).expr ?? ''))?.[1] : undefined;
@@ -280,7 +296,8 @@ export function sendReadback(step: Step, system: System, effect: Effect, names?:
       seg(`${i ? '; ' : ''}${p.label ?? p.key}:`),
       p.kind === 'sheet' ? seg(whoOf(effect, args[p.key]))
         : pickedRow(system, p, args[p.key]) ? seg(`«${pickedRow(system, p, args[p.key])!.label}»`)
-          : refSegment(args[p.key], system, effect, '…', names),
+          : p.kind === 'effect' && system.effects?.[word(args[p.key])] ? seg(`«${system.effects[word(args[p.key])]!.label ?? word(args[p.key])}»`)
+            : refSegment(args[p.key], system, effect, '…', names),
     ]).concat(seg('.'));
   }
   return [

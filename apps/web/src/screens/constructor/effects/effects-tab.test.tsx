@@ -2,11 +2,11 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
 import { renderOpen } from '../../../testing/render-open.tsx';
-import { within as within2, stepCard, pickCombo, comboOptions } from '../../../testing/cards.ts';
+import { within as within2, stepCard, addStep, pickCombo, comboOptions } from '../../../testing/cards.ts';
 import { EffectsTab } from './effects-tab.tsx';
 import { useWorld, emptySystem } from '../../../store/world.ts';
 import { CREATE_KINDS } from './words.ts';
-import { unboundHint } from './roles.ts';
+import { unboundHint, rolesOf, plateOf } from './roles.ts';
 import { fieldsOf, hasField } from '@vtt/engine';
 import { SAMPLE_WORLDS } from '@vtt/engine/samples';
 import type { Effect } from '@vtt/schema';
@@ -59,39 +59,36 @@ describe('EffectsTab: палитра трёх понятий', () => {
     expect(heads).not.toContain('Занимает');
   });
 
-  it('палитра шагов — только виды движка, клик кладёт шаг', () => {
+  it('меню «+ шаг» — только виды движка по группам, выбор кладёт шаг', () => {
     withActor();
     renderOpen(<EffectsTab />);
-    const palette = screen.getAllByRole('button')
-      .filter(b => !b.closest('details'))
-      .filter(b => (b.textContent ?? '').trimStart().startsWith('+ '))
-      .map(b => b.textContent!.trim())
-      .filter(t => !CREATE_KINDS.some(kind => t === `+ ${kind.label.toLowerCase()}`)
-        && t !== '+ новый' && t !== '+ блок'
-        && t !== '+ ещё одно' && t !== '+ вход' && t !== '+ итог' && t !== '+ привязка к якорю' && !t.startsWith('+ в «')
-        && !['+ блок', '+ метки', '+ описание для игрока', '+ занимает', '+ какие метки бывают', '+ сколько висит', '+ на основе'].includes(t));
-    expect(palette).toEqual(['+ бросок', '+ проверка', '+ изменение', '+ таблица', '+ для каждого из списка', '+ если', '+ спросить', '+ стоп', '+ число']);
-    fireEvent.click(screen.getAllByText('+ проверка')[0]!);
-    const card = screen.getByText('1 · Проверка').closest('.step-fold, .card') as HTMLElement;
-    expect(card).toBeTruthy();
-    expect(within(card).queryByText(/порог/i)).toBeNull();
-    fireEvent.click(screen.getAllByText('+ для каждого из списка')[0]!);
-    expect(screen.getByText(/2 · Для каждого из/)).toBeTruthy();
+    fireEvent.click(document.querySelector<HTMLElement>('.step-add-end__button')!);
+    const pills = [...document.querySelectorAll('.step-menu__item .step-plate')].map(one => one.textContent);
+    expect(pills).toEqual(['Бросок', 'Проверка', 'Таблица', 'Число', 'Изменение', 'Состояние', 'Вызов', 'Спросить', 'Показать', 'Если', 'Для каждого', 'Стоп', 'Плата']);
+    fireEvent.click(document.querySelector<HTMLElement>('.step-menu__veil')!);
+    addStep('Проверка');
+    const card = document.querySelector('.step-frame') as HTMLElement;
+    expect(card.querySelector('.step-plate')!.textContent).toBe('Проверка');
+    addStep('Для каждого');
+    expect(screen.getByText('2 · Цели · каждый: Цель')).toBeTruthy();
+    expect(document.querySelector('.steps__split .step-plate')!.textContent).toBe('Для каждого из');
   });
 
-  it('шаги сворачиваются: одной строкой с пересказом, по одному и все сразу', () => {
+  it('щелчок по строке раскрывает шаг на месте, открыт один; «Свернуть» закрывает', () => {
     try { localStorage.clear(); } catch { return; }
     withActor();
     renderOpen(<EffectsTab />);
-    fireEvent.click(screen.getAllByText('+ проверка')[0]!);
-    fireEvent.click(screen.getAllByText('+ проверка')[0]!);
-    fireEvent.click(screen.getByText('свернуть все'));
-    expect(document.querySelectorAll('.step-fold__summary')).toHaveLength(2);
-    expect(document.querySelectorAll('.step-fold[aria-expanded="false"]')).toHaveLength(2);
-    fireEvent.click(document.querySelector('.step-fold')!);
-    expect(document.querySelectorAll('.step-fold__summary')).toHaveLength(1);
-    fireEvent.click(screen.getByText('развернуть все'));
-    expect(document.querySelectorAll('.step-fold__summary')).toHaveLength(0);
+    addStep('Проверка');
+    addStep('Проверка');
+    expect(document.querySelectorAll('.step-row')).toHaveLength(1);
+    expect(document.querySelectorAll('.step-frame')).toHaveLength(1);
+    expect(document.querySelectorAll('.step-frame__said')).toHaveLength(1);
+    fireEvent.click(document.querySelector('.step-row')!);
+    expect(document.querySelectorAll('.step-row')).toHaveLength(1);
+    expect(document.querySelectorAll('.step-frame')).toHaveLength(1);
+    fireEvent.click(screen.getByText('Свернуть'));
+    expect(document.querySelectorAll('.step-row')).toHaveLength(2);
+    expect(document.querySelectorAll('.step-frame')).toHaveLength(0);
   });
 
   it('изначально шаги свёрнуты, а только что добавленный — открыт', () => {
@@ -104,17 +101,17 @@ describe('EffectsTab: палитра трёх понятий', () => {
       activeEffectId: 'fresh',
     }));
     render(<EffectsTab />);
-    expect(document.querySelectorAll('.step-fold[aria-expanded="false"]')).toHaveLength(2);
-    fireEvent.click(screen.getAllByText('+ проверка').at(-1)!);
-    expect(document.querySelectorAll('.step-fold[aria-expanded="false"]')).toHaveLength(2);
-    expect(document.querySelectorAll('.step-fold[aria-expanded="true"]')).toHaveLength(1);
+    expect(document.querySelectorAll('.step-row')).toHaveLength(2);
+    addStep('Проверка');
+    expect(document.querySelectorAll('.step-row')).toHaveLength(2);
+    expect(document.querySelectorAll('.step-frame')).toHaveLength(1);
   });
 
   it('убранный шаг можно вернуть', () => {
     withActor();
     renderOpen(<EffectsTab />);
-    fireEvent.click(screen.getAllByText('+ проверка')[0]!);
-    fireEvent.click(screen.getAllByText('Удалить').at(-1)!);
+    addStep('Проверка');
+    fireEvent.click(screen.getAllByText('Удалить шаг').at(-1)!);
     fireEvent.click(screen.getByText('точно убрать'));
     expect(useWorld.getState().system.effects.strike!.steps).toHaveLength(0);
     fireEvent.click(screen.getByText('вернуть шаг'));
@@ -137,37 +134,48 @@ describe('EffectsTab: палитра трёх понятий', () => {
     expect(screen.getByText('Что приходит')).toBeTruthy();
   });
 
-  it('«Что приходит» — видимая секция с кнопкой: без входов «+ вход», с входами «+ ещё одно»', () => {
+  it('«Что приходит» — видимая секция, «+ вход» всегда в шапке секции', () => {
     renderOpen(<EffectsTab />);
     expect(screen.getByText('Что приходит')).toBeTruthy();
     expect(screen.getByText('Входов нет — эффект берёт всё с листов.')).toBeTruthy();
-    expect(screen.queryByText('+ ещё одно')).toBeNull();
     fireEvent.click(screen.getByText('+ вход'));
     const effect = useWorld.getState().system.effects.strike!;
     expect(effect.params!.length).toBe(1);
-    expect(screen.getByText('+ ещё одно')).toBeTruthy();
-    expect(screen.queryByText('+ вход')).toBeNull();
+    expect(screen.getByText('+ вход')).toBeTruthy();
     expect(screen.queryByText('Входов нет — эффект берёт всё с листов.')).toBeNull();
   });
 
-  it('входы — списком словами: форма по клику, редкое под «ещё», «правят сопротивления» только у числа', () => {
+  it('входы — таблицей словами: щелчок открывает короткое окно, «Все настройки» — полное, «правят сопротивления» только у числа', () => {
     renderOpen(<EffectsTab />);
     fireEvent.click(screen.getByText('+ вход'));
-    expect(screen.getByText('Новый вход')).toBeTruthy();
     const form = () => document.querySelector('.param-form') as HTMLElement;
-    expect(screen.queryByLabelText('«Новый вход» — величина'), 'редкое спрятано').toBeNull();
-    fireEvent.click(within(form()).getByText('ещё'));
-    const heads = [...form().querySelectorAll('.field__label')].map(h => h.textContent);
-    expect(heads.slice(-3)).toEqual(['Величина', 'Границы', 'Имя в формулах']);
+    expect(form()).toBeTruthy();
     expect(screen.getByLabelText('«Новый вход» — величина')).toBeTruthy();
+    const heads = [...form().querySelectorAll('.field__label')].map(h => h.textContent);
+    expect(heads.slice(-1)).toEqual(['Имя в формулах']);
 
-    pickCombo(comboWith('gm', form()), 'gm');
+    fireEvent.click(within(form()).getByText('спросить ведущего'));
     const effect = Object.values(useWorld.getState().system.effects).find(e => e.params?.length)!;
     expect(effect.params![0]!.ask).toEqual({ by: 'gm' });
-    expect(document.querySelector('.param-line__sum')!.textContent).toContain('число, если не сказано — спросить ведущего');
+    const row = document.querySelector('.param-row')!.textContent;
+    expect(row).toContain('число');
+    expect(row).toContain('спросить ведущего');
 
     pickCombo(combos(form())[0]!, 'dice');
     expect(screen.queryByLabelText('«Новый вход» — величина')).toBeNull();
+  });
+
+  it('щелчок по строке входа открывает короткое окно: вид, границы, «Если не передали», «Убрать вход»', () => {
+    renderOpen(<EffectsTab />);
+    fireEvent.click(screen.getByText('+ вход'));
+    fireEvent.click(screen.getByText('Готово'));
+    fireEvent.click(document.querySelector('.param-row')!);
+    const pop = document.querySelector('.popover') as HTMLElement;
+    expect(pop.textContent).toContain('Новый вход · вход 1 из 1');
+    expect(within(pop).getByText('Границы')).toBeTruthy();
+    fireEvent.click(within(pop).getByText('Все настройки'));
+    expect(document.querySelector('.popover')).toBeNull();
+    expect(document.querySelector('.param-form')).toBeTruthy();
   });
 
   it('ошибка про недостающее поле предлагает взять блок донора', () => {
@@ -214,10 +222,10 @@ describe('ссылка на результат шага', () => {
     }));
   });
 
-  it('машинного имени проверки на экране нет (своё имя видно у «Броска» и «Числа»), а сослаться на шаг всё равно можно', () => {
+  it('машинного имени проверки на экране нет (имя шага видно в строке «имя в формулах»), а сослаться на шаг всё равно можно', () => {
     renderOpen(<EffectsTab />);
-    expect(screen.queryAllByPlaceholderText('имя').map(input => (input as HTMLInputElement).value)).toEqual(['бросок бросок', 'сколько']);
-    fireEvent.click(screen.getAllByText('+ проверка')[0]!);
+    expect(screen.queryAllByPlaceholderText('имя').map(input => (input as HTMLInputElement).value)).toEqual(['бросок бросок', 'бросок', 'сколько']);
+    addStep('Проверка');
     const steps = useWorld.getState().system.effects.strike!.steps!;
     const id = String(steps.at(-1)!.id);
     expect(id).toBeTruthy();
@@ -225,13 +233,12 @@ describe('ссылка на результат шага', () => {
     expect(shown).not.toContain(id);
   });
 
-  it('имя проверки задаётся под «ещё» и не трогает имя броска', () => {
+  it('имя проверки задаётся в строке «имя в формулах» и не трогает имя броска', () => {
     renderOpen(<EffectsTab />);
-    fireEvent.click(screen.getAllByText('+ проверка')[0]!);
+    addStep('Проверка');
     const before = useWorld.getState().system.effects.strike!.steps!.map(step => step.id);
     const check = String(before.at(-1));
-    fireEvent.click(screen.getAllByText(/^имя в формулах/).at(-1)!);
-    const input = [...document.querySelectorAll('input')].find(i => i.value === 'проверка')!;
+    const input = [...document.querySelectorAll<HTMLInputElement>('.body-name input')].at(-1)!;
     fireEvent.change(input, { target: { value: 'hit' } });
     fireEvent.blur(input);
     const steps = useWorld.getState().system.effects.strike!.steps!;
@@ -280,12 +287,14 @@ describe('три вида создания, два вида запуска', () 
 
   it('палитра создания предлагает ровно два вида и не знает слов «реакция» и «триггерный»', () => {
     renderOpen(<EffectsTab />);
-    const made = screen.getAllByRole('button')
+    fireEvent.click(screen.getByText('← Эффекты'));
+    fireEvent.click(screen.getByText('+ Эффект'));
+    const made = screen.getAllByRole('menuitem')
       .map(b => b.textContent!.trim())
       .filter(t => CREATE_KINDS.some(kind => t === `+ ${kind.label.toLowerCase()}`));
     expect(made).toEqual(['+ кнопкой', '+ висит']);
     const chrome = document.body.cloneNode(true) as HTMLElement;
-    chrome.querySelectorAll('.column--right').forEach(node => node.remove());
+    chrome.querySelectorAll('.column--right, .effects-add > .stack').forEach(node => node.remove());
     const data = fieldsOf(useWorld.getState().system).map(field => field.label);
     const all = data.reduce((text, label) => text.split(label).join(''), chrome.textContent ?? '');
     expect(all.replace(/Реакции/g, '').match(/.{30}(реакци|триггерн).{30}/i)?.[0] ?? null).toBeNull();
@@ -293,6 +302,8 @@ describe('три вида создания, два вида запуска', () 
 
   it('«что случилось» — список видов с «Решением» отдельно: до/после — отдельное поле, вопрос — отдельный выбор', () => {
     renderOpen(<EffectsTab />);
+    fireEvent.click(screen.getByText('← Эффекты'));
+    fireEvent.click(screen.getByText('+ Эффект'));
     fireEvent.click(screen.getByText('+ висит'));
     fireEvent.click(screen.getByText('+ когда'));
     const kinds = comboWith('seen');
@@ -336,6 +347,7 @@ describe('вызываемый эффект — обычный эффект', ()
 
   it('«+ кнопкой» заводит обычный эффект с одним входом «Кто действует» и без шагов', () => {
     renderOpen(<EffectsTab />);
+    fireEvent.click(screen.getByText('+ Эффект'));
     fireEvent.click(screen.getAllByText('+ кнопкой')[0]!);
     const key = useWorld.getState().activeEffectId!;
     const made = useWorld.getState().system.effects[key]!;
@@ -346,15 +358,16 @@ describe('вызываемый эффект — обычный эффект', ()
 
   it('правится тем же редактором: те же шаги, а входы заводит автор', () => {
     renderOpen(<EffectsTab />);
+    fireEvent.click(screen.getByText('+ Эффект'));
     fireEvent.click(screen.getAllByText('+ кнопкой')[0]!);
     expect(screen.getByText('Шаги')).toBeTruthy();
     expect(screen.getByText('Что приходит')).toBeTruthy();
 
-    fireEvent.click(screen.getAllByText('+ проверка')[0]!);
+    addStep('Проверка');
     const key = useWorld.getState().activeEffectId!;
     expect(useWorld.getState().system.effects[key]!.steps).toHaveLength(1);
 
-    fireEvent.click(screen.getByText('+ ещё одно'));
+    fireEvent.click(screen.getByText('+ вход'));
     const params = useWorld.getState().system.effects[key]!.params ?? [];
     expect(params.map(p => [p.kind, (p as { role?: string }).role ?? null])).toEqual([['sheet', null], ['number', null]]);
   });
@@ -375,6 +388,7 @@ describe('эффект слушает время', () => {
 
   it('в «что случилось» есть «время», моменты хода в списке, и выбор сохраняется', () => {
     renderOpen(<EffectsTab />);
+    fireEvent.click(screen.getByText('+ Эффект'));
     fireEvent.click(screen.getByText('+ висит'));
     fireEvent.click(screen.getByText('+ когда'));
 
@@ -470,16 +484,16 @@ describe('шаг цены — один раз, до остальных', () => {
 
   it('↑ у первого шага переносит его в плату, ↓ у последнего шага платы — обратно под черту', () => {
     renderOpen(<EffectsTab />);
-    fireEvent.click(screen.getAllByText('+ изменение')[0]!);
+    addStep('Изменение');
     expect(useWorld.getState().system.effects.снаряд!.steps).toHaveLength(1);
 
-    fireEvent.click(screen.getByText('↑'));
+    fireEvent.click(screen.getByText('↑ выше'));
     const moved = useWorld.getState().system.effects.снаряд!;
     expect(moved.cost).toHaveLength(1);
     expect(moved.steps ?? []).toHaveLength(0);
     expect(document.querySelector('.pay-divider')?.textContent).toContain('Плата');
 
-    fireEvent.click(screen.getByText('↓'));
+    fireEvent.click(screen.getByText('↓ ниже'));
     const back = useWorld.getState().system.effects.снаряд!;
     expect(back.cost).toBeUndefined();
     expect(back.steps).toHaveLength(1);
@@ -534,8 +548,8 @@ describe('«пока» и «когда» — одна таблица', () => {
     expect(screen.queryByText('→ делает')).toBeNull();
     for (const body of document.querySelectorAll('.when-body')) {
       expect(body.querySelector('.chain-run')).toBeTruthy();
-      expect(body.querySelector('.bricks')).toBeTruthy();
-      expect(body.querySelector('.chain-run .bricks'), 'палитра шагов — вне розовой черты').toBeNull();
+      expect(body.querySelector('.chain-run .steps > .step-add-end')).toBeTruthy();
+      expect(body.querySelector('.bricks')).toBeNull();
     }
     expect(adders()).toEqual(['+ правит поле', '+ правка вызова', '+ когда']);
   });
@@ -576,12 +590,12 @@ describe('подписка видит имена вызова', () => {
   }, 300000);
 });
 
-describe('список слева: «ничего не делает» знает про наложение и спадание', () => {
+describe('обзор: «ничего не делает» знает про наложение и спадание', () => {
   afterEach(cleanup);
 
   const metaOf = (name: string): string => {
-    const item = [...document.querySelectorAll('.list__item')].find(one => one.querySelector('.list__name')?.textContent === name);
-    return item!.querySelector('.list__meta')!.textContent!;
+    const item = [...document.querySelectorAll('.effects-table__row')].find(one => one.querySelector('.list__name')?.textContent === name);
+    return item!.querySelector('.effects-table__does')!.textContent!;
   };
 
   it('«Без сознания» при наложении кладёт «Лежит», у «Недееспособен» наложение снимает концентрацию — оба при деле; пустые наложение и спадание — нет', () => {
@@ -589,7 +603,8 @@ describe('список слева: «ничего не делает» знает
     const effects = world.system.effects as Record<string, Effect>;
     effects.leaving = { label: 'Только спадание', activation: 'passive', detach: effects.unconscious!.attach } as Effect;
     effects.hollow = { label: 'Пустое наложение', activation: 'passive', attach: [], detach: [] } as Effect;
-    useWorld.setState(state => ({ ...state, system: world.system, compendium: world.compendium, activeEffectId: 'charmed' }));
+    for (const effect of Object.values(effects)) delete effect.description;
+    useWorld.setState(state => ({ ...state, system: world.system, compendium: world.compendium, activeEffectId: null }));
     renderOpen(<EffectsTab />);
     expect(metaOf('Без сознания')).not.toContain('ничего не делает');
     expect(metaOf('Недееспособен')).not.toContain('ничего не делает');
@@ -603,16 +618,18 @@ describe('список слева: «ничего не делает» знает
 describe('одно правило «вызывается»', () => {
   afterEach(cleanup);
 
-  it('все «вызываемые» из библиотеки есть в выборе «+ эффект», висящих и самого эффекта там нет: D&D — «Урон», «Лечение», «Бросок атаки», «Спасбросок», «Повторный спасбросок», «Новый ход», «Костей с учётом ячейки», «Вернуть ресурсы класса»', () => {
+  it('все «вызываемые» из библиотеки есть в выборе «+ шаг» → «Вызов», висящих и самого эффекта там нет: D&D — «Урон», «Лечение», «Бросок атаки», «Спасбросок», «Повторный спасбросок», «Новый ход», «Костей с учётом ячейки», «Вернуть ресурсы класса»', () => {
     const world = SAMPLE_WORLDS.find(one => one.system.name === 'D&D 5e')!;
     const strike = Object.entries(world.system.effects).find(([, effect]) => effect.label === 'Атака')![0];
     useWorld.setState(state => ({ ...state, system: world.system, compendium: world.compendium, activeEffectId: strike }));
     renderOpen(<EffectsTab />);
-    const listed = [...document.querySelectorAll('.list__item')]
-      .filter(item => item.textContent?.includes('вызывается'))
-      .map(item => item.querySelector('.list__name')?.textContent).sort();
-    const pick = combos(document.querySelector('.bricks')!).find(el => (el as HTMLInputElement).placeholder === '+ эффект')!;
-    const offered = comboOptions(pick).slice(1).map(option => option.label);
+    const roles = rolesOf(world.system, world.compendium);
+    const listed = Object.entries(world.system.effects)
+      .filter(([id, effect]) => plateOf(effect, roles.get(id) ?? 'step') === 'call')
+      .map(([, effect]) => effect.label).sort();
+    fireEvent.click(document.querySelector<HTMLElement>('.step-add-end__button')!);
+    fireEvent.click([...document.querySelectorAll<HTMLElement>('.step-menu__item')].find(one => one.querySelector('.step-plate')!.textContent === 'Вызов')!);
+    const offered = [...document.querySelectorAll('.step-menu__item .step-plate')].map(option => option.textContent!);
     expect(offered).toEqual(expect.arrayContaining(['Бросок атаки', 'Вернуть ресурсы класса', 'Вернуть ячейки', 'Костей с учётом ячейки', 'Лечение', 'Новый ход', 'Повторный спасбросок', 'Спасбросок', 'Урон']));
     for (const name of listed) expect(offered).toContain(name);
     expect(offered).not.toContain('Атака');
@@ -627,25 +644,22 @@ describe('плашка вида у названия эффекта', () => {
   const open = (effects: Record<string, Effect>, id: string) => {
     useWorld.setState(state => ({ ...state, system: { ...emptySystem(), effects }, compendium: { ...state.compendium, records: [] }, activeEffectId: id }));
     renderOpen(<EffectsTab />);
-    return document.querySelector('.effect-head__kind')!.textContent;
+    return document.querySelector('.effect-head .kind-plate')!;
   };
 
-  it('действие без кнопки — «не подключён»', () => {
-    expect(open({ strike: { label: 'Удар', activation: 'manual', params: [], steps: [] } as Effect }, 'strike')).toBe('не подключён');
+  it('действие без кнопки — «действие» и пометка «не подключён» с подсказкой', () => {
+    expect(open({ strike: { label: 'Удар', activation: 'manual', params: [], steps: [] } as Effect }, 'strike').textContent).toBe('действие');
+    const mark = document.querySelector('.effect-head__unbound')!;
+    expect(mark.textContent).toBe('не подключён');
+    expect(mark.getAttribute('title')).toBe(unboundHint());
   });
 
-  it('висящий с правкой — «висит · правит»', () => {
+  it('висящий с правкой — «висит», подробность «висит · правит» в подсказке', () => {
     const effect = { label: 'Щит', activation: 'passive', modifiers: [{ target: '@хиты', op: 'add', value: { expr: '1' } }] } as unknown as Effect;
-    expect(open({ shield: effect }, 'shield')).toBe('висит · правит');
-  });
-
-  it('у «не подключён» есть подсказка, у подключённого — нет', () => {
-    open({ strike: { label: 'Удар', activation: 'manual', params: [], steps: [] } as Effect }, 'strike');
-    expect(document.querySelector('.effect-head__kind')!.getAttribute('title')).toBe(unboundHint());
-    cleanup();
-    const effect = { label: 'Щит', activation: 'passive', modifiers: [{ target: '@хиты', op: 'add', value: { expr: '1' } }] } as unknown as Effect;
-    open({ shield: effect }, 'shield');
-    expect(document.querySelector('.effect-head__kind')!.getAttribute('title')).not.toBe(unboundHint());
+    const plate = open({ shield: effect }, 'shield');
+    expect(plate.textContent).toBe('висит');
+    expect(plate.getAttribute('title')).toContain('висит · правит');
+    expect(document.querySelector('.effect-head__unbound')).toBeNull();
   });
 });
 
@@ -670,9 +684,14 @@ describe('EffectsTab: привязка к якорю', () => {
     renderOpen(<EffectsTab />);
   };
   const strike = () => useWorld.getState().system.effects.strike as Effect & { steps: Record<string, unknown>[] };
-  const fieldSelect = (label: string) => [...document.querySelectorAll<HTMLElement>('.field__label')]
-    .find(el => el.textContent === label)?.closest('label')?.querySelector<HTMLElement>('[role="combobox"]') ?? null;
-  const choice = () => fieldSelect('Когда сняли якорь');
+  const fieldRow = (label: string) => [...document.querySelectorAll<HTMLElement>('.field__label')]
+    .find(el => el.textContent === label)?.closest<HTMLElement>('.field') ?? null;
+  const pickSegment = (label: string, key: string) => {
+    const row = fieldRow(label)!;
+    const values = row.querySelector<HTMLElement>('.seg-pick')!.dataset.values!.split('|');
+    fireEvent.click(row.querySelectorAll<HTMLElement>('.segmented__item')[values.indexOf(key)]!);
+  };
+  const choice = () => fieldRow('Когда сняли якорь');
 
   afterEach(cleanup);
 
@@ -689,12 +708,12 @@ describe('EffectsTab: привязка к якорю', () => {
 
   it('с привязкой: «остаётся» пишет отметку, «спадает» её снимает, «снимаем» её убирает', () => {
     open({ steps: [{ type: 'each', of: 'цели' }, put], bond: { effect: 'концентрация', by: 'действующий' } });
-    pickCombo(choice()!, 'stays');
+    pickSegment('Когда сняли якорь', 'stays');
     expect(strike().steps[1]!.unbound).toBe(true);
-    pickCombo(choice()!, 'falls');
+    pickSegment('Когда сняли якорь', 'falls');
     expect('unbound' in strike().steps[1]!).toBe(false);
-    pickCombo(choice()!, 'stays');
-    pickCombo(fieldSelect('Что делаем')!, 'remove');
+    pickSegment('Когда сняли якорь', 'stays');
+    pickSegment('Что делаем', 'remove');
     expect('unbound' in strike().steps[1]!).toBe(false);
   });
 

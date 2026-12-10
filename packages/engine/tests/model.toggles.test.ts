@@ -1,15 +1,16 @@
 import { group, test, eq, ok, deepEq } from './harness.ts';
 import { critOf, setCrit, armorOf, setArmor, armorTail, CRIT_RULE, CRIT_EDIT, CRIT_DOUBLE } from '../src/model/toggles.ts';
 import { lintSystem, errorsOf } from '../src/model/lint.ts';
-import { PLAYABLE_WORLDS as SAMPLE_WORLDS } from '../src/model/systems.ts';
+import { PLAYABLE_WORLDS as SAMPLE_WORLDS, SAMPLE_WORLDS as RULES } from '../src/model/systems.ts';
+import { flattenSystem } from '../src/model/inherit.ts';
 import { exchange } from './play.ts';
 import { endOf } from '../src/model/flow.ts';
 import { compile } from '../src/formula/index.ts';
 import type { System, Compendium, Sheet } from '../src/model/types.ts';
 
 const clone = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
-const dnd = () => clone(SAMPLE_WORLDS[0]!.system as System);
-const red = () => clone(SAMPLE_WORLDS[1]!.system as System);
+const dnd = () => clone(flattenSystem(RULES[0]!.system as System));
+const red = () => clone(flattenSystem(RULES[1]!.system as System));
 
 group('тогл крита пишет данные, а не код', () => {
   test('образец D&D читается как «кости урона вдвое», у RED крит правкой словаря без правила комнаты', () => {
@@ -139,14 +140,14 @@ group('тогл крита пишет данные, а не код', () => {
 
 group('тогл брони переписывает общий эффект урона', () => {
   test('образец RED читается как «вычитание и износ» по броне тела и хитам', () => {
-    deepEq(armorOf(red(), 'damage'), { choice: 'ablation', armor: 'sp_body', hp: 'hp' });
+    deepEq(armorOf(red(), 'damage'), { choice: 'ablation', armor: 'sp_body', pool: 'hp' });
   });
 
   test('у эффекта без входа-листа броня ничего не пишет — нет «запасного» имени', () => {
     const system = red();
     system.effects.damage!.params = (system.effects.damage!.params ?? []).filter(param => param.kind !== 'sheet');
     const before = clone(system.effects.damage!.steps);
-    setArmor(system, 'threshold', { event: 'damage', armor: 'sp_body', hp: 'hp' });
+    setArmor(system, 'threshold', { event: 'damage', armor: 'sp_body', pool: 'hp' });
     deepEq(system.effects.damage!.steps, before);
   });
 
@@ -157,7 +158,7 @@ group('тогл брони переписывает общий эффект ур
   test('«порог»: урон не выше брони не проходит, выше — проходит целиком', () => {
     const world = clone(SAMPLE_WORLDS[1]!);
     const system = world.system as System;
-    setArmor(system, 'threshold', { event: 'damage', armor: 'sp_body', hp: 'hp' });
+    setArmor(system, 'threshold', { event: 'damage', armor: 'sp_body', pool: 'hp' });
     eq(armorOf(system, 'damage').choice, 'threshold');
     eq(errorsOf(lintSystem(system)).length, 0);
     deepEq(armorTail('threshold', 'sp_body', 'hp', 'amount', 'лист').map(s => s.type), ['check', 'branch', 'stop', 'end', 'apply']);
@@ -166,14 +167,14 @@ group('тогл брони переписывает общий эффект ур
   test('«вычитание и износ» даёт те же шаги, что собраны в образце RED руками для тела', () => {
     const system = red();
     const before = clone(system.effects.damage!.steps);
-    setArmor(system, 'ablation', { event: 'damage', armor: 'sp_body', hp: 'hp' });
+    setArmor(system, 'ablation', { event: 'damage', armor: 'sp_body', pool: 'hp' });
     deepEq(system.effects.damage!.steps, before);
   });
 
   test('переписывается только ветка выбранной брони: голова и «мимо брони» на месте, условие ветки сохранено', () => {
     const system = red();
     const before = clone(system.effects.damage!.steps!);
-    setArmor(system, 'threshold', { event: 'damage', armor: 'sp_body', hp: 'hp' });
+    setArmor(system, 'threshold', { event: 'damage', armor: 'sp_body', pool: 'hp' });
     const after = system.effects.damage!.steps!;
     deepEq(after.slice(endOf(after, 0) + 1), before.slice(endOf(before, 0) + 1));
     deepEq(after[0], before[0], 'условие ветки сохранено');
@@ -182,7 +183,7 @@ group('тогл брони переписывает общий эффект ур
   test('переписанный хвост работает за столом: урон 7 сквозь броню 11 по порогу не проходит', () => {
     const world = clone(SAMPLE_WORLDS[1]!);
     const system = world.system as System;
-    setArmor(system, 'threshold', { event: 'damage', armor: 'sp_body', hp: 'hp' });
+    setArmor(system, 'threshold', { event: 'damage', armor: 'sp_body', pool: 'hp' });
     const sheets = world.sheets as Sheet[];
     const [from, to] = sheets;
     const hpBefore = Number(to!.values.hp);

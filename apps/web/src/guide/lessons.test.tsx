@@ -6,21 +6,30 @@ import { render, cleanup, act, fireEvent, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router';
 import { useState } from 'react';
 import { world as W } from '@vtt/schema';
-import type { System, Step as EffectStep } from '@vtt/schema';
+import type { System, Compendium, CompendiumRecord, Effect, Step as EffectStep } from '@vtt/schema';
 import { useWorld, emptySystem } from '../store/world.ts';
 import { useGuide } from '../store/guide.ts';
 import { useOpened } from '../store/opened.ts';
 import { useFormulaBar } from '../store/formula-bar.ts';
 import { SystemBar } from '../screens/constructor/world-bar.tsx';
 import { ConstructorScreen } from '../screens/constructor/constructor.tsx';
+import { CompendiumScreen } from '../screens/compendium/compendium.tsx';
+import { BookBar } from '../screens/compendium/book-bar.tsx';
 import { addColumn } from '../screens/constructor/rules/character-section.tsx';
 import { openAll } from '../testing/render-open.tsx';
+import { useTrialStore } from '../engine/trial.ts';
 import { within, stepCard, block, addToArm, pickCombo, comboOptions } from '../testing/cards.ts';
 import { TABS } from '../words.ts';
 import { GuideLayer, PAUSE_MS, useView, movesOf, moveAt, pointOf } from './guide-card.tsx';
-import { LESSONS, lessonOf } from './lessons/index.ts';
+import { LESSONS, lessonOf, lessonsNow } from './lessons/index.ts';
+import { BOOK_RECORDS } from './lessons/book-effects.ts';
+
+vi.mock('../screens/constructor/problems.ts', async importOriginal => {
+  const real = await importOriginal<typeof import('../screens/constructor/problems.ts')>();
+  return { ...real, useProblems: (wait = 0) => real.useProblems(wait) };
+});
 import { findAnchor, firstOf, openedDialog } from './anchor.ts';
-import { compile, bringIn, lintSystem, flattenSystem, labelBlock, fieldsOf, foreignKeys, singleTableOf, soleLang, setTongue } from '@vtt/engine';
+import { compile, bringIn, lintSystem, lintCompendium, flattenSystem, labelBlock, fieldsOf, foreignKeys, singleTableOf, soleLang, setTongue } from '@vtt/engine';
 import { FORBIDDEN_STEMS } from '../words.ts';
 import { errorsOf } from './find.ts';
 import { bring } from '../store/fresh.ts';
@@ -42,20 +51,23 @@ function Probe() {
 
 let redraw: () => void = () => {};
 
-function Whole() {
+function Whole({ book }: { book: boolean }) {
   const [, setTick] = useState(0);
   redraw = () => setTick(tick => tick + 1);
-  return <><SystemBar /><ConstructorScreen /><GuideLayer /><Probe /></>;
+  return book
+    ? <><BookBar /><CompendiumScreen /><GuideLayer mode="compendium" /><Probe /></>
+    : <><SystemBar /><ConstructorScreen /><GuideLayer /><Probe /></>;
 }
 
-const mount = () => render(
+const mount = (book = false) => render(
   <MemoryRouter>
-    <Whole />
+    <Whole book={book} />
   </MemoryRouter>,
 );
 
 const sheetKey = (system: System = useWorld.getState().system): string => singleTableOf(system) ?? 'list';
 const edit = (change: (draft: System) => void) => act(() => { useWorld.getState().editSystem(change); });
+const editBook = (change: (draft: Compendium) => void) => act(() => { useWorld.getState().editCompendium(change); });
 const pick = (what: Parameters<ReturnType<typeof useWorld.getState>['pick']>[0]) => act(() => { useWorld.getState().pick(what); });
 const steps = (id: string): Record<string, unknown>[] => useWorld.getState().system.effects[id]!.steps as unknown as Record<string, unknown>[];
 const setSteps = (draft: System, id: string, list: Record<string, unknown>[]) => { draft.effects[id]!.steps = list as unknown as EffectStep[]; };
@@ -76,6 +88,10 @@ const press = (el: HTMLElement) => {
   const target = el.matches('button, select, summary, [role="button"], [role="tab"]') ? el : el.querySelector<HTMLElement>('button, summary, [role="button"]') ?? el;
   act(() => { fireEvent.click(target); });
   openPanels();
+};
+const addStepBy = (kind: string) => {
+  press(findAnchor({ guide: 'add-step-end' })!);
+  press(findAnchor({ guide: `add-step-${kind}` })!);
 };
 const anchorsOf = (at: Anchor | Anchor[] | undefined): Anchor[] => (at === undefined ? [] : Array.isArray(at) ? at : [at]);
 
@@ -103,7 +119,11 @@ const englishAnchor = async (lesson: Lesson, stepIndex: number, at: number, move
   expect(found, `${lesson.id}/${english.steps[stepIndex]!.id}: ход ${at + 1}, на английском экране нет якоря ${JSON.stringify(mixed)}`).not.toBeNull();
 };
 
-const problemsOf = () => lintSystem(flattenSystem(useWorld.getState().system, true)).filter(p => p.level === 'error').map(p => p.text).join(' | ');
+const problemsOf = () => {
+  const { system, compendium, origin } = useWorld.getState();
+  const found = origin.mode === 'compendium' ? lintCompendium(flattenSystem(system, true), compendium) : lintSystem(flattenSystem(system, true));
+  return found.filter(p => p.level === 'error').map(p => p.text).join(' | ');
+};
 const flat = (text: string): string => text.toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim();
 const screenText = (): string => {
   const root = document.body.cloneNode(true) as HTMLElement;
@@ -130,6 +150,11 @@ const spokenPhrases = (lesson: Lesson, step: LessonStep): string[] =>
 
 const SCREEN_EXCEPTIONS: Record<string, string> = {
   'first-system/problems/Открыть': 'кнопка рядом с ошибкой: в чистой системе ошибок нет',
+  'ready/other/Из образцов': 'пункт меню «+ блок»: меню открывается кнопкой, задание «Сами» решается без подсказки хода',
+  'tables/block/Значение': 'вступление называет колонку, которая появится вместе с таблицей на шаге «Таблица»',
+  'tables/block/Модификатор': 'вступление называет колонку, которую урок заведёт шагом «Модификатор»',
+  'tables/modifier/готово': 'кнопка строки формулы: строка открывается щелчком по полю формулы',
+  'tables/armor/готово': 'кнопка строки формулы: строка открывается щелчком по полю формулы',
   'links/apply/в этом эффекте': 'название группы подсказки строки формул: список строится по набранному, тест вводит формулу мимо поля',
   'links/heal/прибавить': 'задание «Сами»: вариант «Как» живёт в шаге нового эффекта, которого к началу ещё нет',
   'tags/clear/Снять': 'задание «Сами»: поле «Снять» живёт в шаге «состояние», которого к началу ещё нет',
@@ -142,7 +167,7 @@ const SCREEN_EXCEPTIONS: Record<string, string> = {
   'templates/when/частых условиях': 'название группы подсказки строки формул, список строится по набранному',
   'items/armor/Автор книги': 'роль на экране входа: другой экран, сверено с screens/gate/gate.tsx',
   'items/armor/Завести запись': 'кнопка экрана компендиума: другой экран, сверено с screens/compendium/compendium.tsx',
-  'ready/other/Счётчики здоровья и оглушения': 'кусок виден после раскрытия системы Shadowrun в «Готовое из образцов»',
+  'ready/other/Счётчики здоровья и оглушения': 'кусок виден в панели «Образец» после выбора системы Shadowrun',
 };
 const spoken = { total: 0 };
 const toggleProblems = () => { act(() => { fireEvent.click(findAnchor({ guide: 'problems' })!.querySelector('button')!); }); };
@@ -152,10 +177,22 @@ let bars = 0;
 const openBar = (value: string) => act(() => { useFormulaBar.getState().open({ id: `урок-${++bars}`, where: 'урок', value, system: useWorld.getState().system }); });
 const typeBar = (text: string) => act(() => { useFormulaBar.getState().write(text); });
 
-const chooseDice = (mode: string) => {
-  const box = [...document.querySelectorAll<HTMLElement>('[role="combobox"]')].find(el => comboOptions(el).some(option => option.value === mode));
-  pickCombo(box!, mode);
+const hitsShown = (): boolean => [...document.querySelectorAll('.trial-out__card')].some(card => card.querySelector('.trial-side__mark--target') !== null && [...card.querySelectorAll('.trial-out__change b')].some(one => one.textContent === 'Хиты'));
+
+const runTrial = () => {
+  for (let pass = 0; pass < 12 && (pass === 0 || !hitsShown()); pass++) press(findAnchor({ text: 'Прогнать ещё' })!);
+  expect(hitsShown(), 'в «Что выпало» у «Б» нет «Хиты»').toBe(true);
 };
+
+const fillIn = (placeholder: string, text: string) => {
+  const input = screen.getByPlaceholderText(placeholder) as HTMLInputElement;
+  act(() => { fireEvent.change(input, { target: { value: text } }); });
+  act(() => { fireEvent.keyDown(input, { key: 'Enter' }); });
+};
+const openAdd = (item: string) => [
+  () => press(findAnchor({ text: '+ в блок' })!),
+  () => press(findAnchor({ text: item })!),
+];
 
 const SOLVE_READY: Record<string, (() => void) | (() => void)[]> = {
   take: () => takePiece('d20-abilities'),
@@ -172,29 +209,28 @@ const SOLVE: Record<string, Record<string, (() => void) | (() => void)[]>> = {
   ready: SOLVE_READY,
   'first-system': {
     block: [
-      () => press(findAnchor({ text: 'блоки и типы листов' })!),
+      () => press(findAnchor({ text: 'Блоки' })!),
       () => { edit(d => { (d.blocks ??= []).push({ key: 'novyy_blok', label: 'Новый блок', parts: [] }); }); pick({ activeBlock: 'novyy_blok' }); },
       () => { edit(d => { labelBlock(d, 'novyy_blok', 'Бой'); }); pick({ activeBlock: 'novyy_blok' }); },
     ],
     hp: [
-      () => { edit(d => addColumn(d, { key: 'hity', label: 'Новое поле', kind: 'number' }, 'sheet', 'novyy_blok')); pick({ activeFieldTag: 'hity', activeBlock: null }); },
-      () => act(() => { useWorld.getState().editColumn(sheetKey(), 'hity', c => { c.label = 'Хиты'; }); }),
+      ...openAdd('Новое поле'),
+      () => fillIn('как зовётся поле', 'Хиты'),
     ],
     'hp-start': () => act(() => { useWorld.getState().editColumn(sheetKey(), 'hity', c => { c.default = 10; }); }),
-    'hp-min': [
-      () => { openBar(''); typeBar('0'); },
-      () => act(() => { useWorld.getState().editColumn(sheetKey(), 'hity', c => { c.min = 0; }); }),
-    ],
+    'hp-min': () => act(() => { useWorld.getState().editColumn(sheetKey(), 'hity', c => { c.min = 0; }); }),
     ac: [
-      () => { edit(d => addColumn(d, { key: 'klass_broni', label: 'Новое поле', kind: 'number' }, 'sheet', 'novyy_blok')); pick({ activeFieldTag: 'klass_broni', activeBlock: null }); },
-      () => act(() => { useWorld.getState().editColumn(sheetKey(), 'klass_broni', c => { c.label = 'Класс брони'; }); }),
+      ...openAdd('Новое поле'),
+      () => fillIn('как зовётся поле', 'Класс брони'),
       () => { act(() => { useWorld.getState().editColumn(sheetKey(), 'klass_broni', c => { c.default = 12; }); }); pick({ activeFieldTag: null, activeBlock: null }); },
     ],
     die: [
-      () => edit(d => { (d.constants ??= {}).kost = { label: '', kind: 'die', dice: [{ sides: 20 }] }; }),
+      () => press(screen.getByText('+ Кость')),
+      () => press(screen.getByText('одна кость').closest('button')!),
       () => edit(d => { d.constants!.kost!.label = 'Кость проверки'; }),
     ],
     strike: [
+      () => press(findAnchor({ text: '+ Эффект', in: 'Библиотека эффектов' })!),
       () => {
         edit(d => { d.effects.udar = { ...structuredClone(seed.effects.udar!), label: 'Новый эффект', params: [{ key: 'deystvuyuschiy', label: 'Кто действует', kind: 'sheet' }] }; setSteps(d, 'udar', []); });
         pick({ activeEffectId: 'udar' });
@@ -202,12 +238,12 @@ const SOLVE: Record<string, Record<string, (() => void) | (() => void)[]>> = {
       () => edit(d => { d.effects.udar!.label = 'Удар'; }),
     ],
     everyone: [
-      () => press(findAnchor({ text: 'блоки и типы листов' })!),
-      () => press(findAnchor({ text: 'все блоки', in: 'Листы' })!),
+      () => press(findAnchor({ text: 'Блоки' })!),
+      () => press(findAnchor({ guide: 'grants' })!),
       () => edit(d => { d.grants = ['udar']; }),
     ],
     targets: [
-      () => press(findAnchor({ text: '+ ещё одно' })!),
+      () => press(findAnchor({ text: '+ вход' })!),
       () => edit(d => { Object.assign(d.effects.udar!.params![1]!, { label: 'Цели', kind: 'sheet', many: true, item: { key: 'kazhdyy', label: 'Каждый' } }); }),
       () => edit(d => { d.effects.udar!.params![1] = { key: 'celi', label: 'Цели', kind: 'sheet', many: true, item: { key: 'cel', label: 'Цель' } } as never; }),
     ],
@@ -230,8 +266,7 @@ const SOLVE: Record<string, Record<string, (() => void) | (() => void)[]>> = {
     ],
     problems: openProblems,
     trial: [
-      () => press(findAnchor({ text: 'Проба' })!),
-      () => chooseDice('max'),
+      () => runTrial(),
     ],
     heal: () => edit(d => {
       d.effects.lechenie = { label: 'Лечение', params: structuredClone(seed.effects.udar!.params), steps: [
@@ -241,19 +276,19 @@ const SOLVE: Record<string, Record<string, (() => void) | (() => void)[]>> = {
   },
   tables: {
     block: [
-      () => press(findAnchor({ text: 'блоки и типы листов' })!),
+      () => press(findAnchor({ text: 'Блоки' })!),
       () => { edit(d => { d.blocks!.push({ key: 'novyy_blok_2', label: 'Новый блок', parts: [] }); }); pick({ activeBlock: 'novyy_blok_2' }); },
       () => { edit(d => { labelBlock(d, 'novyy_blok_2', 'Характеристики'); }); pick({ activeBlock: 'novyy_blok_2' }); },
     ],
     table: [
+      ...openAdd('Новая таблица'),
       () => {
         edit(d => {
-          d.tables!.tablica = { label: '', key: 'word', owner: 'sheet', rows: [{ value: '' }], columns: [{ key: 'value', label: 'Значение', kind: 'number' }] } as never;
+          d.tables!.tablica = { label: 'Характеристики', key: 'word', owner: 'sheet', rows: [{ value: '' }], columns: [{ key: 'value', label: 'Значение', kind: 'number' }] } as never;
           d.blocks!.find(one => one.key === 'novyy_blok_2')!.parts.push({ table: 'tablica' });
         });
         pick({ activeSheetTable: 'tablica', activeBlock: null });
       },
-      () => edit(d => { d.tables!.tablica!.label = 'Характеристики'; }),
     ],
     rows: [
       () => {},
@@ -274,7 +309,7 @@ const SOLVE: Record<string, Record<string, (() => void) | (() => void)[]>> = {
         (column as { expr?: unknown }).expr = { expr: 'floor((@row.value - 10) / 2)' };
       }),
     ],
-    sample: () => press(findAnchor({ text: 'образец листа' })!),
+    sample: () => press(findAnchor({ text: 'Блоки' })!),
     armor: [
       () => { pick({ activeFieldTag: 'klass_broni' }); openBar(''); typeBar('10 + '); },
       () => typeBar('10 + @tablica.lovkost.kolonka'),
@@ -282,17 +317,17 @@ const SOLVE: Record<string, Record<string, (() => void) | (() => void)[]>> = {
     ],
     problems: openProblems,
     skills: [
-      () => press(findAnchor({ text: 'блоки и типы листов' })!),
+      () => press(findAnchor({ text: 'Блоки' })!),
       () => { edit(d => { d.blocks!.push({ key: 'novyy_blok_3', label: 'Новый блок', parts: [] }); }); pick({ activeBlock: 'novyy_blok_3', activeFieldTag: null, activeSheetTable: null }); },
       () => { edit(d => { labelBlock(d, 'novyy_blok_3', 'Навыки'); }); pick({ activeBlock: 'novyy_blok_3' }); },
+      ...openAdd('Новая таблица'),
       () => {
         edit(d => {
-          d.tables!.tablica_2 = { label: '', key: 'word', owner: 'sheet', rows: [{ value: '' }], columns: [{ key: 'value', label: 'Значение', kind: 'number' }] } as never;
+          d.tables!.tablica_2 = { label: 'Навыки', key: 'word', owner: 'sheet', rows: [{ value: '' }], columns: [{ key: 'value', label: 'Значение', kind: 'number' }] } as never;
           d.blocks!.find(one => one.key === 'novyy_blok_3')!.parts.push({ table: 'tablica_2' });
         });
         pick({ activeSheetTable: 'tablica_2', activeBlock: null });
       },
-      () => edit(d => { d.tables!.tablica_2!.label = 'Навыки'; }),
       () => edit(d => { d.tables!.tablica_2!.rows = [{ value: 'atletika', label: 'атлетика' }]; }),
     ],
     link: [
@@ -321,6 +356,7 @@ const SOLVE: Record<string, Record<string, (() => void) | (() => void)[]>> = {
   },
   links: {
     called: [
+      () => press(findAnchor({ text: '+ Эффект', in: 'Библиотека эффектов' })!),
       () => {
         edit(d => {
           d.effects.uron = {
@@ -334,7 +370,7 @@ const SOLVE: Record<string, Record<string, (() => void) | (() => void)[]>> = {
       () => edit(d => { d.effects.uron!.label = 'Урон'; }),
     ],
     amount: [
-      () => press(findAnchor({ text: '+ ещё одно' })!),
+      () => press(findAnchor({ text: '+ вход' })!),
       () => edit(d => { d.effects.uron!.params!.splice(1, 1, { key: 'amount', label: 'Сколько', kind: 'number' }); }),
       () => edit(d => { d.effects.uron!.params![1]!.role = 'amount'; }),
     ],
@@ -344,10 +380,11 @@ const SOLVE: Record<string, Record<string, (() => void) | (() => void)[]>> = {
         act(() => { fireEvent.click(item.querySelector('.param-line__sum')!); });
         openAll();
       },
+      () => press(findAnchor({ text: 'Все настройки' })!),
       () => edit(d => { d.effects.uron!.params![0]!.role = 'target'; }),
     ],
     apply: [
-      () => press(findAnchor({ text: '+ изменение' })!),
+      () => addStepBy('change'),
       () => edit(d => { d.effects.uron!.steps = [{ type: 'apply', target: { expr: '@deystvuyuschiy.hity' } } as never]; }),
       () => openBar(''),
       () => typeBar('@amount'),
@@ -362,24 +399,26 @@ const SOLVE: Record<string, Record<string, (() => void) | (() => void)[]>> = {
       () => edit(d => { d.effects.uron!.returns = [{ key: 'ostalos', label: 'Осталось', kind: 'number', expr: { expr: '@deystvuyuschiy.hity' } }] as never; }),
     ],
     call: [
-      () => { within(document).select(findAnchor({ text: '+ шаг' })!, 'call:uron'); },
+      () => { press(findAnchor({ guide: 'arm-add' })!); press(findAnchor({ guide: 'add-step-call' })!); press(findAnchor({ guide: 'add-step-uron' })!); },
       () => { openBar(''); typeBar('5'); },
       () => edit(d => setSteps(d, 'udar', steps('udar').map(step => (step.type === 'emit' ? { ...step, effect: 'uron', args: { deystvuyuschiy: { expr: '@cel' }, amount: { expr: '5' } } } : step)))),
     ],
     drop: [
-      () => press(findAnchor({ text: 'Удалить', in: '4 · Изменить «Хиты»' })!),
+      () => {
+        if (!findAnchor({ text: 'Удалить шаг', in: '4 · Изменить «Хиты»' })) press(findAnchor({ text: '4 · Изменить «Хиты»' })!);
+        press(findAnchor({ text: 'Удалить шаг', in: '4 · Изменить «Хиты»' })!);
+      },
       () => edit(d => setSteps(d, 'udar', steps('udar').filter(step => step.type !== 'apply'))),
     ],
     name: [
       () => {
-        if (!findAnchor({ text: 'результат…' })) press(findAnchor({ text: '4 · Урон' })!);
-        press(findAnchor({ text: 'результат…' })!);
+        if (!findAnchor({ text: 'имя в формулах…', in: '4 · Урон' })) press(findAnchor({ text: '4 · Урон' })!);
+        press(findAnchor({ text: 'имя в формулах…', in: '4 · Урон' })!);
       },
       () => edit(d => setSteps(d, 'udar', steps('udar').map(step => (step.type === 'emit' ? { ...step, id: 'uron' } : step)))),
     ],
     trial: [
-      () => press(findAnchor({ text: 'Проба' })!),
-      () => chooseDice('max'),
+      () => runTrial(),
     ],
     problems: openProblems,
     heal: () => edit(d => {
@@ -397,7 +436,7 @@ const SOLVE: Record<string, Record<string, (() => void) | (() => void)[]>> = {
       () => edit(d => { d.tables!.kind!.label = 'Оружие'; }),
     ],
     param: [
-      () => press(findAnchor({ text: '+ ещё одно' })!),
+      () => press(findAnchor({ text: '+ вход' })!),
       () => edit(d => { d.effects.udar!.params!.splice(2, 1, { key: 'uron_oruzhiya', label: 'Урон оружия', kind: 'number' }); }),
       () => press(findAnchor({ text: '4 · Изменить «Хиты»' })!),
       () => openBar('5'),
@@ -405,8 +444,8 @@ const SOLVE: Record<string, Record<string, (() => void) | (() => void)[]>> = {
       () => edit(d => setSteps(d, 'udar', steps('udar').map(step => (step.type === 'apply' ? { ...step, value: { expr: '@uron_oruzhiya' } } : step)))),
     ],
     given: [
-      () => press(findAnchor({ text: 'блоки и типы листов' })!),
-      () => press(findAnchor({ text: 'все блоки', in: 'Листы' })!),
+      () => press(findAnchor({ text: 'Блоки' })!),
+      () => press(findAnchor({ guide: 'grants' })!),
       () => edit(d => { d.grants = []; }),
     ],
     button: [
@@ -489,7 +528,7 @@ const SOLVE: Record<string, Record<string, (() => void) | (() => void)[]>> = {
     term: () => edit(d => { d.tables!.sroki!.rows!.push({ value: 'chas', label: 'Час', cells: { derzhitsya: true } }); }),
   },
   templates: {
-    open: () => pick({ activeSheetKind: 'po_zagotovke' }),
+    open: () => { if (!findAnchor({ text: 'По заготовке', in: 'Блоки' })) press(findAnchor({ text: 'Блоки' })!); press(findAnchor({ text: 'По заготовке', in: 'Блоки' })!); },
     target: [
       () => edit(d => { d.sheets!.po_zagotovke!.modifiers = [{ kind: 'value', target: 'акт', op: 'add', value: { expr: '1' } }] as never; }),
       () => edit(d => { (d.sheets!.po_zagotovke!.modifiers![0] as { target: string }).target = 'cell:navyki.*.rang'; }),
@@ -529,14 +568,53 @@ const SOLVE: Record<string, Record<string, (() => void) | (() => void)[]>> = {
       ...steps('udar'),
     ])),
   },
+  'book-effects': {
+    open: () => press(findAnchor({ text: 'Кровавая клятва' })!),
+    effect: [
+      () => press(findAnchor({ text: '+ кнопка' })!),
+      () => pickCombo([...document.querySelectorAll<HTMLElement>('[role="combobox"]')].find(el => comboOptions(el).some(option => option.value === '+'))!, '+'),
+      () => editBook(d => { ownIn(d, BOOK_RECORDS.oath)[1].label = 'Клятва'; }),
+    ],
+    step: [
+      () => addStepBy('change'),
+      () => editBook(d => { aimHp(ownIn(d, BOOK_RECORDS.oath)[1]); }),
+      () => editBook(d => { aimHp(ownIn(d, BOOK_RECORDS.oath)[1], '2'); }),
+    ],
+    shelf: [
+      () => press(findAnchor({ text: 'Общие эффекты книги' })!),
+      () => press(findAnchor({ text: '+ эффект кнопкой' })!),
+      () => editBook(d => { shelfIn(d)[1].label = 'Усталость'; }),
+    ],
+    tire: [
+      () => addStepBy('change'),
+      () => editBook(d => { aimHp(shelfIn(d)[1]); }),
+      () => editBook(d => { aimHp(shelfIn(d)[1], '1'); }),
+    ],
+    use: [
+      () => press(findAnchor({ text: 'Рывок' })!),
+      () => press(findAnchor({ text: '+ кнопка' })!),
+      () => editBook(d => { recordIn(d, BOOK_RECORDS.dash).bindings![0]!.effect = shelfIn(d)[0]; }),
+    ],
+    leap: () => editBook(d => { recordIn(d, BOOK_RECORDS.leap).bindings = [{ effect: shelfIn(d)[0] }]; }),
+  },
 };
 
-type Wrong = (draft: System) => Partial<View> | void;
+type Wrong = (draft: System, book: Compendium) => Partial<View> | void;
 
 const col = (d: System, table: string, key: string) => d.tables![table]!.columns!.find(c => c.key === key)! as unknown as Record<string, unknown>;
 const stepsIn = (d: System, effect: string) => d.effects[effect]!.steps as unknown as Record<string, unknown>[];
 const stepOf = (d: System, effect: string, type: string) => stepsIn(d, effect).find(one => one.type === type)!;
 const formula = (text: string) => ({ expr: text });
+const recordIn = (d: Compendium, id: string): CompendiumRecord => d.records!.find(one => one.id === id)!;
+const ownIn = (d: Compendium, id: string): [string, Effect] => Object.entries(recordIn(d, id).effects ?? {})[0]!;
+const shelfIn = (d: Compendium): [string, Effect] => Object.entries(d.effects ?? {})[0]!;
+const aimHp = (effect: Effect, amount?: string) => {
+  const actor = effect.params![0]!.key;
+  effect.steps = (effect.steps ?? []).map(one => (one.type === 'apply'
+    ? { ...one, target: formula(`@${actor}.hity`), ...(amount ? { value: formula(amount) } : {}) }
+    : one)) as never;
+};
+const applyIn = (effect: Effect) => (effect.steps as unknown as Record<string, unknown>[]).find(one => one.type === 'apply')!;
 const closed: Wrong = () => ({ opened: () => false });
 const away: Wrong = () => ({ tab: 'effects' });
 const broken: Wrong = d => { stepsIn(d, 'udar').splice(0, 0, { type: 'apply', target: formula('@фантом.поле'), value: formula('1') }); };
@@ -710,6 +788,28 @@ const BAD: Record<string, Record<string, Wrong[]>> = {
       d => { stepsIn(d, 'udar')[0]!.if = formula('@desk.combat'); },
     ],
   },
+  'book-effects': {
+    open: [() => ({ entry: BOOK_RECORDS.dash })],
+    effect: [
+      (_, b) => { ownIn(b, BOOK_RECORDS.oath)[1].label = 'Клятва2'; },
+      (_, b) => { ownIn(b, BOOK_RECORDS.oath)[1].activation = 'passive'; },
+      (_, b) => { recordIn(b, BOOK_RECORDS.oath).bindings![0]!.effect = 'net'; },
+    ],
+    step: [
+      (_, b) => { applyIn(ownIn(b, BOOK_RECORDS.oath)[1]).value = formula('3'); },
+      (_, b) => { applyIn(ownIn(b, BOOK_RECORDS.oath)[1]).direction = 'add'; },
+    ],
+    shelf: [
+      (_, b) => { shelfIn(b)[1].label = 'Усталость2'; },
+      (_, b) => { const [key, effect] = shelfIn(b); delete b.effects![key]; recordIn(b, BOOK_RECORDS.dash).effects = { [key]: effect }; },
+    ],
+    tire: [(_, b) => { applyIn(shelfIn(b)[1]).value = formula('2'); }],
+    use: [(_, b) => { recordIn(b, BOOK_RECORDS.dash).bindings![0]!.effect = 'net'; }],
+    leap: [
+      (_, b) => { delete recordIn(b, BOOK_RECORDS.leap).bindings; },
+      (_, b) => { b.effects!.vtoraya = structuredClone(shelfIn(b)[1]); },
+    ],
+  },
   ready: {
     take: [d => { const table = Object.values(d.tables!).find(one => one.label === 'Характеристики')!; table.rows = table.rows!.filter(row => row.value !== 'harizma'); }],
     drop: [d => { Object.values(d.tables!).find(one => one.shape === 'single')!.columns!.push({ key: 'vdohnovenie', label: 'Вдохновение', kind: 'number' } as never); }],
@@ -748,6 +848,7 @@ const reset = () => {
   try { localStorage.clear(); } catch { return; }
   useFormulaBar.getState().dismiss();
   useOpened.setState({ opened: {} });
+  useTrialStore.setState({ of: {} });
   useGuide.setState({ lesson: null, step: 0, folded: false, note: null, finished: null, started: {} });
   useWorld.getState().replaceWorld({ system: realWorld(), compendium: { records: [] }, sheets: [] });
   useWorld.setState({ origin: { mode: 'system' }, activeTab: 'sheet' });
@@ -767,7 +868,7 @@ describe('уроки конструктора', () => {
 
   for (const lesson of LESSONS) {
     it(`${lesson.title}: на каждом шаге якорь на экране, решение шага засчитывается`, { timeout: 60000 }, async () => {
-      mount();
+      mount(lesson.mode === 'compendium');
       await start(lesson.id);
       const wrongWords: string[] = [];
       for (const [index, step] of lesson.steps.entries()) {
@@ -776,10 +877,10 @@ describe('уроки конструктора', () => {
         openPanels();
         let onScreen = '';
         const lateMoves: { at: number; phrase: string }[] = [];
-        let inData = flat(JSON.stringify(lesson.seed));
+        let inData = flat(JSON.stringify([lesson.seed, lesson.book ?? null]));
         const snap = () => {
           onScreen += ` | ${screenText()}`;
-          inData += ` | ${flat(JSON.stringify(useWorld.getState().system))}`;
+          inData += ` | ${flat(JSON.stringify(useWorld.getState().system))} | ${flat(JSON.stringify(useWorld.getState().compendium))}`;
         };
         snap();
         const solve = SOLVE[lesson.id]?.[step.id];
@@ -828,9 +929,11 @@ describe('уроки конструктора', () => {
         }
         for (const [n, wrong] of (BAD[lesson.id]?.[step.id] ?? []).entries()) {
           const system = structuredClone(useWorld.getState().system);
-          const extra = wrong(system) ?? {};
-          expect(Object.keys(extra).length > 0 || JSON.stringify(system) !== JSON.stringify(useWorld.getState().system), `${lesson.id}/${step.id}: неверное решение ${n + 1} ничего не меняет`).toBe(true);
-          expect(step.done!({ ...view!, ...extra, system }), `${lesson.id}/${step.id}: неверное решение ${n + 1} засчитано`).toBe(false);
+          const compendium = structuredClone(useWorld.getState().compendium);
+          const extra = wrong(system, compendium) ?? {};
+          const changed = JSON.stringify([system, compendium]) !== JSON.stringify([useWorld.getState().system, useWorld.getState().compendium]);
+          expect(Object.keys(extra).length > 0 || changed, `${lesson.id}/${step.id}: неверное решение ${n + 1} ничего не меняет`).toBe(true);
+          expect(step.done!({ ...view!, ...extra, system, compendium }), `${lesson.id}/${step.id}: неверное решение ${n + 1} засчитано`).toBe(false);
         }
       }
       expect(foreignKeys(useWorld.getState().system), `${lesson.id}: ключи не латиницей`).toEqual([]);
@@ -900,23 +1003,25 @@ describe('уроки конструктора', () => {
     openAll();
     expect(cardText()).toContain('глава 1 из 4 · шаг 1 из 5');
     await pass('block', () => {
-      ui.click('блоки и типы листов');
-      expect(pointOf(lesson.steps[0]!, 'sheet').target).toBe(findAnchor({ text: '+ блок', in: 'Листы' }));
+      ui.click('Блоки');
+      expect(pointOf(lesson.steps[0]!, 'sheet').target).toBe(findAnchor({ text: '+ блок', in: 'Блоки' }));
       ui.click('+ блок');
       expect(pointOf(lesson.steps[0]!, 'sheet').target).toBe(screen.getByPlaceholderText('как зовётся блок'));
       ui.type(screen.getByPlaceholderText('как зовётся блок'), 'Бой');
     });
     await pass('hp', () => {
-      clickAt({ text: '+ поле', in: 'Листы' });
+      clickAt({ text: '+ в блок' });
+      clickAt({ text: 'Новое поле' });
       expect(pointOf(lesson.steps[1]!, 'sheet').target).toBe(screen.getByPlaceholderText('как зовётся поле'));
-      ui.type(screen.getByPlaceholderText('как зовётся поле'), 'Хиты');
+      fillIn('как зовётся поле', 'Хиты');
     });
     await pass('hp-start', () => { ui.type('В новом листе', '10'); });
-    await pass('hp-min', () => { inBar(ui.field('Не ниже'), '0'); });
+    await pass('hp-min', () => { ui.type('Не ниже', '0'); });
     await closing('ac', () => {
-      clickAt({ text: 'Бой', in: 'Листы' });
-      clickAt({ text: '+ поле', in: 'Листы' });
-      ui.type(screen.getByPlaceholderText('как зовётся поле'), 'Класс брони');
+      clickAt({ text: 'Бой', in: 'Блоки' });
+      clickAt({ text: '+ в блок' });
+      clickAt({ text: 'Новое поле' });
+      fillIn('как зовётся поле', 'Класс брони');
       ui.type('В новом листе', '12');
     }, 'Класс брони: в новом листе 12');
     expect(cardText()).toContain(`Откройте вкладку «${TABS.rules}»`);
@@ -924,24 +1029,27 @@ describe('уроки конструктора', () => {
       ui.click(TABS.rules);
       openAll();
       clickAt({ text: 'Броски', in: 'Разделы правил' });
-      ui.select(screen.getByLabelText('добавить кость'), 'one');
+      ui.click('+ Кость');
+      clickAt({ text: 'одна кость', in: 'добавить кость' });
       ui.type(screen.getByPlaceholderText('название кости'), 'Кость проверки');
     });
     await pass('strike', () => {
       ui.click(TABS.effects);
       openAll();
+      clickAt({ text: '+ Эффект', in: 'Библиотека эффектов' });
       clickAt({ text: '+ кнопкой', in: 'Библиотека эффектов' });
       ui.type(screen.getByPlaceholderText('как зовётся эффект'), 'Удар');
     });
     await pass('everyone', () => {
       ui.click(TABS.sheet);
-      ui.click('блоки и типы листов');
+      ui.click('Блоки');
+      clickAt({ guide: 'grants' });
       ui.select('Что даёт всем листам', 'Удар');
     });
     await pass('targets', () => {
       ui.click(TABS.effects);
       openAll();
-      ui.click('+ ещё одно');
+      ui.click('+ вход');
       ui.type(ui.cell('Название', 1), 'Цели');
       ui.select(ui.cell('Вид', 1), 'sheet+many');
       ui.type(ui.cell('Каждый', 1), 'Цель');
@@ -975,14 +1083,13 @@ describe('уроки конструктора', () => {
     await settleCard();
     expect(at(), 'окно «Проблем» закрыто до перехода — шаг остаётся засчитанным').toBe('problems');
     next('problems');
-    clickAt({ text: 'Проба' });
     await act(async () => { await Promise.resolve(); });
     await act(async () => { vi.advanceTimersByTime(300); });
-    expect(cardText(), 'проба открыта, но без кости «максимум» шаг не засчитан').not.toContain('Проба показала');
-    chooseDice('max');
+    expect(cardText(), 'без «Прогнать ещё» шаг не засчитан').not.toContain('Проба показала');
+    runTrial();
     await act(async () => { await Promise.resolve(); });
     await act(async () => { vi.advanceTimersByTime(300); });
-    expect(cardText()).toContain('Проба показала: Б теряет 5 хитов');
+    expect(cardText()).toContain('Проба показала: Б теряет хиты');
     expect(cardText()).toContain('Глава «Проверка и урон»');
     next('trial');
     expect(at()).toBe('heal');
@@ -1037,6 +1144,36 @@ describe('уроки конструктора', () => {
       expect(last.alone && last.done && !last.at && !last.via, lesson.id).toBeTruthy();
       expect(lesson.steps.filter(step => step.done && !step.result).map(step => step.id), lesson.id).toEqual([]);
     }
+  });
+
+  it('урок книги — только в режиме книги: «Назад» возвращает книгу к началу шага, «Выйти» — настоящую книгу', async () => {
+    expect(lessonsNow().map(one => one.id)).not.toContain('book-effects');
+    expect(lessonsNow('compendium').map(one => one.id)).toEqual(['book-effects']);
+    const real = { records: [], effects: { moy: { label: 'Мой эффект', steps: [] } } } as unknown as Compendium;
+    useWorld.getState().replaceWorld({ system: realWorld(), compendium: real, sheets: [] });
+    useWorld.setState({ origin: { mode: 'compendium', compendiumTitle: 'Моя книга' } });
+    mount(true);
+    await start('combat');
+    expect(screen.queryByRole('region', { name: 'Урок' })).toBeNull();
+    await start('book-effects');
+    expect(card()).toBeTruthy();
+    expect(useWorld.getState().origin).toMatchObject({ mode: 'compendium', lesson: 'book-effects' });
+    expect(useWorld.getState().compendium.records?.map(one => one.label)).toEqual(['Кровавая клятва', 'Рывок', 'Прыжок']);
+    act(() => { useGuide.getState().go(1); });
+    editBook(d => { recordIn(d, BOOK_RECORDS.oath).effects = { klyatva: { label: 'Клятва', steps: [] } as Effect }; });
+    act(() => { useGuide.getState().go(0); });
+    expect(recordIn(useWorld.getState().compendium, BOOK_RECORDS.oath).effects).toBeUndefined();
+    await act(async () => { fireEvent.click(within(card()).button('Выйти из урока')); });
+    expect(useGuide.getState().lesson).toBeNull();
+    expect(useWorld.getState().compendium).toEqual(real);
+    expect(useWorld.getState().origin).toEqual({ mode: 'compendium', compendiumTitle: 'Моя книга' });
+    await start('book-effects');
+    act(() => { useGuide.getState().go(2); });
+    editBook(d => { recordIn(d, BOOK_RECORDS.oath).effects = { klyatva: { label: 'Клятва', steps: [] } as Effect }; });
+    await act(async () => { fireEvent.click(within(card()).button('Выйти из урока')); });
+    await start('book-effects');
+    expect(useGuide.getState().step).toBe(2);
+    expect(Object.keys(recordIn(useWorld.getState().compendium, BOOK_RECORDS.oath).effects ?? {})).toEqual(['klyatva']);
   });
 
   it('«Выйти из урока» возвращает настоящий мир и вкладку', async () => {
@@ -1180,9 +1317,9 @@ describe('окошко урока', () => {
     mount();
     await start('first-system');
     act(() => { useGuide.getState().go(stepIndex('first-system', 'hp')); });
-    expect(cardText()).toContain('Кнопки «+ поле» не видно?');
+    expect(cardText()).toContain('Кнопки «+ в блок» не видно?');
     edit(d => { d.blocks = [{ key: 'Бой', parts: [] }]; addColumn(d, { key: 'hity', label: 'Новое поле', kind: 'number' }, 'sheet', 'Бой'); });
-    expect(cardText()).not.toContain('Кнопки «+ поле» не видно?');
+    expect(cardText()).not.toContain('Кнопки «+ в блок» не видно?');
   });
 
   it('конец урока: «Урок пройден», что получилось, «Следующий урок» и «Закрыть»', async () => {
@@ -1204,7 +1341,7 @@ describe('окошко урока', () => {
 
   it('после последнего урока — «Все уроки пройдены», без «Следующий урок»; «Закрыть» убирает окошко', async () => {
     mount();
-    const last = LESSONS.at(-1)!;
+    const last = lessonsNow().at(-1)!;
     await start(last.id);
     await act(async () => { await useGuide.getState().finish(); });
     const done = screen.getByRole('region', { name: 'Урок пройден' });

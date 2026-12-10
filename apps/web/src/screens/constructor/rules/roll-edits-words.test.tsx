@@ -4,7 +4,7 @@ import { render, cleanup, fireEvent } from '@testing-library/react';
 import { useState } from 'react';
 import { SAMPLE_WORLDS } from '@vtt/engine/samples';
 import { comboOptions, pickCombo } from '../../../testing/cards.ts';
-import { renderOpen } from '../../../testing/render-open.tsx';
+import { renderOpen, openRows } from '../../../testing/render-open.tsx';
 import { RollEditsSection } from './roll-edits-section.tsx';
 import { RollsSection } from './rolls-section.tsx';
 import { ModifiersEditor } from '../modifiers.tsx';
@@ -87,25 +87,29 @@ describe('правка броска говорит, что складывает�
         skip: { label: 'Мимо', activation: 'passive', modifiers: [{ kind: 'edit', call: 'roll', param: 'bonus', op: 'add', value: { expr: '1' }, notTags: ['проверка'] }] },
       },
     } as unknown as System;
-    const view = render(<RollsSection system={pools} editSystem={vi.fn()} />);
-    const row = [...view.container.querySelectorAll<HTMLElement>('.dict-row')].find(one => one.textContent?.startsWith('Правят эти броски'))!;
+    render(<RollsSection system={pools} editSystem={vi.fn()} />);
+    openRows();
+    fireEvent.click([...document.body.querySelectorAll('button')].find(b => b.textContent?.startsWith('Ещё:'))!);
+    const row = [...document.body.querySelectorAll<HTMLElement>('.dict-row')].find(one => one.textContent?.startsWith('Правят эти броски'))!;
     expect(row.textContent).toContain('«Поддержание» — кубики − 2');
     expect(row.textContent).toContain('на любые броски: «Удача»');
     expect(row.textContent).not.toContain('Чужое');
     expect(row.textContent).not.toContain('Мимо');
   });
 
-  it('в словаре выбор говорит «одно на бросок» и «по разу от каждого разного эффекта», подсказка — про копии', () => {
-    const view = render(<RollEditsSection system={system} editSystem={vi.fn()} usage={new Map()} />);
-    const combo = [...view.container.querySelectorAll<HTMLElement>('[role="combobox"]')]
-      .find(one => comboOptions(one).some(item => item.label === 'по разу от каждого разного эффекта'))!;
-    expect(comboOptions(combo).map(one => one.label)).toEqual(['одно на бросок', 'по разу от каждого разного эффекта']);
-    expect(combo.closest('[title]')?.getAttribute('title') ?? combo.getAttribute('title')).toContain('копии одного и того же эффекта считаются одним');
+  it('в словаре выбор говорит «одно на бросок» и «по разу от каждого», подсказка — про копии', () => {
+    render(<RollEditsSection system={system} editSystem={vi.fn()} usage={new Map()} />);
+    openRows();
+    const group = [...document.body.querySelectorAll<HTMLElement>('.segmented')]
+      .find(one => [...one.querySelectorAll('button')].some(b => b.textContent === 'по разу от каждого'))!;
+    expect([...group.querySelectorAll('button')].map(b => b.textContent)).toEqual(['одно на бросок', 'по разу от каждого']);
+    expect(group.querySelector('button')!.getAttribute('title')).toContain('копии одного и того же эффекта считаются одним');
   });
 
   it('у слова без выбора в «Какие броски» стоит «все броски»', () => {
-    const view = render(<RollEditsSection system={system} editSystem={vi.fn()} usage={new Map()} />);
-    const combo = fieldOf(view.container, 'Какие броски').querySelector<HTMLInputElement>('[role="combobox"]')!;
+    render(<RollEditsSection system={system} editSystem={vi.fn()} usage={new Map()} />);
+    openRows();
+    const combo = fieldOf(document.body, 'Какие броски').querySelector<HTMLInputElement>('[role="combobox"]')!;
     expect(combo.placeholder || combo.textContent).toBe('все броски');
   });
 
@@ -127,11 +131,12 @@ describe('правка броска говорит, что складывает�
         return next;
       })} />;
     };
-    const view = render(<Host />);
-    const combo = () => fieldOf(view.container, 'Какие броски').querySelector<HTMLElement>('[role="combobox"]')!;
+    render(<Host />);
+    openRows();
+    const combo = () => fieldOf(document.body, 'Какие броски').querySelector<HTMLElement>('[role="combobox"]')!;
     pickCombo(combo(), 'проверка', 'Какие броски');
     expect(current.roll_edits!.фора!.tags).toEqual(['проверка']);
-    const remove = fieldOf(view.container, 'Какие броски').querySelector<HTMLElement>('.chip__x')!;
+    const remove = fieldOf(document.body, 'Какие броски').querySelector<HTMLElement>('.chip__x')!;
     fireEvent.click(remove);
     expect(current.roll_edits!.фора).not.toHaveProperty('tags');
   });
@@ -147,19 +152,22 @@ describe('правка броска говорит, что складывает�
         return next;
       })} />;
     };
-    const view = render(<Host />);
-    const combo = () => view.container.querySelector<HTMLElement>('[title^="Заявленное за столом"] [role="combobox"]')!;
-    pickCombo(combo(), 'заявка — к одной проверке');
+    render(<Host />);
+    openRows();
+    const press = (label: string) => fireEvent.click([...document.body.querySelectorAll<HTMLButtonElement>('.segmented button')].find(b => b.textContent === label)!);
+    press('к одной проверке');
     expect(current.roll_edits!.фора!.once).toBe(true);
-    pickCombo(combo(), 'заявка — ко всем броскам действия');
+    press('ко всем броскам действия');
     expect(current.roll_edits!.фора).not.toHaveProperty('once');
   });
 
   it('у «Бой большим оружием» в D&D выбраны «урон», «оружие», «ближний»', () => {
     const dnd = SAMPLE_WORLDS.find(world => world.system.roll_edits?.great_weapon)!.system as System;
-    const view = render(<RollEditsSection system={dnd} editSystem={vi.fn()} usage={new Map()} />);
-    const row = [...view.container.querySelectorAll<HTMLElement>('.roll-word')]
-      .find(one => (one.querySelector('input') as HTMLInputElement | null)?.value === 'Бой большим оружием')!;
+    render(<RollEditsSection system={dnd} editSystem={vi.fn()} usage={new Map()} />);
+    const listed = [...document.body.querySelectorAll<HTMLElement>('.summary-row')].find(one => one.querySelector('.summary-row__name')?.textContent === 'Бой большим оружием')!;
+    fireEvent.click(listed);
+    const row = document.body.querySelector<HTMLElement>('[role="dialog"]')!;
+    expect((row.querySelector('.dialog__title-input') as HTMLInputElement).value).toBe('Бой большим оружием');
     const text = fieldOf(row, 'Какие броски').textContent ?? '';
     for (const word of ['урон', 'оружие', 'ближний']) expect(text).toContain(word);
   });

@@ -31,8 +31,10 @@ describe('набор таблиц на экране «Правила → Таб�
     expect(now().tableForms![formKey]!.key).toBe('range');
     expect(now().tables!['alfa']).toEqual({ label: 'Альфа', form: formKey, rows: expect.any(Array) });
 
-    expect(screen.getAllByText('Колонки набора').length).toBe(1);
-    expect(screen.getByText('+ таблица в набор')).toBeTruthy();
+    const shown = document.getElementById(`form|${formKey}`)!;
+    expect(within(shown).getAllByText('Общее для всего набора').length).toBe(1);
+    expect(within(shown).getByRole('tab', { name: 'Альфа' }).getAttribute('aria-selected')).toBe('true');
+    expect(within(shown).getByText('+ таблица')).toBeTruthy();
     expect(screen.getByText(/строки — слова, а в наборе — промежутки от – до/)).toBeTruthy();
     const grey = screen.getAllByRole('button', { name: 'Альфа' });
     expect((grey[grey.length - 1] as HTMLButtonElement).disabled).toBe(true);
@@ -51,9 +53,12 @@ describe('набор таблиц на экране «Правила → Таб�
       expect(now().tables![key]!.columns).toBeUndefined();
       expect(now().tables![key]!.key).toBeUndefined();
     }
-    expect(within(block).getAllByText(/колонка/i).length).toBeGreaterThan(0);
+    expect(within(screen.getByRole('dialog')).getAllByText(/колонка/i).length).toBeGreaterThan(0);
+    fireEvent.click(within(screen.getByRole('dialog')).getByText('Готово'));
 
-    fireEvent.click(screen.getAllByText('Вынуть из набора')[1]!);
+    fireEvent.click(within(block).getByRole('tab', { name: 'Бета' }));
+    fireEvent.click(within(block).getByText('Убрать из набора'));
+    expect(now().tables!['beta']!.form).toBeUndefined();
     const out = Object.values(now().tables!).filter(table => !table.form && table.key === 'range');
     expect(out.length).toBe(1);
     expect(out[0]!.columns!.length).toBe(2);
@@ -71,5 +76,70 @@ describe('набор таблиц на экране «Правила → Таб�
     fireEvent.click(within(block).getByText('Удалить'));
     fireEvent.click(within(block).getByText('точно убрать'));
     expect(now().tableForms).toBeUndefined();
+  });
+
+  it('вкладки показывают все таблицы набора, щелчок открывает строки, «+ таблица» добавляет и выбирает', () => {
+    Element.prototype.scrollIntoView = () => {};
+    const system = build();
+    system.tableForms = { dist: { label: 'Дистанция', key: 'range', columns: [{ key: 'znachenie', label: 'Значение', kind: 'number' }] } } as never;
+    for (const key of ['alfa', 'beta']) (system.tables![key] as { form?: string }).form = 'dist';
+    delete (system.tables!['alfa'] as { columns?: unknown }).columns;
+    delete (system.tables!['beta'] as { columns?: unknown }).columns;
+    act(() => { useWorld.getState().replaceWorld({ system, compendium: { records: [] }, sheets: [] }); });
+    render(<RulesTab />);
+    const block = document.getElementById('form|dist')!;
+    const tabs = within(block).getAllByRole('tab').map(tab => tab.textContent);
+    expect(tabs).toEqual(['Альфа', 'Бета']);
+    expect(within(block).getByRole('tab', { name: 'Альфа' }).getAttribute('aria-selected')).toBe('true');
+    expect(within(block).getAllByDisplayValue('6').length).toBeGreaterThan(0);
+    fireEvent.click(within(block).getByRole('tab', { name: 'Бета' }));
+    expect(within(block).getByRole('tab', { name: 'Бета' }).getAttribute('aria-selected')).toBe('true');
+    expect(within(block).queryAllByDisplayValue('6').length).toBe(0);
+    expect(within(block).getAllByDisplayValue('3').length).toBeGreaterThan(0);
+
+    fireEvent.click(within(block).getByText('+ таблица'));
+    const members = Object.entries(now().tables!).filter(([, table]) => table.form === 'dist');
+    expect(members.length).toBe(3);
+    const fresh = members.find(([key]) => key !== 'alfa' && key !== 'beta')!;
+    expect(within(block).getAllByRole('tab').length).toBe(3);
+    const selected = within(block).getAllByRole('tab').filter(tab => tab.getAttribute('aria-selected') === 'true');
+    expect(selected.length).toBe(1);
+    expect(within(block).getByDisplayValue(fresh[1].label ?? '')).toBeTruthy();
+  });
+
+  it('«открыть набор» раскрывает набор и выбирает в нём таблицу', () => {
+    Element.prototype.scrollIntoView = () => {};
+    const system = build();
+    system.tableForms = { dist: { label: 'Дистанция', key: 'range', columns: [{ key: 'znachenie', label: 'Значение', kind: 'number' }] } } as never;
+    for (const key of ['alfa', 'beta']) {
+      (system.tables![key] as { form?: string }).form = 'dist';
+      delete (system.tables![key] as { columns?: unknown }).columns;
+    }
+    act(() => { useWorld.getState().replaceWorld({ system, compendium: { records: [] }, sheets: [] }); });
+    render(<RulesTab />);
+    const block = document.getElementById('form|dist')!;
+    expect(block.querySelector('details')!.hasAttribute('open')).toBe(false);
+    act(() => { useWorld.getState().pick({ activeTableId: 'beta' }); });
+    expect(block.querySelector('details')!.hasAttribute('open')).toBe(true);
+    expect(within(block).getByRole('tab', { name: 'Бета' }).getAttribute('aria-selected')).toBe('true');
+    expect(useWorld.getState().activeTableId).toBeNull();
+  });
+  it('общее у набора — строками: ключ строки по щелчку, колонка открывается и из правой панели, и шапкой над строками', () => {
+    Element.prototype.scrollIntoView = () => {};
+    act(() => { useWorld.getState().replaceWorld({ system: build(), compendium: { records: [] }, sheets: [] }); });
+    render(<RulesTab />);
+    fireEvent.click(screen.getAllByText('Сделать набор из этой таблицы')[0]!);
+    const formKey = Object.keys(now().tableForms ?? {})[0]!;
+    const block = document.getElementById(`form|${formKey}`)!;
+    const side = block.querySelector<HTMLElement>('.form-view__side')!;
+    expect(side.querySelector('input')).toBeNull();
+    expect(within(side).getByText('Ключ строки').closest('button')!.textContent).toContain('диапазон');
+    fireEvent.click(within(side).getByText('Ключ строки'));
+    expect(side.querySelector('select, [role="combobox"]')).not.toBeNull();
+    expect(within(block).queryByText('Вынуть все')).toBeTruthy();
+    const head = block.querySelector<HTMLElement>('.form-view__main .sheet-grid__title--button')!;
+    expect(head.textContent).toContain('Значение');
+    fireEvent.click(head);
+    expect(screen.getAllByText(/колонка таблицы/).length).toBeGreaterThan(0);
   });
 });

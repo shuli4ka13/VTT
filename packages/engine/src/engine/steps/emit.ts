@@ -42,8 +42,9 @@ export function traceLine(t: any, h: any) {
     ? tr` (отправлено ${t.incoming}, после правок ${t.amount})`
     : '';
   if (t.event === null) return tr`вызов: ${nothing()}`;
-  if (t.bare) return tr`зовёт «${name}»${tags}`;
-  return tr`зовёт «${name}»${tags}: ${t.amount}${mods}`;
+  const stop = typeof t.note === 'string' && t.note ? ` — ${t.note}` : '';
+  if (t.bare) return tr`зовёт «${name}»${tags}` + stop;
+  return tr`зовёт «${name}»${tags}: ${t.amount}${mods}` + stop;
 }
 
 const who = (ctx: StepContext): string => ctx.owner || tr`правило`;
@@ -98,7 +99,7 @@ const runner: Pick<StepModule, 'mayBreak' | 'finish' | 'splits'> = {
     const note = out.stopped?.note ?? null;
     return {
       value: { ...payload, ...(out.returns ?? {}) },
-      trace: { event: id, incoming, amount: payload.amount, tags: tags.filter(tag => !(spec.tags ?? []).includes(tag)), ...(main ? {} : { bare: true }), ...(received ? { received } : {}), ...(out.landed ? { landed: true } : {}) },
+      trace: { event: id, incoming, amount: payload.amount, tags: tags.filter(tag => !(spec.tags ?? []).includes(tag)), ...(main ? {} : { bare: true }), ...(received ? { received, ...(note ? { note } : {}) } : {}), ...(out.landed ? { landed: true } : {}) },
       break: ctx.inCost && received ? { reason: 'emit-stopped', ...(note ? { note } : {}) } : null,
     };
   },

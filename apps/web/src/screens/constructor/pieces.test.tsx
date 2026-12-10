@@ -1,30 +1,44 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { screen, fireEvent, cleanup, within, act } from '@testing-library/react';
+import { screen, fireEvent, cleanup, within } from '@testing-library/react';
 import { renderOpen } from '../../testing/render-open.tsx';
 import { pickCombo, comboOptions } from '../../testing/cards.ts';
 import { useWorld, emptySystem } from '../../store/world.ts';
 import { SheetTab } from './sheet-tab.tsx';
+import { useDonorSide } from './donor-side.ts';
 import { world as W } from '@vtt/schema';
 import { PIECES } from '@vtt/engine/samples';
 import { lintSystem, errorsOf, fieldsOf, blockLabel } from '@vtt/engine';
+
+const openPieces = () => {
+  fireEvent.click(screen.getByRole('button', { name: /^\+ блок/ }));
+  fireEvent.click(screen.getByRole('button', { name: /^Из образцов/ }));
+};
+const allSettings = () => {
+  const more = screen.queryByRole('button', { name: 'Свойства поля →' }) ?? screen.queryByRole('button', { name: 'Все настройки' });
+  if (more) fireEvent.click(more);
+};
 
 describe('куски на пустом листе', () => {
   beforeEach(() => {
     useWorld.setState(state => ({ ...state, system: emptySystem(), activeFieldTag: null, activeGroupName: null }));
   });
-  afterEach(() => { cleanup(); });
+  afterEach(() => { cleanup(); useDonorSide.getState().setOpen(false); });
 
   it('пустой лист предлагает все куски систем', () => {
     renderOpen(<SheetTab />);
-    const donors = screen.getAllByRole('combobox').find(node => comboOptions(node).some(option => option.value === '*'))!;
-    pickCombo(donors, '*');
-    const titles = [...document.querySelectorAll('.card--pick .card__title')].map(node => node.textContent ?? '');
-    for (const piece of PIECES) expect(titles, piece.label).toContain(piece.label);
+    openPieces();
+    const donors = screen.getAllByRole('combobox').find(node => comboOptions(node).some(option => option.value === PIECES[0]!.donor))!;
+    for (const id of new Set(PIECES.map(piece => piece.donor))) {
+      pickCombo(donors, id);
+      const titles = [...document.querySelectorAll('.card--pick .card__title')].map(node => node.textContent ?? '');
+      for (const piece of PIECES.filter(one => one.donor === id)) expect(titles, piece.label).toContain(piece.label);
+    }
   });
 
   it('после вставки видно, что пришло, и вставку можно отменить', () => {
     renderOpen(<SheetTab />);
+    openPieces();
     fireEvent.click(screen.getAllByText('Характеристики к20')[0]!);
     expect(screen.getByText('что пришло')).toBeTruthy();
     expect(screen.getAllByText('Сила').length).toBeGreaterThan(0);
@@ -36,7 +50,7 @@ describe('куски на пустом листе', () => {
 
   it('клик по куску кладёт его со всем, от чего он зависит, и система остаётся без ошибок', () => {
     renderOpen(<SheetTab />);
-
+    openPieces();
     fireEvent.click(screen.getAllByText('Характеристики к20')[0]!);
 
     const system = useWorld.getState().system;
@@ -47,7 +61,11 @@ describe('куски на пустом листе', () => {
 
   it('образец показывает посчитанное, а не формулы', () => {
     renderOpen(<SheetTab />);
-    fireEvent.click(screen.getAllByText('Защита')[0]!);
+    openPieces();
+    const head = [...document.querySelectorAll('.sheet-lift')].find(node => node.textContent === 'Защита')!;
+    const dataTransfer = { setData: () => {}, getData: () => '', effectAllowed: '', dropEffect: '' };
+    fireEvent.dragStart(head, { dataTransfer });
+    fireEvent.drop(screen.getByRole('button', { name: /^\+ блок/ }), { dataTransfer });
     expect(fieldsOf(useWorld.getState().system).some(f => f.value.kind === 'formula')).toBe(true);
     expect(screen.getAllByText('Класс брони').length).toBeGreaterThan(0);
     expect(document.body.textContent).not.toContain('@');
@@ -68,43 +86,48 @@ describe('вид поля на листе выбирается в констру
     }));
   });
 
+  const pop = () => document.querySelector<HTMLElement>('.view-pop')!;
   const gallery = (name = 'Вид') => screen.getByRole('radiogroup', { name });
-  const tile = (name: string, group = 'Вид') => within(gallery(group)).getByRole('radio', { name });
+  const tile = (name: string) => within(pop()).getByRole('radio', { name });
   const part = () => useWorld.getState().system.blocks![0]!.parts[0]!;
 
-  it('плитка «Полоса» ложится в блок, а не в таблицу; «Как есть» убирает вид', () => {
+  it('плитка «Крупно» ложится в блок, а не в таблицу; «Как есть» убирает вид', () => {
     renderOpen(<SheetTab />);
-    fireEvent.click(tile('Полоса'));
-    expect(fieldsOf(useWorld.getState().system)[0]!.control).toEqual({ kind: 'bar' });
-    expect(part().views).toEqual({ хиты: { kind: 'bar' } });
+    fireEvent.click(tile('Крупно'));
+    expect(fieldsOf(useWorld.getState().system)[0]!.control).toEqual({ kind: 'big' });
+    expect(part().views).toEqual({ хиты: { kind: 'big' } });
     expect('control' in useWorld.getState().system.tables!.лист!.columns![0]!).toBe(false);
-    expect(tile('Полоса').getAttribute('aria-checked')).toBe('true');
+    expect(tile('Крупно').getAttribute('aria-checked')).toBe('true');
 
     fireEvent.click(tile('Как есть'));
     expect(part().views).toBeUndefined();
   });
 
-  it('«Точки» без верха: плитка и панель говорят, чего не хватает; «+ колонка для верха» заводит колонку и ссылку', () => {
+  it('«Точки» без верха: окно у поля и панель говорят, чего не хватает; «+ колонка для максимума» заводит колонку и ссылку', () => {
     renderOpen(<SheetTab />);
-    expect(tile('Точки').textContent).toContain('нужен верх');
-    fireEvent.click(tile('Точки'));
-    expect(screen.getByText(/не хватает: верх/)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: '+ колонка для верха' }));
+    expect(pop().textContent).toContain('«Точки»');
+    expect(pop().textContent).toContain('когда у поля будет максимум');
+    allSettings();
+    expect(within(gallery()).getByRole('radio', { name: 'Точки' }).textContent).toContain('нужен максимум');
+    fireEvent.click(within(gallery()).getByRole('radio', { name: 'Точки' }));
+    expect(screen.getByText(/не хватает: максимум/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: '+ колонка для максимума' }));
     const columns = useWorld.getState().system.tables!.лист!.columns!;
     expect(columns.map(c => c.key)).toEqual(['hity_max', 'хиты']);
     expect(columns[1]!.max).toEqual({ expr: '@hity_max' });
-    expect(screen.queryByText(/не хватает: верх/)).toBeNull();
+    expect(screen.queryByText(/не хватает: максимум/)).toBeNull();
   });
 
-  it('в «блоках и типах листов» редактор поля открывается слева, а не в общем списке', () => {
+  it('поле на образце листа открывается окном, а не встраивается в лист: короткое «Вид поля», по «Свойства поля →» — полное', () => {
     renderOpen(<SheetTab />);
-    fireEvent.click(screen.getByRole('button', { name: 'блоки и типы листов' }));
-    act(() => { useWorld.setState(state => ({ ...state, activeFieldTag: null })); });
-    fireEvent.click(screen.getAllByRole('button', { name: 'Хиты' }).find(b => b.closest('.column--main'))!);
-    const side = document.querySelector('.column--side')!;
-    const main = document.querySelector('.column--main')!;
-    expect(side.querySelector('[role="radiogroup"][aria-label="Вид"]')).toBeTruthy();
-    expect(main.querySelector('[role="radiogroup"][aria-label="Вид"]')).toBeNull();
+    const outside = () => [...document.querySelectorAll('[role="radiogroup"]')].filter(el => !el.closest('[role="dialog"]'));
+    expect(within(pop()).getByRole('radio', { name: 'Крупно' })).toBeTruthy();
+    expect(pop().closest('[role="dialog"]')).toBeTruthy();
+    expect(outside()).toEqual([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Свойства поля →' }));
+    const full = screen.getByRole('radiogroup', { name: 'Вид' });
+    expect(full.closest('[role="dialog"]')).toBeTruthy();
+    expect(outside()).toEqual([]);
   });
 
   it('посчитанному полю предлагают только виды показа', () => {
@@ -118,12 +141,12 @@ describe('вид поля на листе выбирается в констру
       activeFieldTag: 'мод',
     }));
     renderOpen(<SheetTab />);
-    expect(within(gallery()).queryByRole('radio', { name: 'Минус и плюс' })).toBeNull();
+    expect(within(pop()).queryByRole('radio', { name: 'Минус и плюс' })).toBeNull();
     fireEvent.click(tile('Со знаком'));
     expect(part().views).toEqual({ мод: { kind: 'signed' } });
   });
 
-  it('у одной строки в блоке свой вид, «Как у колонки» снимает его', () => {
+  it('у одной строки в блоке свой вид, «Для всей колонки» снимает его', () => {
     useWorld.setState(state => ({
       ...state,
       system: {
@@ -135,10 +158,14 @@ describe('вид поля на листе выбирается в констру
       activeFieldTag: 'навыки.атлетика.ранг',
     }));
     renderOpen(<SheetTab />);
+    allSettings();
+    expect(screen.queryAllByRole('radiogroup').some(el => /^Вид «/.test(el.getAttribute('aria-label') ?? ''))).toBe(false);
+    fireEvent.click(screen.getByText('Для этой строки'));
+    expect(part().views).toEqual({ ранг: { kind: 'stepper', step: 2 }, 'атлетика.ранг': { kind: 'stepper', step: 2 } });
     const group = screen.getAllByRole('radiogroup').find(el => /^Вид «/.test(el.getAttribute('aria-label') ?? ''))!;
     fireEvent.click(within(group).getByRole('radio', { name: 'Точки' }));
     expect(part().views).toEqual({ ранг: { kind: 'stepper', step: 2 }, 'атлетика.ранг': { kind: 'pips' } });
-    fireEvent.click(within(group).getByRole('radio', { name: 'Как у колонки' }));
+    fireEvent.click(screen.getByText('Для всей колонки'));
     expect(part().views).toEqual({ ранг: { kind: 'stepper', step: 2 } });
   });
 
@@ -155,10 +182,10 @@ describe('вид поля на листе выбирается в констру
       activeIn: 'Навыки',
     }));
     renderOpen(<SheetTab />);
-    fireEvent.click(tile('Полоса'));
+    fireEvent.click(tile('Крупно'));
     const parts = useWorld.getState().system.blocks![0]!.parts;
     expect(parts[0]!.views).toBeUndefined();
-    expect(parts[1]!.views).toEqual({ ранг: { kind: 'bar' } });
-    expect(fieldsOf(useWorld.getState().system).find(f => f.tag === 'навыки.скрытность.ранг')!.control).toEqual({ kind: 'bar' });
+    expect(parts[1]!.views).toEqual({ ранг: { kind: 'big' } });
+    expect(fieldsOf(useWorld.getState().system).find(f => f.tag === 'навыки.скрытность.ранг')!.control).toEqual({ kind: 'big' });
   });
 });

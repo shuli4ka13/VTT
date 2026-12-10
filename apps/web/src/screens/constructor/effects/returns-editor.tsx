@@ -8,7 +8,7 @@ import { KeyField } from '../../../ui/key-field.tsx';
 import { FormulaField } from '../../../ui/formula-field.tsx';
 import { formulaAsLabels } from '../../../ui/formula.tsx';
 import { ColumnList } from './column-list.tsx';
-import { namesOf, inputBadges, fieldedOf } from '../slots.tsx';
+import { namesOf, inputBadges, factsOf } from '../slots.tsx';
 import type { SlotContext, EarlierStep } from '../slots.tsx';
 import { sheetsAt } from './names.ts';
 import type { Effect, Step, System, ValueKind } from '@vtt/schema';
@@ -24,21 +24,23 @@ interface Source { expr: string; label: string; kind: string }
 
 function sourcesOf(system: System, effect: Effect): Source[] {
   const out: Source[] = [];
-  for (const step of [...(effect.cost ?? []), ...(effect.steps ?? [])] as Step[]) {
+  const chain = [...(effect.cost ?? []), ...(effect.steps ?? [])] as Step[];
+  for (const step of chain) {
     if (!step.id) continue;
     const words = (STEP_WORDS as Record<string, StepWords>)[step.type];
     const called = (step as { effect?: unknown }).effect;
     const callee = step.type === 'emit' && typeof called === 'string' ? system.effects?.[called] : undefined;
     const title = callee?.label ?? words?.label ?? step.type;
     for (const column of callee?.returns ?? []) out.push({ expr: `@${step.id}.${column.key}`, label: `${title} — ${column.label ?? column.key}`, kind: String(column.kind ?? 'number') });
-    for (const output of resultsOf(system, effect.params ?? [], step).filter(one => one.kind !== 'roll')) out.push({ expr: `@${step.id}${output.path}`, label: `${title} — ${withoutYesNo(output.label)}`, kind: String(output.kind ?? 'number') });
+    for (const output of resultsOf(system, effect.params ?? [], step, chain).filter(one => one.kind !== 'roll')) out.push({ expr: `@${step.id}${output.path}`, label: `${title} — ${withoutYesNo(output.label)}`, kind: String(output.kind ?? 'number') });
   }
   return out;
 }
 
 function contextOf(system: System, effect: Effect): SlotContext {
   const earlier: EarlierStep[] = [];
-  for (const step of [...(effect.cost ?? []), ...(effect.steps ?? [])] as Step[]) {
+  const chain = [...(effect.cost ?? []), ...(effect.steps ?? [])] as Step[];
+  for (const step of chain) {
     if (!step.id) continue;
     const called = (step as { effect?: unknown }).effect;
     const callee = step.type === 'emit' && typeof called === 'string' ? system.effects?.[called] : undefined;
@@ -49,7 +51,7 @@ function contextOf(system: System, effect: Effect): SlotContext {
       ...(column.no ? { no: column.no } : {}),
     }));
     const title = callee?.label ?? words?.label;
-    earlier.push({ id: String(step.id), ...(step.label ? { label: step.label } : {}), type: step.type, ...fieldedOf(system, effect.params ?? [], step), ...(title ? { title } : {}), ...(outputs.length ? { outputs } : {}) });
+    earlier.push({ id: String(step.id), ...(step.label ? { label: step.label } : {}), type: step.type, ...factsOf(system, effect.params ?? [], step, chain), ...(title ? { title } : {}), ...(outputs.length ? { outputs } : {}) });
   }
   return { system, effect, earlier };
 }
@@ -116,7 +118,7 @@ export function ReturnsEditor({ id, effect, system, onEdit }: {
   };
 
   return (
-    <Card>
+    <Card className="params-card">
       <CardHead title={t('card.returnsTitle')} />
       {columns.length === 0 ? (
         <div className="inline inline--tight">
@@ -221,7 +223,7 @@ function ReturnForm({ column, sources, system, context, names, sheets, where, ke
         </div>
       ) : null}
       <div className="inline inline--tight">
-        <Button size="sm" variant="ghost" onClick={() => setMore(!more)}>{more ? t('less') : t('common:more')}</Button>
+        <Button size="sm" onClick={() => setMore(!more)}>{more ? t('less') : t('common:more')}</Button>
       </div>
     </div>
   );

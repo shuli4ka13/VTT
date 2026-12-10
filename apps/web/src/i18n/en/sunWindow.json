@@ -29,7 +29,11 @@
     "any": "on anyone",
     "needs": "depends on \"{{tags}}\"",
     "none": "nobody steps in",
-    "other": "Other"
+    "other": "Other",
+    "leadStep": "Step {{n}} · {{label}}.",
+    "leadOwn": "The edits apply on their own; the player is not asked.",
+    "leadAsk": "Some edits ask the player.",
+    "askPill": "question"
   },
   "stage": {
     "cost": "Takes the price of the action.",
@@ -42,7 +46,7 @@
     "when": "Waits for this to happen.",
     "onlyIf": "Fires only if the condition holds.",
     "decides": "Asks the player or lets them press a button.",
-    "does": "Does what the subscription is for.",
+    "does": "Does what this \"when\" is for.",
     "while": "Edits while the effect hangs on.",
     "lasts": "How long the effect lasts."
   },
@@ -93,7 +97,9 @@
     "title": "Stands in",
     "ray": "{{effect}} › {{ray}}",
     "byTag": "by tag",
-    "byId": "by effect name"
+    "byId": "by effect name",
+    "lead": "Nobody calls a lasting effect: it steps into someone else's step on its own.",
+    "open": "Open “{{name}}” ›"
   },
   "reads": {
     "title": "What it is made of · {{names}}"
@@ -122,16 +128,19 @@
   "dock": {
     "tabs": "Bottom panel",
     "trial": "Trial",
+    "says": "In words",
     "problems": "Problems · {{n}}",
     "used": "Where it is used",
     "noProblems": "no problems",
     "openForm": "open in form",
     "callers": "Called by a step",
     "book": "Given as a button",
-    "heard": "Subscribed to it",
+    "heard": "Wait for it in \"when\"",
     "moreN": "{{n}} more",
     "nobody": "nobody calls it",
     "fold": "fold",
-    "unfold": "unfold"
+    "unfold": "unfold",
+    "saysEmpty": "No steps yet",
+    "showOnCanvas": "Show on canvas"
   }
 }

@@ -130,6 +130,8 @@ const STORED = ['number', 'text', 'note', 'boolean', 'choice'];
 
 const TYPE_WORDS: Record<string, string> = live({ number: 'число', text: 'слово', note: 'текст', boolean: 'да или нет', choice: 'вариант' });
 
+export const storedWord = (type: string): string => TYPE_WORDS[type] ?? type;
+
 export const NOTE_LIMIT = 5000;
 
 export const valueWord = (value: unknown): string =>
@@ -371,8 +373,11 @@ function boundsOf(column: Pick<TableColumn, 'min' | 'max'>): { min?: number | st
   };
 }
 
-const rolesOf = (column: TableColumn): Pick<Field, 'sees' | 'edits' | 'dice'> => ({
+const rolesOf = (column: TableColumn): Pick<Field, 'sees' | 'edits' | 'dice' | 'widget' | 'grows' | 'grown'> => ({
   ...(column.sees ? { sees: column.sees } : {}),
+  ...(column.widget ? { widget: column.widget } : {}),
+  ...(column.grows ? { grows: column.grows } : {}),
+  ...(column.grown ? { grown: true as const } : {}),
   ...(column.edits ? { edits: column.edits } : {}),
   ...(column.kind === 'dice' ? { dice: true as const } : {}),
 });

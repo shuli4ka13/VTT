@@ -1,12 +1,14 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { screen, cleanup, fireEvent, act } from '@testing-library/react';
+import { screen, cleanup, fireEvent, act, within } from '@testing-library/react';
 import { renderOpen } from '../../testing/render-open.tsx';
+import { openSettings } from '../../testing/table-settings.ts';
 import { pickCombo } from '../../testing/cards.ts';
 import { useRoom } from '../../store/room.ts';
 import { useSession } from '../../store/session.ts';
 import { tableSocket } from '../../api/socket.ts';
 import { TableScreen, mayAnswer } from './table.tsx';
+import { MemoryRouter } from 'react-router';
 import type { RoomState } from '@vtt/schema';
 
 const room = (clock: object | null): RoomState => ({
@@ -252,7 +254,7 @@ describe('полоса боя: начать, вступить, выйти', () =
     renderOpen(<TableScreen />);
     fireEvent.click(screen.getByText('Начать бой…'));
     fireEvent.click(screen.getByLabelText('Мирра'));
-    fireEvent.click(screen.getAllByText('Бросить инициативу').at(-1)!.closest('button')!);
+    fireEvent.click(screen.getByText('Бросить инициативу и начать').closest('button')!);
     expect(sent.at(-1)).toEqual({ roomId: 'к', op: 'start', who: ['а'] });
 
     fireEvent.click(screen.getByText('Начать бой…'));
@@ -314,8 +316,8 @@ describe('журнал строками и фишки со сроками', () =
     base.sheets[1]!.effects = [{ effectId: 'яд', turnsLeft: 2 }];
     useRoom.setState(state => ({ ...state, room: base, log: [], error: null }));
     renderOpen(<TableScreen />);
-    const badge = document.querySelector('.token .hang__badge') as HTMLElement;
-    expect(badge.textContent).toBe('Ядещё 2 хода');
+    const badge = document.querySelector('.token .state-icon') as HTMLElement;
+    expect(badge.textContent).toBe('Я');
     expect(badge.title).toBe('Яд — ещё 2 хода');
   });
 });
@@ -335,45 +337,94 @@ describe('+ лист со стола', () => {
     fireEvent.change(screen.getByPlaceholderText('имя'), { target: { value: 'Охранник' } });
     fireEvent.change(screen.getByLabelText('тип листа'), { target: { value: 'npc' } });
     fireEvent.click(screen.getByText('Завести'));
-    expect(made.at(-1)).toEqual(['к', 'Охранник', 'npc']);
+    expect(made.at(-1)).toEqual(['к', 'Охранник', 'npc', undefined]);
   });
 });
 
-describe('поле боя', () => {
+describe('вид «карта»', () => {
   const placed: unknown[][] = [];
   const original = tableSocket.placePiece.bind(tableSocket);
   beforeEach(() => { placed.length = 0; tableSocket.placePiece = (...args) => { placed.push(args); }; });
-  afterEach(() => { cleanup(); tableSocket.placePiece = original; });
+  afterEach(() => { cleanup(); tableSocket.placePiece = original; useSession.setState(state => ({ ...state, userId: '' })); });
 
-  const withGrid = (): RoomState => {
+  const mapRoom = (grid = true): RoomState => {
     const base = room(null);
-    base.system.grid = { step: 2, unit: 'м' } as never;
-    return { ...base, places: { а: { x: 3, y: 1 } } } as RoomState;
+    if (grid) base.system.grid = { step: 2, unit: 'м' } as never;
+    return {
+      ...base,
+      scene: { cast: [{ sheet: 'а', as: 'foe' }, { sheet: 'б', as: 'foe' }], mode: 'map' },
+      places: { а: { x: 3, y: 1 } },
+    } as unknown as RoomState;
+  };
+  const open = (state: RoomState, user = 'u') => {
+    useSession.setState(now => ({ ...now, userId: user }));
+    useRoom.setState(now => ({ ...now, room: state, log: [], error: null }));
+    return renderOpen(<TableScreen />);
+  };
+  const view = () => document.querySelector('.map__view')!;
+  const touch = (steps: [number, number][], pointer = 1) => {
+    const [first, ...rest] = steps;
+    fireEvent.pointerDown(view(), { pointerId: pointer, pointerType: 'touch', clientX: first![0], clientY: first![1], button: 0 });
+    for (const [x, y] of rest.slice(0, -1)) fireEvent.pointerMove(view(), { pointerId: pointer, pointerType: 'touch', clientX: x, clientY: y });
+    const [x, y] = rest.at(-1) ?? first!;
+    fireEvent.pointerUp(view(), { pointerId: pointer, pointerType: 'touch', clientX: x, clientY: y });
   };
 
-  it('без сетки поля нет; с сеткой фишка стоит в своей клетке, а лист без места — «не на поле»', () => {
-    useRoom.setState(state => ({ ...state, room: room(null), log: [], error: null }));
-    const first = renderOpen(<TableScreen />);
+  it('фишка стоит в своей клетке, лист без места — в ряду «не на поле», старой сетки нет', () => {
+    open(mapRoom());
+    const at = document.querySelector('.mapp[data-x="3"][data-y="1"]')!;
+    expect(at.querySelector('.mapp__face')?.textContent).toContain('А');
+    expect(document.querySelectorAll('.map__view .mapp')).toHaveLength(1);
+    expect(document.querySelector('.map__off')?.textContent).toContain('Мирра');
     expect(document.querySelector('.field-board')).toBeNull();
-    first.unmount();
+  });
 
-    useRoom.setState(state => ({ ...state, room: withGrid() }));
-    renderOpen(<TableScreen />);
-    const cell = document.querySelector('.field-cell[data-x="3"][data-y="1"]')!;
-    expect(cell.querySelector('.token__face')?.textContent).toBe('А');
-    expect(document.querySelectorAll('.field-board .token')).toHaveLength(1);
+  it('без вида «карта» поля нет, фишки стоят рядами', () => {
+    const base = mapRoom();
+    open({ ...base, scene: { cast: base.scene!.cast } } as RoomState);
+    expect(document.querySelector('.map__view')).toBeNull();
     expect(document.querySelector('.tokens')?.textContent).toContain('Мирра');
   });
 
-  it('отпускание фишки на клетку шлёт одно сообщение, а в плитку — снятие с поля', () => {
-    useRoom.setState(state => ({ ...state, room: withGrid(), log: [], error: null }));
-    renderOpen(<TableScreen />);
-    const cell = document.querySelector('.field-cell[data-x="5"][data-y="2"]')!;
-    fireEvent.drop(cell, { dataTransfer: { getData: () => 'б' } });
-    expect(placed).toEqual([['к', 'б', { x: 5, y: 2 }]]);
+  it('перенос фишки пальцем шлёт одно сообщение с клеткой, куда она встала', () => {
+    open(mapRoom());
+    touch([[140, 60], [180, 80], [220, 100], [220, 100]]);
+    expect(placed).toEqual([['к', 'а', { x: 5, y: 2 }]]);
+  });
 
-    fireEvent.drop(document.querySelector('.tokens')!, { dataTransfer: { getData: () => 'а' } });
+  it('касание фишки выбирает действующего, следующее касание — цель', () => {
+    const base = mapRoom();
+    open({ ...base, places: { а: { x: 3, y: 1 }, б: { x: 4, y: 1 } } } as RoomState);
+    touch([[140, 60]]);
+    expect(document.querySelector('.mapp[data-id="а"]')?.getAttribute('title')).toBe('действует');
+    touch([[180, 60]]);
+    expect(document.querySelector('.mapp[data-id="б"]')?.getAttribute('title')).toBe('цель — клик снимает');
+    expect(placed).toEqual([]);
+  });
+
+  it('«Переставить» и касание клетки ставят фишку; «Убрать с поля» снимает', () => {
+    open(mapRoom());
+    touch([[140, 60]]);
+    fireEvent.click(screen.getByText('Переставить Арвен'));
+    touch([[300, 140]]);
+    expect(placed.at(-1)).toEqual(['к', 'а', { x: 7, y: 3 }]);
+    fireEvent.click(screen.getByText('Убрать с поля'));
     expect(placed.at(-1)).toEqual(['к', 'а', null]);
+  });
+
+  it('игрок тянет только свою фишку, чужая двигает поле', () => {
+    const base = mapRoom();
+    const state = {
+      ...base,
+      members: [{ userId: 'u', name: 'Ведущий', role: 'gm' }, { userId: 'p', name: 'Игрок', role: 'player', sheetId: 'б' }],
+      places: { а: { x: 3, y: 1 }, б: { x: 4, y: 4 } },
+    } as unknown as RoomState;
+    open(state, 'p');
+    touch([[140, 60], [180, 80], [220, 100], [220, 100]]);
+    expect(placed).toEqual([]);
+    expect(document.querySelector<HTMLElement>('.map__world')?.style.transform).toBe('translate(80px, 40px)');
+    touch([[260, 220], [280, 240], [300, 260], [300, 260]]);
+    expect(placed).toEqual([['к', 'б', { x: 5, y: 5 }]]);
   });
 });
 
@@ -398,6 +449,7 @@ describe('стол: кто меняет вещи', () => {
   it('ведущий видит фишки игроков, щелчок разрешает', () => {
     useSession.setState(state => ({ ...state, userId: 'g' }));
     renderOpen(<TableScreen />);
+    openSettings('Правила');
     const line = screen.getByText('вещи меняют: ведущий').parentElement!;
     const chips = [...line.querySelectorAll('.chip')].map(node => node.textContent);
     expect(chips).toEqual(['Аня', 'Боря']);
@@ -408,6 +460,7 @@ describe('стол: кто меняет вещи', () => {
   it('игрок видит только имена', () => {
     useSession.setState(state => ({ ...state, userId: 'q' }));
     renderOpen(<TableScreen />);
+    openSettings('Правила');
     const text = screen.getByText('вещи меняют: ведущий, Аня');
     expect(text.querySelector('.chip')).toBeNull();
   });
@@ -501,7 +554,7 @@ describe('стол: отказ действия виден у действия',
     fireEvent.click(token('Арвен'));
     const button = screen.getByRole('button', { name: 'Меч' }) as HTMLButtonElement;
     expect(button.disabled).toBe(true);
-    expect(button.closest('.actions-off')!.textContent).toContain('действие на этом ходу уже потрачено');
+    expect(document.querySelector('.actions-off')!.textContent).toContain('действие на этом ходу уже потрачено');
     expect(screen.getAllByText('действие на этом ходу уже потрачено')).toHaveLength(1);
     fireEvent.click(button);
     expect(sent).toEqual([]);
@@ -513,8 +566,8 @@ describe('стол: отказ действия виден у действия',
     fireEvent.click(token('Арвен'));
     const button = screen.getByRole('button', { name: 'Меч' }) as HTMLButtonElement;
     expect(button.disabled).toBe(false);
-    expect(button.className).toContain('btn--ghost');
-    expect(button.closest('.actions-off')!.textContent).toContain('действие на этом ходу уже потрачено');
+    expect(button.className).not.toContain('btn--primary');
+    expect(document.querySelector('.actions-off')!.textContent).toContain('действие на этом ходу уже потрачено');
     fireEvent.click(button);
     expect(sent.at(-1)).toMatchObject({ actionId: 'меч:0' });
     expect(sent.at(-1)).not.toHaveProperty('waive');
@@ -559,7 +612,7 @@ describe('стол: отказ действия виден у действия',
     fireEvent.click(token('Арвен'));
     const button = screen.getByRole('button', { name: 'Меч' }) as HTMLButtonElement;
     expect(button.disabled).toBe(false);
-    expect(button.closest('.actions-off')).toBeNull();
+    expect(document.querySelector('.actions-off')).toBeNull();
   });
 
   it('отказ сервера после нажатия показан у действий, один раз', () => {
@@ -675,34 +728,42 @@ describe('стол: правила стола', () => {
     useSession.setState(state => ({ ...state, userId: 'u' }));
   });
   afterEach(() => { cleanup(); tableSocket.setRules = original; useSession.setState(state => ({ ...state, userId: '' })); });
+  beforeEach(() => { useRoom.setState(state => ({ ...state, aheadRules: null })); });
 
-  it('ведущему виден блок с двумя выключенными переключателями, щелчок шлёт правила', () => {
+  it('ведущему виден блок правил, выбор «да» шлёт правила', () => {
     useRoom.setState(state => ({ ...state, room: as('gm', { reactionUseful: true }), log: [], error: null }));
     renderOpen(<TableScreen />);
+    openSettings('Правила');
     expect(screen.getByText('Правила стола')).toBeTruthy();
-    const rolls = screen.getByLabelText('Показывать бросок в вопросах реакций') as HTMLInputElement;
-    expect(rolls.checked).toBe(false);
-    expect((screen.getByLabelText('Предлагать реакцию, только когда она меняет исход') as HTMLInputElement).checked).toBe(true);
-    fireEvent.click(rolls);
+    const group = (name: string) => within(screen.getByRole('group', { name }));
+    expect(group('Бросок в вопросах реакций').getByRole('button', { pressed: true }).textContent).toBe('нет');
+    expect(group('Реакцию предлагать').getByRole('button', { pressed: true }).textContent).toBe('только если меняет исход');
+    fireEvent.click(group('Бросок в вопросах реакций').getByRole('button', { name: 'показывать' }));
     expect(sent).toEqual([{ roomId: 'к', rules: { reactionUseful: true, reactionRolls: true } }]);
   });
 
-  it('выбор строгости платы шлёт правила, «спросить ведущего» снимает ключ', () => {
+  it('выбор строгости платы шлёт правила, значение по умолчанию снимает ключ', () => {
     useRoom.setState(state => ({ ...state, room: as('gm', { reactionUseful: true }), log: [], error: null }));
     renderOpen(<TableScreen />);
-    pickCombo(screen.getByLabelText('Строгость платы'), 'strict');
+    openSettings('Правила');
+    pickCombo(screen.getByLabelText('Не хватает платы'), 'strict');
     expect(sent.at(-1)).toEqual({ roomId: 'к', rules: { reactionUseful: true, payment: 'strict' } });
     cleanup();
-    useRoom.setState(state => ({ ...state, room: as('gm', { payment: 'trust' }), log: [], error: null }));
+    useRoom.setState(state => ({ ...state, room: as('gm', { payment: 'trust' }), log: [], error: null, aheadRules: null }));
     renderOpen(<TableScreen />);
-    pickCombo(screen.getByLabelText('Строгость платы'), '');
+    openSettings('Правила');
+    pickCombo(screen.getByLabelText('Не хватает платы'), 'ask');
     expect(sent.at(-1)).toEqual({ roomId: 'к', rules: {} });
   });
 
   it('игроку блока нет', () => {
     useRoom.setState(state => ({ ...state, room: as('player'), log: [], error: null }));
     renderOpen(<TableScreen />);
-    expect(screen.queryByText('Правила стола')).toBeNull();
+    openSettings();
+    for (const tab of screen.getAllByRole('tab')) {
+      fireEvent.click(tab);
+      expect(screen.queryByText('Правила стола')).toBeNull();
+    }
   });
 
 });
@@ -718,6 +779,28 @@ describe('стол: вопрос без предпросмотра', () => {
     renderOpen(<TableScreen />);
     const card = screen.getByText('По тебе попали. Щит?').closest('.card') as HTMLElement;
     expect(card.querySelectorAll('.faint')).toHaveLength(0);
+    expect(card.querySelector('.prompt__preview')).toBeNull();
     expect(screen.getByText('Щит')).toBeTruthy();
+  });
+});
+
+describe('лист на столе', () => {
+  beforeEach(() => {
+    useSession.setState(state => ({ ...state, userId: 'u' }));
+    useRoom.setState(state => ({ ...state, room: room(null), log: [], error: null }));
+  });
+  afterEach(() => { cleanup(); });
+
+  it('ведущему лист выбранной фишки открывается панелью, не уходя со стола', () => {
+    renderOpen(<MemoryRouter><TableScreen /></MemoryRouter>);
+    expect(screen.queryByRole('button', { name: 'Лист' })).toBeNull();
+    fireEvent.click(screen.getAllByText('Арвен')[0]!.closest('button')!);
+    fireEvent.click(screen.getByRole('button', { name: 'Лист' }));
+    expect(screen.getByRole('dialog', { name: 'Арвен' })).toBeTruthy();
+    expect(screen.getByText('стол остаётся виден')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Открыть целиком' }));
+    expect(useRoom.getState().mySheetId).toBe('а');
+    fireEvent.click(screen.getByRole('button', { name: 'Закрыть лист' }));
+    expect(screen.queryByRole('dialog', { name: 'Арвен' })).toBeNull();
   });
 });

@@ -10,7 +10,7 @@ import { propsOf, keyOf } from '../model/owned.ts';
 import { entryByKey } from '../model/item-ref.ts';
 import type { Inputs } from '../model/asks.ts';
 import { EngineError, ActRefused, Declined, NO_SHEET, isRuleError } from '../engine/errors.ts';
-import { render, renderLines } from './render.ts';
+import { render, renderLines, renderCards } from './render.ts';
 import { External, Pause, emptyJournal } from './external.ts';
 import { Path } from './path.ts';
 import { Run, newSink, reportOf } from './run.ts';
@@ -22,7 +22,7 @@ import { cutWords } from './limits.ts';
 import type { Journal, Mode, Question, TableRules } from './external.ts';
 import type { Frame, Delivery, Delivered, Claims, Lazy } from './run.ts';
 import type { Bound } from '../engine/refs.ts';
-import type { Entry } from './log.ts';
+import type { Entry, Card } from './log.ts';
 import type { RollResult } from './dice.ts';
 import type { StepData } from './steps.ts';
 import type { Clock } from '../engine/clock.ts';
@@ -32,6 +32,8 @@ import { TARGETS_SEED } from '../model/references.ts';
 import { basedOn } from '../model/inherit.ts';
 import { tr } from '../words/tongue.ts';
 import { inSystemTongue } from '../model/localize.ts';
+import { HOOK_WORDS } from '../events/lifecycle.ts';
+import type { Turn } from '../events/lifecycle.ts';
 
 export { tableOf };
 
@@ -58,14 +60,16 @@ export interface ActWorld {
 }
 
 export type ActOutcome =
-  | { kind: 'done'; sheets: Sheet[]; log: string[]; lines: (string[] | null)[]; entries: Entry[]; journal: Journal; fresh: number[] }
-  | { kind: 'paused'; sheets: Sheet[]; log: string[]; lines: (string[] | null)[]; entries: Entry[]; journal: Journal; fresh: number[]; question: Question };
+  | { kind: 'done'; sheets: Sheet[]; log: string[]; lines: (string[] | null)[]; cards: (Card | null)[]; entries: Entry[]; journal: Journal; fresh: number[] }
+  | { kind: 'paused'; sheets: Sheet[]; log: string[]; lines: (string[] | null)[]; cards: (Card | null)[]; entries: Entry[]; journal: Journal; fresh: number[]; question: Question };
 
 export function act(world: ActWorld, intent: ActIntent): ActOutcome {
   return inSystemTongue(world.system, () => actIn(world, intent));
 }
 
-export interface Staged { holderId: string; effectId: string; handler: number; heard: Record<string, unknown> }
+export type Staged =
+  | { holderId: string; effectId: string; handler: number; heard: Record<string, unknown> }
+  | { holderId: string; effectId: string; hook: Turn; args?: NonNullable<WornEffect['args']> };
 
 export function stage(world: ActWorld, staged: Staged): ActOutcome {
   return inSystemTongue(world.system, () => actIn(world, null, staged));
@@ -84,16 +88,16 @@ function actIn(world: ActWorld, intent: ActIntent | null, staged?: Staged): ActO
     else if (intent) runAct(run, intent, root);
     run.settle(world.sheets, root);
     const log = [...state.log];
-    return { kind: 'done', sheets: [...state.sheets], log: render(log, system, state.sheets, compendium), lines: renderLines(log, system, state.sheets, compendium), entries: log, journal: ext.settled(), fresh: ext.fresh };
+    return { kind: 'done', sheets: [...state.sheets], log: render(log, system, state.sheets, compendium), lines: renderLines(log, system, state.sheets, compendium), cards: renderCards(log, system, state.sheets, compendium), entries: log, journal: ext.settled(), fresh: ext.fresh };
   } catch (err) {
     if (err instanceof Declined) {
       const log = [...state.log];
-      return { kind: 'done', sheets: [...world.sheets], log: render(log, system, world.sheets, compendium), lines: renderLines(log, system, world.sheets, compendium), entries: log, journal: ext.settled(), fresh: ext.fresh };
+      return { kind: 'done', sheets: [...world.sheets], log: render(log, system, world.sheets, compendium), lines: renderLines(log, system, world.sheets, compendium), cards: renderCards(log, system, world.sheets, compendium), entries: log, journal: ext.settled(), fresh: ext.fresh };
     }
     if (!(err instanceof Pause)) throw err;
     const log = [...state.log];
     return {
-      kind: 'paused', sheets: [...state.sheets], log: render(log, system, state.sheets, compendium), lines: renderLines(log, system, state.sheets, compendium), entries: log,
+      kind: 'paused', sheets: [...state.sheets], log: render(log, system, state.sheets, compendium), lines: renderLines(log, system, state.sheets, compendium), cards: renderCards(log, system, state.sheets, compendium), entries: log,
       journal: ext.snapshot(), fresh: ext.fresh, question: err.question,
     };
   }
@@ -136,6 +140,13 @@ function runStaged(run: Run, staged: Staged, root: Path): void {
   const holder = run.sheet(staged.holderId);
   if (!holder) throw new EngineError(tr`в комнате нет листа «${staged.holderId}»`, NO_SHEET);
   const effect = requireEffect(run.world.system, staged.effectId, tr`проба`);
+  if ('hook' in staged) {
+    if (!effect[staged.hook]?.length) throw new EngineError(tr`пробный прогон: у «${effect.label ?? staged.effectId}» нет шагов «${HOOK_WORDS[staged.hook]}» — прогонять нечего`);
+    const rest = (holder.effects ?? []).filter(entry => entry.effectId !== staged.effectId);
+    const entry: WornEffect = { effectId: staged.effectId, ...(staged.args && Object.keys(staged.args).length ? { args: staged.args } : {}) };
+    run.state.put({ ...holder, effects: staged.hook === 'attach' ? [...rest, entry] : rest });
+    return;
+  }
   const sub = run.subs(holder).find(one => one.effectId === staged.effectId && one.handler === effect.on?.[staged.handler]);
   if (!sub) throw new EngineError(tr`у «${holder.name}» сейчас не висит «${effect.label ?? staged.effectId}»`);
   run.pressed(sub, root, effect.label ?? staged.effectId, false, staged.heard);
@@ -183,7 +194,7 @@ export function runAct(run: Run, intent: ActIntent, root: Path, upTo?: 'cost' | 
     if (stray) throw new EngineError(tr`«${action.label}»: лишнее значение «${stray}» — действие о нём не спрашивает`);
   }
   const args = (action.binding.args || {}) as Record<string, unknown>;
-  const entry = entryByKey(actorSheet, action.record.id, action.inst);
+  const entry = entryByKey(system, actorSheet, action.record.id, action.inst);
   const props = propsOf(action.record, system, entry);
   const item = entry ? { sheet: actor, key: keyOf(entry), record: action.record.id } : undefined;
   const paramDefs = effect.params ?? [];

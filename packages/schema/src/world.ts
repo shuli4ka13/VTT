@@ -26,7 +26,7 @@ export const fieldOption = z.object({
   label: z.string().min(1),
 });
 
-export const controlKind = z.enum(['signed', 'big', 'stepper', 'slider', 'pips', 'charges', 'bar', 'toggle', 'ring', 'choice', 'chips', 'die']);
+export const controlKind = z.enum(['signed', 'big', 'stepper', 'slider', 'pips', 'charges', 'bar', 'toggle', 'ring', 'choice', 'chips', 'die', 'animated']);
 
 export const control = z.object({
   i18n,
@@ -37,6 +37,8 @@ export const control = z.object({
   no: z.string().min(1).optional(),
   minus: z.string().min(1).optional(),
   plus: z.string().min(1).optional(),
+  icons: z.string().min(1).optional(),
+  anim: z.string().min(1).optional(),
 }).strict();
 
 export const rollDegree = z.object({ label: z.string().min(1), if: formula }).strict();
@@ -149,6 +151,10 @@ export const column = columnValue.extend({
   optional: z.boolean().optional(),
   stages: z.array(stage).optional(),
   bound: z.enum(['from', 'to']).optional(),
+  setting: z.boolean().optional(),
+  widget: z.object({ at: z.enum(['top', 'side']).optional(), view: control.optional() }).strict().optional(),
+  grows: z.object({ level: z.string().min(1) }).strict().optional(),
+  grown: z.literal(true).optional(),
   sees: z.enum(['owner', 'gm', 'none']).optional(),
   edits: z.enum(['gm', 'none']).optional(),
 }).strict();
@@ -159,6 +165,8 @@ export const sheetPart = z.object({
   rows: z.array(z.string().min(1)).optional(),
   by: z.string().min(1).optional(),
   views: z.record(z.string(), control).optional(),
+  minor: z.array(z.string().min(1)).optional(),
+  pin: z.array(z.string().min(1)).optional(),
 }).strict();
 
 export const sheetList = z.enum(['hanging', 'things', 'actions']);
@@ -176,6 +184,8 @@ export const sheetBlock = z.object({
   list: sheetList.optional(),
   kinds: z.array(z.string().min(1)).optional(),
   per: z.number().int().min(1).max(12).optional(),
+  phone: z.enum(['fold', 'hide']).optional(),
+  bare: z.literal(true).optional(),
   parts: z.array(sheetPart),
 }).strict();
 
@@ -202,6 +212,22 @@ export const tableRow = z.object({
 
   cells: z.record(z.string(), cellValue).optional(),
   view: z.record(z.string(), cellView).optional(),
+  grow: z.array(z.object({
+    at: z.number().int().min(1),
+    gives: z.array(z.union([
+      z.object({ effect: z.string().min(1) }).strict(),
+      z.object({ record: z.string().min(1) }).strict(),
+      z.object({ field: z.string().min(1) }).strict(),
+    ])).optional(),
+    picks: z.array(z.object({
+      i18n,
+      key: z.string().regex(/^[a-z][a-z0-9_]*$/u),
+      label: z.string().min(1),
+      count: z.number().int().min(1).optional(),
+      from: z.string().min(1).optional(),
+      only: z.array(z.string().min(1)).min(1).optional(),
+    }).strict()).optional(),
+  }).strict()).optional(),
 }).strict();
 
 export const tableKey = z.enum(['word', 'number', 'range']);
@@ -459,9 +485,43 @@ export const sheetKind = z.object({
   label: z.string().optional(),
   icon: z.string().optional(),
   hint: z.string().optional(),
+  makes: z.enum(['gm', 'all']).optional(),
   blocks: z.array(z.string().min(1)).optional(),
   grants: z.array(z.string().min(1)).optional(),
   modifiers: z.array(valueModifier).optional(),
+}).strict();
+
+export const piecePart = z.object({
+  kind: z.enum(['field', 'group', 'block', 'effect', 'table', 'tableForm', 'constant', 'rollEdit', 'recordKind', 'record', 'roll', 'tag']),
+  key: z.string().min(1),
+}).strict();
+
+export const systemPiece = z.object({
+  id: z.string().min(1),
+  version: z.number().int().min(1),
+  off: z.literal(true).optional(),
+  parts: z.array(piecePart),
+  given: z.array(z.object({ effect: z.string().min(1), sheet: z.string().min(1).optional() }).strict()).optional(),
+}).strict();
+
+export const healthWay = z.enum(['number', 'bar', 'words', 'dot']);
+
+const healthWays = z.array(healthWay).max(4).refine(list => new Set(list).size === list.length);
+
+export const tableRules = z.object({
+  reactionRolls: z.boolean().optional(),
+  reactionUseful: z.boolean().optional(),
+  payment: z.enum(['ask', 'trust', 'strict']).optional(),
+  states: z.enum(['gm', 'self', 'any']).optional(),
+  secret: z.boolean().optional(),
+  health: z.object({ foe: healthWays.optional(), npc: healthWays.optional(), ally: healthWays.optional() }).strict().optional(),
+  looks: z.record(z.string().min(1), z.string().min(1).max(64).nullable()).optional(),
+}).strict();
+
+export const moduleUse = z.object({
+  id: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*\/[a-z0-9]+(?:-[a-z0-9]+)*$/u),
+  version: z.string().regex(/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/u),
+  values: z.record(z.string(), z.union([z.number(), z.boolean(), z.string()])).optional(),
 }).strict();
 
 export const system = z.object({
@@ -497,6 +557,12 @@ export const system = z.object({
     max: z.string().min(1),
     steps: z.object({ table: z.string().min(1), from: z.string(), state: z.string().min(1).optional() }).strict().optional(),
   }).strict().optional(),
+  tableRules: tableRules.optional(),
+  perTurn: z.object({
+    table: z.string().min(1),
+    left: z.string().min(1),
+    rows: z.array(z.string().min(1)).min(1),
+  }).strict().optional(),
   limits: z.object({
     handlerDepth: z.number().int().positive().optional(),
     budget: z.number().int().positive().optional(),
@@ -506,6 +572,8 @@ export const system = z.object({
   }).strict().optional(),
 
   library: z.array(z.lazy(() => compendiumRecord)).optional(),
+  pieces: z.array(systemPiece).optional(),
+  modules: z.array(moduleUse).optional(),
 }).strict().superRefine((one, ctx) => {
   for (const key of Object.keys(one.tableForms ?? {})) {
     if (one.tables?.[key]) ctx.addIssue({ code: 'custom', path: ['tableForms', key], message: `ключ «${key}» уже занят таблицей — у таблиц и наборов таблиц одно пространство ключей` });
@@ -519,6 +587,7 @@ export const wornEffect = z.object({
   inst: z.string().min(1).optional(),
   usesLeft: z.number().int().optional(),
   turnsLeft: z.number().int().optional(),
+  ends: z.enum(['turn-end', 'turn-start']).optional(),
   until: z.number().int().optional(),
   atSec: z.number().optional(),
   combat: z.boolean().optional(),
@@ -532,7 +601,26 @@ export const owned = z.object({
   id: z.string().min(1).optional(),
   in: z.string().min(1).optional(),
   off: z.boolean().optional(),
+  pick: z.string().min(1).optional(),
   values: z.record(z.string(), storedValue).optional(),
+}).strict();
+
+export const pictureLink = z.string().max(2048).regex(/^https?:\/\/\S+$/u);
+
+export const sheetLook = z.object({
+  id: z.string().min(1).max(64).regex(/^[a-z][a-z0-9_]*$/u),
+  label: z.string().min(1).max(64),
+  token: pictureLink.optional(),
+  art: pictureLink.optional(),
+}).strict().refine(look => look.token !== undefined || look.art !== undefined);
+
+export const archived = z.object({
+  tag: z.string().min(1),
+  label: z.string().min(1),
+  value: storedValue,
+  why: z.enum(['removed', 'retyped', 'computed', 'effect']),
+  from: z.number().int().positive().optional(),
+  sees: z.enum(['owner', 'gm', 'none']).optional(),
 }).strict();
 
 export const sheet = z.object({
@@ -545,7 +633,9 @@ export const sheet = z.object({
 
   has: z.array(owned),
   effects: z.array(wornEffect),
-  quiet: z.array(z.string().min(1)).optional(),
+  looks: z.array(sheetLook).max(24).optional(),
+  look: z.string().min(1).optional(),
+  archive: z.array(archived).optional(),
 }).strict();
 
 export const compendiumRecord = z.object({
@@ -561,10 +651,14 @@ export const compendiumRecord = z.object({
   bindings: z.array(binding).optional(),
 
   grants: z.array(itemGrant).optional(),
+
+  effects: z.record(z.string(), effect).optional(),
 }).strict();
 
 export const compendium = z.object({
   records: z.array(compendiumRecord).optional(),
+  effects: z.record(z.string(), effect).optional(),
+  tags: z.record(z.string(), tagContract).optional(),
 }).strict();
 
 export const world = z.object({
@@ -607,7 +701,10 @@ export type Param = z.infer<typeof param>;
 export type Step = z.infer<typeof step>;
 export type Ask = z.infer<typeof ask>;
 export type Control = z.infer<typeof control>;
+export type ModuleUse = z.infer<typeof moduleUse>;
 export type SheetBlock = z.infer<typeof sheetBlock>;
+export type SheetLook = z.infer<typeof sheetLook>;
+export type Archived = z.infer<typeof archived>;
 export type SheetPart = z.infer<typeof sheetPart>;
 export type SheetPage = z.infer<typeof sheetPage>;
 export type SheetList = z.infer<typeof sheetList>;

@@ -5,7 +5,7 @@ import { t } from '../../i18n/author.ts';
 
 export { isThrow };
 
-export type CardKind = 'check' | 'change' | 'roll' | 'number' | 'table' | 'ask' | 'split' | 'seen' | 'flow' | 'stop' | 'unknown';
+export type CardKind = 'check' | 'change' | 'roll' | 'number' | 'table' | 'ask' | 'show' | 'split' | 'seen' | 'flow' | 'stop' | 'unknown';
 
 export interface CardGroup {
   kind: CardKind;
@@ -19,7 +19,7 @@ export interface CardGroup {
 
 const KIND_OF: Record<string, CardKind> = {
   check: 'check', apply: 'change', status: 'change', emit: 'change',
-  roll: 'number', table: 'table', ask: 'ask', each: 'split',
+  roll: 'number', table: 'table', ask: 'ask', show: 'show', each: 'split',
   'roll-add': 'seen', 'roll-reroll': 'seen', 'roll-plus': 'seen', 'roll-bump': 'seen',
   branch: 'flow', orElse: 'flow', end: 'flow', stop: 'stop',
 };
@@ -120,6 +120,8 @@ function neighbour(steps: Step[], atoms: Atom[], here: Atom, delta: -1 | 1, whol
   const at = atoms.findIndex(atom => atom[0] === here[0]);
   const next = atoms[at + delta];
   if (!next || !whole) return next ?? null;
+  const edge = flowOf(steps[next[0]]!.type);
+  if (edge === 'alt' || (delta === 1 && edge === 'close') || (delta === -1 && edge === 'open')) return null;
   if (delta === -1 && flowOf(steps[next[0]]!.type) === 'close') {
     let depth = 0;
     for (let i = next[0]; i >= 0; i--) {

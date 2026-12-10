@@ -1,8 +1,8 @@
 import { rolesOf } from './effects/roles.ts';
 import type { SheetNames } from '../../ui/formula-chips.tsx';
-import type { System, Effect, SlotRef, Param } from '@vtt/schema';
-import { givesOf, stepModule, loopsAt, calledOf, amountParamOf, hasField, stepSaid, NAMES, withoutYesNo, ownColumnsOf } from '@vtt/engine';
-import type { Graded, RecordKind, NameAt } from '@vtt/engine';
+import type { System, Effect, SlotRef, Param, Step } from '@vtt/schema';
+import { resultsOf, stepModule, loopsAt, calledOf, amountParamOf, hasField, stepSaid, NAMES, withoutYesNo, ownColumnsOf } from '@vtt/engine';
+import type { RecordKind, NameAt } from '@vtt/engine';
 import { columnPaths } from '../../ui/formula.tsx';
 import { STEP } from '../../words.ts';
 import { withTables, withPicks } from '../../ui/formula-words.ts';
@@ -10,30 +10,18 @@ import { t } from '../../i18n/author.ts';
 
 export interface StepOutput { path: string; label: string; kind?: string; no?: string }
 
-export interface EarlierStep { id: string; label?: string; type: string; title?: string; table?: string; splits?: boolean; fielded?: boolean | Graded; dice?: boolean; outputs?: StepOutput[] }
+export interface EarlierStep { id: string; label?: string; type: string; title?: string; table?: string; splits?: boolean; dice?: boolean; outputs?: StepOutput[]; given?: StepOutput[] }
 
 const throwsDice = (step: unknown): boolean => {
   try { return stepModule((step as { type: string }).type).dice?.(step as never) === true; } catch { return false; }
 };
 
-export const fieldedOf = (system: System, params: readonly Param[], step: unknown): { fielded?: boolean | Graded; dice?: boolean } => ({
-  ...((step as { field?: unknown }).field ? { fielded: givesOf(system, params, step as never) ?? true } : {}),
-  ...(throwsDice(step) ? { dice: true } : {}),
-});
+export const factsOf = (system: System, params: readonly Param[], step: unknown, steps: readonly unknown[]): { dice?: boolean; given?: StepOutput[] } => {
+  const given = resultsOf(system, params, step as Step, steps as readonly Step[]).map(one => ({ path: one.path, label: one.label, ...(one.kind ? { kind: one.kind } : {}) }));
+  return { ...(throwsDice(step) ? { dice: true } : {}), ...(given.length ? { given } : {}) };
+};
 
-const GRADED_PATHS: Record<string, keyof Graded> = { '.success': 'success', '.margin': 'margin', '.degree': 'degree' };
-
-function outputsOf(type: string, fielded: boolean | Graded = false): StepOutput[] {
-  try {
-    return ((stepModule(type).outputs ?? []) as (StepOutput & { onlyWith?: string })[])
-      .filter(output => !output.onlyWith || (output.onlyWith === 'field' && Boolean(fielded)))
-      .filter(output => !output.onlyWith || typeof fielded !== 'object' || !GRADED_PATHS[output.path] || fielded[GRADED_PATHS[output.path]!]);
-  } catch {
-    return [];
-  }
-}
-
-const outputsAt = (step: EarlierStep): StepOutput[] => [...(step.outputs ?? []), ...outputsOf(step.type, step.fielded)];
+const outputsAt = (step: EarlierStep): StepOutput[] => [...(step.outputs ?? []), ...(step.given ?? [])];
 
 export const formulaName = (step: EarlierStep): string => (loopsAt(step) ? step.title || step.id : step.id ? stepSaid(step) : step.title || STEP.one);
 

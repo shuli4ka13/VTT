@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import type { System } from '@vtt/schema';
 import { LANG_WORDS, langsOf, setLangs, dropLang, translatable, translate, untranslated } from '@vtt/engine';
 import type { TextEntry } from '@vtt/engine';
-import { Card, CardHead, Field, Fold, Select, Button, DangerButton, LabelInput, Segmented } from '../../../ui/primitives.tsx';
+import { Card, CardHead, SettingRow, Fold, Select, Button, DangerButton, LabelInput, Segmented } from '../../../ui/primitives.tsx';
 import { RowsTable } from '../../../ui/layout.tsx';
 import type { WorldState } from '../../../store/world.ts';
 import { langName, useT } from '../../../i18n/author.ts';
@@ -89,13 +89,13 @@ export function LangsSection({ system, editSystem }: { system: System; editSyste
             />
           ) : null}
         />
-        <Field label={t('langs.mainField')}>
+        <SettingRow label={t('langs.mainField')}>
           <Select
             value={main ?? ''} label={t('langs.mainLabel')}
             options={mainOptions.map(code => [code, langName(code)] as const)}
             onChange={code => editSystem(draft => setLangs(draft, [code, ...langsOf(draft).slice(1)]))}
           />
-        </Field>
+        </SettingRow>
         {added.length ? (
           <RowsTable
             columns={[{ head: t('langs.headLang'), width: '1fr' }, { head: t('langs.headTranslation'), width: '1fr', minor: true }, { head: '', width: 'auto' }]}

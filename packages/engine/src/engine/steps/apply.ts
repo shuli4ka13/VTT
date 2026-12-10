@@ -9,6 +9,7 @@ import type { Pass } from '../calc.ts';
 import type { StoredValue } from '../../model/types.ts';
 import type { StepData, StepContext, StepModule } from './index.ts';
 import { STEP_WORDS, type StepWords } from '../../words/steps.ts';
+import { veiled } from '../../words/veil.ts';
 import { tr } from '../../words/tongue.ts';
 
 export const type = 'apply';
@@ -38,7 +39,9 @@ export function lint(step: StepData) {
 
 export function traceLine(t: any, h: any) {
   const sign = t.direction === 'add' ? '+' : t.direction === 'subtract' ? '−' : '=';
-  return tr`применено: ${h.labelOf(t.target)} ${t.from} → ${t.to} (${sign}${t.amount})`;
+  const label = h.labelOf(t.target);
+  return veiled(String(t.sheet ?? ''), String(t.target), tr`применено: ${label} ${t.from} → ${t.to} (${sign}${t.amount})`,
+    t.direction === 'add' || t.direction === 'subtract' ? tr`применено: ${label} ${sign}${t.amount}` : tr`применено: ${label}`);
 }
 
 const who = (ctx: StepContext): string => ctx.owner || tr`правило`;

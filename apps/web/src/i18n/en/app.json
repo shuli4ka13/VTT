@@ -8,9 +8,13 @@
   "switchRole": "switch role",
   "nav": {
     "sheet": "Character",
-    "table": "Table"
+    "table": "Table",
+    "systems": "Systems",
+    "workshop": "Module workshop",
+    "catalog": "Module catalog"
   },
   "closed": "The game master removed this table",
+  "offline": "No connection — nothing was sent",
   "guest": "Guest",
   "net": {
     "offline": "the server is not responding — your changes stay in this window; wait and try again",

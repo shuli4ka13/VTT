@@ -14,18 +14,20 @@ import { keysOf } from '../core/subs.ts';
 import { tagSaid } from '../engine/roll-tags.ts';
 import { anyRowSays } from '../engine/tables.ts';
 import { walkSheet } from './paths.ts';
-import { flattenSystem } from './inherit.ts';
+import { withBook } from './book-view.ts';
 import { launchOf, DURATIONS, type LaunchKind } from './effect-kinds.ts';
 import { ROLL_CALL } from '../words/calls.ts';
 import { NAMES, nameLabel } from '../words/names.ts';
 import { ANY_ACTION, PHASES, type Phase } from '../events/happenings.ts';
-import { SUN_STAGES, sunAfter, sunAsked, sunAttach, sunButton, sunDecides, sunDetach, sunEach, sunElse, sunIf, sunOf as fieldOn, sunPhase } from '../words/sun.ts';
+import { SUN_STAGES, sunAfter, sunAsked, sunButton, sunDecides, sunEach, sunElse, sunIf, sunOf as fieldOn, sunPhase } from '../words/sun.ts';
+import { HOOK_WORDS } from '../events/lifecycle.ts';
+import type { Turn } from '../events/lifecycle.ts';
 
 export type SunKind = 'step' | 'heard' | 'input' | 'field' | 'result' | 'value' | 'call' | 'cost' | 'state' | 'tag' | 'seam' | 'ask' | 'stop' | 'aside';
 
 export type SunStage = 'cost' | 'target' | 'roll' | 'check' | 'amount' | 'deliver' | 'then' | 'when' | 'onlyIf' | 'decides' | 'does' | 'while' | 'lasts';
 
-export type SunPart = 'cost' | 'steps' | 'attach' | 'detach' | 'handler' | 'handler-cost' | 'handler-if' | 'handler-on' | 'handler-confirm' | 'modifiers' | 'duration';
+export type SunPart = 'cost' | 'steps' | 'attach' | 'detach' | 'attach-on' | 'detach-on' | 'handler' | 'handler-cost' | 'handler-if' | 'handler-on' | 'handler-confirm' | 'modifiers' | 'duration';
 
 export interface SunSpan { part: SunPart; handler?: number; from: number; to: number }
 
@@ -393,7 +395,7 @@ function meddleAt(ctx: Ctx, step: Step): Meddle | null {
 }
 
 export function rollMeddle(raw: System, effectId: string, place: Place, compendium?: Compendium): Meddle | null {
-  const system = flattenSystem(raw, true);
+  const system = withBook(raw, compendium, true).system;
   const effect = system.effects?.[effectId];
   if (!effect) return null;
   const steps = place.part === 'steps' || place.part === 'cost' || place.part === 'attach' || place.part === 'detach' ? effect[place.part]
@@ -642,9 +644,13 @@ function passiveRays(ctx: Ctx): SunRay[] {
   const effect = ctx.effect;
   const out: SunRay[] = (effect.on ?? []).flatMap((handler, index) => handlerRays(ctx, handler, index));
   for (const part of ['attach', 'detach'] as const) {
-    const rays = chainRays(ctx, { part, steps: effect[part] ?? [], prefix: `${part}:` }, 'does', null).rays;
-    rays.forEach((ray, nth) => { if (!nth && ray.kind === 'step' && !ray.condition) ray.label = `${part === 'attach' ? sunAttach() : sunDetach()}: ${ray.label}`; });
-    out.push(...rays);
+    const own = effect[part];
+    if (own === undefined) continue;
+    out.push({
+      key: `${part}:when`, number: 0, stage: 'when', kind: 'heard', label: HOOK_WORDS[part],
+      span: { part: `${part}-on`, from: 0, to: 0 }, repeat: false, under: null, group: null, bubbles: [],
+    });
+    out.push(...chainRays(ctx, { part, steps: own, prefix: `${part}:` }, 'does', null).rays);
   }
   const mods = effect.modifiers ?? [];
   if (mods.length) {
@@ -726,7 +732,7 @@ function seamsIn(ctx: Ctx, frame: Frame): Seam[] {
 }
 
 const ctxOf = (raw: System, effectId: string, compendium?: Compendium): Ctx | null => {
-  const system = flattenSystem(raw, true);
+  const system = withBook(raw, compendium, true).system;
   const effect = system.effects?.[effectId];
   return effect ? { system, id: effectId, effect, ...(compendium ? { compendium } : {}) } : null;
 };
@@ -790,23 +796,25 @@ export interface Lit { rays: string[]; skipped: string[]; stopped: string | null
 
 interface RanReport { kind: string; effect: string; trace: Record<string, unknown>[]; stopped: { step?: unknown } | null; reactions?: RanReport[] }
 
-export function litOf(sun: Sun, effect: Effect, reports: readonly RanReport[], handler?: number): Lit {
+export function litOf(sun: Sun, effect: Effect, reports: readonly RanReport[], at?: number | Turn): Lit {
+  const hook = typeof at === 'string' ? at : undefined;
+  const handler = typeof at === 'number' ? at : undefined;
   const rays = new Set<string>();
   const skipped = new Set<string>();
   const seams = new Set<string>();
   let stopped: string | null = null;
   const hooks = new Set(sun.seams.map(seam => seam.by));
   const staged = handler !== undefined;
-  const steps = staged ? effect.on?.[handler]?.steps ?? [] : effect.steps ?? [];
-  const part: SunPart = staged ? 'handler' : 'steps';
+  const steps = hook ? effect[hook] ?? [] : staged ? effect.on?.[handler]?.steps ?? [] : effect.steps ?? [];
+  const part: SunPart = hook ?? (staged ? 'handler' : 'steps');
   const rayAt = (name: unknown): string | null => {
     const index = typeof name === 'number' ? name : steps.findIndex(step => step.id === name);
     if (index < 0) return null;
     return sun.rays.find(ray => ray.span?.part === part && (!staged || ray.span.handler === handler) && ray.span.from <= index && index <= ray.span.to)?.key ?? null;
   };
-  const costKey = sun.rays.find(ray => ray.stage === 'cost' && (staged ? ray.group === handler : ray.group === null))?.key;
+  const costKey = hook ? undefined : sun.rays.find(ray => ray.stage === 'cost' && (staged ? ray.group === handler : ray.group === null))?.key;
   const own = reports.filter(report => report.effect === sun.effect);
-  const bodies = new Set(staged ? own.slice(-1) : own);
+  const bodies = new Set(hook ? own.slice(0, 1) : staged ? own.slice(-1) : own);
   if (costKey && (staged ? own.length > 1 : own.length > 0)) rays.add(costKey);
   const walk = (report: RanReport, top: boolean): void => {
     if (report.effect !== sun.effect) {
@@ -830,6 +838,7 @@ export function litOf(sun: Sun, effect: Effect, reports: readonly RanReport[], h
     }
   }
   const byKey = new Map(sun.rays.map(ray => [ray.key, ray] as const));
+  if (hook && own.length && byKey.has(`${hook}:when`)) rays.add(`${hook}:when`);
   for (const key of [...rays, ...skipped]) {
     for (let up = byKey.get(key)?.under ?? null; up; up = byKey.get(up)?.under ?? null) rays.add(up);
   }

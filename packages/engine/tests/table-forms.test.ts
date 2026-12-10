@@ -2,7 +2,9 @@ import { describe, it, expect } from 'vitest';
 import { perform } from '../src/core/perform.ts';
 import { lintSystem, errorsOf } from '../src/model/lint.ts';
 import { columnsOf, keyOf, isRange } from '../src/model/tables.ts';
-import { formOfRef, makeForm, moveIntoForm, formFit, takeOutOfForm, renameFormColumn, addFormTable, dropForm } from '../src/model/table-forms.ts';
+import { formOfRef, makeForm, moveIntoForm, formFit, takeOutOfForm, renameFormColumn, renameColumnReadsInBook, addFormTable, dropForm, isPlainRows } from '../src/model/table-forms.ts';
+import { SAMPLE_WORLDS } from '../src/model/systems.ts';
+import { flattenSystem } from '../src/model/inherit.ts';
 import { namesAt } from '../src/model/names-at.ts';
 import { bringIn } from '../src/model/bring.ts';
 import type { System, Sheet, Compendium } from '../src/model/types.ts';
@@ -183,9 +185,80 @@ describe('«Проблемы» набора таблиц', () => {
     system.tables!.vid_oruzhiya!.columns![0]!.from = 'net_takogo';
     expect(texts(system).filter(text => text === 'error: набора таблиц «net_takogo» в системе нет').length).toBeGreaterThan(0);
   });
+
+  it('колонка набора, которая выбирает таблицу из набора, которого нет, — ошибка', () => {
+    const system = lesha(true);
+    system.tableForms!.slozhnost_po_distancii!.columns.push({ key: 'dalshe', label: 'Дальше', kind: 'table', from: 'ushel' } as never);
+    expect(texts(system).filter(text => text === 'error: набора таблиц «ushel» в системе нет').length).toBeGreaterThan(0);
+  });
+});
+
+describe('переименование колонок набора на образцах', () => {
+  for (const world of SAMPLE_WORLDS) {
+    it(`${world.system.name}: каждая справочная таблица уходит в набор, её колонки получают новые ключи — «Проблемы» те же`, () => {
+      const before = errorsOf(lintSystem(flattenSystem(world.system), world.compendium)).map(problem => problem.text);
+      for (const [id, table] of Object.entries(world.system.tables ?? {})) {
+        if (!isPlainRows(table) || table.form || table.otherwise !== undefined || !(table.columns ?? []).length) continue;
+        const system = structuredClone(world.system) as System;
+        const records = structuredClone(world.compendium) as Compendium;
+        expect(makeForm(system, id, 'probe_form', 'Проба'), id).toBe(true);
+        for (const column of table.columns ?? []) {
+          renameColumnReadsInBook(system, records, { form: 'probe_form' }, new Map([[column.key, `x_${column.key}`]]));
+          expect(renameFormColumn(system, 'probe_form', column.key, `x_${column.key}`), `${id}.${column.key}`).toBe(true);
+        }
+        expect(errorsOf(lintSystem(flattenSystem(system), records)).map(problem => problem.text), id).toEqual(before);
+      }
+    }, 120_000);
+  }
 });
 
 describe('набор собирается из таблиц: сделать, перенести, вынуть, переименовать колонку', () => {
+  it('перенос в набор с другим ключом колонки переписывает пути: вход, ссылка через колонку, поле листа, неподвижный адрес, «строки»', () => {
+    const system = {
+      id: 'puti', name: 'Пути',
+      tableForms: { progressii: { label: 'Прогрессии', columns: [{ key: 'bonus', label: 'Бонус', kind: 'number' }] } },
+      tables: {
+        list: { shape: 'single', owner: 'sheet', columns: [
+          { key: 'uroven', label: 'Уровень', kind: 'choice', from: 'urovni', default: 'pervyy' },
+          { key: 'master', label: 'Мастерство', kind: 'number', expr: { expr: '@uroven.prof + @urovni.vtoroy.prof' } },
+          { key: 'itog', label: 'Итог', kind: 'number', default: 0 },
+        ] },
+        urovni: { label: 'Уровни', columns: [{ key: 'prof', label: 'бонус', kind: 'number' }], rows: [
+          { value: 'pervyy', label: 'Первый', cells: { prof: 2 } },
+          { value: 'vtoroy', label: 'Второй', cells: { prof: 3 } },
+        ] },
+        navyki: { label: 'Навыки', owner: 'sheet', columns: [{ key: 'stupen', label: 'Ступень', kind: 'choice', from: 'urovni', default: 'pervyy' }], rows: [
+          { value: 'beg', label: 'Бег' },
+        ] },
+        klassy: { label: 'Классы', columns: [{ key: 'put', label: 'Путь', kind: 'choice', from: 'urovni' }, { key: 'prof', label: 'Своё', kind: 'number' }, { key: 'sila', label: 'Сила пути', kind: 'number', expr: { expr: '@row.put.prof + @row.prof' } }], rows: [
+          { value: 'voin', label: 'Воин', cells: { put: 'vtoroy', prof: 7 } },
+        ] },
+      },
+      effects: {
+        schet: {
+          label: 'Счёт', activation: 'manual',
+          params: [
+            { key: 'kto', label: 'Кто', kind: 'sheet' },
+            { key: 'ur', label: 'Уровень', kind: 'choice', from: 'urovni' },
+            { key: 'kl', label: 'Класс', kind: 'choice', from: 'klassy' },
+          ],
+          steps: [
+            { type: 'apply', target: { expr: '@kto.itog' }, direction: 'set', value: { expr: '@ur.prof + @kl.put.prof + @kl.prof + @kto.uroven.prof + count(rows("urovni", "prof"))' } },
+            { type: 'apply', target: { expr: '@kto.itog' }, direction: 'add', value: { expr: '@kto.navyki.[@kl.put.prof].stupen.prof + if(@ur.prof > 1, 1, 0)' } },
+          ],
+        },
+      },
+    } as unknown as System;
+    expect(moveIntoForm(system, 'urovni', 'progressii').ok).toBe(true);
+    expect((system.effects.schet!.steps![0] as { value: { expr: string } }).value.expr)
+      .toBe('@ur.bonus + @kl.put.bonus + @kl.prof + @kto.uroven.bonus + count(rows("urovni", "bonus"))');
+    expect((system.effects.schet!.steps![1] as { value: { expr: string } }).value.expr)
+      .toBe('@kto.navyki.[@kl.put.bonus].stupen.bonus + if(@ur.bonus > 1, 1, 0)');
+    expect(system.tables!.klassy!.columns![2]!.expr).toEqual({ expr: '@row.put.bonus + @row.prof' });
+    expect(system.tables!.list!.columns![1]!.expr).toEqual({ expr: '@uroven.bonus + @urovni.vtoroy.bonus' });
+    expect(errorsOf(lintSystem(system))).toEqual([]);
+  });
+
   it('пистолетная таблица становится набором, лук переносится в него — подписи «значение» и «Значение» сходятся, чтения переписаны', () => {
     const system = lesha(false);
     (system.effects.vystrel!.steps![0] as { value: { expr: string } }).value.expr = 'table("slozhnost_luk", @distanciya, "znachenie")';

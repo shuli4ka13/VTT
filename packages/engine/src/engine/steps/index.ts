@@ -11,6 +11,7 @@ import * as rollAdd from './roll-add.ts';
 import * as rollReroll from './roll-reroll.ts';
 import * as rollPlus from './roll-plus.ts';
 import * as rollBump from './roll-bump.ts';
+import * as show from './show.ts';
 import { branch, orElse, end, stop } from './flow.ts';
 import type { Step, System, Die, StoredValue } from '../../model/types.ts';
 import type { EmittedEvent, NestedRun } from '../rule.ts';
@@ -21,7 +22,7 @@ import type { Faced } from '../../core/against.ts';
 import type { Check, FieldThrow } from '../check.ts';
 import { tr } from '../../words/tongue.ts';
 import type { Unknown } from '../../formula/index.ts';
-import type { Would } from '../../core/log.ts';
+import type { Would, Show } from '../../core/log.ts';
 import { STEP_WORDS } from '../../words/steps.ts';
 import type { StepWords } from '../../words/steps.ts';
 
@@ -41,6 +42,7 @@ export interface StepContext {
   truth(guard: unknown): boolean | Unknown;
   absent(ref: unknown): boolean;
   land(would: Would): void;
+  show(one: Show): void;
   verdict(stepId: string, total: number): boolean | Unknown;
   said(stepId: string): { yes: string; no: string };
   fork(outcomes: readonly { id: string; label: string }[]): string | null;
@@ -151,7 +153,7 @@ export function registerStepType(mod: StepModule): StepModule {
   return entry;
 }
 
-for (const mod of [roll, check, apply, status, emit, table, each, ask, rollAdd, rollReroll, rollPlus, rollBump]) {
+for (const mod of [roll, check, apply, status, emit, table, each, ask, rollAdd, rollReroll, rollPlus, rollBump, show]) {
   registerStepType(mod as unknown as StepModule);
 }
 for (const mod of [branch, orElse, end, stop]) registerStepType(mod);

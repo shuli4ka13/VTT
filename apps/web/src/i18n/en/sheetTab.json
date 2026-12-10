@@ -4,13 +4,7 @@
       "reference": "{{name}} · reference"
     },
     "group": {
-      "here": "in this block",
-      "none": "in no block",
       "elsewhere": "already in “{{name}}”"
-    },
-    "pick": {
-      "shown": "shown",
-      "reorder": " · drag to change the order"
     },
     "parent": {
       "label": "Inside block",
@@ -32,6 +26,7 @@
       "aria": "block width"
     },
     "under": "Under the previous block",
+    "bare": "No title on the sheet",
     "height": {
       "label": "Height",
       "hint": "in screen points; empty — fit the content; you can also drag the bottom edge of the block on the sample",
@@ -49,32 +44,33 @@
       "auto": "as they fit"
     },
     "split": {
-      "label": "Table rows",
       "aria": "table rows"
     },
-    "table": {
-      "label": "Fields from the table",
-      "hint": "“Sheet” — character fields, “Desk” — shared at the table; a reference table becomes separate on each sheet when chosen",
-      "aria": "part table"
-    },
-    "columns": "Columns",
-    "rows": "Rows",
     "by": {
       "label": "Group by",
       "aria": "group by",
       "none": "do not group"
     },
-    "removePart": "Remove this table's fields",
     "ask": {
       "text": "“{{name}}” is a reference table: its values are the same for everyone. To put it on the sheet, they become separate on each sheet — every character gets their own.",
       "yes": "Yes, separate on each sheet",
       "no": "No"
     },
-    "add": {
-      "aria": "add fields from a table",
-      "option": "+ fields from a table…"
+    "remove": "Delete block",
+    "minor": "on phone — on tap",
+    "pin": "stays in view while scrolling",
+    "up": "move up",
+    "down": "move down",
+    "phone": {
+      "label": "On a phone",
+      "hint": "on a narrow screen the block can be folded to its title or hidden",
+      "aria": "block on a phone",
+      "show": "show",
+      "fold": "fold",
+      "hide": "hide"
     },
-    "remove": "Delete block"
+    "minorShort": "on tap",
+    "pinShort": "in view"
   },
   "blockPick": {
     "placeholder": "name the block",
@@ -90,8 +86,9 @@
     "order": "Page order",
     "reorder": "drag to change the order of the tabs",
     "remove": "Delete page",
-    "barTop": "above the tabs: {{name}}",
-    "add": "+ page"
+    "add": "+ Page",
+    "settings": "Set up page “{{name}}”",
+    "chip": "above the tabs · {{name}}"
   },
   "new": {
     "pageFirst": "Main",
@@ -113,21 +110,42 @@
     "service": "service fields"
   },
   "tab": {
-    "lookup": "Ready-made from samples",
     "head": "Sheet",
     "clickTitle": "Click a field on the sheet",
-    "clickHint": "Its column, view and formula will open here.",
+    "clickHint": "Its view, settings and formula will open here.",
     "emptyTitle": "The sheet is empty",
-    "emptyHint": "Take ready-made pieces from “Ready-made from samples” or add a block: in it “+ field” is one value, “+ table” is rows and columns.",
-    "viewSample": "sheet sample",
-    "viewKinds": "blocks and sheet types"
+    "emptyHint": "The sheet is empty. Click “+ block”: “Empty” for your own fields or a table, “From samples” for a ready block of another system.",
+    "settings": "Sheet settings",
+    "rowTitle": "Table row",
+    "columnTitle": "Table column"
   },
   "view": {
     "alsoIn": "The field is also in other blocks: {{blocks}} — each has its own view.",
     "nowhere": "The field is in no block — the view is set in the block.",
     "openTable": "Open the table “{{name}}”",
     "removeTable": "Remove the table from the sheet",
-    "rulesColumn": "Rules: column “{{name}}” →"
+    "rulesField": "Rules: field “{{name}}” →",
+    "rulesColumn": "Rules: column “{{name}}” →",
+    "popTitle": "View of “{{name}}”",
+    "props": "Field properties →",
+    "popAria": "view in the «{{block}}» block",
+    "group": {
+      "number": "Number",
+      "stock": "Pool",
+      "steps": "Steps",
+      "other": "View"
+    },
+    "later": "{{views}} appear once the field has {{what}}.",
+    "needs": "needs: {{what}}",
+    "miniDie": "d6",
+    "looks": "How it looks",
+    "inBlock": "in the block “{{block}}”",
+    "keeps": "What it keeps",
+    "keepsSingle": "a field · each hero has their own",
+    "keepsColumn_one": "a table column — shared by {{count}} row",
+    "keepsColumn_other": "a table column — shared by {{count}} rows",
+    "savedNow": "Saved at once",
+    "done": "Done"
   },
   "row": {
     "title": "Row “{{name}}”",
@@ -154,6 +172,239 @@
   "live": {
     "tip": "A new sheet with default values: this is how the formula looks in numbers without a character.",
     "onNew": "on a new sheet",
-    "depends": "Depends on:"
+    "depends": "Depends on:",
+    "onTried": "with the substituted value",
+    "tryTip": "substitute a value, for checking only",
+    "try": "substitute",
+    "asIs": "as on a new sheet",
+    "yes": "yes",
+    "no": "no",
+    "reset": "reset"
+  },
+  "preview": {
+    "author": "Author",
+    "player": "Player",
+    "gm": "GM",
+    "desktop": "Computer",
+    "phone": "Phone",
+    "frame": "Sheet on a phone screen",
+    "phoneCaption": "the sheet on a phone screen",
+    "who": {
+      "author": "author",
+      "player": "player",
+      "gm": "GM"
+    },
+    "desktopLow": "computer",
+    "phoneLow": "phone"
+  },
+  "bar": {
+    "aria": "block «{{name}}»",
+    "width": "Width",
+    "full": "full",
+    "remove": "Delete",
+    "sure": "Really delete?",
+    "more": "All settings"
+  },
+  "strip": {
+    "blocks": "Blocks",
+    "view": "View: {{who}} · {{size}} · {{kind}}",
+    "viewTitle": "How to show the sample",
+    "who": "View as",
+    "size": "Screen",
+    "kind": "Sheet type",
+    "note": "Players and the GM do not see service fields; the phone shows the sheet in one column."
+  },
+  "outline": {
+    "title": "Blocks",
+    "add": "+ block",
+    "allKinds": "all sheet types",
+    "fields": "fields: {{n}}",
+    "underPrev": "under the previous",
+    "on": "on this type",
+    "off": "not on this type",
+    "drag": "drag up or down to place the block on the sheet",
+    "desk": "Table only",
+    "loose": "No block",
+    "kinds": "Sheet types:",
+    "addKind": "+ type",
+    "addDesk": "+ table type",
+    "deskTitle": "What the table is given: rules that fire once for the whole room, for example once per round",
+    "grants": "Gives every sheet —",
+    "grantsCount_one": "{{count}} rule",
+    "grantsCount_other": "{{count}} rules",
+    "grantsTitle": "What every sheet gets",
+    "grantsSub": "Applies to any sheet, whatever its type, and to a sheet without a type",
+    "dropKind": "Delete type",
+    "addIn": "+ block in “{{name}}”",
+    "empty": "No blocks yet",
+    "kindTitle": "Sheet type “{{name}}”",
+    "close": "Close",
+    "looseSub": "not shown on the sheet, still counted",
+    "table": "table · {{what}}",
+    "hint": {
+      "end": "into “{{block}}”, at the end",
+      "after": "into “{{block}}”, after “{{field}}”",
+      "before": "into “{{block}}”, before “{{field}}”",
+      "remove": "take off the sheet",
+      "column": "into “{{block}}” — as a table column"
+    },
+    "put": {
+      "title": "“{{name}}” — into a block",
+      "search": "find a block",
+      "nothing": "Nothing found",
+      "props": "Field properties →",
+      "near": "“{{field}}” is there too",
+      "foot": "It goes to the end of the block; drag it later if needed."
+    },
+    "looseNote": "Drag into a block — here or on the sheet. Click to pick a block from a list."
+  },
+  "addTo": {
+    "button": "+ into block",
+    "title": "What to add to the block",
+    "field": {
+      "title": "New field",
+      "hint": "one value: hit points, name, level"
+    },
+    "table": {
+      "title": "New table",
+      "hint": "rows and columns: skills, resources"
+    },
+    "ready": {
+      "title": "Fields from a ready table",
+      "none": "no ready tables"
+    },
+    "samples": {
+      "title": "From samples",
+      "hint": "a ready piece of another system"
+    },
+    "back": "← back",
+    "search": "find a table",
+    "nothing": "Nothing found",
+    "group": {
+      "sheet": "Sheet tables",
+      "ref": "Reference tables · become separate on each sheet"
+    },
+    "rows_one": "{{count}} row",
+    "rows_other": "{{count}} rows",
+    "fields_one": "{{count}} field",
+    "fields_other": "{{count}} fields",
+    "onSheet": "on the sheet",
+    "draft": {
+      "field": "new field — not created yet",
+      "table": "new table — not created yet",
+      "name": "Name",
+      "kind": "What it holds",
+      "columns": "Columns",
+      "columnName": "column",
+      "addColumn": "+ column",
+      "dropColumn": "remove column “{{name}}”",
+      "note": "Until you press “Create”, nothing is in the system. “Cancel” or closing the window discards the draft.",
+      "cancel": "Cancel",
+      "create": "Create"
+    }
+  },
+  "win": {
+    "name": "Name",
+    "widthNote": "or drag the right edge on the sample",
+    "contents": "In the block",
+    "contentsHint": "· top to bottom, drag by ⋮⋮",
+    "empty": "The block is empty so far — add fields or a table.",
+    "placed": "Where it stands",
+    "under": "Under the previous",
+    "underNote": "shares the width with the block above",
+    "heightNote": "you can drag the bottom edge on the sample",
+    "title": "Title",
+    "titleOn": "shown",
+    "titleOff": "no title",
+    "partFields": "Fields “{{name}}”",
+    "partTable": "Table “{{name}}”",
+    "rowsAll_one": "all {{count}} row",
+    "rowsAll_other": "all {{count}} rows",
+    "rowsSome": "{{shown}} of {{total}} rows",
+    "columns": "columns {{names}}",
+    "by": "by “{{name}}”",
+    "change": "Edit",
+    "drop": "remove from the block (the table stays)",
+    "done": "Done",
+    "search": "find a row",
+    "allRows": "tick all",
+    "rowHead": "Row",
+    "inside": "Inside the block",
+    "sample": "On the sheet",
+    "removeTable": "Remove the table from the block",
+    "listCard": "List “{{name}}”",
+    "listNote": {
+      "hanging": "what hangs on the sheet",
+      "things": "the sheet’s items",
+      "actions": "the sheet’s action buttons"
+    },
+    "listDrop": "remove the list from the block",
+    "insideOf": "inside “{{name}}”",
+    "more": "more",
+    "less": "collapse",
+    "partHead": "{{name}} · what to show",
+    "partSubFields_one": "fields “{{name}}”: {{count}} field",
+    "partSubFields_other": "fields “{{name}}”: {{count}} fields",
+    "moreTable": "+ another table",
+    "colsTitle": "Columns",
+    "colsNote": "{{on}} of {{all}} on the sheet · an unticked column stays in the table",
+    "colHead": "Column",
+    "phoneHead": "On a phone",
+    "whereHead": "Elsewhere on the sheet",
+    "groups": "groups the rows below",
+    "colFormula": "formula · result",
+    "colLink": "link to a row",
+    "now": "right away",
+    "rowsTitle": "Rows",
+    "rowsNote": "{{on}} of {{all}} on the sheet",
+    "noRows": "untick all",
+    "orderNote": "reorder by dragging ⋮⋮",
+    "valuesNote": "values come from the sample sheet",
+    "placeTitle": "How it sits in the block",
+    "group": "Group",
+    "byColumn": "by “{{name}}”",
+    "partRest_one": "{{count}} row, columns {{cols}}",
+    "partRest_other": "{{count}} rows, columns {{cols}}",
+    "partLink": "table “{{name}}”"
+  },
+  "place": {
+    "title": "New block here",
+    "gap": "New block here",
+    "at": "+ block on “{{page}}”",
+    "any": "+ block",
+    "empty": {
+      "title": "Empty",
+      "hint": "a name — then “+ into block”"
+    },
+    "ready": {
+      "title": "From a ready table",
+      "hint": "table rows on the sheet: skills, attributes"
+    },
+    "samples": {
+      "title": "From samples",
+      "hint": "a ready block of another system"
+    }
+  },
+  "donorSide": {
+    "title": "Sample",
+    "from": "Sample system",
+    "close": "Close the sample",
+    "sub": "page “{{page}}”",
+    "subBare": "the sample sheet has no pages",
+    "fields_one": "+ {{count}} field",
+    "fields_other": "+ {{count}} fields",
+    "tables_one": "table {{names}}",
+    "tables_other": "tables {{names}}",
+    "effects_one": "effect {{names}}",
+    "effects_other": "effects {{names}}",
+    "take": "Take the block",
+    "note": "Drag a block by its title onto your sheet — to the blue line between blocks or to the end of a page.",
+    "noteNarrow": "Tap a block title, then “Take the block”: it lands at the end of the page."
+  },
+  "tray": {
+    "sub_one": "{{count}} field is not shown on the sheet, still counted",
+    "sub_other": "{{count}} fields are not shown on the sheet, still counted",
+    "fold": "collapse",
+    "unfold": "show"
   }
 }

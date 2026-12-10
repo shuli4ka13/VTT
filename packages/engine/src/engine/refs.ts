@@ -190,7 +190,7 @@ function rowsOfTable(system: System, pass: Pass, name: string, column: string, o
   }
   if (isBook(table)) {
     if (!pass.compendium) throw new EngineError(tr`«строки»: записей «${table.label || name}» здесь не видно — книги нет`);
-    return heldBy(pass.sheet, withLibrary(system, pass.compendium))
+    return heldBy(system, pass.sheet, withLibrary(system, pass.compendium))
       .filter(held => isUnder(system, held.record.table, name) && (host === undefined || held.entry.in === host))
       .map(held => {
         const cells = propsOf(held.record, system, held.entry) ?? {};

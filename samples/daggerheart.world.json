@@ -340,7 +340,12 @@
             "label": "Страх ведущего",
             "kind": "number",
             "min": 0,
-            "max": 12
+            "max": 12,
+            "widget": {
+              "view": {
+                "kind": "pips"
+              }
+            }
           }
         ]
       },
@@ -2381,122 +2386,6 @@
           }
         ]
       },
-      "no_mercy": {
-        "label": "Без пощады (No Mercy)",
-        "group": "sposobnosti_nadezhdy",
-        "description": "Воин: за 3 Надежды +1 к броскам атаки до следующего отдыха.",
-        "steps": [
-          {
-            "type": "each",
-            "of": "celi"
-          },
-          {
-            "type": "status",
-            "effect": "merciless",
-            "to": {
-              "expr": "@cel"
-            }
-          }
-        ],
-        "cost": [
-          {
-            "type": "emit",
-            "effect": "spend",
-            "args": {
-              "what": {
-                "expr": "@deystvuyuschiy.hope"
-              },
-              "amount": {
-                "expr": "3"
-              },
-              "note": {
-                "expr": "\"нужно 3 Надежды\""
-              },
-              "list": {
-                "expr": "@deystvuyuschiy"
-              },
-              "istochnik": {
-                "expr": "@deystvuyuschiy"
-              }
-            }
-          }
-        ],
-        "params": [
-          {
-            "key": "deystvuyuschiy",
-            "label": "Кто действует",
-            "kind": "sheet"
-          },
-          {
-            "key": "celi",
-            "label": "Цели",
-            "kind": "sheet",
-            "many": true,
-            "item": {
-              "key": "cel",
-              "label": "Цель"
-            }
-          }
-        ]
-      },
-      "rogues_dodge": {
-        "label": "Уворот плута (Rogue’s Dodge)",
-        "group": "sposobnosti_nadezhdy",
-        "description": "Плут: за 3 Надежды +2 к уклонению, пока по вам не попадут атакой или до отдыха.",
-        "steps": [
-          {
-            "type": "each",
-            "of": "celi"
-          },
-          {
-            "type": "status",
-            "effect": "dodging",
-            "to": {
-              "expr": "@cel"
-            }
-          }
-        ],
-        "cost": [
-          {
-            "type": "emit",
-            "effect": "spend",
-            "args": {
-              "what": {
-                "expr": "@deystvuyuschiy.hope"
-              },
-              "amount": {
-                "expr": "3"
-              },
-              "note": {
-                "expr": "\"нужно 3 Надежды\""
-              },
-              "list": {
-                "expr": "@deystvuyuschiy"
-              },
-              "istochnik": {
-                "expr": "@deystvuyuschiy"
-              }
-            }
-          }
-        ],
-        "params": [
-          {
-            "key": "deystvuyuschiy",
-            "label": "Кто действует",
-            "kind": "sheet"
-          },
-          {
-            "key": "celi",
-            "label": "Цели",
-            "kind": "sheet",
-            "many": true,
-            "item": {
-              "key": "cel",
-              "label": "Цель"
-            }
-          }
-        ]
-      },
       "spend": {
         "label": "Потратить",
         "group": "plata",
@@ -2829,123 +2718,6 @@
           "kind": "permanent"
         },
         "description": "Не двигается и не действует, по нему нельзя атаковать. Приходит в себя, когда союзник снимет клетку хитов или после долгого отдыха."
-      },
-      "merciless": {
-        "label": "Без пощады",
-        "group": "sostoyaniya",
-        "activation": "passive",
-        "duration": {
-          "kind": "permanent"
-        },
-        "description": "+1 к броскам атаки до следующего отдыха.",
-        "modifiers": [
-          {
-            "tags": [
-              "ataka"
-            ],
-            "kind": "edit",
-            "call": "roll",
-            "param": "bonus",
-            "op": "add",
-            "value": {
-              "expr": "1"
-            },
-            "if": {
-              "expr": "@roller == @holder"
-            }
-          }
-        ],
-        "on": [
-          {
-            "on": "moment:short-rest",
-            "steps": [
-              {
-                "type": "status",
-                "mode": "remove",
-                "effect": "merciless",
-                "to": {
-                  "expr": "@holder"
-                }
-              }
-            ]
-          },
-          {
-            "on": "moment:long-rest",
-            "steps": [
-              {
-                "type": "status",
-                "mode": "remove",
-                "effect": "merciless",
-                "to": {
-                  "expr": "@holder"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "dodging": {
-        "label": "Увёртливость",
-        "group": "sostoyaniya",
-        "activation": "passive",
-        "duration": {
-          "kind": "permanent"
-        },
-        "description": "+2 к уклонению, пока по вам не попадут.",
-        "modifiers": [
-          {
-            "kind": "value",
-            "target": "evasion",
-            "op": "add",
-            "value": {
-              "expr": "2"
-            }
-          }
-        ],
-        "on": [
-          {
-            "on": "after:uron",
-            "if": {
-              "expr": "@list == @holder"
-            },
-            "steps": [
-              {
-                "type": "status",
-                "mode": "remove",
-                "effect": "dodging",
-                "to": {
-                  "expr": "@holder"
-                }
-              }
-            ]
-          },
-          {
-            "on": "moment:short-rest",
-            "steps": [
-              {
-                "type": "status",
-                "mode": "remove",
-                "effect": "dodging",
-                "to": {
-                  "expr": "@holder"
-                }
-              }
-            ]
-          },
-          {
-            "on": "moment:long-rest",
-            "steps": [
-              {
-                "type": "status",
-                "mode": "remove",
-                "effect": "dodging",
-                "to": {
-                  "expr": "@holder"
-                }
-              }
-            ]
-          }
-        ]
       }
     },
     "sheets": {
@@ -2962,6 +2734,7 @@
       },
       "adversary": {
         "label": "Противник",
+        "makes": "gm",
         "icon": "👹",
         "hint": "Сложность, пороги, хиты и Стресс, модификатор атаки — числами из блока противника, без класса и уровня.",
         "modifiers": [
@@ -3635,97 +3408,343 @@
           "damage_dice": "1d4",
           "damage_bonus": 1
         }
-      },
-      {
-        "id": "act",
-        "label": "Бросок действия",
-        "bindings": [
-          {
-            "label": "Бросок действия",
-            "effect": "action_roll"
-          }
-        ],
-        "table": "action"
-      },
-      {
-        "id": "armor_slot",
-        "label": "Отметить бронеслот",
-        "bindings": [
-          {
-            "label": "Отметить бронеслот",
-            "effect": "mark_armor"
-          }
-        ],
-        "table": "action"
-      },
-      {
-        "id": "death_avoid",
-        "label": "Избежать смерти",
-        "bindings": [
-          {
-            "label": "Избежать смерти",
-            "effect": "avoid_death"
-          }
-        ],
-        "table": "action"
-      },
-      {
-        "id": "death_risk",
-        "label": "Рискнуть всем",
-        "bindings": [
-          {
-            "label": "Рискнуть всем",
-            "effect": "risk_it_all"
-          }
-        ],
-        "table": "action"
-      },
-      {
-        "id": "hope_mercy",
-        "label": "Без пощады (No Mercy)",
-        "bindings": [
-          {
-            "label": "No Mercy",
-            "effect": "no_mercy"
-          }
-        ],
-        "table": "action"
-      },
-      {
-        "id": "hope_dodge",
-        "label": "Уворот плута (Rogue’s Dodge)",
-        "bindings": [
-          {
-            "label": "Rogue’s Dodge",
-            "effect": "rogues_dodge"
-          }
-        ],
-        "table": "action"
-      },
-      {
-        "id": "gm_short",
-        "label": "Страх: короткий отдых",
-        "bindings": [
-          {
-            "label": "Страх: короткий отдых",
-            "effect": "gm_short_rest"
-          }
-        ],
-        "table": "action"
-      },
-      {
-        "id": "gm_long",
-        "label": "Страх: долгий отдых",
-        "bindings": [
-          {
-            "label": "Страх: долгий отдых",
-            "effect": "gm_long_rest"
-          }
-        ],
-        "table": "action"
       }
     ]
   },
+  "books": [
+    {
+      "title": "Действия",
+      "compendium": {
+        "records": [
+          {
+            "id": "act",
+            "label": "Бросок действия",
+            "bindings": [
+              {
+                "label": "Бросок действия",
+                "effect": "action_roll"
+              }
+            ],
+            "table": "action"
+          },
+          {
+            "id": "armor_slot",
+            "label": "Отметить бронеслот",
+            "bindings": [
+              {
+                "label": "Отметить бронеслот",
+                "effect": "mark_armor"
+              }
+            ],
+            "table": "action"
+          },
+          {
+            "id": "death_avoid",
+            "label": "Избежать смерти",
+            "bindings": [
+              {
+                "label": "Избежать смерти",
+                "effect": "avoid_death"
+              }
+            ],
+            "table": "action"
+          },
+          {
+            "id": "death_risk",
+            "label": "Рискнуть всем",
+            "bindings": [
+              {
+                "label": "Рискнуть всем",
+                "effect": "risk_it_all"
+              }
+            ],
+            "table": "action"
+          },
+          {
+            "id": "hope_mercy",
+            "label": "Без пощады (No Mercy)",
+            "bindings": [
+              {
+                "label": "No Mercy",
+                "effect": "no_mercy"
+              }
+            ],
+            "table": "action",
+            "effects": {
+              "no_mercy": {
+                "label": "Без пощады (No Mercy)",
+                "group": "sposobnosti_nadezhdy",
+                "description": "Воин: за 3 Надежды +1 к броскам атаки до следующего отдыха.",
+                "steps": [
+                  {
+                    "type": "each",
+                    "of": "celi"
+                  },
+                  {
+                    "type": "status",
+                    "effect": "merciless",
+                    "to": {
+                      "expr": "@cel"
+                    }
+                  }
+                ],
+                "cost": [
+                  {
+                    "type": "emit",
+                    "effect": "spend",
+                    "args": {
+                      "what": {
+                        "expr": "@deystvuyuschiy.hope"
+                      },
+                      "amount": {
+                        "expr": "3"
+                      },
+                      "note": {
+                        "expr": "\"нужно 3 Надежды\""
+                      },
+                      "list": {
+                        "expr": "@deystvuyuschiy"
+                      },
+                      "istochnik": {
+                        "expr": "@deystvuyuschiy"
+                      }
+                    }
+                  }
+                ],
+                "params": [
+                  {
+                    "key": "deystvuyuschiy",
+                    "label": "Кто действует",
+                    "kind": "sheet"
+                  },
+                  {
+                    "key": "celi",
+                    "label": "Цели",
+                    "kind": "sheet",
+                    "many": true,
+                    "item": {
+                      "key": "cel",
+                      "label": "Цель"
+                    }
+                  }
+                ]
+              },
+              "merciless": {
+                "label": "Без пощады",
+                "group": "sostoyaniya",
+                "activation": "passive",
+                "duration": {
+                  "kind": "permanent"
+                },
+                "description": "+1 к броскам атаки до следующего отдыха.",
+                "modifiers": [
+                  {
+                    "tags": [
+                      "ataka"
+                    ],
+                    "kind": "edit",
+                    "call": "roll",
+                    "param": "bonus",
+                    "op": "add",
+                    "value": {
+                      "expr": "1"
+                    },
+                    "if": {
+                      "expr": "@roller == @holder"
+                    }
+                  }
+                ],
+                "on": [
+                  {
+                    "on": "moment:short-rest",
+                    "steps": [
+                      {
+                        "type": "status",
+                        "mode": "remove",
+                        "effect": "merciless",
+                        "to": {
+                          "expr": "@holder"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "on": "moment:long-rest",
+                    "steps": [
+                      {
+                        "type": "status",
+                        "mode": "remove",
+                        "effect": "merciless",
+                        "to": {
+                          "expr": "@holder"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "id": "hope_dodge",
+            "label": "Уворот плута (Rogue’s Dodge)",
+            "bindings": [
+              {
+                "label": "Rogue’s Dodge",
+                "effect": "rogues_dodge"
+              }
+            ],
+            "table": "action",
+            "effects": {
+              "rogues_dodge": {
+                "label": "Уворот плута (Rogue’s Dodge)",
+                "group": "sposobnosti_nadezhdy",
+                "description": "Плут: за 3 Надежды +2 к уклонению, пока по вам не попадут атакой или до отдыха.",
+                "steps": [
+                  {
+                    "type": "each",
+                    "of": "celi"
+                  },
+                  {
+                    "type": "status",
+                    "effect": "dodging",
+                    "to": {
+                      "expr": "@cel"
+                    }
+                  }
+                ],
+                "cost": [
+                  {
+                    "type": "emit",
+                    "effect": "spend",
+                    "args": {
+                      "what": {
+                        "expr": "@deystvuyuschiy.hope"
+                      },
+                      "amount": {
+                        "expr": "3"
+                      },
+                      "note": {
+                        "expr": "\"нужно 3 Надежды\""
+                      },
+                      "list": {
+                        "expr": "@deystvuyuschiy"
+                      },
+                      "istochnik": {
+                        "expr": "@deystvuyuschiy"
+                      }
+                    }
+                  }
+                ],
+                "params": [
+                  {
+                    "key": "deystvuyuschiy",
+                    "label": "Кто действует",
+                    "kind": "sheet"
+                  },
+                  {
+                    "key": "celi",
+                    "label": "Цели",
+                    "kind": "sheet",
+                    "many": true,
+                    "item": {
+                      "key": "cel",
+                      "label": "Цель"
+                    }
+                  }
+                ]
+              },
+              "dodging": {
+                "label": "Увёртливость",
+                "group": "sostoyaniya",
+                "activation": "passive",
+                "duration": {
+                  "kind": "permanent"
+                },
+                "description": "+2 к уклонению, пока по вам не попадут.",
+                "modifiers": [
+                  {
+                    "kind": "value",
+                    "target": "evasion",
+                    "op": "add",
+                    "value": {
+                      "expr": "2"
+                    }
+                  }
+                ],
+                "on": [
+                  {
+                    "on": "after:uron",
+                    "if": {
+                      "expr": "@list == @holder"
+                    },
+                    "steps": [
+                      {
+                        "type": "status",
+                        "mode": "remove",
+                        "effect": "dodging",
+                        "to": {
+                          "expr": "@holder"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "on": "moment:short-rest",
+                    "steps": [
+                      {
+                        "type": "status",
+                        "mode": "remove",
+                        "effect": "dodging",
+                        "to": {
+                          "expr": "@holder"
+                        }
+                      }
+                    ]
+                  },
+                  {
+                    "on": "moment:long-rest",
+                    "steps": [
+                      {
+                        "type": "status",
+                        "mode": "remove",
+                        "effect": "dodging",
+                        "to": {
+                          "expr": "@holder"
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "id": "gm_short",
+            "label": "Страх: короткий отдых",
+            "bindings": [
+              {
+                "label": "Страх: короткий отдых",
+                "effect": "gm_short_rest"
+              }
+            ],
+            "table": "action"
+          },
+          {
+            "id": "gm_long",
+            "label": "Страх: долгий отдых",
+            "bindings": [
+              {
+                "label": "Страх: долгий отдых",
+                "effect": "gm_long_rest"
+              }
+            ],
+            "table": "action"
+          }
+        ]
+      }
+    }
+  ],
   "sheets": [
     {
       "id": "bran",

@@ -1591,6 +1591,10 @@
         ]
       }
     },
+    "grid": {
+      "step": 2,
+      "unit": "м"
+    },
     "initiative": {
       "die": "lead_die",
       "bonus": {
@@ -1689,8 +1693,8 @@
             ]
           },
           {
-            "id": "uron",
-            "label": "урон",
+            "id": "brosok_urona",
+            "label": "бросок урона",
             "type": "roll",
             "die": {
               "expr": "@damage_dice"
@@ -1699,7 +1703,7 @@
           {
             "type": "branch",
             "if": {
-              "expr": "@uron.atMax >= 2"
+              "expr": "@brosok_urona.atMax >= 2"
             }
           },
           {
@@ -1750,7 +1754,7 @@
             "effect": "damage",
             "args": {
               "amount": {
-                "expr": "@uron.total"
+                "expr": "@brosok_urona.total"
               },
               "list": {
                 "expr": "@cel"
@@ -1769,7 +1773,7 @@
           {
             "type": "branch",
             "if": {
-              "expr": "@uron.atMax >= 2"
+              "expr": "@brosok_urona.atMax >= 2"
             }
           },
           {
@@ -1857,7 +1861,8 @@
               "expr": "@list.sp_body"
             },
             "successWhen": "over",
-            "id": "through_armor"
+            "id": "through_armor",
+            "label": "сквозь броню"
           },
           {
             "type": "branch",
@@ -1893,10 +1898,7 @@
             }
           },
           {
-            "type": "end"
-          },
-          {
-            "type": "branch",
+            "type": "orElse",
             "if": {
               "expr": "@aim == \"po_golove\" and @damage_type.armor == \"cherez_bronyu\""
             }
@@ -2443,6 +2445,7 @@
       {
         "key": "navyki_vnimanie",
         "label": "Навыки — внимание",
+        "page": "navyki",
         "parts": [
           {
             "table": "skills",
@@ -2465,6 +2468,7 @@
       {
         "key": "navyki_telo",
         "label": "Навыки — тело",
+        "page": "navyki",
         "parts": [
           {
             "table": "skills",
@@ -2488,6 +2492,7 @@
       {
         "key": "navyki_upravlenie",
         "label": "Навыки — управление",
+        "page": "navyki",
         "parts": [
           {
             "table": "skills",
@@ -2509,6 +2514,7 @@
       {
         "key": "navyki_obrazovanie",
         "label": "Навыки — образование",
+        "page": "navyki",
         "parts": [
           {
             "table": "skills",
@@ -2542,6 +2548,7 @@
       {
         "key": "navyki_boy",
         "label": "Навыки — бой",
+        "page": "navyki",
         "parts": [
           {
             "table": "skills",
@@ -2563,6 +2570,7 @@
       {
         "key": "navyki_vystuplenie",
         "label": "Навыки — выступление",
+        "page": "navyki",
         "parts": [
           {
             "table": "skills",
@@ -2582,6 +2590,7 @@
       {
         "key": "navyki_strelba",
         "label": "Навыки — стрельба",
+        "page": "navyki",
         "parts": [
           {
             "table": "skills",
@@ -2604,6 +2613,7 @@
       {
         "key": "navyki_obschenie",
         "label": "Навыки — общение",
+        "page": "navyki",
         "parts": [
           {
             "table": "skills",
@@ -2630,6 +2640,7 @@
       {
         "key": "navyki_tehnika",
         "label": "Навыки — техника",
+        "page": "navyki",
         "parts": [
           {
             "table": "skills",
@@ -2679,6 +2690,16 @@
             }
           }
         ]
+      }
+    ],
+    "pages": [
+      {
+        "key": "osnovnoe",
+        "label": "Основное"
+      },
+      {
+        "key": "navyki",
+        "label": "Навыки"
       }
     ],
     "rolls": {

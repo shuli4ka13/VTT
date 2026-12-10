@@ -7,3 +7,4 @@ export { STAGE_WORDS } from '../words/stages.ts';
 export { askDeskTitle, ASK_NO, askOneWords, askWhom, ASK_YES, reasonWordOf, slotShown, STEP_WORDS, stepLabel, withoutYesNo } from '../words/steps.ts';
 export type { StepWords } from '../words/steps.ts';
 export { keyFrom, latinOf } from '../words/key.ts';
+export { valueWord } from '../model/sheet-columns.ts';

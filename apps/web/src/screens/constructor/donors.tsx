@@ -1,15 +1,21 @@
 import { useMemo, useState } from 'react';
 import { useWorld } from '../../store/world.ts';
 import { bring, undoFresh, useCurrentFresh } from '../../store/fresh.ts';
-import { Select, Empty, Fold, Button } from '../../ui/primitives.tsx';
+import { Select, Empty, Fold, Button, SettingRow } from '../../ui/primitives.tsx';
 import type { System, Effect } from '@vtt/schema';
-import { SAMPLE_SYSTEMS, PIECES, bringPiece, donorOf } from '@vtt/engine/samples';
-import { bringIn, blockParts, closure, blockLine, launchOf, LAUNCHES, fieldsOf, fieldOf, kindOf, NO_BLOCK, blockLabel } from '@vtt/engine';
-import type { Part, PartKind } from '@vtt/engine';
+import { SAMPLE_SYSTEMS, PIECES, bringPiece, donorOf, takePiece } from '@vtt/engine/samples';
+import { bringIn, blockParts, closure, blockLine, launchOf, LAUNCHES, fieldsOf, fieldOf, NO_BLOCK, blockLabel } from '@vtt/engine';
+import type { Part } from '@vtt/engine';
 import { useT, t as tr, Trans } from '../../i18n/author.ts';
+import { partLabel, partWord, PART_ORDER } from './part-label.ts';
+import { CoreSetButton } from './core-set.tsx';
+import { putBlock } from './block-place.ts';
+import { freshKey } from '../play/fresh-key.ts';
+import type { Place } from './block-place.ts';
 import { defaultDonor, effectStanding, fieldsStanding, ownWords, piecesStanding } from './donor-compare.ts';
+import type { Standing } from './donor-compare.ts';
 
-const DONORS = SAMPLE_SYSTEMS as System[];
+export const DONORS = SAMPLE_SYSTEMS as System[];
 
 export function DonorPalette({ kind }: { kind: 'blocks' | 'effects' }) {
   const t = useT('records');
@@ -22,20 +28,26 @@ export function DonorPalette({ kind }: { kind: 'blocks' | 'effects' }) {
   return (
     <div className="stack">
       <FreshNote />
-      <Select
-        value={donorId}
-        options={[['*', t('donors.all')], ...DONORS.map(d => [d.id ?? '', d.name ?? ''] as const)] as never}
-        onChange={setDonorId}
-      />
+      <div className="donor-from">
+        <SettingRow label={t('donors.from')}>
+          <Select
+            value={donorId}
+            options={[['*', t('donors.all')], ...DONORS.map(d => [d.id ?? '', d.name ?? ''] as const)] as never}
+            onChange={setDonorId}
+          />
+        </SettingRow>
+        <CoreSetButton />
+      </div>
       {donors.map(donor => (
         <div key={donor.id} className="stack stack--tight">
-          <span className="field__label">{donor.name}</span>
+          {donorId === '*' ? <span className="field__label">{donor.name}</span> : null}
           <Pieces donor={donor} />
           <Fold title={kind === 'blocks' ? t('donors.blocks') : t('donors.effects')}>
             {kind === 'blocks' ? <Blocks donor={donor} /> : <Effects donor={donor} />}
           </Fold>
         </div>
       ))}
+      {kind === 'blocks' ? <p className="faint">{t('donors.blocksNote')}</p> : null}
     </div>
   );
 }
@@ -48,32 +60,50 @@ export function findDonorBlock(tag: string): { donor: System; group: string } | 
   return null;
 }
 
-export function copyDonorBlock(donor: System, group: string): void {
-  bring(tr('records:donors.blockBrought', { name: blockLabel(donor, group) }), system => bringIn(system, donor, blockParts(donor, group)));
-}
-
-const partWord = (kind: PartKind): string => tr(`records:donors.part.${kind}`);
-
-const PART_ORDER: PartKind[] = ['field', 'block', 'effect', 'record', 'recordKind', 'table', 'tableForm', 'roll', 'rollEdit', 'constant', 'group', 'tag'];
-
-function partLabel(system: System, part: Part): string {
-  switch (part.kind) {
-    case 'field': return fieldOf(system, part.key)?.label ?? part.key;
-    case 'effect': return system.effects[part.key]?.label ?? part.key;
-    case 'table': return system.tables?.[part.key]?.label ?? part.key;
-    case 'tableForm': return system.tableForms?.[part.key]?.label ?? part.key;
-    case 'constant': return system.constants?.[part.key]?.label ?? part.key;
-    case 'rollEdit': return system.roll_edits?.[part.key]?.label ?? part.key;
-    case 'recordKind': return kindOf(system, part.key)?.label ?? part.key;
-    case 'record': return system.library?.find(r => r.id === part.key)?.label ?? part.key;
-    case 'roll': return system.rolls?.[part.key]?.label ?? part.key;
-    case 'group': return blockLabel(system, part.key);
-    case 'block': return blockLabel(system, part.key);
-    case 'tag': return system.tags?.[part.key]?.label ?? part.key;
+function apart(system: System, donor: System, group: string): { donor: System; group: string } {
+  const taken = new Set((system.blocks ?? []).map(block => block.key));
+  const line = (donor.blocks ?? []).filter(block => blockLine(donor, block.key).includes(group) && taken.has(block.key));
+  if (!line.length) return { donor, group };
+  const all = new Set([...taken, ...(donor.blocks ?? []).map(block => block.key)]);
+  const renamed = new Map<string, string>();
+  for (const block of line) {
+    const key = freshKey(block.key, all, 'blok');
+    all.add(key);
+    renamed.set(block.key, key);
   }
+  const blocks = (donor.blocks ?? []).map(block => {
+    const key = renamed.get(block.key);
+    const parent = block.parent !== undefined ? renamed.get(block.parent) : undefined;
+    return key || parent ? { ...block, ...(key ? { key } : {}), ...(parent ? { parent } : {}) } : block;
+  });
+  return { donor: { ...donor, tables: { ...donor.tables }, blocks }, group: renamed.get(group) ?? group };
 }
 
-function FreshNote() {
+export function copyDonorBlock(from: System, taken: string, place?: Place): void {
+  bring(tr('records:donors.blockBrought', { name: blockLabel(from, taken) }), system => {
+    const { donor, group } = apart(system, from, taken);
+    const out = bringIn(system, donor, blockParts(donor, group));
+    if (place) {
+      const had = new Set((system.blocks ?? []).map(block => block.key));
+      const made = (out.system.blocks ?? []).filter(block => !had.has(block.key));
+      const key = made.find(block => block.key === group)?.key ?? made.find(block => !block.parent)?.key;
+      if (key) putBlock(out.system, key, place);
+    }
+    return out;
+  });
+}
+
+export function blockTake(system: System, donor: System, group: string): { standing: Standing; count: number; brings: string[]; parts: Part[] } {
+  const fields = fieldsOf(donor).filter(f => (f.placements ?? []).some(place => blockLine(donor, place.group).includes(group)));
+  const parts = closure(donor, blockParts(donor, group));
+  const brings = [...new Set(
+    parts.filter(part => part.kind === 'field')
+      .flatMap(part => (fieldOf(donor, part.key)?.placements ?? []).map(place => blockLine(donor, place.group).at(-1)!)),
+  )];
+  return { standing: fieldsStanding(system, donor, fields), count: fields.length, brings, parts };
+}
+
+export function FreshNote() {
   const t = useT('records');
   const fresh = useCurrentFresh();
   const pick = useWorld(s => s.pick);
@@ -88,7 +118,7 @@ function FreshNote() {
     <div className="fresh">
       <div className="fresh__head">
         <span><Trans i18nKey="records:donors.added" values={{ label: fresh.label }} components={{ b: <b /> }} /></span>
-        <Button size="sm" variant="ghost" onClick={undoFresh}>{t('donors.undo')}</Button>
+        <Button size="sm" onClick={undoFresh}>{t('donors.undo')}</Button>
       </div>
       <Fold title={t('donors.came')} count={fresh.added.length}>
         <div className="stack stack--tight">
@@ -115,7 +145,7 @@ function FreshNote() {
   );
 }
 
-function Pieces({ donor }: { donor: System }) {
+export function Pieces({ donor }: { donor: System }) {
   const t = useT('records');
   const system = useWorld(s => s.system);
   const pieces = useMemo(
@@ -129,7 +159,9 @@ function Pieces({ donor }: { donor: System }) {
   if (!pieces.length) return null;
 
   return (
-    <div className="palette">
+    <div className="stack stack--tight">
+    <span className="field__label">{t('donors.sets')}</span>
+    <div className="palette palette--rows">
       {pieces.map(({ piece, added, standing, own }) => (
         <button
           key={piece.id}
@@ -137,15 +169,17 @@ function Pieces({ donor }: { donor: System }) {
           className="card card--pick"
           title={piece.hint}
           disabled={!added.length}
-          onClick={() => bring(`«${piece.label}»`, current => bringPiece(current, piece))}
+          onClick={() => bring(`«${piece.label}»`, current => ({ ...bringPiece(current, piece), system: takePiece(current, piece) }))}
           style={added.length ? undefined : { opacity: 0.5, cursor: 'default' }}
         >
           <span className="card__title">{piece.label}</span>
           <span className="card__sub card__sub--clamp">
             {standing === 'new' ? piece.hint : standing === 'own' && own ? ownWords(partLabel(system, own)) : t('donors.already')}
           </span>
+          {added.length ? <span className="donor-take">{t('donors.take')}</span> : null}
         </button>
       ))}
+    </div>
     </div>
   );
 }
@@ -164,16 +198,10 @@ function Blocks({ donor }: { donor: System }) {
   }, [donor]);
 
   return (
-    <div className="palette">
+    <div className="palette palette--rows">
       {blocks.map(([group, count]) => {
-        const fields = fieldsOf(donor).filter(f => (f.placements ?? []).some(place => blockLine(donor, place.group).includes(group)));
-        const standing = fieldsStanding(system, donor, fields);
+        const { standing, brings } = blockTake(system, donor, group);
         const already = standing !== 'new';
-        const brings = [...new Set(
-          closure(donor, blockParts(donor, group))
-            .filter(part => part.kind === 'field')
-            .flatMap(part => (fieldOf(donor, part.key)?.placements ?? []).map(place => blockLine(donor, place.group).at(-1)!)),
-        )];
 
         return (
           <button
@@ -189,6 +217,7 @@ function Blocks({ donor }: { donor: System }) {
               {standing === 'same' ? t('donors.already') : standing === 'own' ? ownWords(blockLabel(donor, group)) : t('donors.fields', { n: count })}
               {!already && brings.length > 1 ? ` · ${t('donors.moreBlocks', { count: brings.length - 1 })}` : ''}
             </span>
+            {already ? null : <span className="donor-take">{t('donors.take')}</span>}
           </button>
         );
       })}
@@ -210,7 +239,7 @@ function Effects({ donor }: { donor: System }) {
   };
 
   return (
-    <div className="palette">
+    <div className="palette palette--rows">
       {list.map(([id, effect]) => {
         const standing = effectStanding(system, donor, id);
         const already = standing !== 'new';
@@ -227,6 +256,7 @@ function Effects({ donor }: { donor: System }) {
             <span className="card__sub">
               {standing === 'same' ? t('donors.already') : standing === 'own' ? ownWords(effect.label ?? id) : `${effect.group ? blockLabel(donor, effect.group) : t('donors.mechanics')} · ${activationWord(effect)}`}
             </span>
+            {already ? null : <span className="donor-take">{t('donors.take')}</span>}
           </button>
         );
       })}

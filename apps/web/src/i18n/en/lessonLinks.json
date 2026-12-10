@@ -33,29 +33,31 @@
   "called": {
     "lead": "Many things deal damage: a strike, a trap, poison. We describe it once as the “Damage” effect, and other effects will call it. What is passed to “Damage” — to whom and how much — is set in its “What comes in”.",
     "say": "Create the “Damage” effect.",
-    "add": "In the “Effect library” press the “+” button with “by button”.",
+    "add": "Above the effect list press “+ Effect”.",
     "type": "Type the name “Damage” and press Enter.",
-    "result": "“Damage” is created. For now it has one input — “Who acts”."
+    "result": "“Damage” is created. For now it has one input — “Who acts”.",
+    "kind": "Choose “+ by button”."
   },
   "amount": {
     "say": "In “What comes in” add a number “Quantity” and mark it “Amount”: this is what is passed to “Damage” as a number.",
-    "more": "In “What comes in” press “+ another”.",
+    "more": "In “What comes in” press “+ input”.",
     "name": "In “Name” type “Quantity” and press Enter.",
-    "mark": "On “Quantity” press “more” and mark “Amount”.",
-    "hint": "Without “Amount” “Damage” will not get a number that can be modified. “Amount” is hidden under “more” on the “Quantity” row.",
+    "mark": "On “Quantity” press “All settings” and mark “Amount”.",
+    "hint": "Without “Amount” “Damage” will not get a number that can be modified. “Amount” is in “All settings” on the “Quantity” row.",
     "result": "“Quantity” is the amount of “Damage”."
   },
   "target": {
     "say": "Make “Strike” pass its own target to “Damage”: for the input “Who acts” in “Damage”, in “Who is it” choose “target — the one chosen at the table or the current one”.",
     "hint": "Without this, in the “Damage” call “Who acts” will show a red “not passed”.",
-    "open": "In “What comes in” click “Who acts”: the row expands.",
+    "open": "In “What comes in” click “Who acts”: a short window opens.",
+    "full": "In the short window press “All settings”.",
     "pick": "In “Who is it” choose “target — the one chosen at the table or the current one”.",
     "result": "“Who acts” arrives by itself: it is the target that “Strike” is currently hitting."
   },
   "apply": {
     "say": "Add a “Change”: subtract “Quantity” from “Who acts”. In “Which field” choose “Hit points”.",
     "hint": "“Whose” should say “Who acts” and “How” should say “subtract”: that is how they already are.",
-    "add": "Press “+ change”.",
+    "add": "Press “+ step at the end” and pick the step in the menu — change.",
     "field": "In “Which field” choose “Hit points”.",
     "amount": "Click “How much” and start typing “quantity”.",
     "group": "In the group “in this effect” choose “Quantity”.",
@@ -78,28 +80,28 @@
   "call": {
     "say": "Make “Strike” call “Damage” for 5 on a success.",
     "hint": "“Who acts” fills in by itself — it is the target. “how it works →” in the call step opens “Damage” itself.",
-    "add": "Open “Strike”. In the “success” branch choose “Damage” in the “+ step” list.",
+    "add": "Open “Strike”. In the “If” press “+ step” — the call “Damage”.",
     "five": "In the red “Quantity” click the field and type 5.",
     "enter": "Press Enter or “done”.",
     "result": "On a success “Strike” calls “Damage”: 5 to the target."
   },
   "drop": {
-    "say": "Delete the old “Change” from the “success” branch: “Damage” now takes off the hit points.",
-    "delete": "On the “Change” step in the “success” branch press “Delete”.",
+    "say": "Delete the old “Change” from the “If”: “Damage” now takes off the hit points.",
+    "delete": "On the “Change” step in the “If” press “Delete”.",
     "confirm": "Confirm: “really remove”.",
     "result": "“Strike” no longer has a “Change” of its own."
   },
   "callName": {
     "say": "So that the steps below can read “Remaining”, give the call the name “damage”.",
-    "hint": "Is the call collapsed? In the “success” branch click the call: it expands.",
-    "open": "Under the call press “result…”.",
+    "hint": "Is the call collapsed? In the “If” click the call: it expands.",
+    "open": "Under the call press “name in formulas…”.",
     "type": "Type the name “damage” and press Enter.",
     "result": "The call is named “{{name}}”: the steps below see its “Remaining”."
   },
   "trial": {
-    "say": "Check “Strike” with a trial: with the die “maximum”, “What came out” will show the line {{line}} — the damage went through “Damage”.",
-    "open": "In the “Nearby” panel press “Trial”.",
-    "die": "In “Die” choose “maximum”.",
+    "say": "Check “Strike” with a trial: in the “Let’s check” strip keep pressing “Run again” until “Hit points” appear for “B” in “What came out” — the damage went through “Damage”.",
+    "again": "In the “Let’s check” strip press “Run again”.",
+    "hint": "B’s “Hit points” change only when the strike hits. If they do not appear, press “Run again” once more.",
     "result": "The trial showed: the damage went through “Damage”."
   },
   "problems": {
@@ -108,8 +110,8 @@
   },
   "heal": {
     "say": "Make a “Heal” effect that adds hit points, and call it from “Strike” on a failure.",
-    "goal": "“Heal” adds hit points to the sheet passed to it, “Strike” calls it in the “failure” branch, and “Problems” shows no errors.",
-    "hint": "the “+” button with “by button”, in “What comes in” add a number “Quantity”, in the “Change” set “How” to “add”. In “Strike” under the fork press the button with “failure” and put a call of “Heal” there.",
+    "goal": "“Heal” adds hit points to the sheet passed to it, “Strike” calls it in the “else” branch, and “Problems” shows no errors.",
+    "hint": "A new effect by button, in “What comes in” add a number “Quantity”, in the “Change” set “How” to “add”. In “Strike” add an “else” branch to the “If” and put a call of “Heal” there.",
     "result": "On a failure “Strike” calls “Heal”."
   }
 }

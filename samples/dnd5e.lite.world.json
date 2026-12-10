@@ -123,7 +123,10 @@
             "key": "class_name",
             "label": "Класс",
             "kind": "choice",
-            "from": "classes"
+            "from": "classes",
+            "grows": {
+              "level": "level"
+            }
           },
           {
             "key": "subclass",
@@ -389,7 +392,8 @@
             "label": "Костей скрытой атаки",
             "expr": {
               "expr": "if(@class_name == \"plut\", ceil(@level / 2), 0)"
-            }
+            },
+            "grown": true
           },
           {
             "key": "spell_mod",
@@ -543,7 +547,8 @@
           {
             "key": "max",
             "label": "Всего",
-            "kind": "number"
+            "kind": "number",
+            "title": "Всего: {label}"
           },
           {
             "key": "left",
@@ -606,6 +611,26 @@
             "view": {
               "left": {
                 "default": 1
+              }
+            }
+          },
+          {
+            "value": "peremeschenie",
+            "label": "Перемещение",
+            "cells": {
+              "max": {
+                "expr": "@speed"
+              },
+              "start": {
+                "expr": "@speed"
+              },
+              "none": "перемещение на этом ходу уже потрачено"
+            },
+            "view": {
+              "left": {
+                "default": {
+                  "expr": "@speed"
+                }
               }
             }
           },
@@ -2218,7 +2243,47 @@
                 "sila",
                 "teloslozhenie"
               ]
-            }
+            },
+            "grow": [
+              {
+                "at": 1,
+                "gives": [
+                  {
+                    "record": "feature_second_wind"
+                  }
+                ],
+                "picks": [
+                  {
+                    "key": "style",
+                    "label": "Боевой стиль",
+                    "only": [
+                      "trait_style_defense",
+                      "trait_style_great_weapon"
+                    ]
+                  }
+                ]
+              },
+              {
+                "at": 2,
+                "gives": [
+                  {
+                    "record": "feature_action_surge"
+                  }
+                ]
+              },
+              {
+                "at": 3,
+                "picks": [
+                  {
+                    "key": "sub",
+                    "label": "Подкласс воина",
+                    "only": [
+                      "subclass_champion"
+                    ]
+                  }
+                ]
+              }
+            ]
           },
           {
             "value": "monah",
@@ -2264,7 +2329,40 @@
                 "lovkost",
                 "intellekt"
               ]
-            }
+            },
+            "grow": [
+              {
+                "at": 1,
+                "gives": [
+                  {
+                    "record": "feature_sneak"
+                  },
+                  {
+                    "field": "sneak_dice"
+                  }
+                ]
+              },
+              {
+                "at": 2,
+                "gives": [
+                  {
+                    "record": "feature_cunning"
+                  }
+                ]
+              },
+              {
+                "at": 3,
+                "picks": [
+                  {
+                    "key": "sub",
+                    "label": "Подкласс плута",
+                    "only": [
+                      "subclass_thief"
+                    ]
+                  }
+                ]
+              }
+            ]
           },
           {
             "value": "charodey",
@@ -2857,12 +2955,14 @@
           {
             "key": "strely_odnim_broskom",
             "label": "Волшебная стрела: один бросок на все стрелы",
-            "kind": "boolean"
+            "kind": "boolean",
+            "setting": true
           },
           {
             "key": "sprashivat_dalnost",
             "label": "Спрашивать про дальность дальнобойной атаки",
-            "kind": "boolean"
+            "kind": "boolean",
+            "setting": true
           }
         ]
       }
@@ -2972,6 +3072,16 @@
         "state": "state"
       }
     },
+    "perTurn": {
+      "table": "turn",
+      "left": "left",
+      "rows": [
+        "deystvie",
+        "bonusnoe",
+        "reakciya",
+        "peremeschenie"
+      ]
+    },
     "initiative": {
       "die": "lead_die",
       "bonus": {
@@ -2999,6 +3109,9 @@
             "label": "Цели",
             "kind": "sheet",
             "many": true,
+            "count": {
+              "expr": "1"
+            },
             "item": {
               "key": "cel",
               "label": "Цель"
@@ -3058,6 +3171,7 @@
             "label": "Вплотную",
             "kind": "boolean",
             "optional": true,
+            "measure": true,
             "ask": {
               "by": "actor",
               "hint": "Атакующий в пределах 5 футов от цели. Пусто — по способу: ближняя атака вплотную, дальняя нет."
@@ -3814,6 +3928,16 @@
             "value": {
               "expr": "@amount"
             }
+          },
+          {
+            "type": "show",
+            "fx": "heal",
+            "from": {
+              "expr": "@istochnik"
+            },
+            "to": {
+              "expr": "@list"
+            }
           }
         ]
       },
@@ -4024,6 +4148,7 @@
       },
       "dead": {
         "label": "Мёртв",
+        "icon": "💀",
         "group": "sostoyaniya",
         "description": "Три провала или урон, перекрывший максимум хитов.",
         "activation": "passive",
@@ -4044,6 +4169,7 @@
       },
       "hasted": {
         "label": "Ускорен",
+        "icon": "⏩",
         "group": "sostoyaniya",
         "description": "+2 к классу брони, скорость вдвое, преимущество на спасброски Ловкости, ещё одно действие на ход (атака одним оружием, рывок, отход, засада или предмет — следит ведущий).",
         "activation": "passive",
@@ -4428,6 +4554,96 @@
           }
         ]
       },
+      "attack_show": {
+        "label": "Показ атаки",
+        "activation": "passive",
+        "duration": {
+          "kind": "permanent"
+        },
+        "description": "Каждая атака проигрывает у всех за столом анимацию: попадание, крит или промах — у цели.",
+        "on": [
+          {
+            "on": "after:ataka",
+            "if": {
+              "expr": "@cel == @holder and not empty(@popal)"
+            },
+            "steps": [
+              {
+                "type": "branch",
+                "if": {
+                  "expr": "@popal and @krit"
+                }
+              },
+              {
+                "type": "show",
+                "fx": "crit",
+                "from": {
+                  "expr": "@deystvuyuschiy"
+                },
+                "to": {
+                  "expr": "@holder"
+                }
+              },
+              {
+                "type": "orElse",
+                "if": {
+                  "expr": "@popal"
+                }
+              },
+              {
+                "type": "show",
+                "fx": "hit",
+                "from": {
+                  "expr": "@deystvuyuschiy"
+                },
+                "to": {
+                  "expr": "@holder"
+                }
+              },
+              {
+                "type": "orElse"
+              },
+              {
+                "type": "show",
+                "fx": "miss",
+                "from": {
+                  "expr": "@deystvuyuschiy"
+                },
+                "to": {
+                  "expr": "@holder"
+                }
+              },
+              {
+                "type": "end"
+              }
+            ]
+          }
+        ]
+      },
+      "ranged_close_rule": {
+        "label": "Дальняя атака вплотную",
+        "activation": "passive",
+        "duration": {
+          "kind": "permanent"
+        },
+        "description": "Дальняя атака (оружием или заклинанием) по цели вплотную — с помехой. Упрощение книги: в книге помеху даёт любой враг в пяти футах, который видит атакующего.",
+        "modifiers": [
+          {
+            "kind": "edit",
+            "call": "roll",
+            "param": "edits",
+            "edit": "disadvantage",
+            "tags": [
+              "ataka",
+              "dalniy",
+              "vplotnuyu"
+            ],
+            "if": {
+              "expr": "@roller == @holder"
+            }
+          }
+        ]
+      },
       "crit_double_rule": {
         "label": "Крит",
         "activation": "passive",
@@ -4455,6 +4671,7 @@
       },
       "cover_full": {
         "label": "Полное укрытие",
+        "icon": "🧱",
         "group": "sostoyaniya",
         "description": "Целиком за препятствием: выбрать целью напрямую нельзя. Стол не запрещает, а спрашивает ведущего: «Всё равно?» — «да» атака идёт, «нет» — для этой цели не состоялась.",
         "activation": "passive",
@@ -4468,6 +4685,8 @@
       "battle_start",
       "turn_refresh",
       "taken_rule",
+      "attack_show",
+      "ranged_close_rule",
       "crit_double_rule"
     ],
     "sheets": {
@@ -4479,11 +4698,11 @@
         "blocks": [
           "lichnoe_delo",
           "harakteristiki",
-          "modifikatory",
           "progressiya",
           "spasbroski",
           "navyki",
           "chuvstva_i_dvizhenie",
+          "chuvstva",
           "zaschita",
           "zdorove",
           "ataka",
@@ -4501,16 +4720,17 @@
       },
       "protivnik": {
         "label": "Противник",
+        "makes": "gm",
         "icon": "👹",
         "hint": "Лист противника: без личного дела, магии, ресурсов класса и богатства. Спасбросков от смерти нет — что с ним на нуле хитов, решает ведущий. Класс брони из книги монстров уже включает Ловкость.",
         "grants": [],
         "blocks": [
           "harakteristiki",
-          "modifikatory",
           "progressiya",
           "spasbroski",
           "navyki",
           "chuvstva_i_dvizhenie",
+          "chuvstva",
           "zaschita",
           "zdorove",
           "blok_monstra",
@@ -4695,19 +4915,7 @@
           {
             "table": "abilities",
             "columns": [
-              "score"
-            ]
-          }
-        ]
-      },
-      {
-        "key": "modifikatory",
-        "label": "Модификаторы",
-        "width": 6,
-        "parts": [
-          {
-            "table": "abilities",
-            "columns": [
+              "score",
               "mod"
             ],
             "views": {
@@ -4790,23 +4998,36 @@
       },
       {
         "key": "chuvstva_i_dvizhenie",
-        "label": "Чувства и движение",
-        "width": 6,
+        "label": "Инициатива и скорость",
+        "page": "shapka",
+        "width": 4,
         "parts": [
           {
             "table": "list",
             "columns": [
               "initiative",
-              "passive_perception",
-              "speed",
-              "darkvision",
-              "languages"
+              "speed"
             ],
             "views": {
               "initiative": {
                 "kind": "signed"
               }
             }
+          }
+        ]
+      },
+      {
+        "key": "chuvstva",
+        "label": "Чувства",
+        "width": 6,
+        "parts": [
+          {
+            "table": "list",
+            "columns": [
+              "passive_perception",
+              "darkvision",
+              "languages"
+            ]
           }
         ]
       },
@@ -4820,6 +5041,9 @@
             "views": {
               "left": {
                 "kind": "pips"
+              },
+              "peremeschenie.left": {
+                "kind": "stepper"
               }
             }
           }
@@ -4903,7 +5127,10 @@
               "ac": {
                 "kind": "big"
               }
-            }
+            },
+            "pin": [
+              "ac"
+            ]
           }
         ]
       },
@@ -4960,7 +5187,10 @@
               "is_stable": {
                 "kind": "toggle"
               }
-            }
+            },
+            "pin": [
+              "hp_current"
+            ]
           }
         ]
       },

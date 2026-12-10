@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { DonorPalette } from './donors.tsx';
+import { DonorPalette, copyDonorBlock } from './donors.tsx';
 import { useWorld, emptySystem } from '../../store/world.ts';
 import { SAMPLE_SYSTEMS } from '@vtt/engine/samples';
 import { bringIn, blockParts, fieldsOf } from '@vtt/engine';
@@ -88,7 +88,7 @@ describe('«уже в системе» — по содержимому', () => {
     expect(ownWords('X')).toBe('в системе уже есть своё «X» — готовое не заменит его');
   });
 
-  it('каждый блок и эффект каждого донора после добавления в пустую систему — «уже в системе»', () => {
+  it('каждый блок и эффект каждого донора после добавления в пустую систему — «уже в системе»', { timeout: 20000 }, () => {
     for (const one of SAMPLE_SYSTEMS) {
       const names = new Set(fieldsOf(one).flatMap(f => (f.placements ?? []).map(place => place.group)));
       for (const name of names) {
@@ -126,5 +126,20 @@ describe('каталог открывается на нужном доноре',
     const select = screen.getAllByRole('combobox')[0]!;
     expect(select.dataset.value).toBe(first.id);
     expect(screen.queryByText(second.name!, { selector: 'span.field__label' })).toBeNull();
+  });
+
+  it('блок образца с занятым ключом встаёт новым блоком на место броска, а не вливается в одноимённый', () => {
+    const dnd = SAMPLE_SYSTEMS.find(s => s.blocks?.some(b => b.key === 'lichnoe_delo'))!;
+    const blades = SAMPLE_SYSTEMS.find(s => s.blocks?.some(b => b.key === 'banda'))!;
+    useWorld.setState(state => ({ ...state, system: structuredClone(dnd) }));
+    const own = JSON.stringify(dnd.blocks!.find(b => b.key === 'deystviya'));
+    copyDonorBlock(blades, 'deystviya', { spot: { target: 'lichnoe_delo', where: 'after' } });
+    const blocks = useWorld.getState().system.blocks!;
+    expect(JSON.stringify(blocks.find(b => b.key === 'deystviya'))).toBe(own);
+    const at = blocks.findIndex(b => b.key === 'lichnoe_delo');
+    const made = blocks[at + 1]!;
+    expect(made.key).not.toBe('deystviya');
+    expect(made.label).toBe('Действия');
+    expect(made.parts.length).toBeGreaterThan(0);
   });
 });

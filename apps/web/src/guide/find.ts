@@ -3,6 +3,7 @@ import { lintSystem, flattenSystem, armsOf, flowOf, fieldsOf, compile, blockLabe
 import type { Field } from '@vtt/engine';
 import type { Anchor, View } from './types.ts';
 import { t } from '../i18n/author.ts';
+import { useTrialStore } from '../engine/trial.ts';
 
 export const same = (a: unknown, b: string): boolean =>
   typeof a === 'string' && a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -99,8 +100,10 @@ export const textOutsideGuide = (): string => {
   return (root.textContent ?? '').replace(/\s+/g, ' ');
 };
 
-export const trialShows = (view: View, text: string): boolean =>
-  errorsOf(view.system) === 0 && textOutsideGuide().includes(text);
+export const trialShows = (view: View, effectId: string | undefined, field: string): boolean =>
+  errorsOf(view.system) === 0 && Boolean(effectId) && (useTrialStore.getState().of[effectId!]?.seed ?? 1) > 1 &&
+  [...document.querySelectorAll('.trial-out__card')].some(card => card.querySelector('.trial-side__mark--target') !== null
+    && [...card.querySelectorAll('.trial-out__change b')].some(one => same(one.textContent, field)));
 
 export const problemsClean = (view: View): boolean => view.opened(t('fields:problems.dialog')) && errorsOf(view.system) === 0;
 

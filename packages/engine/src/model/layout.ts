@@ -1,7 +1,7 @@
 import type { SheetPart } from '@vtt/schema';
 import type { System } from './types.ts';
 import { rowKeyOf, cellSource, isSingle, onSheet } from './sheet-columns.ts';
-import { tidyPages } from './pages.ts';
+import { pageOfBlock, tidyPages, topPage } from './pages.ts';
 import { columnsOf } from './tables.ts';
 
 const parts = (system: System): SheetPart[] => (system.blocks ?? []).flatMap(block => block.parts);
@@ -12,6 +12,8 @@ export function renameLayoutColumn(system: System, table: string, from: string, 
     if (part.table !== table) continue;
     if (part.columns) part.columns = part.columns.map(key => (key === from ? to : key));
     if (part.by === from) part.by = to;
+    if (part.minor) part.minor = part.minor.map(key => (key === from ? to : key));
+    if (part.pin) part.pin = part.pin.map(key => (key === from ? to : key));
     if (part.views) part.views = Object.fromEntries(Object.entries(part.views).map(([key, view]) => {
       const [a, b] = key.split('.');
       return [b === undefined ? (a === from ? to : a) : `${a}.${b === from ? to : b}`, view];
@@ -21,7 +23,7 @@ export function renameLayoutColumn(system: System, table: string, from: string, 
   if (steps?.table === table) {
     if (steps.from === from) steps.from = to;
     if (steps.state === from) steps.state = to;
-  }
+  }  if (system.perTurn?.table === table && system.perTurn.left === from) system.perTurn.left = to;
 }
 
 export function renameLayoutRow(system: System, table: string, from: unknown, to: unknown): void {
@@ -35,12 +37,13 @@ export function renameLayoutRow(system: System, table: string, from: unknown, to
       const [a, b] = key.split('.');
       return [b !== undefined && a === old ? `${next}.${b}` : key, view];
     }));
-  }
+  }  if (system.perTurn?.table === table) system.perTurn.rows = system.perTurn.rows.map(key => (key === old ? next : key));
 }
 
 export function renameLayoutTable(system: System, from: string, to: string): void {
   for (const part of parts(system)) if (part.table === from) part.table = to;
   if (system.health?.steps?.table === from) system.health.steps.table = to;
+  if (system.perTurn?.table === from) system.perTurn.table = to;
   for (const block of system.blocks ?? []) if (block.kinds) block.kinds = block.kinds.map(kind => (kind === from ? to : kind));
 }
 
@@ -75,6 +78,7 @@ export function tidyLayout(system: System): void {
   tidyPages(system);
   tidySample(system);
   if (!system.blocks) return;
+  const top = topPage(system)?.key;
   for (const block of system.blocks) {
     block.parts = block.parts.flatMap(part => {
       const table = system.tables?.[part.table];
@@ -102,6 +106,11 @@ export function tidyLayout(system: System): void {
         return b === undefined ? keys.includes(a!) : rowKeys.includes(a!) && keys.includes(b);
       });
       if (views.length) next.views = Object.fromEntries(views);
+      const shown = next.columns ?? keys;
+      const minor = isSingle(table) ? [] : (part.minor ?? []).filter(key => shown.includes(key));
+      if (minor.length) next.minor = minor;
+      const pin = isSingle(table) && top !== undefined && pageOfBlock(system, block.key) === top ? (part.pin ?? []).filter(key => shown.includes(key)) : [];
+      if (pin.length) next.pin = pin;
       return [next];
     });
   }

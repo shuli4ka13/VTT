@@ -170,3 +170,15 @@ const within = (role: Role, asked: Role): boolean => role === asked || (asked ==
 
 export const withRole = (system: System, compendium: Compendium | null, role: Role, except?: string): [string, Effect][] =>
   Object.entries(system.effects ?? {}).filter(([id]) => id !== except && within(roleOf(system, compendium, id), role));
+
+export type Plate = 'act' | 'hang' | 'when' | 'call';
+
+export const PLATES: readonly Plate[] = ['act', 'hang', 'when', 'call'];
+
+export function plateOf(effect: Effect | undefined, role: Role): Plate {
+  if (role === 'button' || role === 'unbound') return 'act';
+  if (role === 'step' || role === 'pay') return 'call';
+  return effect?.on?.length && !effect.modifiers?.length ? 'when' : 'hang';
+}
+
+export const plateWord = (plate: Plate): string => t(`effects:plate.${plate}`);

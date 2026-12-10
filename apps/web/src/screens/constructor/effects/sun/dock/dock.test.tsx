@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, screen, fireEvent, cleanup, within } from '@testing-library/react';
-import { SAMPLE_WORLDS } from '@vtt/engine/samples';
+import { PLAYABLE_WORLDS } from '@vtt/engine/samples';
 import { sunOf } from '@vtt/engine';
 import type { System } from '@vtt/schema';
 import { SunDock } from './index.tsx';
 import { useWorld } from '../../../../../store/world.ts';
 import { load } from '../../../../../testing/round-trip.tsx';
 
-const world = SAMPLE_WORLDS[0]!;
+const world = PLAYABLE_WORLDS[0]!;
 const dnd = world.system as unknown as System;
 
 function dock(effectId: string) {
@@ -59,6 +59,21 @@ describe('нижняя панель', () => {
       fireEvent.click(tab);
       expect(screen.getByRole('tabpanel').textContent).toContain('проблем нет');
     }
-    expect(screen.getAllByRole('tab')).toHaveLength(3);
+    expect(screen.getAllByRole('tab')).toHaveLength(4);
+  });
+
+  it('нажатие на находку выбирает пузырь её шага; «открыть в форме» остаётся', () => {
+    const broken = structuredClone(dnd);
+    (broken.effects.strike!.steps as { id?: string; type: string; effect?: string }[])[10]!.effect = 'нет_такого';
+    useWorld.setState(state => ({ ...state, system: broken }));
+    const calls = { onOpenEffect: vi.fn(), onOpenForm: vi.fn(), onSelect: vi.fn() };
+    const sun = sunOf(broken, 'strike')!;
+    render(<SunDock system={broken} effectId="strike" sun={sun} {...calls} />);
+    const panel = screen.getByRole('tabpanel');
+    expect(within(panel).getAllByRole('button', { name: 'открыть в форме' }).length).toBeGreaterThan(0);
+    fireEvent.click(panel.querySelector('.sundock__text--pick')!);
+    expect(calls.onSelect).toHaveBeenCalledTimes(1);
+    const key = calls.onSelect.mock.calls[0]![0] as string;
+    expect(key).toBe(sun.rays.find(ray => ray.span?.part === 'steps' && ray.span.from <= 10 && 10 <= ray.span.to)!.key);
   });
 });

@@ -1,13 +1,13 @@
 import { useMemo, useState } from 'react';
 import type { System } from '@vtt/schema';
-import { Select, Fold, Field } from '../../../../ui/primitives.tsx';
 import { FormulaField } from '../../../../ui/formula-field.tsx';
-import { formulaWords } from '../../../../ui/formula-words.ts';
 import { namesOf, inputBadges } from '../../slots.tsx';
 import type { SlotContext } from '../../slots.tsx';
 import type { EditFn } from '../words.ts';
 import { badFormula } from '../../roll-expr.ts';
 import { DegreesEditor } from '../../degrees-editor.tsx';
+import { BodyNote, BodyRow, MoreBox, NameRow, SegPick } from './body-parts.tsx';
+import { useStepName } from './step-name.tsx';
 import { whoOf } from '../../readback.ts';
 import { tagWords, stepSaid, splitsTargets, NAMES, NAME_LABELS, DESK_ID } from '@vtt/engine';
 import { tagSaid, tagsSaid } from '../../tag-said.ts';
@@ -17,12 +17,12 @@ const loose = (draft: unknown): Record<string, any> => draft as Record<string, a
 
 const successSigns = () => [['atLeast', tg('rollCards:success.atLeast')], ['over', tg('rollCards:success.over')], ['notOver', tg('rollCards:success.notOver')], ['under', tg('rollCards:success.under')], ['equals', tg('rollCards:success.equals')]] as const;
 
-export function CheckBody({ step, context, edit, system, asIf = false }: {
+export function CheckBody({ step, context, edit, system, takenNames }: {
+  takenNames?: readonly string[] | undefined;
   step: any;
   context: SlotContext;
   edit: EditFn;
   system: System;
-  asIf?: boolean;
 }) {
   const t = useT('rollCards');
   const at = 0;
@@ -56,7 +56,9 @@ export function CheckBody({ step, context, edit, system, asIf = false }: {
   const degreeNames = useMemo(() => new Map([...names, [NAMES.success, NAME_LABELS.success], [NAMES.margin, NAME_LABELS.margin]]), [names]);
   const degreeMeanings = useMemo(() => new Map([[NAMES.success, t('meaning.success')], [NAMES.margin, t('meaning.margin')]]), [t]);
   const rolled = readsRoll(step, context);
-  const summary = moreSummary(step, rolled, text => formulaWords(system, text, names));
+  const name = useStepName({ step, context, edit, takenNames, optional: true });
+  const [stepsHand, setStepsHand] = useState(false);
+  const stepsMode = step.degrees !== undefined || stepsHand;
   const side = (key: 'value' | 'versus') => (
     <div data-field={t(`side.${key}.label`)} className="check-line__side" {...(key === 'versus' ? { 'data-guide': 'check-formula' } : {})}>
       <SideFormula value={step[key]} where={t(`side.${key}.where`)} placeholder={t(`side.${key}.placeholder`)} context={context} names={names}
@@ -69,39 +71,54 @@ export function CheckBody({ step, context, edit, system, asIf = false }: {
   );
   const inside = insideFormula(step, context);
   const against = againstWords(step, context);
+  const rare = [
+    ...(rolled ? [t('succeedOn.label'), t('failOn.label')] : []),
+    t('failIf.label'),
+    t('passWith.label'),
+  ];
+  const rareOn = Boolean((rolled && (step.succeedOn || step.failOn)) || step.failIf || step.passWith);
   return (
     <>
-      <div className="field">
-        <span className="field__label">{asIf ? t('field.if') : t('field.check')}</span>
-        <div className="check-line">
-          {side('value')}
-          <span data-field={t('sign.label')} className="check-line__sign">
-            <Select label={t('sign.label')} value={String(step.successWhen ?? 'atLeast')} options={signs()}
-              onChange={next => edit(at, draft => setSuccessWhen(loose(draft), next))} />
-          </span>
-          {side('versus')}
-        </div>
-      </div>
-      {against ? <span className="faint">{against}</span> : null}
-      {inside ? <span className="faint">{t('inside', { name: inside })}</span> : null}
+      <BodyRow label={t('body.check.value')}>{side('value')}</BodyRow>
+      <BodyRow label={t('body.check.sign')}>
+        <span data-field={t('sign.label')} className="check-line__sign">
+          <SegPick<string> label={t('sign.label')} value={String(step.successWhen ?? 'atLeast')} options={signs().map(([key, label]) => ({ key, label }))}
+            onChange={next => edit(at, draft => setSuccessWhen(loose(draft), next))} />
+        </span>
+      </BodyRow>
+      <BodyRow label={t('body.check.versus')} hint={t('body.check.versusHint')}>{side('versus')}</BodyRow>
+      {against ? <BodyNote>{against}</BodyNote> : null}
+      {inside ? <BodyNote>{t('inside', { name: inside })}</BodyNote> : null}
       <ContestLine step={step} roll={null} context={context} />
-      <Fold title={t('common:more')} summary={summary}>
-        <Field label={t('degrees.label')} hint={t('degrees.hint')}>
+      <BodyRow label={t('body.check.outcome')}>
+        <SegPick<'plain' | 'steps'>
+          value={stepsMode ? 'steps' : 'plain'}
+          options={[{ key: 'plain', label: t('body.check.plain') }, { key: 'steps', label: t('body.check.steps') }]}
+          onChange={next => {
+            if (next === 'steps') { setStepsHand(true); return; }
+            setStepsHand(false);
+            edit(at, draft => { delete loose(draft).degrees; });
+          }}
+        />
+      </BodyRow>
+      {stepsMode ? (
+        <BodyRow label={t('degrees.label')} hint={t('degrees.hint')}>
           <DegreesEditor value={step.degrees} system={system} where={t('degrees.where')} placeholder={t('degrees.placeholder')}
             shared={{ extraNames: degreeNames, meanings: degreeMeanings, badges: inputBadges(context), ...(context.sheets ? { sheets: context.sheets } : {}) }}
             set={next => edit(at, draft => { const d = loose(draft); if (next === undefined) delete d.degrees; else d.degrees = next; })} />
-        </Field>
+        </BodyRow>
+      ) : null}
+      <MoreBox names={rare} open={rareOn}>
         {rolled ? (
-          <div className="row">
-            <Field label={t('succeedOn.label')} hint={t('succeedOn.hint')}>{forced('succeedOn')}</Field>
-            <Field label={t('failOn.label')} hint={t('failOn.hint')}>{forced('failOn')}</Field>
-          </div>
+          <>
+            <BodyRow label={t('succeedOn.label')} hint={t('succeedOn.hint')}>{forced('succeedOn')}</BodyRow>
+            <BodyRow label={t('failOn.label')} hint={t('failOn.hint')}>{forced('failOn')}</BodyRow>
+          </>
         ) : null}
-        <div className="row">
-          <Field label={t('failIf.label')} hint={t('failIf.hint')}>{always('failIf')}</Field>
-          <Field label={t('passWith.label')} hint={t('passWith.hint')}>{always('passWith')}</Field>
-        </div>
-      </Fold>
+        <BodyRow label={t('failIf.label')} hint={t('failIf.hint')}>{always('failIf')}</BodyRow>
+        <BodyRow label={t('passWith.label')} hint={t('passWith.hint')}>{always('passWith')}</BodyRow>
+      </MoreBox>
+      <NameRow input={name.input} trouble={name.trouble} />
     </>
   );
 }
@@ -185,14 +202,6 @@ function againstWords(step: any, context: SlotContext): string | null {
   const [only] = [...found];
   return tg('rollCards:against.one', { name: context.sheets?.get(only!) ?? only });
 }
-
-const moreSummary = (step: any, rolled: boolean, said: (text: string) => string): string => [
-  step.degrees?.table || (Array.isArray(step.degrees) && step.degrees.length) ? tg('rollCards:more.degrees') : '',
-  rolled && step.succeedOn ? tg('rollCards:more.succeedOn', { said: said(String(step.succeedOn.expr ?? '')) }) : '',
-  step.failIf ? tg('rollCards:more.failIf') : '',
-  step.passWith ? tg('rollCards:more.passWith') : '',
-  rolled && step.failOn ? tg('rollCards:more.failOn', { said: said(String(step.failOn.expr ?? '')) }) : '',
-].filter(Boolean).join(' · ');
 
 const readsRoll = (step: any, context: SlotContext): boolean => {
   const name = /^@([\p{L}\p{N}_]+)$/u.exec(String(step.value?.expr ?? '').trim())?.[1];

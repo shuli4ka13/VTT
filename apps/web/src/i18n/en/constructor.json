@@ -2,25 +2,35 @@
   "bar": {
     "brand": "<em>VTT</em> system",
     "brandTitle": "change role",
-    "switch": "change",
+    "switch": "change system",
     "noChanges": "no changes",
     "notCreated": "system not created",
     "publish": "Publish",
     "langButton": "language: {{name}}",
-    "langTitle": "interface language: formula writing and sheet display follow it — the data does not change"
+    "langTitle": "interface language: formula writing and sheet display follow it — the data does not change",
+    "more": "more",
+    "publishSure": "Sure: everyone will see it",
+    "undo": "Undo",
+    "redo": "Redo",
+    "undoTitle": "Undo the last change · Ctrl/Cmd+Z",
+    "redoTitle": "Redo the undone change · Shift+Ctrl/Cmd+Z",
+    "recordsShort": "Items"
   },
   "misfit": {
-    "lead": "After publishing, these compendiums will stop fitting: {{books}}",
+    "lead": "Compendiums will stop fitting this version: {{books}}",
     "mine": "“{{title}}” — {{problem}}",
     "other": "“{{title}}” (by {{author}})",
-    "anyway": "Publish anyway"
+    "anyway": "Publish anyway",
+    "unchecked": "Couldn’t check whether compendiums still fit this version"
   },
   "copyPlan": {
-    "go": "Do it",
+    "short": "The copy is waiting ({{n}})",
+    "word": "The copy is waiting",
     "run": "The copy is waiting: publish compendiums ({{books}}) and build worlds ({{worlds}})",
     "done": "Compendiums published, worlds built — they are in the world list"
   },
   "publication": {
+    "version": "version {{n}}",
     "draft": "draft",
     "live": "published",
     "behind": "changes not published",
@@ -28,7 +38,10 @@
   },
   "publish": {
     "notSaved": "not published: changes were not saved",
-    "problems": "not published — errors in \"Problems\""
+    "problems": "not published — errors in \"Problems\"",
+    "done": "Published, version {{n}}. Next, build a world:",
+    "doneNoVersion": "Published. Next, build a world:",
+    "build": "\"Build a world\""
   },
   "die": {
     "one": "one die — d20",

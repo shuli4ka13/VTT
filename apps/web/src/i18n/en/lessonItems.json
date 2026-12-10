@@ -27,7 +27,7 @@
   "kind": {
     "lead": "An item type is a common shape for all items of one kind. “Weapon” will have a property that the book author fills in for every sword, a “Strike” button for the owner, and +1 to armor class while the weapon is with them.",
     "say": "Create the item type “Weapon”.",
-    "add": "In the “books” panel press “+ type”.",
+    "add": "Press “+ Type”.",
     "name": "Type the name “Weapon” and press Enter.",
     "hint": "“What it is” must say “item” — it already does.",
     "result": "The “Weapon” type is created."
@@ -35,10 +35,10 @@
   "param": {
     "say": "Make “Strike” take off as many hit points as “Weapon damage”.",
     "hint": "Until the button step, “Problems” will say that nobody passes “Weapon damage” — that is as it should be.",
-    "more": "Open “Strike” and in “What comes in” press “+ another”.",
+    "more": "Open “Strike” and in “What comes in” press “+ input”.",
     "moreHint": "Can’t see “Strike”? It is in the “No block” group — expand it.",
     "name": "In “Name” type “Weapon damage” and press Enter.",
-    "expand": "In the “success” branch click the collapsed fourth step, “Change”: it expands.",
+    "expand": "In the “If” click the collapsed fourth step, “Change”: it expands.",
     "number": "In the expanded step click the number in “How much”: it opens as a bar at the top and is selected.",
     "pick": "Start typing “damage” — the number will be replaced — and in the “from the record” group choose “Weapon damage”.",
     "enter": "Press Enter or “done”.",
@@ -47,8 +47,8 @@
   },
   "given": {
     "say": "So that a weapon gives “Strike”, not everyone, on the “Sheet” tab in the “What it gives all sheets” section remove “Strike” with the cross.",
-    "kinds": "Above the sheet press “blocks and sheet types”.",
-    "all": "In “Sheets” press “all blocks”: the section is shown only on it.",
+    "kinds": "Above the sheet press “Blocks” — the block outline opens on the left.",
+    "all": "At the bottom of “Blocks” click the rule count after “Gives every sheet”.",
     "remove": "In “What it gives all sheets” remove “Strike” with the cross.",
     "result": "“Strike” is no longer on everyone: an item will give it."
   },
@@ -75,7 +75,7 @@
     "lead": "The sword itself is created by the book author once the system is published: main screen → “Book author” → “Create a record” → “Weapon”. The book does not see the training copy. The last task has no hints.",
     "say": "Create the item type “Armor” that edits “Armor class”.",
     "goal": "there is an item type “Armor” with an edit of “Armor class”, and “Problems” shows no errors.",
-    "hint": "In the “books” panel press “+ into” under the “Gear” block: a new type is added. On the new type press “+ edits a field”.",
+    "hint": "Press “← Items and abilities” and create a new type there. On the new type press “+ edits a field”.",
     "result": "“Armor” edits armor class."
   }
 }

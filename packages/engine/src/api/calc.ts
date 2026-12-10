@@ -10,3 +10,5 @@ export { toolsOf } from '../engine/refs.ts';
 export { COMBINE_DEFAULT, paramStages, targetStages } from '../engine/stages.ts';
 export { targets } from '../engine/targets.ts';
 export { isBlank } from '../model/blank.ts';
+export { growthOf, givenRecords, stepAt, fieldShown, choices, openSlots, slotOf, rowOf } from '../model/grow.ts';
+export type { Growth, Slot } from '../model/grow.ts';

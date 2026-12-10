@@ -5,7 +5,7 @@ import type { System, Step } from '@vtt/schema';
 import { useWorld, emptySystem } from '../../../store/world.ts';
 import { within, stepCard } from '../../../testing/cards.ts';
 import { openAll } from '../../../testing/render-open.tsx';
-import { outputRefs } from '../slots.tsx';
+import { outputRefs, factsOf } from '../slots.tsx';
 import { askReadback } from '../readback.ts';
 import { EffectEditor } from './effect-editor.tsx';
 
@@ -52,13 +52,13 @@ describe('шаг «Спросить» в конструкторе', () => {
     within(card).formula('Кого', '@цель');
     card = stepCard(/^1 · Спросить/);
     expect(card.querySelector<HTMLInputElement>('input[placeholder="да"]')).not.toBeNull();
-    within(card).type('Ответ «да» словами', 'Бьющий');
+    within(card).type('Ответ «да»', 'Бьющий');
     card = stepCard(/^1 · Спросить/);
-    within(card).type('Ответ «нет» словами', 'Защитник');
+    within(card).type('Ответ «нет»', 'Защитник');
     expect(steps()).toEqual([{ id: 'reshenie', label: 'решение', type: 'ask', question: 'Кто победил?', to: { expr: '@цель' }, yes: 'Бьющий', no: 'Защитник' }]);
     card = stepCard(/^1 · Спросить/);
     expect(card.querySelector('.verdict--bad')).toBeNull();
-    within(card).type('Ответ «да» словами', '');
+    within(card).type('Ответ «да»', '');
     card = stepCard(/^1 · Спросить/);
     within(card).formula('Кого', '');
     expect(steps()).toEqual([{ id: 'reshenie', label: 'решение', type: 'ask', question: 'Кто победил?', no: 'Защитник' }]);
@@ -75,7 +75,7 @@ describe('пересказ и подсказки шага «Спросить»',
   });
 
   it('итог шага — «да / нет» — предлагается следующим шагам по имени шага', () => {
-    const refs = outputRefs([{ id: 'решение', type: 'ask' }]);
+    const refs = outputRefs([{ id: 'решение', type: 'ask', ...factsOf(emptySystem(), [], { id: 'решение', type: 'ask' }, []) }]);
     expect(refs).toEqual([{ ref: 'решение', label: 'решение', kind: 'boolean' }]);
   });
 });

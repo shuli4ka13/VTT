@@ -14,7 +14,7 @@ export function ThingPanel({ table, system }: { table: string; system: System })
   return (
     <Card>
       <CardHead title={t('thing.title', { name: kind?.label || table })}
-        actions={<Button size="sm" variant="ghost" onClick={() => pick({ activeThing: null })}>×</Button>} />
+        actions={<Button size="sm" onClick={() => pick({ activeThing: null })}>×</Button>} />
       <Field label={t('thing.visible')} hint={t('thing.hint')}>
         {columns.length === 0 ? <span className="faint">{t('thing.noProps')}</span> : (
           <PickOrder keys={columns.map(column => column.key)} chosen={columns.filter(column => column.onSheet !== false).map(column => column.key)}

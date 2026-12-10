@@ -3,7 +3,7 @@ export type {
   SystemConstant, Table, TableRow, TableKey, TableForm, RollEditOp, RollEdit, Modifier, Param, Stage,
   Step, Guard, Ask, Handler, Effect,
   Activation, DurationKind, Reapply, Binding, TagContract, SheetKind, TableUse, System,
-  StoredValue, WornEffect, ItemGrant, Owned, Sheet, CompendiumRecord, Compendium, World,
+  StoredValue, WornEffect, ItemGrant, Owned, Sheet, SheetLook, Archived, CompendiumRecord, Compendium, World,
 } from '@vtt/schema';
 
 export type Resolve = (tag: string) => unknown;
@@ -43,4 +43,7 @@ export interface Field {
   sees?: 'owner' | 'gm' | 'none';
   edits?: 'gm' | 'none';
   dice?: true;
+  widget?: { at?: 'top' | 'side'; view?: Control };
+  grows?: { level: string };
+  grown?: true;
 }

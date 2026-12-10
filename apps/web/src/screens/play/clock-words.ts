@@ -1,4 +1,4 @@
-import type { ClockState, Sheet } from '@vtt/schema';
+import type { ClockState, Effect, Sheet } from '@vtt/schema';
 import { t } from '../../i18n/play.ts';
 
 type Worn = NonNullable<Sheet['effects']>[number];
@@ -36,6 +36,15 @@ export function expiryWords(entry: Worn, clock: ClockState | null | undefined): 
   if (entry.scene) parts.push(t('play:clock.left.scene'));
   if (typeof entry.usesLeft === 'number') parts.push(t('play:clock.left.uses', { count: entry.usesLeft }));
   return parts.length ? parts.join(', ') : null;
+}
+
+export function ruleSpanWords(effect: Effect | undefined): string | null {
+  const duration = effect?.duration;
+  if (!duration || duration.kind === 'permanent') return null;
+  if (duration.kind === 'combat' || duration.kind === 'scene') return t('play:hanging.rule.by', { span: t(`play:hanging.rule.${duration.kind}`) });
+  const max = duration.max === undefined ? 1 : duration.max;
+  if (typeof max !== 'number') return t('play:hanging.rule.some');
+  return t('play:hanging.rule.by', { span: t(`play:hanging.rule.${duration.kind}`, { count: max }) });
 }
 
 const unit = <K extends string>(key: K, word: () => string, seconds: number): readonly [K, string, number] => {

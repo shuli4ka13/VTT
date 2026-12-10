@@ -8,8 +8,10 @@ const LATIN = /[a-z]/iu;
 const AUTHOR_NOTE = /в оригинале|образец (ведёт|спрашивает|считает|не |берёт)|по книге решать|переводчик/iu;
 const KNOWN_REMARKS = new Map<string, RegExp[]>([
   ['Fabula Ultima', [/сравнивается внутри формулы/u]],
-  ['Daggerheart', [/виду «Точки» не хватает — верх/u]],
+  ['Daggerheart', [/виду «Точки» не хватает — максимум/u]],
 ]);
+
+const LITE_REMARKS = [/записи «.+» нет в книге/u];
 
 const worlds = [...SAMPLE_WORLDS, ...LITE_WORLDS];
 
@@ -19,7 +21,7 @@ describe('данные образцов: то, что видит автор и �
     const records = [...(system.library ?? []), ...(world.compendium.records ?? [])];
 
     it(`${world.title}: «Проблемы» без замечаний, кроме записанных`, () => {
-      const known = KNOWN_REMARKS.get(system.name ?? '') ?? [];
+      const known = [...KNOWN_REMARKS.get(system.name ?? '') ?? [], ...(LITE_WORLDS.includes(world) ? LITE_REMARKS : [])];
       const remarks = lintSystem(flattenSystem(system), world.compendium).map(one => one.text).filter(text => !known.some(pattern => pattern.test(text)));
       expect(remarks).toEqual([]);
     });

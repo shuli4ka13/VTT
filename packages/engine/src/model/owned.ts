@@ -1,7 +1,8 @@
 import { compile } from '../formula/index.ts';
 import { DESK_ID, isDesk } from '../engine/owners.ts';
-import { paramsOf, basedOn, typeColumns } from './inherit.ts';
+import { paramsOf, basedOn, typeColumns, flattenSystem } from './inherit.ts';
 import { isBlank } from './blank.ts';
+import { growthOf } from './grow.ts';
 import { NAMES } from '../words/names.ts';
 import type { Binding, Compendium, CompendiumRecord, Owned, Sheet, SheetKind, System, Table, TableColumn } from './types.ts';
 import { ownColumnsOf } from './tables.ts';
@@ -73,12 +74,26 @@ export function working(sheet: Sheet, entry: Owned): boolean {
   return false;
 }
 
-export function heldBy(sheet: Sheet, compendium: Compendium | null | undefined, { all = false } = {}): Held[] {
+export function activeHas(system: System, sheet: Sheet): Owned[] {
+  const open = new Set(growthOf(system, sheet).slots.map(slot => slot.slot));
+  return (sheet.has ?? []).filter(entry => working(sheet, entry) && (!entry.pick || open.has(entry.pick)));
+}
+
+export function grownEntry(system: System, sheet: Sheet, key: string): Owned | undefined {
+  if (!growthOf(system, sheet).records.includes(key)) return undefined;
+  return activeHas(system, sheet).some(entry => entry.of === key) ? undefined : { of: key };
+}
+
+export function heldBy(system: System, sheet: Sheet, compendium: Compendium | null | undefined, { all = false } = {}): Held[] {
   const out: Held[] = [];
-  for (const entry of sheet.has ?? []) {
-    if (!all && !working(sheet, entry)) continue;
+  for (const entry of all ? sheet.has ?? [] : activeHas(system, sheet)) {
     const record = findRecord(compendium, entry.of);
     if (record) out.push({ record, entry, key: keyOf(entry) });
+  }
+  for (const id of growthOf(system, sheet).records) {
+    if (out.some(held => held.entry.of === id)) continue;
+    const record = findRecord(compendium, id);
+    if (record) out.push({ record, entry: { of: id }, key: id });
   }
   return out;
 }
@@ -113,6 +128,12 @@ export const sheetKindOf = (system: System, sheet: Sheet | null | undefined): Sh
 
 export const sheetKinds = (system: System): [string, SheetKind][] =>
   Object.entries(system.sheets ?? {}).filter(([key]) => key !== DESK_ID);
+
+export const makerOf = (system: System, of: string): 'gm' | 'all' =>
+  (flattenSystem(system, true).sheets?.[of]?.makes === 'gm' ? 'gm' : 'all');
+
+export const makeable = (system: System, gm: boolean): [string, SheetKind][] =>
+  sheetKinds(system).filter(([key]) => gm || makerOf(system, key) === 'all');
 
 export const kindsOf = (system: System): [string, AnyKind][] =>
   [...recordKinds(system), ...Object.entries(system.sheets ?? {})] as [string, AnyKind][];

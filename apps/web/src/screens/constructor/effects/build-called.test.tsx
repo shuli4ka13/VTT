@@ -33,10 +33,10 @@ const dump = (what: unknown) => {
 const textOf = (el: Element): string => (el.textContent ?? '').replace(/\s+/g, ' ').trim();
 
 const nameStep = (card: HTMLElement, name: string): void => {
-  const title = (card.querySelector('.step-fold, .card__head')?.textContent ?? '').replace(/^[▾▸]\s*/, '').split('·')[0]!.trim();
-  const own = card.querySelector<HTMLElement>('.number-line input.input');
+  const title = (card.querySelector('.step-fold, .card__head, .step-row__title')?.textContent ?? '').replace(/^[▾▸]\s*/, '').split('·')[0]!.trim();
+  const own = card.querySelector<HTMLElement>('.body-name input.input');
   if (own) { within(card).type(own, name); return; }
-  within(card).click(/^имя в формулах/);
+  within(card).clickName();
   const fresh = stepCard(new RegExp(`^${title} · `));
   within(fresh).type(fresh.querySelector<HTMLElement>('.step-name input')!, name);
 };
@@ -52,7 +52,7 @@ const calledHead = (ui: ReturnType<typeof within>, id: string, goal: Effect) => 
 };
 
 const param = (ui: ReturnType<typeof within>, id: string, row: number, label: string, kind: string, key: string, more: { from?: string; optional?: boolean; value?: string; role?: string } = {}) => {
-  if (row >= (built(id)!.params ?? []).length) ui.click((built(id)!.params ?? []).length ? '+ ещё одно' : '+ вход');
+  if (row >= (built(id)!.params ?? []).length) ui.click('+ вход');
   if (ui.has('ещё')) ui.click('ещё');
   ui.type(ui.cell('Название', row), label);
   ui.select(ui.cell('Вид', row), kind);
@@ -98,7 +98,6 @@ describe('вызываемые блоки D&D собираются руками'
     ui.click('+ бросок');
     within(at(1)()).select('Кто бросает', '@kto');
     within(at(1)()).select('Что бросает', 'die:lead_die');
-    within(at(1)()).click('+ прибавка');
     within(at(1)()).formula('Прибавка', '@bonus');
     within(at(1)()).select('Метки', 'ataka');
     for (const tag of ['@sposob', 'if(@vplotnuyu == true, "vplotnuyu", "")']) {

@@ -27,11 +27,11 @@ import { isDesk, isNobody, DESK_ID, NOBODY } from '../engine/owners.ts';
 import { Views } from './view.ts';
 import { State } from './state.ts';
 import { limitsOf, cutWords, probesWords } from './limits.ts';
-import { gather, stack, rollHeld, rollMarks, amountOf, wordApplies, THRESHOLD_PARAM } from './edits.ts';
+import { gather, stack, rollHeld, rollMarksHeld, amountOf, wordApplies, THRESHOLD_PARAM } from './edits.ts';
 import { ROLL_CALL, CALL_WORDS } from '../words/calls.ts';
 import { recordOf, retarget, opponentIn, mentions } from './against.ts';
 import type { Faced, Names } from './against.ts';
-import type { Holder } from './edits.ts';
+import type { Held, Holder } from './edits.ts';
 import { throwDice } from './roll.ts';
 import { result, parse, withCount, withSides, withKeep, start, addendsText } from './dice.ts';
 import { dieConstant } from '../engine/lead-die.ts';
@@ -45,20 +45,21 @@ import type { Clock } from '../engine/clock.ts';
 import type { Pass } from '../engine/calc.ts';
 import type { EmittedEvent, NestedRun } from '../engine/rule.ts';
 import type { System, Sheet, Compendium, Step, Param, StoredValue, WornEffect, Die, Effect } from '../model/types.ts';
-import { Pause, QUIET } from './external.ts';
+import { Pause } from './external.ts';
 import { askOneWords, askRolled, outcomeYes, outcomeNo, sayYes, sayNo, softWords, nobodyWords, ASK_YES, ASK_NO } from '../words/steps.ts';
 import type { External, Question, Offer, TableRules } from './external.ts';
 import type { Path, Window } from './path.ts';
-import type { Report, Entry, Stop, Change, Would, World as Told } from './log.ts';
+import type { Report, Entry, Stop, Change, Would, World as Told, Show } from './log.ts';
 import type { Roll, RollResult, Spec } from './dice.ts';
 import type { Thrown } from './roll.ts';
 import type { Sub } from './subs.ts';
 import type { Ctx, StepData, FieldRef } from './steps.ts';
 import { tagWords } from '../engine/roll-tags.ts';
-import { ITEM_NAME, asItem, entryByKey, itemColumn, itemStored, itemTag, parseItemTag, withItemValue } from '../model/item-ref.ts';
-import { findRecord, propsOf } from '../model/owned.ts';
+import { ITEM_NAME, asItem, entryByKey, itemColumn, itemStored, itemTag, mustHold, parseItemTag, withItemValue } from '../model/item-ref.ts';
+import { findRecord, grownEntry, propsOf } from '../model/owned.ts';
 import type { ItemRef } from '../model/item-ref.ts';
 import { tr } from '../words/tongue.ts';
+import { bookView } from '../model/book-view.ts';
 
 export interface World {
   system: System;
@@ -78,10 +79,11 @@ export interface Sink {
   reactions: Report[];
   after: Entry[];
   would: Would[];
+  shows: Show[];
   worlds?: Told[];
 }
 
-export const newSink = (): Sink => ({ trace: [], changes: [], effects: [], removed: [], spent: [], emitted: [], reactions: [], after: [], would: [] });
+export const newSink = (): Sink => ({ trace: [], changes: [], effects: [], removed: [], spent: [], emitted: [], reactions: [], after: [], would: [], shows: [] });
 
 export function reportOf(kind: Report['kind'], effect: string, from: string, label: string, sink: Sink, stopped: Stop | null, reply: boolean): Report {
   return {
@@ -90,6 +92,7 @@ export function reportOf(kind: Report['kind'], effect: string, from: string, lab
     ...(sink.reactions.length ? { reactions: sink.reactions } : {}),
     ...(sink.would.length ? { would: sink.would } : {}),
     ...(sink.worlds?.length ? { worlds: sink.worlds } : {}),
+    ...(sink.shows.length ? { shows: sink.shows } : {}),
   };
 }
 
@@ -213,6 +216,7 @@ const pour = (into: Sink, from: Sink): void => {
   into.reactions.push(...from.reactions);
   into.after.push(...from.after);
   into.would.push(...from.would);
+  into.shows.push(...from.shows);
 };
 
 const labelOf = (sub: Sub): string => sub.effect.label || sub.effectId;
@@ -287,7 +291,11 @@ export class Run {
   free = false;
   clock: Clock | null;
 
-  constructor(readonly world: World, readonly ext: External) {
+  readonly world: World;
+
+  constructor(given: World, readonly ext: External) {
+    const world = { ...given, system: bookView(given.system, given.compendium) };
+    this.world = world;
     this.clock = world.clock;
     for (const sheet of world.sheets) {
       const counts = new Map<string, number>();
@@ -499,6 +507,9 @@ export class Run {
     };
     let rollsMade = 0;
     let asksMade = 0;
+    const doRoll = (spec: Spec, tags: string[], by: string | null, against: string | null, bonus?: { ref: unknown; value: number }, values?: Record<string, unknown>, extraUsed?: (holders: readonly Holder[], tags: readonly string[]) => Held[]): Thrown =>
+      this.roll(frame, spec, tags, by, against, path.phase('roll').nth(rollsMade++), sink,
+        bonus ? { label: this.bonusLabel(frame, bonus.ref), value: bonus.value } : undefined, values, extraUsed);
     const ctx = {
       system: this.system,
       owner: frame.owner,
@@ -525,6 +536,7 @@ export class Run {
       truth: guard => truthNow(guard, ref),
       absent: refValue => isAbsent(resolveRef(refValue, ref)),
       land: would => this.land(sink, would),
+      show: one => { if (!this.lands[0]) sink.shows.push(one); },
       said: stepId => verdictWords(this.system.effects?.[frame.effectId], stepId),
       fork: outcomes => {
         const known = this.assumed[path.key];
@@ -536,7 +548,7 @@ export class Run {
         const words = verdictWords(this.system.effects?.[frame.effectId], stepId);
         const asker = this.sheet(frame.home) ? frame.home : DESK_ID;
         const said = `${frame.label}: ${total}. ${words.yes.charAt(0).toUpperCase()}${words.yes.slice(1)}?`;
-        const chosen = this.question(asker, said, [{ id: ASK_YES, label: words.yes }, { id: ASK_NO, label: words.no }], path.ask('step', asker).nth(asksMade++), rolls);
+        const chosen = this.question(asker, said, [{ id: ASK_YES, label: words.yes }, { id: ASK_NO, label: words.no }], path.ask('step', asker).nth(asksMade++), rolls, frame.effectId);
         return chosen === null ? UNKNOWN : chosen === ASK_YES;
       },
       holds: guard => {
@@ -554,11 +566,10 @@ export class Run {
         if (lazy && !(name in results)) this.lazyValue(lazy, name, results, rolls, sink);
         return (rolls[name] as unknown as Record<string, unknown> | undefined) ?? null;
       },
-      roll: (spec, tags, by, against, bonus, values) => this.roll(frame, spec, tags, by, against, path.phase('roll').nth(rollsMade++), sink,
-        bonus ? { label: this.bonusLabel(frame, bonus.ref), value: bonus.value } : undefined, values),
-      fieldRoll: (sheetId, check, extra) => this.throwField(frame, ctx as Ctx, path, sink, sheetId, check, extra),
+      roll: (spec, tags, by, against, bonus, values) => doRoll(spec, tags, by, against, bonus, values),
+      fieldRoll: (sheetId, check, extra) => this.throwField(frame, doRoll, path, sink, sheetId, check, extra),
       ahead: () => (at ? this.ahead(frame, at.steps, at.index, rolls) : null),
-      faced: (name, other) => this.faced(frame, name, other, rolls),
+      faced: (name, other) => this.faced(frame, name, other, rolls, sink),
       read: (sheetId, tag) => this.read(sheetId, tag),
       write: (sheetId, tag, value) => this.write(sheetId, tag, value, sink),
       attach: (sheetId, effectId, args, unbound) => this.attach(frame, sheetId, effectId, args, sink, path, unbound === true),
@@ -571,9 +582,9 @@ export class Run {
         } } : {}),
         ...(pick.one ? { one: true } : {}),
       }),
-      edited: (call, param, base, tags, args) => this.edited(call, param, base, tags, args),
+      edited: (call, param, base, tags, args) => this.edited(call, param, base, tags, args, sink),
       call: (event, args, payload) => this.callEvent(frame, event, payload, args, sink, path),
-      question: (sheetId, label, offers) => this.question(sheetId ?? DESK_ID, label, offers, path.ask('step', sheetId ?? DESK_ID).nth(asksMade++), rolls),
+      question: (sheetId, label, offers) => this.question(sheetId ?? DESK_ID, label, offers, path.ask('step', sheetId ?? DESK_ID).nth(asksMade++), rolls, frame.effectId),
       ...(frame.seenRoll ? { seenRoll: frame.seenRoll } : {}),
       ...(frame.cost ? { inCost: true } : {}),
       using: (other: Die) => this.ctx(frame, results, rolls, path, sink, stepIds, other),
@@ -820,7 +831,7 @@ export class Run {
     return onSheet ? findField(this.system, onSheet[1]!)?.label ?? null : null;
   }
 
-  private roll(frame: Frame, spec: Spec, tags: string[], by: string | null, against: string | null, path: Path, sink: Sink, shown?: ShownBonus, values: Record<string, unknown> = { [NUMBER_NAME]: null }): Thrown {
+  private roll(frame: Frame, spec: Spec, tags: string[], by: string | null, against: string | null, path: Path, sink: Sink, shown?: ShownBonus, values: Record<string, unknown> = { [NUMBER_NAME]: null }, extraUsed?: (holders: readonly Holder[], tags: readonly string[]) => Held[]): Thrown {
     const die = this.ext.dice(path);
     if (!by) {
       const roll = start(spec, [], die, tags);
@@ -837,17 +848,20 @@ export class Run {
       tags = [...tags, ...marks];
     }
     const holders = this.holderViews();
-    const added = rollMarks(holders, by, opponent, tags, values);
+    const { marks: added, used: markUsed } = rollMarksHeld(holders, by, opponent, tags, values);
     if (added.length) tags = [...tags, ...added];
     const spent = (word: string): string => `claim\u0000${by}\u0000${word}`;
     const claims = claimed.filter(claim => words[claim] && !(words[claim]!.once && this.state.memo(spent(claim))));
     for (const word of claims) if (words[word]!.once && wordApplies(this.system, word, tags)) this.state.remember(spent(word), true);
     const roller = this.view(by);
+    const more = extraUsed ? extraUsed(holders, tags) : [];
     const thrown = throwDice({
       spec, tags, claims, held: rollHeld(holders, by, opponent, tags, values), roller, die,
+      beforeSeen: used => this.burnEdits([...markUsed, ...used, ...more], sink, path.key),
       seen: roll => this.seen(by, opponent, roll, tags, path, frame.hop, sink, shown),
     });
-    return { ...thrown, thrower: { path, by, against: opponent, spec, tags, claims, roller, holders, roll: thrown.roll, values } };
+    const used = [...markUsed, ...(thrown.used ?? []), ...more];
+    return { ...thrown, used, thrower: { path, by, against: opponent, spec, tags, claims, roller, holders, roll: thrown.roll, values } };
   }
 
   private loneSheet(frame: Frame, ref: unknown): string | null {
@@ -903,23 +917,27 @@ export class Run {
     return found.size === 1 ? [...found][0]! : null;
   }
 
-  private faced(frame: Frame, name: string, other: unknown, rolls: Record<string, RollResult>): Faced | null {
+  private faced(frame: Frame, name: string, other: unknown, rolls: Record<string, RollResult>, sink: Sink): Faced | null {
     const record = recordOf(rolls[name]);
     if (!record) return null;
     const met = opponentIn(other, record.by, this.namesAt(frame, [], rolls));
     const opponent = met.known ? met.id : null;
     if (!opponent || opponent === record.against || !record.holders.some(holder => holder.id === opponent)) return null;
     const dice = (key: string): Die => this.ext.dice(record.path.phase(NAMES.against).item(key));
-    return retarget(record, opponent, this.sheet(opponent)?.name ?? opponent, dice, this.system);
+    const out = retarget(record, opponent, this.sheet(opponent)?.name ?? opponent, dice, this.system);
+    if (out?.used?.length) this.burnEdits(out.used, sink, record.path.key);
+    return out;
   }
 
-  private edited(call: string, param: string, base: number, tags: string[], args: Record<string, unknown>): number {
+  private edited(call: string, param: string, base: number, tags: string[], args: Record<string, unknown>, sink: Sink): number {
     const callee = this.system.effects[call];
     const names = namesOf(callee?.params, args);
     const rolls = rollsOf(callee?.params, args);
     const values = { ...valuesOf(callee?.params, args), ...totalsOf(rolls) };
     const held = gather(this.holderViews(), { call, param, tags, names, values, rolls, view: id => this.view(id) });
-    return stack(held, base, `${call}.${param}`, paramStages(callee?.params, param));
+    const out = stack(held, base, `${call}.${param}`, paramStages(callee?.params, param));
+    this.burnEdits(held.filter(mod => mod.op), sink);
+    return out;
   }
 
   private holder(sheetId: string, tag: string): string {
@@ -943,7 +961,7 @@ export class Run {
 
   private itemRead(item: ItemRef, column: string): unknown {
     const sheet = this.sheet(item.sheet);
-    if (!sheet || !(sheet.has ?? []).some(entry => (entry.id ?? entry.of) === item.key)) return null;
+    if (!sheet || !((sheet.has ?? []).some(entry => (entry.id ?? entry.of) === item.key) || grownEntry(this.system, sheet, item.key))) return null;
     return this.read(item.sheet, itemTag(item.key, column));
   }
 
@@ -966,8 +984,9 @@ export class Run {
     const from = this.read(sheetId, tag);
     if (sameValue(from, value)) return;
     const holder = this.sheet(this.holder(sheetId, tag))!;
-    sink.changes.push({ tag, from, to: value, sheetId: holder.id });
     const item = parseItemTag(tag);
+    if (item) mustHold(this.system, this.world.compendium, holder, item.key);
+    sink.changes.push({ tag, from, to: value, sheetId: holder.id });
     this.state.put(item ? withItemValue(holder, item.key, item.column, value) : { ...holder, values: { ...holder.values, [tag]: value } });
   }
 
@@ -1004,8 +1023,15 @@ export class Run {
     };
     const max = usesMax(effect, counted);
     if (max !== null) fresh.usesLeft = max;
-    if (at < 0) worn.push(fresh);
-    else if (reapplyOf(effect) === 'refresh') {
+    if (at < 0) {
+      if (!fresh.inst) {
+        const used = new Set(worn.filter(other => other.effectId === effectId).map((other, idx) => this.instOf(other, false, idx)));
+        let nth = 0;
+        while (used.has(`${effectId}@${nth}`)) nth += 1;
+        this.insts.set(fresh, `${effectId}@${nth}`);
+      }
+      worn.push(fresh);
+    } else if (reapplyOf(effect) === 'refresh') {
       const inst = this.insts.get(worn[at]!);
       if (inst) this.insts.set(fresh, inst);
       worn[at] = fresh;
@@ -1142,7 +1168,7 @@ export class Run {
             const who = [shows.has('actor') ? this.sheet(call.home)?.name ?? call.home : '', shows.has('action') ? call.label : ''].filter(Boolean).join(' — ');
             const lines = call.top ? previewLines(this.system, call.effectId, [...(call.lead ?? []), ...tried.report.trace], { roll: shows.has('roll'), versus: shows.has('versus') }) : [];
             const answered = this.ask({
-              key: qpath.key, sheetId: answerer, window: 'target', label: call.top ? '' : call.label, ...this.textOf(offers), ...this.muting,
+              key: qpath.key, sheetId: answerer, window: 'target', label: call.top ? '' : call.label, ...this.textOf(offers),
               offers: offers.map(one => one.offer), results: tried.results,
               preview: [...(who ? [who] : []), ...lines],
             }, offers, call.hop, qpath);
@@ -1191,7 +1217,7 @@ export class Run {
           ? done.filter(out => out.call.top).flatMap(out => previewLines(this.system, out.call.effectId, [...(out.call.lead ?? []), ...out.report.trace], parts))
           : [];
         entries.push(...this.ask({
-          key: apath.key, sheetId: answerer, window: 'after', label: only && !only.call.top ? only.call.label : '', ...this.textOf(mine), ...this.muting,
+          key: apath.key, sheetId: answerer, window: 'after', label: only && !only.call.top ? only.call.label : '', ...this.textOf(mine),
           offers: mine.map(found => found.offer), results: only?.results ?? {}, preview: [...(who ? [who] : []), ...new Set(lines)],
         }, mine, done[0]!.call.hop, apath).entries);
         flush(entries);
@@ -1352,7 +1378,7 @@ export class Run {
     const item = sub.item;
     if (!item) return { args: {}, props: null };
     const sheet = this.sheet(item.sheet);
-    const entry = sheet ? entryByKey(sheet, item.record, item.key) : undefined;
+    const entry = sheet ? entryByKey(this.system, sheet, item.record, item.key) : undefined;
     const record = findRecord(this.world.compendium, item.record);
     if (!entry || !record) return { args: {}, props: null };
     return { args: (sub.given ?? {}) as Record<string, unknown>, props: propsOf(record, this.system, entry), item };
@@ -1474,23 +1500,59 @@ export class Run {
   }
 
   private burn(sub: Sub): Entry[] {
-    const sheet = this.sheet(sub.sheetId);
-    if (!sheet) return [];
+    return this.burnInst(sub.sheetId, sub.effectId, sub.inst).entries;
+  }
+
+  private burnInst(sheetId: string, effectId: string, inst: string): { spent: boolean; entries: Entry[] } {
+    const sheet = this.sheet(sheetId);
+    if (!sheet) return { spent: false, entries: [] };
     const counts = new Map<string, number>();
     const effects: WornEffect[] = [];
+    let matched = false;
     let spent: WornEffect['bond'];
     for (const entry of sheet.effects ?? []) {
       const nth = counts.get(entry.effectId) ?? 0;
       counts.set(entry.effectId, nth + 1);
-      if (entry.effectId !== sub.effectId || this.instOf(entry, false, nth) !== sub.inst) { effects.push(entry); continue; }
+      if (entry.effectId !== effectId || this.instOf(entry, false, nth) !== inst) { effects.push(entry); continue; }
+      matched = true;
       const left = Number(entry.usesLeft ?? 1) - 1;
       if (left <= 0) { spent = entry.bond; continue; }
       const next = { ...entry, usesLeft: left };
-      this.insts.set(next, sub.inst);
+      this.insts.set(next, inst);
       effects.push(next);
     }
+    if (!matched) return { spent: false, entries: [] };
     this.state.put({ ...sheet, effects });
-    return spent ? this.letGo(spent) : [];
+    return { spent: true, entries: spent ? this.letGo(spent) : [] };
+  }
+
+  private burnEdits(used: readonly Held[], sink: Sink, scope?: string): void {
+    if (!used.length) return;
+    const seen = new Set<string>();
+    for (const mod of used) {
+      if (mod.source.type !== 'effect' || !mod.source.worn) continue;
+      const effectId = mod.source.id;
+      if (!burnsUse(this.system.effects?.[effectId])) continue;
+      const sheetId = mod.view.sheet.id;
+      const worn = mod.source.worn;
+      const list = mod.view.sheet.effects ?? [];
+      const nth = list.filter(other => other.effectId === effectId).indexOf(worn);
+      if (nth < 0) continue;
+      const inst = this.instOf(worn, false, nth);
+      const key = `${sheetId}\u0000${effectId}\u0000${inst}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      if (scope) {
+        const cell = `burn\u0000${scope}\u0000${key}`;
+        if (this.state.memo(cell)) continue;
+        this.state.remember(cell, true);
+      }
+      const out = this.burnInst(sheetId, effectId, inst);
+      if (out.spent) {
+        sink.spent.push(effectId);
+        sink.after.push(...out.entries);
+      }
+    }
   }
 
   private letGo(bond: NonNullable<WornEffect['bond']>): Entry[] {
@@ -1505,13 +1567,6 @@ export class Run {
 
   moment(moment: MomentKey, subjects: readonly string[], path: Path): { sheetId: string; effectId: string }[] {
     const expired: { sheetId: string; effectId: string }[] = [];
-    if (moment === 'turn-end' || moment === 'combat-end') {
-      for (const sheet of [...this.state.sheets]) {
-        if (!sheet.quiet?.length) continue;
-        const { quiet: _quiet, ...rest } = sheet;
-        this.state.put(rest);
-      }
-    }
     for (const sheetId of subjects) {
       const lapsed = lapse({ moment, sheetId }, [...this.state.sheets], this.system, this.clock);
       this.state.replace(lapsed.sheets);
@@ -1618,7 +1673,7 @@ export class Run {
         const inst = this.instIn(change.turn === 'attach' ? this.state.sheets : previous, change.sheetId, change.entry);
         const at = path.nth(wave).phase(change.turn).at(change.sheetId).phase(change.entry.effectId).phase(inst);
         const item = change.worn?.item;
-        const gone = Boolean(item && !entryByKey(live, item.record, item.key));
+        const gone = Boolean(item && !entryByKey(this.system, live, item.record, item.key));
         if (own?.length && !gone) {
           const hook: Sub = {
             sheetId: change.sheetId, effectId: change.entry.effectId, effect, entry: change.entry, inst,
@@ -1692,11 +1747,11 @@ export class Run {
     };
     const sink = newSink();
     const ctx = this.ctx(frame, {}, {}, path, sink, new Set());
-    const made = this.throwField(frame, ctx, path, sink, sheetId, check, { shift: 0, tags: [], against: null, versus });
+    const made = ctx.fieldRoll(sheetId, check, { shift: 0, tags: [], against: null, versus });
     return { ...made, entries: sink.after };
   }
 
-  private throwField(frame: Frame, ctx: Ctx, path: Path, sink: Sink, sheetId: string, check: Check,
+  private throwField(frame: Frame, doRoll: (spec: Spec, tags: string[], by: string | null, against: string | null, bonus?: { ref: unknown; value: number }, values?: Record<string, unknown>, extraUsed?: (holders: readonly Holder[], tags: readonly string[]) => Held[]) => Thrown, path: Path, sink: Sink, sheetId: string, check: Check,
     extra: { shift: number; tags: readonly string[]; against: string | null; versus?: number | null }): FieldThrow {
     const owner = frame.owner;
     const plain: Frame = { path: frame.path, effectId: '', label: frame.label, owner, home: sheetId, bound: null, args: {}, paramDefs: [], props: null, claims: {}, hop: frame.hop, inSub: frame.inSub };
@@ -1721,17 +1776,20 @@ export class Run {
     const tags = [...new Set([...(check.tags ?? []), ...extra.tags])];
     const asked = count !== null ? Math.max(0, count + plus('count')) : sides !== null ? sides : check.bonus ? bonus
       : check.threshold !== undefined && check.threshold !== null ? num(check.threshold, tr`${owner} · порог`) + plus('threshold') : null;
-    const thrown = ctx.roll(sized, tags, sheetId, extra.against, check.bonus ? { ref: check.bonus, value: bonus } : undefined, { [NUMBER_NAME]: asked });
-    let threshold: number | null = null;
-    let base: number | null = null;
     const own = check.threshold !== undefined && check.threshold !== null;
     const given = extra.versus ?? null;
     if (own && given !== null) throw new EngineError(tr`${owner}: у броска свой порог — сложность меняют словом правки, а не числом`);
+    let shiftHeld: Held[] = [];
+    const thrown = doRoll(sized, tags, sheetId, extra.against, check.bonus ? { ref: check.bonus, value: bonus } : undefined, { [NUMBER_NAME]: asked },
+      own || given !== null ? (holders, finalTags) => {
+        const view = (id: string) => holders.find(holder => holder.id === id)!.view;
+        shiftHeld = gather(holders, { call: ROLL_CALL, param: THRESHOLD_PARAM, tags: finalTags, names: { [NAMES.roller]: sheetId, [NAMES.against]: extra.against }, values: { [NUMBER_NAME]: asked }, view });
+        return shiftHeld;
+      } : undefined);
+    let threshold: number | null = null;
+    let base: number | null = null;
     if (own || given !== null) {
-      const holders = this.holderViews();
-      const view = (id: string) => holders.find(holder => holder.id === id)!.view;
-      const shift = gather(holders, { call: ROLL_CALL, param: THRESHOLD_PARAM, tags: thrown.thrower?.tags ?? tags, names: { [NAMES.roller]: sheetId, [NAMES.against]: extra.against }, values: { [NUMBER_NAME]: asked }, view })
-        .reduce((sum, held) => sum + amountOf(held), 0);
+      const shift = shiftHeld.reduce((sum, held) => sum + amountOf(held), 0);
       const versus = thrown.roll.claim.versusShift * (check.under ? -1 : 1);
       base = own ? num(check.threshold, tr`${owner} · порог`) : given!;
       threshold = Math.max(0, base + plus('threshold') + shift + versus);
@@ -1770,43 +1828,39 @@ export class Run {
     }
   }
 
-  private get muting(): { mute?: true } {
-    return (this.clock?.round ?? 0) > 0 ? { mute: true } : {};
-  }
 
-  private hush(subs: readonly Sub[]): Entry[] {
-    const entries: Entry[] = [];
-    for (const sheetId of new Set(subs.map(sub => sub.sheetId))) {
-      const sheet = this.sheet(sheetId);
-      if (!sheet) continue;
-      const mine = subs.filter(sub => sub.sheetId === sheetId);
-      this.state.put({ ...sheet, quiet: [...new Set([...(sheet.quiet ?? []), ...mine.map(sub => sub.key)])] });
-      entries.push({ text: tr`${sheet.name}: до конца хода не спрашивать — ${[...new Set(mine.map(labelOf))].join(', ')}` });
-    }
-    return entries;
-  }
-
-  choose(question: Question): { chosen: string[]; skipped: boolean; quiet: boolean } {
+  choose(question: Question): { chosen: string[]; skipped: boolean } {
     const live = (question.window === 'seen' || question.window === 'step' || question.window === 'cost') && this.seenAsks > 0 && this.probing === 1;
     const known = this.isProbing && !live ? this.ext.peek(question.key) : null;
     if (this.gathering && this.isProbing && !live && known === null) this.unanswered = true;
     const answered = this.isProbing && !live
       ? { chosen: known ?? [], byPerson: false }
       : this.ext.ask(question);
-    const quiet = question.mute === true && answered.chosen.includes(QUIET);
     const { byPerson } = answered;
-    const chosen = quiet ? [] : answered.chosen;
-    if (quiet) return { chosen: [], skipped: false, quiet };
-    const unique = [...new Set(chosen)];
+    const unique = [...new Set(answered.chosen)];
     const stray = unique.find(id => !question.offers.some(offer => offer.id === id));
     if (stray) throw new EngineError(tr`реакция «${stray}» сейчас не предлагается; можно: ${question.offers.map(o => o.label ?? o.id).join(', ') || tr`(ничего)`}`);
-    return { chosen: unique, skipped: byPerson && !unique.length, quiet: false };
+    return { chosen: unique, skipped: byPerson && !unique.length };
   }
 
-  private question(sheetId: string, label: string, offers: readonly Offer[], path: Path, rolls: Record<string, RollResult>): string | null {
+  private rollSaid(effectId: string, name: string): string {
+    const effect = this.system.effects?.[effectId];
+    const lists = effect ? [effect.steps, effect.cost, effect.attach, effect.detach, ...(effect.on ?? []).flatMap(handler => [handler.steps, handler.cost])] : [];
+    for (const list of lists) {
+      const step = (list ?? []).find(one => one.id === name);
+      if (step) return typeof step.label === 'string' ? step.label : '';
+    }
+    return '';
+  }
+
+  private question(sheetId: string, label: string, offers: readonly Offer[], path: Path, rolls: Record<string, RollResult>, effectId = ''): string | null {
     const { chosen, skipped } = this.choose({
       key: path.key, sheetId, window: 'step', label, offers: [...offers], results: {}, one: true,
-      preview: Object.entries(rolls).flatMap(([name, roll]) => (roll.dice?.rolls?.length ? [`${name}: ${askRolled()} ${roll.dice.rolls.join(', ')}`] : [])),
+      preview: Object.entries(rolls).flatMap(([name, roll]) => {
+        if (!roll.dice?.rolls?.length) return [];
+        const said = this.rollSaid(effectId, name);
+        return [`${said ? `${said}: ` : ''}${askRolled()} ${roll.dice.rolls.join(', ')}`];
+      }),
     });
     if (chosen.length > 1 || skipped) throw new EngineError(`${askOneWords()}: ${offers.map(offer => offer.label).join(' / ')}`);
     return chosen[0] ?? null;
@@ -1829,7 +1883,7 @@ export class Run {
     for (const one of nested) lastOf.set(one.event, one);
     const wanted = new Set(keys);
     for (const sub of this.subs(sheet)) {
-      if (!sub.handler.confirm || (sheet.quiet ?? []).includes(sub.key)) continue;
+      if (!sub.handler.confirm) continue;
       const on = sub.handler.on;
       const pay = qpath.pick(sub.key).pay();
       if (wanted.has(on)) {
@@ -1876,8 +1930,8 @@ export class Run {
   }
 
   private ask(question: Question, offers: OfferFound[], hop: number, path: Path): { entries: Entry[]; accepted: boolean } {
-    const { chosen, skipped, quiet } = this.choose(question);
-    const entries: Entry[] = quiet ? this.hush(offers.flatMap(found => found.picks.map(pick => pick.sub))) : [];
+    const { chosen, skipped } = this.choose(question);
+    const entries: Entry[] = [];
     let accepted = false;
     for (const id of chosen) {
       const found = offers.find(offer => offer.offer.id === id)!;
@@ -1909,7 +1963,7 @@ export class Run {
       for (const [answerer, mine] of this.byAnswerer(offers, holder.id, null, null)) {
         const apath = answerer === holder.id ? qpath : qpath.to(answerer);
         entries.push(...this.ask({
-          key: apath.key, sheetId: answerer, window, label, ...this.textOf(mine), ...this.muting, offers: mine.map(found => found.offer), results: seed, preview: [],
+          key: apath.key, sheetId: answerer, window, label, ...this.textOf(mine), offers: mine.map(found => found.offer), results: seed, preview: [],
         }, mine, 0, apath).entries);
       }
     }
@@ -1936,7 +1990,7 @@ export class Run {
         const listening = (confirm: boolean): Sub[] => {
           const sheet = this.sheet(sheetId);
           if (!sheet) return [];
-          return this.subs(sheet).filter(sub => sub.handler.on === 'seen' && Boolean(sub.handler.confirm) === confirm && tagsFit(sub.handler, tags) && !(confirm && (sheet.quiet ?? []).includes(sub.key)));
+          return this.subs(sheet).filter(sub => sub.handler.on === 'seen' && Boolean(sub.handler.confirm) === confirm && tagsFit(sub.handler, tags));
         };
         for (const sub of listening(false)) {
           const out = this.react(sub, {
@@ -1962,11 +2016,10 @@ export class Run {
         if (this.world.table?.reactionRolls) shows.add('roll');
         const only = byKey.size === 1 ? [...byKey.values()][0]!.offer.text : undefined;
         const question: Question = {
-          key: qpath.key, sheetId, window: 'seen', label: '', ...(only ? { text: only } : {}), ...this.muting, offers: [...byKey.values()].map(one => one.offer), results: seed(),
+          key: qpath.key, sheetId, window: 'seen', label: '', ...(only ? { text: only } : {}), offers: [...byKey.values()].map(one => one.offer), results: seed(),
           preview: !shows.has('roll') ? [] : [`${rollTitle(tr`Бросок`, [...tags], this.system)}: [${now.dice.rolls.join(', ')}]${addendsText(cell.value.addends)}${shown ? ` + ${shown.label ? `${shown.label}: ` : ''}${shown.value}` : ''} → ${now.total + cell.bonus}${CALL_WORDS.roll.canceled(cell.value.canceled ?? [])}`],
         };
-        const { chosen, skipped, quiet } = this.choose(question);
-        if (quiet) sink.after.push(...this.hush([...byKey.values()].flatMap(one => one.subs)));
+        const { chosen, skipped } = this.choose(question);
         for (const id of chosen) {
           const found = byKey.get(id)!;
           const pick = found.subs.find(sub => this.live(sub)) ?? found.subs[0]!;

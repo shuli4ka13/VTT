@@ -2,9 +2,9 @@ import type { System, Effect, Step } from '@vtt/schema';
 import { Drawer, Button, Empty, Chip } from '../../../ui/primitives.tsx';
 import { Readback } from './cards/group-card.tsx';
 import { groupSteps } from '../cards.ts';
-import { stepNames, fieldedOf } from '../slots.tsx';
+import { stepNames, factsOf } from '../slots.tsx';
 import { CARD_TITLES, titleOf } from './words.ts';
-import { checkReadback, changeReadback, numberReadback, rollReadback, sendReadback } from '../readback.ts';
+import { checkReadback, changeReadback, numberReadback, rollReadback, sendReadback, showReadback } from '../readback.ts';
 import type { Segment } from '../readback.ts';
 import { formulaAsLabels } from '../../../ui/formula.tsx';
 import { tagsSaid } from '../tag-said.ts';
@@ -22,6 +22,7 @@ export function linesOf(
   if (kind === 'roll') return rollReadback(step, system, effect, names);
   if (kind === 'change') return changeReadback(step, amount, system, effect, names);
   if (kind === 'number') return numberReadback(step, system, effect, names);
+  if (kind === 'show') return showReadback(step, effect);
   if (kind === 'send') return sendReadback(step, system, effect, names);
   return [{ text: CARD_TITLES[kind as keyof typeof CARD_TITLES] ?? tt('effects:whatNext.step') }];
 }
@@ -29,7 +30,7 @@ export function linesOf(
 function namesInside(system: System, effect: Effect): Map<string, string> {
   const steps = (effect.steps ?? []) as Step[];
   const earlier = steps.map(step => ({
-    id: String(step.id ?? ''), ...(step.label ? { label: step.label } : {}), type: step.type, ...fieldedOf(system, effect.params ?? [], step),
+    id: String(step.id ?? ''), ...(step.label ? { label: step.label } : {}), type: step.type, ...factsOf(system, effect.params ?? [], step, steps),
     title: titleOf(groupSteps([step])[0]?.kind ?? '', step, system),
   })).filter(step => step.id);
   return stepNames({ system, effect, earlier });

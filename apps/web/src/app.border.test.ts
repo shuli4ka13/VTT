@@ -46,7 +46,7 @@ const AUTHOR_ONLY = [
   'constructor/rules/tables-section.tsx',
 ];
 
-const PLAY_SCREENS = ['screens/play/sheet.tsx', 'screens/play/table.tsx', 'screens/play/lobby.tsx'];
+const PLAY_SCREENS = ['screens/play/sheet.tsx', 'screens/play/table.tsx', 'screens/play/lobby.tsx', 'screens/play/prompt.tsx', 'screens/play/action-kit.tsx', 'screens/play/solo-actions.tsx', 'screens/play/looks-edit.tsx', 'screens/play/archive.tsx', 'screens/play/upgrade.tsx', 'screens/play/scene.tsx', 'screens/play/health.tsx', 'screens/play/bar.tsx', 'screens/play/aim.tsx', 'screens/play/cast-rows.ts', 'screens/play/pending-bar.tsx', 'screens/play/turn-strip.tsx', 'screens/play/turn-view.ts', 'screens/play/journal.tsx', 'screens/play/dock.tsx', 'screens/play/action-groups.ts', 'screens/play/result-card.tsx', 'screens/play/states.tsx', 'screens/play/states-kit.ts', 'screens/play/hanging.tsx', 'screens/play/hold.ts', 'screens/play/new-sheet.tsx', 'screens/play/scene-line.tsx', 'screens/play/backdrop.tsx', 'screens/play/fresh-key.ts', 'screens/play/novel.tsx', 'screens/play/piece.tsx', 'screens/play/scene-cast.ts'];
 
 const AUTHOR_MARKERS = ['не хватило — действие не состоится', 'Библиотека эффектов', 'Висит на владельце', 'Готовое из образцов'];
 const PLAY_MARKERS = ['Кто действует?', 'За столом', 'Создать стол'];

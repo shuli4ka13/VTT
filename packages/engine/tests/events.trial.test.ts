@@ -49,6 +49,15 @@ group('пробный прогон эффекта на манекенах', () =
     ok(!('__проба' in (system.tables ?? {})), 'исходная система не тронута');
   });
 
+  test('вложенный вызов говорит подписями входов и называет, почему оборвался', () => {
+    const world = SAMPLE_WORLDS.find(one => one.system.name === 'Киберпанк RED')!;
+    const system = world.system as System;
+    const out = trial({ system, compendium: world.compendium as Compendium, effectId: 'shoot', from: mannequin(system, 'а', 'А'), to: mannequin(system, 'б', 'Б'), dice: 'avg' });
+    const text = out.lines.join('\n');
+    ok(text.includes('Сколько урона:') && !/\bamount\b/.test(text), text);
+    ok(text.includes('броня выдержала'), text);
+  });
+
   test('висящий без подписки — отказ словами', () => {
     const system = SAMPLE_WORLDS[0]!.system as System;
     const a = mannequin(system, 'а', 'А');

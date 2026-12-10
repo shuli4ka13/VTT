@@ -67,7 +67,7 @@ describe('виды полей листа', () => {
     draw(() => {});
     const missing = screen.getByLabelText('Сила');
     expect(missing.textContent).toBe('—');
-    expect(missing.getAttribute('title')).toMatch(/верх/);
+    expect(missing.getAttribute('title')).toMatch(/максимум/);
   });
 
   it('полоса «красная, когда много» краснеет у верха', () => {
@@ -118,8 +118,8 @@ describe('виды полей листа', () => {
     expect(screen.getByText('— / 10')).toBeTruthy();
   });
 
-  it('видов двенадцать, у каждого подпись, подсказка и образец', () => {
-    expect(VIEW_KEYS).toHaveLength(12);
+  it('видов тринадцать, у каждого подпись, подсказка и образец', () => {
+    expect(VIEW_KEYS).toHaveLength(13);
     for (const key of VIEW_KEYS) {
       expect(VIEWS[key].label.length, key).toBeGreaterThan(3);
       expect(VIEWS[key].hint.length, key).toBeGreaterThan(3);
@@ -164,6 +164,35 @@ describe('виды полей листа', () => {
     fireEvent.click(pips[2]!);
     fireEvent.click(pips[0]!);
     expect(out).toEqual([['провалы', 3], ['провалы', 0]]);
+  });
+
+  it('точки с иконкой рисуют сердца: заполнено и пусто — по значению и верху, клик работает как у кружков', () => {
+    const Pips = VIEWS.pips.draw;
+    const out: unknown[] = [];
+    render(<Pips value={2} max={5} label="Жизнь" control={{ icons: 'heart' }} onChange={value => out.push(value)} />);
+    const buttons = screen.getAllByRole('button', { name: /из 5$/ });
+    expect(buttons).toHaveLength(5);
+    expect(buttons.every(button => button.querySelector('svg'))).toBe(true);
+    expect(buttons.map(button => button.getAttribute('aria-pressed'))).toEqual(['true', 'true', 'false', 'false', 'false']);
+    expect(buttons.map(button => button.querySelector('svg')!.classList.contains('v-icon--on'))).toEqual([true, true, false, false, false]);
+    fireEvent.click(buttons[3]!);
+    expect(out).toEqual([4]);
+  });
+
+  it('без иконок и с иконками модуля остаются кружки; круг зарядов с иконкой — ряд иконок', () => {
+    const Pips = VIEWS.pips.draw;
+    const Charges = VIEWS.charges.draw;
+    const { container, rerender } = render(<Pips value={2} max={4} label="Жизнь" />);
+    expect(container.querySelectorAll('.v-pip')).toHaveLength(4);
+    expect(container.querySelector('svg')).toBeNull();
+    rerender(<Pips value={2} max={4} label="Жизнь" control={{ icons: 'ana/hearts:heart' }} />);
+    expect(container.querySelector('svg')).toBeNull();
+    expect(container.querySelectorAll('.v-pip')).toHaveLength(4);
+    rerender(<Charges value={1} max={3} label="Заряды" control={{ icons: 'flame' }} />);
+    expect(container.querySelectorAll('.v-pip--icon svg')).toHaveLength(3);
+    expect(container.querySelector('.v-charges__pie')).toBeNull();
+    rerender(<Charges value={1} max={3} label="Заряды" />);
+    expect(container.querySelector('.v-charges__pie')).toBeTruthy();
   });
 
   it('круг зарядов: клик по сектору ставит число', () => {

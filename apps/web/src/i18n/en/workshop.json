@@ -1,0 +1,233 @@
+{
+  "loading": "loading…",
+  "back": "Back to my modules",
+  "title": "Module workshop",
+  "desktopOnly": "The workshop works on a computer only",
+  "new": {
+    "title": "New module",
+    "sub": "A module adds animations, icons, widgets and backdrops to a system or a table.",
+    "id": "Module name",
+    "idHint": "Two parts with a slash: author and title. Latin letters, digits and hyphens only, for example mage/skulls.",
+    "idBad": "Use author/title with Latin letters, digits and hyphens",
+    "idExample": "author/title",
+    "template": "Start from",
+    "blank": "Empty module",
+    "creating": "Creating…",
+    "create": "Create"
+  },
+  "mine": {
+    "title": "My modules",
+    "empty": "No modules yet",
+    "emptyHint": "Create the first one — you can take a ready template.",
+    "create": "Create a module",
+    "published": "released: {{versions}}",
+    "draft": "draft",
+    "open": "Open"
+  },
+  "lang": {
+    "ru": "Russian",
+    "en": "English"
+  },
+  "remove": "Remove",
+  "addFile": "Add a file",
+  "addIcon": "Add an icon",
+  "more": "more",
+  "file": {
+    "none": "— none —",
+    "unknownType": "File “{{name}}”: this kind of file is not accepted. PNG, WebP, SVG, OGG, MP3 and Lottie animations (JSON) work."
+  },
+  "setting": {
+    "untitled": "Setting",
+    "pick": "— pick a setting —",
+    "type": "Kind",
+    "level": "Who sets it",
+    "personal": "Each player can set their own",
+    "default": "Starts as",
+    "min": "At least",
+    "max": "At most",
+    "defaultOn": "On at the start",
+    "options": "Options",
+    "optionsHint": "Separated by commas",
+    "lives": "Where the field lives",
+    "asset": "Which file",
+    "add": "Add a setting"
+  },
+  "json": {
+    "bad": "Could not read it — check the text"
+  },
+  "bind": {
+    "value": "Own value",
+    "setting": "Taken from a setting"
+  },
+  "opt": {
+    "on-target": "On the target",
+    "projectile": "Flies to the target",
+    "area": "Over an area",
+    "on-actor": "On the actor",
+    "top": "On top",
+    "side": "On the side",
+    "all": "Everyone sees",
+    "gm": "Only the game master sees"
+  },
+  "field": {
+    "label": "Title",
+    "name": "Title",
+    "description": "Description",
+    "version": "Version",
+    "license": "License",
+    "levels": "Where it can be switched on",
+    "core": "Program compatibility",
+    "system": "For which system",
+    "systemRange": "Which rule versions",
+    "file": "File",
+    "kind": "How it shows",
+    "ms": "Duration, ms",
+    "sound": "Sound",
+    "die": "Die",
+    "faces": "Faces",
+    "roll": "Roll sound",
+    "frame": "Frame",
+    "barColor": "Bar color",
+    "barHeight": "Bar height",
+    "icons": "Icons",
+    "full": "Full",
+    "empty": "Empty",
+    "spend": "Spent",
+    "frames": "Frames",
+    "view": "Field look",
+    "place": "Where it stands",
+    "seen": "Who sees it",
+    "art": "Picture",
+    "cell": "Cell size",
+    "tables": "Tables",
+    "effects": "Effects",
+    "records": "Records",
+    "blocks": "Blocks",
+    "field": "Field"
+  },
+  "hint": {
+    "version": "Three numbers with dots, for example 1.0.0. A released version is never changed — a fix goes out as a new version.",
+    "levels": "System — for all tables of the system, room — the game master switches it on at the table, personal — a player for themselves.",
+    "core": "For example >=0.1 <2.0",
+    "system": "If the module is for one system only"
+  },
+  "system": {
+    "any": "For any system"
+  },
+  "level": {
+    "system": "system",
+    "room": "room",
+    "personal": "personal"
+  },
+  "main": {
+    "title": "About the module"
+  },
+  "points": {
+    "title": "What the module gives",
+    "sub": "Open what you need and add elements."
+  },
+  "point": {
+    "fx": "Effect animations",
+    "dice-skins": "Dice look",
+    "token-style": "Token styling",
+    "counter-icons": "Counter icons",
+    "value-animation": "Value animation",
+    "table-widgets": "Table widgets",
+    "content": "Content",
+    "backdrops": "Backdrops"
+  },
+  "element": "{{point}} — {{n}}",
+  "addElement": "Add",
+  "settings": {
+    "title": "Settings",
+    "sub": "What the game master or a player can change after switching it on."
+  },
+  "problems": {
+    "title": "Problems",
+    "none": "No problems found",
+    "stale": "Changes are not saved — problems will show after saving."
+  },
+  "save": "Save draft",
+  "publish": "Publish {{version}}",
+  "published": "Version {{version}} published",
+  "sandbox": "Try it at a table",
+  "sandboxNoPreview": "These parts have no preview and can only be checked at a table: {{points}}.",
+  "versions": {
+    "title": "Versions",
+    "none": "No versions yet"
+  },
+  "status": {
+    "published": "released",
+    "withdrawn": "withdrawn"
+  },
+  "withdraw": "Withdraw",
+  "files": {
+    "title": "Files",
+    "sub": "PNG, WebP, SVG, OGG, MP3, Lottie · the type is checked by content",
+    "empty": "No files yet",
+    "notSent": "not uploaded",
+    "sending": "Uploading…",
+    "add": "Upload files",
+    "saveFirst": "Open a module first"
+  },
+  "settingType": {
+    "number": "number",
+    "toggle": "switch",
+    "choice": "choice",
+    "color": "color",
+    "text": "text",
+    "system-field": "system field",
+    "asset": "file"
+  },
+  "assetType": {
+    "lottie": "animation",
+    "image/png": "PNG picture",
+    "image/webp": "WebP picture",
+    "image/svg+xml": "SVG picture",
+    "audio/ogg": "OGG sound",
+    "audio/mpeg": "MP3 sound"
+  },
+  "lives": {
+    "sheet": "sheet",
+    "desk": "table",
+    "group": "group"
+  },
+  "template": {
+    "counter": {
+      "name": "Counter icons: skulls",
+      "text": "A skull instead of a dot in “Dots” and “Charge circle”."
+    },
+    "fx": {
+      "name": "Effect animation",
+      "text": "Your own hit animation on targets.",
+      "label": "Flash"
+    },
+    "widget": {
+      "name": "Table widget",
+      "text": "A strip over the scene driven by a table field.",
+      "setting": "Field"
+    },
+    "backdrop": {
+      "name": "Backdrops",
+      "text": "A backdrop for the scene.",
+      "label": "Hills"
+    },
+    "dice": {
+      "name": "Dice look",
+      "text": "Own faces for the twenty-sided die."
+    },
+    "token": {
+      "name": "Token styling",
+      "text": "A frame and a health bar on tokens."
+    },
+    "value": {
+      "name": "Value animation",
+      "text": "An animation whose frames depend on a number."
+    },
+    "content": {
+      "name": "Content",
+      "text": "A pack of tables, effects and records for a system.",
+      "label": "Pack"
+    }
+  }
+}

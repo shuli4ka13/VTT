@@ -41,11 +41,14 @@ describe('новая сущность — фокус в поле её назва
     useWorld.setState({ activeTab: 'sheet' });
     mount();
     openAll();
-    press('блоки и типы листов');
-    press('+ блок', 'Листы');
+    press('Блоки');
+    press('+ блок', 'Блоки');
     expectNameFocused('как зовётся блок');
-    press('+ таблица', 'Новый блок');
+    press('+ в блок', 'Настройка на листе');
+    press('Новая таблица');
     expectNameFocused('как зовётся таблица');
+    act(() => { fireEvent.change(focused(), { target: { value: 'Первая' } }); });
+    press('Завести');
     press('+ строка');
     expect(focused().tagName).toBe('INPUT');
     expect(focused().getAttribute('placeholder')).toBe('как зовётся строка');
@@ -64,18 +67,20 @@ describe('новая сущность — фокус в поле её назва
     useWorld.setState({ activeTab: 'effects' });
     mount();
     openAll();
+    press('+ Эффект');
     press('+ кнопкой');
     expectNameFocused('как зовётся эффект');
   });
 
 
-  it('«+ блок» и «+ кнопкой» в библиотеке эффектов, «+ ещё одно» и «+ итог» у эффекта', () => {
-    useWorld.setState({ activeTab: 'effects' });
+  it('«+ Эффект» → «+ кнопкой» в списке эффектов, «+ ещё одно» и «+ итог» у эффекта', () => {
+    useWorld.setState({ activeTab: 'effects', activeEffectId: null });
     mount();
     openAll();
-    press('+ блок', 'Библиотека эффектов');
+    press('+ Эффект', 'Библиотека эффектов');
+    press('+ кнопкой', 'Библиотека эффектов');
     expectNameFocused('как зовётся эффект');
-    press('+ ещё одно', 'Что приходит');
+    press('+ вход', 'Что приходит');
     const form = focused().closest('.param-form');
     expect(form, 'фокус в форме нового входа').not.toBeNull();
     expect(focused().value).toBe('Новый вход');
@@ -99,7 +104,7 @@ describe('новая сущность — фокус в поле её назва
     useWorld.setState({ activeTab: 'records' });
     mount();
     openAll();
-    press('+ тип');
+    press('+ Тип');
     expectNameFocused('как зовётся тип');
   });
 });

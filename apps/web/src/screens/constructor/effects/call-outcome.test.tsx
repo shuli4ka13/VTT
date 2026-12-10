@@ -4,7 +4,7 @@ import { render, cleanup, fireEvent } from '@testing-library/react';
 import { EffectEditor } from './effect-editor.tsx';
 import { useWorld, emptySystem } from '../../../store/world.ts';
 import type { System, Step } from '@vtt/schema';
-import { within, stepCard, block, headOf, isFused, comboOptions } from '../../../testing/cards.ts';
+import { within, stepCard, block, headOf } from '../../../testing/cards.ts';
 import { openAll } from '../../../testing/render-open.tsx';
 
 const textOf = (el: Element): string => (el.textContent ?? '').replace(/\s+/g, ' ').trim();
@@ -49,7 +49,7 @@ describe('развилка по итогу вызова — с фишки рез
   beforeEach(() => { cleanup(); try { localStorage.clear(); } catch { return; } });
   afterEach(() => { cleanup(); });
 
-  it('у вызова с итогами: ставит блок сразу после вызова, даёт шагу имя по названию эффекта, блок склеен', () => {
+  it('у вызова с итогами: ставит блок сразу после вызова, даёт шагу имя по названию эффекта, «Если» отдельной строкой', () => {
     start([{ type: 'emit', effect: 'бросок' }]);
     const card = () => stepCard(/^1 · /);
     expect(within(card()).has('в «Если»')).toBe(false);
@@ -59,7 +59,8 @@ describe('развилка по итогу вызова — с фишки рез
       { type: 'branch', if: { expr: '@brosok_ataki.попал' } },
       { type: 'end' },
     ]);
-    expect(isFused(block(0))).toBe(true);
+    expect(document.querySelectorAll('.flow-block')).toHaveLength(1);
+    expect(block(0).querySelector('.step-plate--call')).toBeNull();
   });
 
   it('имя шага, если оно уже есть, не меняется; вставка идёт после вызова, а не в конец', () => {
@@ -76,7 +77,7 @@ describe('развилка по итогу вызова — с фишки рез
     expect(steps()[1]).toEqual({ type: 'branch', if: { expr: '@атака.крит' } });
   });
 
-  it('у проверки без ступеней — та же кнопка: «Если» по успеху, склеено с проверкой', () => {
+  it('у проверки без ступеней — та же кнопка: «Если» по успеху, отдельной строкой', () => {
     start([{ type: 'check', value: { expr: '5' }, versus: { expr: '3' } }]);
     within(stepCard(/^1 · /)).click('+ по итогу');
     expect(steps()).toEqual([
@@ -84,7 +85,7 @@ describe('развилка по итогу вызова — с фишки рез
       { type: 'branch', if: { expr: '@proverka.success' } },
       { type: 'end' },
     ]);
-    expect(isFused(block(0))).toBe(true);
+    expect(headOf(block(0)).textContent).toContain('по итогу');
   });
 
   it('у вызова без итогов нет ни «+ по итогу», ни «в «Если»»', () => {
@@ -94,28 +95,24 @@ describe('развилка по итогу вызова — с фишки рез
   });
 });
 
-describe('шапка склеенного «Если» по вызову', () => {
+describe('строка «Если» по вызову', () => {
   beforeEach(() => { cleanup(); try { localStorage.clear(); } catch { return; } });
   afterEach(() => { cleanup(); });
 
-  const fusedSteps = () => [{ id: 'атака', type: 'emit', effect: 'бросок' }, { type: 'branch', if: { expr: '@атака.попал' } }, { type: 'end' }];
-  const pick = () => headOf(block(0)).querySelector<HTMLInputElement>('[role="combobox"]')!;
+  const called = () => [{ id: 'атака', type: 'emit', effect: 'бросок' }, { type: 'branch', if: { expr: '@атака.попал' } }, { type: 'end' }];
 
-  it('выпадающий список — итоги только этого вызова и «формулой…»; выбор переписывает условие', () => {
-    start(fusedSteps());
-    expect(isFused(block(0))).toBe(true);
-    expect(comboOptions(pick()).map(o => o.label)).toEqual(['— что проверяем —', 'попадание / промах', 'крит / не крит', 'формулой…']);
-    expect(pick().value).toBe('попадание / промах');
-    within(headOf(block(0))).select(pick(), 'крит / не крит');
-    expect(steps()[1]).toEqual({ type: 'branch', if: { expr: '@атака.крит' } });
+  it('вызов и «Если» после него — две строки, у «Если» условие словами по итогу вызова', () => {
+    start(called());
+    expect(document.querySelectorAll('.flow-block')).toHaveLength(1);
+    expect(block(0).querySelector('.step-plate--call')).toBeNull();
+    const head = headOf(block(0));
+    expect(textOf(head.querySelector('.flow-head__word')!)).toBe('Если');
+    expect(textOf(head.querySelector('.step-row__title')!)).toMatch(/^по итогу «[^»]+»/);
   });
 
-  it('«формулой…» снимает склейку: блок остаётся простым «Если» с полем формулы', () => {
-    start(fusedSteps());
-    within(headOf(block(0))).select(pick(), 'формулой…');
-    expect(isFused(block(0))).toBe(false);
-    expect(steps().map(step => step.type)).toEqual(['emit', 'branch', 'end']);
-    expect(steps()[1]).toEqual({ type: 'branch', if: { expr: '@атака.попал == true' } });
-    expect(headOf(block(0)).querySelector('.cond__formula, .formula-field, .formula-words')).not.toBeNull();
+  it('условие правится в самой строке «Если» и ложится в данные', () => {
+    start(called());
+    within(headOf(block(0))).when('=@атака.крит');
+    expect(steps()[1]).toEqual({ type: 'branch', if: { expr: '@атака.крит' } });
   });
 });

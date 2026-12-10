@@ -6,7 +6,7 @@ import { availableActions } from '../src/events/actions.ts';
 
 type Bag = Record<string, unknown>;
 
-const WHOLE = ['effects', 'tables', 'roll_edits', 'rolls', 'constants', 'groups', 'tags'] as const;
+const WHOLE = ['effects', 'tables', 'tableForms', 'roll_edits', 'rolls', 'constants', 'groups', 'tags'] as const;
 const SAME = ['id', 'name', 'blocks', 'pages', 'initiative', 'grid'] as const;
 
 describe('лёгкие миры', () => {

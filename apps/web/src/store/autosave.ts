@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { useWorld, keepStaleDraft } from './world.ts';
 import { saveSystem, createSystem, saveCompendium, getSystem, getCompendium, ApiError } from '../api/client.ts';
 import { dataT, t } from '../i18n/author.ts';
+import { onOtherUser } from './session.ts';
 
 const PAUSE = 1500;
 
@@ -30,6 +31,13 @@ let timer: ReturnType<typeof setTimeout> | null = null;
 let pending: (() => Promise<void>) | null = null;
 
 let holding = false;
+let checked = false;
+let checkError: unknown = null;
+let checking: Promise<void> | null = null;
+
+const check = (): Promise<void> => (checking ??= reconcile().finally(() => { checking = null; }));
+
+export const knownVersion = (): { system?: string; compendium?: string } => ({ ...versions });
 
 const quietly = (change: () => void): void => {
   holding = true;
@@ -47,6 +55,8 @@ const keepVersion = (patch: { system?: string; compendium?: string }): void => {
 export const rememberVersion = (patch: { system?: string; compendium?: string }): void => {
   keepVersion(patch);
   sent = '';
+  checked = true;
+  checkError = null;
 };
 
 async function flush(): Promise<void> {
@@ -62,8 +72,9 @@ let ready: Promise<void> = Promise.resolve();
 export async function settle(): Promise<boolean> {
   if (typeof document !== 'undefined') (document.activeElement as HTMLElement | null)?.blur?.();
   await ready;
+  if (!checked) await check();
   await flush();
-  return useAutosave.getState().state.kind !== 'failed';
+  return checked && useAutosave.getState().state.kind !== 'failed';
 }
 
 export const saveLabel = (state: SaveState, idle: string): string =>
@@ -92,6 +103,11 @@ export function markClean(): void {
 
 function schedule(): void {
   if (holding) return;
+  if (useWorld.getState().viewing) {
+    if (timer) { clearTimeout(timer); timer = null; }
+    pending = null;
+    return;
+  }
   if (timer) { clearTimeout(timer); timer = null; }
   pending = null;
 
@@ -109,6 +125,18 @@ function schedule(): void {
   if (snapshot === sent) return;
 
   pending = async () => {
+    if (!checked) {
+      await check();
+      if (checked) await flush();
+      else {
+        useAutosave.getState().set({
+          kind: 'failed',
+          why: (checkError as Error | null)?.message ?? '',
+          issues: checkError instanceof ApiError ? checkError.issues : [],
+        });
+      }
+      return;
+    }
     useAutosave.getState().set({ kind: 'saving' });
     try {
       if (mode === 'system') {
@@ -152,10 +180,12 @@ const canonical = (value: unknown): unknown =>
 const sameData = (a: unknown, b: unknown): boolean => JSON.stringify(canonical(a)) === JSON.stringify(canonical(b));
 
 async function reconcile(): Promise<void> {
-  const { origin, system, compendium, sheets } = useWorld.getState();
-  const system$ = origin.mode === 'system';
-  const id = system$ ? origin.systemId : origin.compendiumId;
-  if (!id || origin.lesson) { schedule(); return; }
+  if (useWorld.getState().viewing) { checked = true; return; }
+  const before = useWorld.getState().origin;
+  const system$ = before.mode === 'system';
+  const id = system$ ? before.systemId : before.compendiumId;
+  if (!checked) versions = { ...versions, system: versions.system ?? before.systemVersion, compendium: versions.compendium ?? before.compendiumVersion };
+  if (!id || before.lesson) { checked = true; schedule(); return; }
   let server: { updatedAt: string; body: unknown };
   try {
     if (system$) {
@@ -166,9 +196,15 @@ async function reconcile(): Promise<void> {
       server = { updatedAt: found.updatedAt, body: found.compendium };
     }
   } catch (err) {
-    if (err instanceof ApiError && err.status === 404) schedule();
+    if (err instanceof ApiError && err.status === 404) { checked = true; schedule(); return; }
+    checkError = err;
+    useAutosave.getState().set({ kind: 'failed', why: (err as Error).message, issues: err instanceof ApiError ? err.issues : [] });
     return;
   }
+  checked = true;
+  checkError = null;
+  const { origin, system, compendium, sheets } = useWorld.getState();
+  if (origin.mode !== before.mode || (system$ ? origin.systemId : origin.compendiumId) !== id) { schedule(); return; }
   const patch = system$ ? { system: server.updatedAt } : { compendium: server.updatedAt };
   const known = system$ ? origin.systemVersion : origin.compendiumVersion;
   if (sameData(system$ ? system : compendium, server.body)) {
@@ -190,9 +226,11 @@ async function reconcile(): Promise<void> {
   markClean();
 }
 
+onOtherUser(() => { versions = {}; sent = ''; });
+
 useWorld.subscribe(schedule);
-if (useWorld.persist.hasHydrated()) ready = reconcile();
-else useWorld.persist.onFinishHydration(() => { ready = reconcile(); });
+if (useWorld.persist.hasHydrated()) ready = check();
+else useWorld.persist.onFinishHydration(() => { ready = check(); });
 
 if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => {

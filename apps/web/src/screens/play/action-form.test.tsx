@@ -150,6 +150,28 @@ describe('вход, заполняемый дистанцией по полю', 
     expect(sent).toEqual([{ actionId: 'ствол:0', inputs: { дистанция: 8, полоса: 'далеко' } }]);
   });
 
+  it('да/нет «вплотную» по полю: соседняя клетка — «да», уходит словом; при нескольких целях «да» — только если вплотную все', () => {
+    const near = {
+      ...field,
+      effects: { ...(field as unknown as { effects: object }).effects, удар: { label: 'Удар', activation: 'manual', params: [{ key: 'вплотную', label: 'Вплотную', kind: 'boolean', optional: true, measure: true, ask: { by: 'actor' } }], steps: [] } },
+    } as unknown as System;
+    const spots = { а: { x: 0, y: 0 }, б: { x: 1, y: 0 }, в: { x: 3, y: 0 } };
+    const sent: unknown[] = [];
+    render(<ActionForm system={near} compendium={compendium} actor={actor} places={spots} actionId="меч:0" label="Удар"
+      targets={[{ id: 'б', name: 'Борис' }]} onAct={r => sent.push(r)} />);
+    fireEvent.click(screen.getByText('Удар…'));
+    expect(document.querySelector<HTMLInputElement>('[role="combobox"]')!.value).toBe('да');
+    fireEvent.click(screen.getByText('Удар'));
+    expect(sent).toEqual([{ actionId: 'меч:0', inputs: { вплотную: 'yes' } }]);
+    cleanup();
+
+    render(<ActionForm system={near} compendium={compendium} actor={actor} places={spots} actionId="меч:0" label="Удар"
+      targets={[{ id: 'б', name: 'Борис' }, { id: 'в', name: 'Вера' }]} onAct={r => sent.push(r)} />);
+    fireEvent.click(screen.getByText('Удар…'));
+    fireEvent.click(screen.getByText('Удар'));
+    expect(sent[1]).toEqual({ actionId: 'меч:0', inputs: { вплотную: 'no' } });
+  });
+
   it('если кто-то не на поле — ничего не подставляется', () => {
     render(<ActionForm system={field} compendium={compendium} actor={actor} places={{ а: { x: 0, y: 0 } }} actionId="ствол:0" label="Выстрел"
       targets={[{ id: 'б', name: 'Борис' }]} onAct={() => {}} />);
@@ -227,5 +249,32 @@ describe('форма действия: счёт целей', () => {
     render(<ActionForm system={system} compendium={compendium} actionId="меч:0" label="Удар" picked={5} aim={() => ({ count: null, repeat: false })} onAct={() => {}} />);
     expect(screen.queryByText(/выбрано/)).toBeNull();
     expect((screen.getByText('Удар').closest('button') as HTMLButtonElement).disabled).toBe(false);
+  });
+});
+
+describe('форма действия: «Будет: …»', () => {
+  afterEach(() => { cleanup(); });
+
+  it('строка предпросмотра пересчитывается по входам и уходит в движок с ответами', () => {
+    const asked: unknown[] = [];
+    render(<ActionForm system={system} compendium={compendium} actionId="ствол:0" label="Выстрел" onAct={() => {}}
+      forecast={request => {
+        asked.push(request.inputs);
+        const far = Number(request.inputs?.['дистанция'] ?? 0);
+        return { title: 'Бросок', dice: 'к10', edits: [], bonus: { label: 'Пистолеты', value: 14 }, adds: [{ label: 'Благословлён', dice: 'к4' }], versus: { label: 'сложность', value: far > 10 ? 15 : 13, sheetIds: [] } };
+      }} />);
+    fireEvent.click(screen.getByText('Выстрел…'));
+    expect(document.querySelector('.action-forecast')).toBeNull();
+    fireEvent.change(document.querySelector('input[type=number]') as HTMLInputElement, { target: { value: '20' } });
+    pickCombo(document.querySelector<HTMLElement>('[role="combobox"]')!, 'голова');
+    const line = document.querySelector('.action-forecast')?.textContent ?? '';
+    expect(line).toBe('Будет: к10 + Пистолеты 14 + Благословлён к4 против: сложность 15');
+    expect(asked.at(-1)).toMatchObject({ дистанция: 20 });
+  });
+
+  it('без предпросмотра от движка строки нет', () => {
+    render(<ActionForm system={system} compendium={compendium} actionId="ствол:0" label="Выстрел" onAct={() => {}} forecast={() => null} />);
+    fireEvent.click(screen.getByText('Выстрел…'));
+    expect(document.querySelector('.action-forecast')).toBeNull();
   });
 });

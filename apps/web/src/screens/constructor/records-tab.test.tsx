@@ -165,8 +165,8 @@ describe('RecordsTab: тип видит входы эффекта', () => {
   });
 });
 
-describe('список типов: свойства основы видны', () => {
-  it('у наследника — свои и от основы, у основы — только свои', () => {
+describe('обзор типов: свойства основы видны', () => {
+  it('у наследника в «Свойствах» — и свойства основы', () => {
     useWorld.setState(state => ({
       ...state,
       system: {
@@ -174,17 +174,23 @@ describe('список типов: свойства основы видны', ()
         effects: {},
         tables: {
           imp: { shape: 'book', use: 'item', label: 'Импланты', block: 'Снаряжение', columns: [{ key: 'kind', label: 'Тип', kind: 'text' }] },
-          imp_x: { shape: 'book', use: 'item', label: 'Импланты X', block: 'Снаряжение', extends: 'imp', columns: [] },
+          imp_x: { shape: 'book', use: 'action', label: 'Импланты X', block: 'Снаряжение', extends: 'imp', columns: [] },
         },
       },
-      activeRecordKind: 'imp',
+      activeRecordKind: null,
     }));
     render(<RecordsTab />);
-    const fold = [...document.querySelectorAll('button')].find(b => b.textContent === '»');
-    if (fold) fireEvent.click(fold);
-    const text = document.body.textContent ?? '';
-    expect(text).toContain('свойств: 0 + 1 от основы · кнопок: 0');
-    expect(text).toContain('свойств: 1 · кнопок: 0');
+    const rowOf = (name: string): string => [...document.querySelectorAll<HTMLElement>('.records-table [role="row"]')]
+      .find(row => row.querySelector('.list__name')?.textContent === name)?.textContent ?? '';
+    expect(rowOf('Импланты')).toContain('вещь');
+    expect(rowOf('Импланты')).toContain('Тип');
+    expect(rowOf('Импланты X')).toContain('действие');
+    expect(rowOf('Импланты X')).toContain('Тип');
+    expect(rowOf('Импланты X')).toContain('без кнопок');
+    fireEvent.click(screen.getByText('Импланты X'));
+    expect(useWorld.getState().activeRecordKind).toBe('imp_x');
+    fireEvent.click(screen.getByText('← Вещи и умения'));
+    expect(useWorld.getState().activeRecordKind).toBeNull();
   });
 });
 
@@ -275,7 +281,7 @@ describe('RecordsTab: свойство на лист или служебное',
   it('по умолчанию свойство на листе; «служебное» пишет onSheet: false, обратно — убирает ключ', () => {
     render(<RecordsTab />);
     fireEvent.click(screen.getByRole('button', { name: 'Вес' }));
-    fireEvent.click(screen.getByText('ещё'));
+    fireEvent.click(screen.getAllByText('ещё').at(-1)!);
     const where = screen.getByDisplayValue('на лист — игрок видит');
     pickCombo(where, 'service');
     expect(useWorld.getState().system.tables!.weapon!.columns![0]!.onSheet).toBe(false);
@@ -413,8 +419,71 @@ describe('RecordsTab: тип листа', () => {
     expect(screen.queryByText(/Ещё действует общее/)).toBeNull();
   });
 
+  it('«Кто заводит»: у типа без основы пишет и снимает ключ, у наследника сравнивает с основой', () => {
+    const sheets = { база: { label: 'База', makes: 'gm' }, враг: { label: 'Противник' }, раннер: { label: 'Раннер', extends: 'база', makes: 'all' } };
+    const set = () => useWorld.setState(state => ({ ...state, system: { ...state.system, sheets: JSON.parse(JSON.stringify(sheets)) } as never }));
+    const show = (id: string) => {
+      const system = useWorld.getState().system;
+      return render(<SheetKindEditor id={id} kind={system.sheets![id]!} system={system} />);
+    };
+    set();
+    let view = show('враг');
+    const combo = () => screen.getByLabelText(/Кто заводит/);
+    expect((combo() as HTMLInputElement).value).toBe('все');
+    pickCombo(combo(), 'gm');
+    expect(useWorld.getState().system.sheets!.враг!.makes).toBe('gm');
+    view.unmount();
+    view = show('враг');
+    pickCombo(combo(), 'all');
+    expect(useWorld.getState().system.sheets!.враг!.makes).toBeUndefined();
+    view.unmount();
+
+    set();
+    view = show('раннер');
+    expect((combo() as HTMLInputElement).value).toBe('все');
+    pickCombo(combo(), 'gm');
+    expect(useWorld.getState().system.sheets!.раннер!.makes).toBeUndefined();
+    view.unmount();
+    view = show('раннер');
+    expect((combo() as HTMLInputElement).value).toBe('только ведущий');
+    pickCombo(combo(), 'all');
+    expect(useWorld.getState().system.sheets!.раннер!.makes).toBe('all');
+  });
+
+  it('смена «На основе» снимает записанное «все», если оно стало умолчанием', () => {
+    const sheets = { база: { label: 'База', makes: 'gm' }, раннер: { label: 'Раннер', extends: 'база', makes: 'all' } };
+    useWorld.setState(state => ({ ...state, system: { ...state.system, sheets: JSON.parse(JSON.stringify(sheets)) } as never }));
+    const system = useWorld.getState().system;
+    render(<SheetKindEditor id="раннер" kind={system.sheets!.раннер!} system={system} />);
+    pickCombo(screen.getByLabelText(/На основе/), '');
+    const now = useWorld.getState().system.sheets!.раннер!;
+    expect(now.extends).toBeUndefined();
+    expect(now.makes).toBeUndefined();
+  });
+
   it('с эффектами подсказки о пустой выдаче нет', () => {
     render(<SheetKindEditor id="враг" kind={kind} system={withEffect} />);
     expect(screen.queryByText(/Выдавать пока нечего/)).toBeNull();
   });
 });
+
+describe('RecordsTab: значок и подсказка в шапке типа', () => {
+  beforeEach(() => {
+    useWorld.setState(state => ({
+      ...state,
+      system: { ...state.system, tables: { weapon: { shape: 'book', use: 'item', label: 'Оружие', block: 'Снаряжение', columns: [] } } },
+      activeRecordKind: 'weapon',
+    }));
+  });
+
+  it('«Значок» и подсказка заполняющему видны сразу и правятся', () => {
+    render(<RecordsTab />);
+    const field = screen.getByText('Значок').closest('.field')!;
+    fireEvent.change(within(field as HTMLElement).getAllByRole('textbox')[0]!, { target: { value: '⚔' } });
+    expect(useWorld.getState().system.tables!.weapon!.icon).toBe('⚔');
+    const note = screen.getByText('Подсказка заполняющему · пишет автор').closest('label')!;
+    fireEvent.change(within(note).getByRole('textbox'), { target: { value: 'Ствол или клинок' } });
+    expect(useWorld.getState().system.tables!.weapon!.hint).toBe('Ствол или клинок');
+  });
+});
+

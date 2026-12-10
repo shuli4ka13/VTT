@@ -1,4 +1,4 @@
-import { seenBy } from '../rooms/visibility.ts';
+import { seenBy, placesSeen } from '../rooms/visibility.ts';
 import { WebSocketGateway, WebSocketServer, SubscribeMessage, MessageBody, ConnectedSocket } from '@nestjs/websockets';
 import { Injectable, Inject } from '@nestjs/common';
 import type { WebSocket, Server } from 'ws';
@@ -22,6 +22,7 @@ export class TableGateway {
     @Inject(AuthService) private readonly auth: AuthService,
   ) {
     this.roomsService.onDelta(delta => this.broadcast(delta.roomId, { type: 'room:delta', delta }));
+    this.roomsService.onUpgrade(roomId => { this.refresh(roomId).catch(() => undefined); });
     this.roomsService.onClose(roomId => {
       this.broadcast(roomId, { type: 'room:closed', roomId });
       for (const guest of this.guests) if (guest.roomId === roomId) this.guests.delete(guest);
@@ -171,7 +172,9 @@ export class TableGateway {
 
     try {
       await this.roomsService.createSheet(
-        guest.userId, parsed.data.roomId, parsed.data.name, parsed.data.of);
+        guest.userId, parsed.data.roomId, parsed.data.name, parsed.data.of, parsed.data.as);
+      await this.announceMembers(parsed.data.roomId);
+      await this.refresh(parsed.data.roomId);
     } catch (err) {
       this.fail(socket, (err as Error).message);
     }
@@ -244,6 +247,61 @@ export class TableGateway {
     try {
       const rules = await this.roomsService.setRules(guest.userId, roomId, parsed.data.rules);
       this.broadcast(roomId, { type: 'room:rules', roomId, rules });
+      await this.refresh(roomId);
+    } catch (err) {
+      this.fail(socket, (err as Error).message);
+    }
+  }
+
+  @SubscribeMessage('room:scene')
+  async setScene(@MessageBody() raw: unknown, @ConnectedSocket() socket: WebSocket) {
+    const guest = this.guestOf(socket);
+    if (!guest) return this.fail(socket, say`сначала войдите в комнату`);
+
+    const parsed = api.clientMessage.safeParse({ type: 'room:scene', ...(raw as object) });
+    if (!parsed.success || parsed.data.type !== 'room:scene') {
+      return this.fail(socket, say`состав сцены не проходит схему`);
+    }
+    const { roomId, scene } = parsed.data;
+    try {
+      await this.roomsService.setScene(guest.userId, roomId, scene);
+      await this.refresh(roomId);
+    } catch (err) {
+      this.fail(socket, (err as Error).message);
+    }
+  }
+
+  @SubscribeMessage('room:backdrop')
+  async setBackdrop(@MessageBody() raw: unknown, @ConnectedSocket() socket: WebSocket) {
+    const guest = this.guestOf(socket);
+    if (!guest) return this.fail(socket, say`сначала войдите в комнату`);
+
+    const parsed = api.clientMessage.safeParse({ type: 'room:backdrop', ...(raw as object) });
+    if (!parsed.success || parsed.data.type !== 'room:backdrop') {
+      return this.fail(socket, say`фон стола не проходит схему`);
+    }
+    const { roomId, backdrop } = parsed.data;
+    try {
+      await this.roomsService.setBackdrop(guest.userId, roomId, backdrop);
+      await this.refresh(roomId);
+    } catch (err) {
+      this.fail(socket, (err as Error).message);
+    }
+  }
+
+  @SubscribeMessage('room:module')
+  async useModule(@MessageBody() raw: unknown, @ConnectedSocket() socket: WebSocket) {
+    const guest = this.guestOf(socket);
+    if (!guest) return this.fail(socket, say`сначала войдите в комнату`);
+
+    const parsed = api.clientMessage.safeParse({ type: 'room:module', ...(raw as object) });
+    if (!parsed.success || parsed.data.type !== 'room:module') {
+      return this.fail(socket, say`модуль не проходит схему`);
+    }
+    const { roomId, type: _type, ...want } = parsed.data;
+    try {
+      await this.roomsService.useModule(guest.userId, roomId, want);
+      await this.refresh(roomId);
     } catch (err) {
       this.fail(socket, (err as Error).message);
     }
@@ -302,6 +360,42 @@ export class TableGateway {
     }
   }
 
+  @SubscribeMessage('sheet:look')
+  async setSheetLooks(@MessageBody() raw: unknown, @ConnectedSocket() socket: WebSocket) {
+    const guest = this.guestOf(socket);
+    if (!guest) return this.fail(socket, say`сначала войдите в комнату`);
+
+    const parsed = api.clientMessage.safeParse({ type: 'sheet:look', ...(raw as object) });
+    if (!parsed.success || parsed.data.type !== 'sheet:look') {
+      return this.fail(socket, say`облики листа не проходят схему`);
+    }
+
+    const { roomId, sheetId, looks, look } = parsed.data;
+    try {
+      await this.roomsService.setSheetLooks(guest.userId, roomId, sheetId, looks, look);
+    } catch (err) {
+      this.fail(socket, (err as Error).message);
+    }
+  }
+
+  @SubscribeMessage('sheet:archive')
+  async dropArchived(@MessageBody() raw: unknown, @ConnectedSocket() socket: WebSocket) {
+    const guest = this.guestOf(socket);
+    if (!guest) return this.fail(socket, say`сначала войдите в комнату`);
+
+    const parsed = api.clientMessage.safeParse({ type: 'sheet:archive', ...(raw as object) });
+    if (!parsed.success || parsed.data.type !== 'sheet:archive') {
+      return this.fail(socket, say`запись архива не проходит схему`);
+    }
+
+    const { roomId, sheetId, tag } = parsed.data;
+    try {
+      await this.roomsService.dropArchived(guest.userId, roomId, sheetId, tag);
+    } catch (err) {
+      this.fail(socket, (err as Error).message);
+    }
+  }
+
   @SubscribeMessage('sheet:group')
   async setSheetGroup(@MessageBody() raw: unknown, @ConnectedSocket() socket: WebSocket) {
     const guest = this.guestOf(socket);
@@ -331,20 +425,21 @@ export class TableGateway {
       return this.fail(socket, say`правка принадлежностей не проходит схему`);
     }
 
-    const { roomId, sheetId, list, id, on, off, inst, add, in: host } = parsed.data;
+    const { roomId, sheetId, list, id, on, off, inst, add, in: host, lasts, pick } = parsed.data;
     try {
-      await this.roomsService.setBelonging(guest.userId, roomId, sheetId, list, id, on, off, { inst, add, in: host });
+      await this.roomsService.setBelonging(guest.userId, roomId, sheetId, list, id, on, off, { inst, add, in: host, lasts, pick });
     } catch (err) {
       this.fail(socket, (err as Error).message);
     }
   }
 
   broadcast(roomId: string, message: ServerMessage): void {
-    const sightOf = message.type === 'room:delta' || message.type === 'room:state' ? this.roomsService.sights(roomId) : null;
+    const sightOf = message.type === 'room:delta' || message.type === 'room:state' || message.type === 'room:places' ? this.roomsService.sights(roomId) : null;
     for (const guest of this.guests) {
       if (guest.roomId !== roomId) continue;
       this.send(guest.socket, message.type === 'room:delta' ? { ...message, delta: seenBy(message.delta, sightOf!(guest.userId)) }
-        : message.type === 'room:state' ? { ...message, state: seenBy(message.state, sightOf!(guest.userId)) } : message);
+        : message.type === 'room:state' ? { ...message, state: seenBy(message.state, sightOf!(guest.userId)) }
+          : message.type === 'room:places' ? { ...message, places: placesSeen(message.places, sightOf!(guest.userId)) } : message);
     }
   }
 

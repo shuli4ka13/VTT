@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Button, Field, Input, Select, Verdict } from '../../ui/primitives.tsx';
 import { asksOf, askKindOf, checkInputs, choicesOf, isPerTarget, normalizeInputs, YES_NO, newPass, distanceOf, distanceWords, measuredValue } from '@vtt/engine';
 import type { AskedParam, Inputs } from '@vtt/engine';
 import type { System, Compendium, Sheet, Places } from '@vtt/schema';
-import type { aimOf } from '@vtt/engine';
+import type { aimOf, Forecast } from '@vtt/engine';
 import { useT } from '../../i18n/play.ts';
 
 export interface ActionRequest {
@@ -14,7 +15,7 @@ export interface ActionRequest {
 
 type Answer = string | Record<string, string>;
 
-export function ActionForm({ system, compendium, actor, targets = [], actionId, label, disabled, blocked, strict, soft, note, canWaive, manual, refuse, onAct, expect, places, aim, picked = 0 }: {
+export function ActionForm({ system, compendium, actor, targets = [], actionId, label, disabled, blocked, strict, soft, note, canWaive, manual, refuse, onAct, expect, places, aim, forecast, picked = 0, open: openProp, onOpen, wrap, quiet, heading }: {
   system: System;
   compendium: Compendium;
   actor?: Sheet;
@@ -33,7 +34,13 @@ export function ActionForm({ system, compendium, actor, targets = [], actionId, 
   expect?: (request: ActionRequest) => string | null;
   places?: Places;
   aim?: (request: ActionRequest) => ReturnType<typeof aimOf>;
+  forecast?: (request: ActionRequest) => Forecast | null;
   picked?: number;
+  open?: boolean;
+  onOpen?: (open: boolean) => void;
+  wrap?: (body: ReactNode, close: () => void) => ReactNode;
+  quiet?: boolean;
+  heading?: string;
 }) {
   const t = useT('play');
   const asked = useMemo<AskedParam[]>(() => {
@@ -61,6 +68,11 @@ export function ActionForm({ system, compendium, actor, targets = [], actionId, 
       }
       const first = targets[0] ? each[targets[0].id] : undefined;
       if (isPerTarget(param)) { if (Object.keys(each).length) out[param.key] = { value: each, words }; }
+      else if (param.kind === 'boolean') {
+        if (!targets.length || targets.some(target => each[target.id] === undefined)) continue;
+        const near = targets.every(target => each[target.id] === YES_NO[0]);
+        out[param.key] = { value: near ? YES_NO[0] : YES_NO[1], words: targets.length === 1 ? { '': words[targets[0]!.id]! } : {} };
+      }
       else if (first !== undefined && targets[0]) out[param.key] = { value: first, words: { '': words[targets[0].id]! } };
     }
     return out;
@@ -92,7 +104,9 @@ export function ActionForm({ system, compendium, actor, targets = [], actionId, 
     }
   };
   const [trouble, setTrouble] = useState<string | null>(null);
-  const [open, setOpen] = useState(false);
+  const [innerOpen, setInnerOpen] = useState(false);
+  const open = openProp ?? innerOpen;
+  const setOpen = (next: boolean) => { setInnerOpen(next); onOpen?.(next); };
   const [tip, setTip] = useState<string | null>(null);
 
   const send = (waive = false) => {
@@ -119,20 +133,28 @@ export function ActionForm({ system, compendium, actor, targets = [], actionId, 
     try { return aim({ actionId, ...(asked.length ? { inputs: normalizeInputs(asked, collect()) } : {}) }).count; } catch { return null; }
   })();
   const over = max !== null && picked > max;
-  const count = max === null ? null : (
+  const count = max === null || (quiet && !over) ? null : (
     <span className={over ? 'aim-count aim-count--over' : 'aim-count faint'}>
       {t('form.aimCount', { n: picked, max })}
     </span>
   );
 
+  const ahead = (() => {
+    if (!forecast) return null;
+    const given = collect();
+    if (problemOf(given)) return null;
+    const found = forecast({ actionId, ...(asked.length ? { inputs: normalizeInputs(asked, given) } : {}) });
+    return found ? t('form.forecast', { text: forecastText(found, what => t('form.versus', { what })) }) : null;
+  })();
+
   const pending = blocked ?? soft ?? null;
   const waiver = (why: string | null) => (canWaive && why
-    ? <Button size="sm" variant="ghost" disabled={disabled} onClick={() => send(true)}>{t('form.waive')}</Button>
+    ? <Button size="sm" disabled={disabled} onClick={() => send(true)}>{t('form.waive')}</Button>
     : null);
 
   if (!asked.length) {
     return <>
-      <Button variant={soft ? 'ghost' : 'primary'} disabled={disabled || Boolean(blocked) || over} onClick={() => send()} onMouseEnter={guess} title={pending ?? tip ?? undefined}>{label}</Button>
+      <Button variant={soft ? undefined : 'primary'} disabled={disabled || Boolean(blocked) || over} onClick={() => send()} onMouseEnter={guess} title={pending ?? tip ?? ahead ?? undefined}>{label}</Button>
       {waiver(pending)}
       {count}
     </>;
@@ -142,7 +164,7 @@ export function ActionForm({ system, compendium, actor, targets = [], actionId, 
     return (
       <>
         <Button
-          variant={soft ? 'ghost' : 'primary'} disabled={disabled || Boolean(blocked) || over}
+          variant={soft ? undefined : 'primary'} disabled={disabled || Boolean(blocked) || over}
           title={blocked ?? soft ?? t('form.willAsk', { list: asked.map(p => p.label ?? p.key).join(', ') })}
           onClick={() => setOpen(true)}
         >
@@ -158,11 +180,11 @@ export function ActionForm({ system, compendium, actor, targets = [], actionId, 
   const unpaid = asking ?? pending;
   const hard = Boolean(blocked) || (Boolean(asking) && Boolean(strict));
 
-  return (
+  const body = (
     <div className="stack stack--tight action-form">
       <div className="inline inline--tight">
-        <span className="field__label spacer">{t('form.beforeRoll', { label })}</span>
-        <Button size="sm" variant="ghost" onClick={() => setOpen(false)}>{t('common:collapse')}</Button>
+        <span className="field__label spacer">{t('form.beforeRoll', { label: heading ?? label })}</span>
+        <Button size="sm" onClick={() => setOpen(false)}>{t('common:collapse')}</Button>
       </div>
       {asked.map(param => {
         const base = param.label ?? param.key;
@@ -195,11 +217,25 @@ export function ActionForm({ system, compendium, actor, targets = [], actionId, 
       {unpaid && note ? <span className="faint">{note}</span> : null}
       {count}
       <div className="inline inline--tight">
-        <Button variant={unpaid && !hard ? 'ghost' : 'primary'} disabled={disabled || hard || over} onClick={() => send()} onMouseEnter={guess} title={unpaid ?? tip ?? undefined}>{label}</Button>
+        {ahead ? <span className="action-forecast">{ahead}</span> : null}
+        <Button variant={unpaid && !hard ? undefined : 'primary'} disabled={disabled || hard || over} onClick={() => send()} onMouseEnter={guess} title={unpaid ?? tip ?? undefined}>{label}</Button>
         {waiver(unpaid)}
       </div>
     </div>
   );
+  return wrap ? <>{wrap(body, () => setOpen(false))}</> : body;
+}
+
+export function forecastText(found: Forecast, versus: (what: string) => string): string {
+  const signed = (value: number): string => (value < 0 ? `− ${-value}` : `+ ${value}`);
+  const terms = [
+    found.bonus ? (found.bonus.label ? `+ ${found.bonus.label} ${found.bonus.value}` : signed(found.bonus.value)) : '',
+    ...found.adds.map(one => (one.dice ? `+ ${one.label} ${one.dice}` : (one.value ?? 0) < 0 ? `− ${one.label} ${-(one.value ?? 0)}` : `+ ${one.label} ${one.value ?? 0}`)),
+  ].filter(Boolean);
+  const dice = [found.dice, ...terms].filter(Boolean).join(' ').replace(/^\+ /u, '');
+  const edits = found.edits.length ? ` (${found.edits.join(', ')})` : '';
+  const what = found.versus ? [found.versus.label, found.versus.value].filter(part => part !== undefined && part !== '').join(' ') : '';
+  return `${dice}${edits}${what ? ` ${versus(what)}` : ''}`;
 }
 
 function AskInput({ system, param, value, onChange }: {
@@ -207,7 +243,9 @@ function AskInput({ system, param, value, onChange }: {
 }) {
   const t = useT('play');
   const kind = askKindOf(param);
-  const said = new Map((system.tables?.[String(param.from ?? '')]?.rows ?? []).map(row => [String(row.value), row.label || String(row.value)] as const));
+  const said = kind === 'boolean'
+    ? new Map<string, string>([[YES_NO[0], t('common:yes')], [YES_NO[1], t('common:no')]])
+    : new Map((system.tables?.[String(param.from ?? '')]?.rows ?? []).map(row => [String(row.value), row.label || String(row.value)] as const));
   return kind === 'choice' || kind === 'boolean'
     ? (
       <Select

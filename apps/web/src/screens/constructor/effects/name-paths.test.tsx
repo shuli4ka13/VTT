@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, afterEach } from 'vitest';
 import { render, cleanup, fireEvent } from '@testing-library/react';
-import { SAMPLE_WORLDS } from '@vtt/engine/samples';
+import { PLAYABLE_WORLDS } from '@vtt/engine/samples';
 import type { System } from '@vtt/schema';
 import { useWorld } from '../../../store/world.ts';
 import { openAll } from '../../../testing/render-open.tsx';
@@ -11,7 +11,7 @@ import { FormulaChips } from '../../../ui/formula-chips.tsx';
 import { placeNamesAt } from './names.ts';
 
 const open = (effect: string) => {
-  const world = structuredClone(SAMPLE_WORLDS.find(one => one.system.id === 'dnd5e')!);
+  const world = structuredClone(PLAYABLE_WORLDS.find(one => one.system.id === 'dnd5e')!);
   useWorld.setState(state => ({
     ...state, system: world.system as System, compendium: world.compendium,
     activeEffectId: effect, activeFieldTag: null, activeRecordKind: null, activeSheetKind: null,
@@ -35,7 +35,7 @@ describe('имена из справочной движка', () => {
   it('«Новый ход» читает колонки строки словами', () => {
     open('turn_reset');
     const typed = [...document.querySelectorAll('input')].map(one => one.value).join(' | ');
-    expect(text()).toContain('Изменить «счётчик → Осталось»');
+    expect(text()).toContain('«счётчик → Осталось»');
     expect(typed + text()).not.toMatch(/счётчик\.(start|left)/u);
   });
 
@@ -56,7 +56,7 @@ describe('имена из справочной движка', () => {
   });
 
   it('после строки цикла через лист подсказки — её колонки, голой формы нет', () => {
-    const world = structuredClone(SAMPLE_WORLDS.find(one => one.system.id === 'dnd5e')!);
+    const world = structuredClone(PLAYABLE_WORLDS.find(one => one.system.id === 'dnd5e')!);
     const system = world.system as System;
     const names = placeNamesAt(system, 'restore_resources', { part: 'steps', index: 2 });
     render(<FormulaChips value="@list.resurs" system={system} sheets={new Map([['list', 'лист']])} extraNames={names} onChange={() => {}} />);
